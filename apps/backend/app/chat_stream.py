@@ -423,6 +423,16 @@ async def stream_response(
 
                 with SessionLocal() as conclude_db:
                     _ConcludeController().conclude(conclude_db, tool_context)
+                    concluded = _ConcludeController()._row(conclude_db, tool_context)
+                    concluded_payload = (
+                        _ConcludeController().public(conclude_db, concluded) if concluded else None
+                    )
+                if concluded_payload is not None:
+                    # The task panel reads its phase from this payload. Concluding without sending it
+                    # left a finished task displayed as «Работает · 0/8» with a frozen clock while
+                    # the task history already said «Завершено» — the backend had the right answer
+                    # and the window showed the previous one.
+                    yield sse("task", concluded_payload)
 
             enriched_history = ContextBuilder.with_tool_results(
                 enriched_history,

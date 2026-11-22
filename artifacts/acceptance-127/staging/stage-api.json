@@ -1,0 +1,326 @@
+{
+ "action": "trust",
+ "base": "http://127.0.0.1:8000",
+ "llm": {
+  "provider": "llamacpp",
+  "available": true,
+  "state": "ready",
+  "model": "fake-qwen",
+  "ai": "ready",
+  "ai_label": "AI Ready",
+  "diagnostic": {
+   "pod_id": null,
+   "gpu": null,
+   "datacenter": null,
+   "price_per_hour": null,
+   "estimated_spend": null,
+   "started_at": null,
+   "idle_deadline": null,
+   "managed": null,
+   "last_error": "gpu_unavailable",
+   "compute_state": "searching",
+   "search_active": false,
+   "search_deadline": "2026-11-22T14:24:40.317438+00:00",
+   "observed_at": "2026-11-22T14:49:09.830881+00:00",
+   "operation_id": null,
+   "last_success_at": null,
+   "startup_deadline": null,
+   "readiness_valid_until": null,
+   "terminal_state": null,
+   "typed_error": "gpu_unavailable"
+  }
+ },
+ "compute": {
+  "configured": true,
+  "state": "searching",
+  "session": null,
+  "can_control": true,
+  "active_generations": 1,
+  "active_users": [],
+  "queued_requests": 0,
+  "error_code": "gpu_unavailable",
+  "message": "Подходящих GPU сейчас нет в наличии. Поиск можно повторить.",
+  "server_now": "2026-11-22T14:49:11.174731+00:00",
+  "next_search_at": "2026-11-22T14:24:40.317438+00:00",
+  "quote_id": "a1dca17e-fe9a-487b-9f4f-404e4b15f8a8",
+  "can_cancel_search": true,
+  "preferences": {
+   "selection": "automatic",
+   "strategy": "balanced",
+   "min_vram_gb": 48,
+   "max_hourly_price": "0.52",
+   "session_budget": "3.00",
+   "auto_stop_minutes": 10,
+   "gpu_id": null,
+   "auto_connect": false,
+   "auto_search": true,
+   "search_interval": 30,
+   "allow_community": false,
+   "wait_for_capacity": false,
+   "background_start": false
+  },
+  "search_preferences": {
+   "selection": "automatic",
+   "strategy": "balanced",
+   "min_vram_gb": 48,
+   "max_hourly_price": "0.52",
+   "session_budget": "3.00",
+   "auto_stop_minutes": 10,
+   "gpu_id": null,
+   "auto_connect": false,
+   "auto_search": true,
+   "search_interval": 30,
+   "allow_community": false,
+   "wait_for_capacity": false,
+   "background_start": false
+  },
+  "limits": {
+   "min_vram_gb": 48,
+   "max_hourly_price": 100,
+   "session_budget": 1000
+  },
+  "datacenter": "US-TX-3",
+  "policy": {
+   "cloud_tiers": [
+    "SECURE"
+   ],
+   "community_allowed": false,
+   "community_blocked_by": "network_volume",
+   "datacenters": [
+    {
+     "datacenter": "US-TX-3",
+     "volume_id": "uwgeaie5b0",
+     "community_capable": false,
+     "storage_type": "regional_network_volume",
+     "pins_datacenter": true
+    }
+   ],
+   "candidate_limit": 3,
+   "candidate_call_timeout_seconds": 15,
+   "allocation_timeout_seconds": 60,
+   "storage": {
+    "verdict": "ready",
+    "storage_mode": "regional_network_volume",
+    "mounts": [
+     {
+      "kind": "network",
+      "volume_id": "uwgeaie5b0",
+      "path": "/workspace"
+     }
+    ],
+    "model_root": "/workspace",
+    "model_path": "/workspace/models/orcarouter-qwen38/orcarouter_Qwen3.8-27B-Uncensored-Q5_K_M.gguf",
+    "runtime_path": "/workspace/llama.cpp/build/bin/llama-server",
+    "reason": "",
+    "compatibility": "ready",
+    "compatibility_reasons": [],
+    "launch_path_writes_to_storage": true,
+    "runtime_on_storage": true
+   }
+  },
+  "model": "fake-qwen",
+  "technical": {
+   "runpod": "configured",
+   "provider": "llamacpp",
+   "storage_monthly_cost": null,
+   "storage_cost_note": "Network Volume оплачивается отдельно; API не предоставляет текущий месячный тариф."
+  }
+ },
+ "tools": {
+  "search_enabled": true,
+  "fetch_enabled": true,
+  "default_mode": "auto",
+  "agent_mode": "auto",
+  "agent_enabled": true,
+  "agent_run_budget": 0.25,
+  "agent_daily_budget": 1.0,
+  "agent_max_runtime": 120,
+  "agent_max_runs": 2,
+  "agent_max_steps": 20,
+  "browser_mode": "auto",
+  "browser_enabled": true,
+  "tinyfish_paid_task_budget_usd": 1.0,
+  "browser_max_sessions": 2,
+  "browser_max_minutes": 10.0,
+  "tor_mode": "auto",
+  "tor_enabled": true,
+  "tor_browser_mode": "auto",
+  "computer_mode": "ask",
+  "workspace_roots": [],
+  "device_display_name": "",
+  "auto_commit": false,
+  "allow_push": false
+ },
+ "backends": {
+  "generated_at": "2026-11-22T14:49:11.192048+00:00",
+  "subsystems": {
+   "ai": {
+    "state": "unavailable",
+    "message": "Подходящих GPU сейчас нет в наличии. Поиск можно повторить.",
+    "detail_code": "gpu_unavailable",
+    "recoverable": true,
+    "action": "retry",
+    "details": {
+     "provider": "llamacpp",
+     "model": "fake-qwen",
+     "configured": true,
+     "compute_state": "searching",
+     "compact_ai": "unavailable",
+     "compute_search_active": false,
+     "compute_search_deadline": "2026-11-22T14:24:40.317438+00:00",
+     "managed": null,
+     "datacenter": null,
+     "idle_deadline": null,
+     "operation_id": null,
+     "current_stage": null,
+     "started_at": null,
+     "observed_at": "2026-11-22T14:49:11.192048+00:00",
+     "startup_deadline": null,
+     "last_success_at": null,
+     "readiness_valid_until": null,
+     "terminal_state": null,
+     "typed_error": "gpu_unavailable",
+     "wait_active": false,
+     "wait_elapsed_seconds": null,
+     "wait_attempts": null,
+     "wait_next_attempt_at": null,
+     "wait_background": false
+    }
+   },
+   "computer": {
+    "state": "ready",
+    "message": "Компьютер готов.",
+    "detail_code": null,
+    "recoverable": false,
+    "action": null,
+    "details": {
+     "computer_mode": "ask",
+     "paired": true,
+     "heartbeat_age_seconds": 4.3,
+     "host_running": true,
+     "device": {
+      "display_name": "Windows device",
+      "platform": "windows",
+      "last_seen": "2026-11-22T14:49:06.919478",
+      "capabilities": {
+       "tools": [
+        "fs",
+        "process",
+        "registry",
+        "credential",
+        "system"
+       ]
+      }
+     }
+    }
+   },
+   "web": {
+    "state": "not_configured",
+    "message": "Веб не настроен. Добавьте TinyFish API key в настройках Canalla LLM.",
+    "detail_code": "web_not_configured",
+    "recoverable": true,
+    "action": "configure",
+    "details": {
+     "provider": "TinyFish",
+     "configured": false,
+     "probe": "configuration",
+     "search_enabled": true,
+     "fetch_enabled": true,
+     "agent_mode": "auto",
+     "browser_mode": "auto",
+     "search_fetch_free": true,
+     "tor_search_configured": false
+    }
+   },
+   "tor": {
+    "state": "ready",
+    "message": "Tor готов: цепь проверена.",
+    "detail_code": null,
+    "recoverable": false,
+    "action": null,
+    "details": {
+     "mode": "auto",
+     "proxy_host": "127.0.0.1",
+     "proxy_port": 9050,
+     "configured_port": 9050,
+     "socks_listening": true,
+     "verified_chain": true,
+     "verified_at": "2026-11-22T14:39:38.562831+00:00",
+     "proof_ttl_seconds": 900,
+     "method": "socks5h",
+     "managed": true,
+     "binary": {
+      "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\runtime\\tor\\tor.exe",
+      "source": "bundled"
+     },
+     "candidates": [
+      9050,
+      9150
+     ],
+     "required": false,
+     "fallback": "none"
+    }
+   },
+   "memory": {
+    "state": "ready",
+    "message": "Память включена.",
+    "detail_code": null,
+    "recoverable": false,
+    "action": null,
+    "details": {
+     "enabled": true,
+     "relevant_memory": true,
+     "max_items": 12,
+     "retrieval": "lexical",
+     "items": 0
+    }
+   }
+  },
+  "balance": {
+   "configured": true,
+   "available": true,
+   "balance_usd": "13.007060813",
+   "account_spend_per_hr": "0.01",
+   "low": false,
+   "low_threshold_usd": "5.00",
+   "stale": false,
+   "error_code": null,
+   "message": null,
+   "fetched_at": "2026-11-22T14:48:56.499361+00:00",
+   "last_success_at": "2026-11-22T14:48:56.499361+00:00",
+   "refresh_seconds": 15.0,
+   "shared_account": true,
+   "read_only": true,
+   "active_session": null
+  }
+ },
+ "put": 200,
+ "put_body": "{\"search_enabled\":true,\"fetch_enabled\":true,\"default_mode\":\"auto\",\"agent_mode\":\"auto\",\"agent_enabled\":true,\"agent_run_budget\":0.25,\"agent_daily_budget\":1.0,\"agent_max_runtime\":120,\"agent_max_runs\":2,\"agent_max_steps\":20,\"browser_mode\":\"auto\",\"browser_enabled\":true,\"tinyfish_paid_task_budget_usd\":1.0,\"browser_max_sessions\":2,\"browser_max_minutes\":10.0,\"tor_mode\":\"off\",\"tor_enabled\":false,\"tor_browser_mode\":\"auto\",\"computer_mode\":\"trusted\",\"workspace_roots\":[\"C:\\\\Users\\\\Volkr\\\\AppData\\\\Local\\\\Temp",
+ "saved": {
+  "search_enabled": true,
+  "fetch_enabled": true,
+  "default_mode": "auto",
+  "agent_mode": "auto",
+  "agent_enabled": true,
+  "agent_run_budget": 0.25,
+  "agent_daily_budget": 1.0,
+  "agent_max_runtime": 120,
+  "agent_max_runs": 2,
+  "agent_max_steps": 20,
+  "browser_mode": "auto",
+  "browser_enabled": true,
+  "tinyfish_paid_task_budget_usd": 1.0,
+  "browser_max_sessions": 2,
+  "browser_max_minutes": 10.0,
+  "tor_mode": "off",
+  "tor_enabled": false,
+  "tor_browser_mode": "auto",
+  "computer_mode": "trusted",
+  "workspace_roots": [
+   "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace"
+  ],
+  "device_display_name": "",
+  "auto_commit": false,
+  "allow_push": false
+ }
+}

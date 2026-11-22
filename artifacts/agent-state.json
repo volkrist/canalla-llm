@@ -2,168 +2,94 @@
   "schema": 1,
   "project": "Canalla LLM Desktop",
   "version": "1.2.7",
-  "branch": "feature/canalla-1.2.7-autonomous-agent",
-  "updated_at": "2026-11-22",
-  "goal": "Finish 1.2.7 acceptance without paid spend, then grow Canalla into a verified autonomous agent",
-  "phase": "release candidate blocked: desktop staging and LIVE remain",
-  "state_machine": "DISCOVER -> BASELINE -> PLAN -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
+  "branch": "feature/canalla-1.2.7-overnight",
+  "base_branch": "feature/canalla-1.2.7-autonomous-agent",
+  "base_head": "8428fc7",
+  "updated_at": "2026-11-23",
+  "goal": "Finish 1.2.7 acceptance: desktop staging through the real window, LEVEL 7 negatives, a real-model LIVE and a current installer",
+  "phase": "desktop staging and negatives done; LIVE blocked by GPU capacity at the model volume's datacenter; packaging next",
+  "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
-      "id": "AUDIT",
-      "name": "Read-only audit of repo, production, monitor and spend",
+      "id": "BASELINE",
+      "name": "Restore the real state and rebuild this worktree's toolchain",
       "status": "PASS",
-      "evidence": "HEAD d5a072e; origin in sync; production 2/54/120/63/30 integrity ok; 0 Pods"
+      "evidence": "ozone-daisy worktree was detached at v1.2.0; moved to 8428fc7, branch feature/canalla-1.2.7-overnight; Python 3.12.9 venv from apps/backend/requirements.lock; targeted suite 70 passed"
     },
     {
-      "id": "WINDOWS-CI",
-      "name": "Free Windows environment: dispatch the existing CI workflow on windows-latest",
+      "id": "SIDECAR",
+      "name": "Rebuild the packaged backend from HEAD",
       "status": "PASS",
-      "evidence": "CI on fa43168: 7/7 jobs PASS (run 44967663631, 18m07s); Linux gate 44966302721 PASS 7m43s; local release-gate developer 9/9 PASS"
+      "evidence": "PyInstaller onedir alex-backend.exe, 23 449 656 bytes, sha256 a8ed986eaf893cefc4a437e94444f0760a196f207d367926fc2d034af637f829, source_digest 9dda6876, 165 files, provenance test 11 passed"
     },
     {
-      "id": "WINDOWS-INSTALL",
-      "name": "Clean install / first run / restart / uninstall on the host with snapshot+rename isolation",
+      "id": "STAGING",
+      "name": "Real Canalla window on an isolated data root with a staging model",
       "status": "PASS",
-      "evidence": "clean install 1.2.7 (1088 files, Tor+host present), first run and restart on an isolated data root, uninstall removes the directory and keeps the data root; production restored byte for byte"
+      "evidence": "alex-llm.exe (release, e78ca91 build, no desktop changes since) + own venv backend via dev_owned, WebView2 CDP 9243, data root %TEMP%/canalla-127-stage/root, device credential target 'Canalla LLM/staging/127'; owner registration, streamed markdown, copy button"
     },
     {
-      "id": "UPDATER-E2E",
-      "name": "Updater E2E without publishing (local manifest + production-signed package)",
-      "status": "PARTIAL",
-      "evidence": "signature/key/URL/tamper-refusal verified by the gate and Rust tests; full download+install needs a published manifest, which is not authorized"
+      "id": "STAGING-TASK",
+      "name": "TaskDesk through the window's own tool loop",
+      "status": "PASS",
+      "evidence": "task a8349648: COMPLETED, 4 real files, real pytest (.pytest_cache), verification.tests=passed, evidence_ok, 2 independent checks, panel shows Завершено"
     },
     {
-      "id": "DURABLE-RESUME",
-      "name": "Durable resume evidence (LEVEL 7 mechanics) without a paid GPU",
+      "id": "STAGING-RECOVERY",
+      "name": "Backend killed mid-task, resumed from the window",
+      "status": "PASS",
+      "evidence": "task 94977f36: backend PID 16332 killed and confirmed dead, desktop restarted it, Resume pressed in the window, same task id, COMPLETED, files_changed 4, verification.tests=passed"
+    },
+    {
+      "id": "DEFECTS",
+      "name": "Defects found and fixed while staging",
+      "status": "PASS",
+      "evidence": "1) auxiliary web_search failure failed the current coding step and the task (task.py _advance_step); 2) a concluded task never emitted its terminal task event, so the panel stayed Работает/0 (chat_stream.py); 3) task panel kept a stale running snapshot after the stream died with its backend (useChat.ts); 4) a non-object checkpoint crashed resume readers (checkpoint_of); 5) resume of a non-resumable task wrote a false RESUMED event"
+    },
+    {
+      "id": "NEGATIVES",
+      "name": "LEVEL 7 negative scenarios",
       "status": "PASS_PARTIAL",
-      "evidence": "tests/test_127_recovery_e2e.py: killed process -> new process resumes the same task, verifies the side effect instead of repeating it"
+      "evidence": "18-row matrix mapped to tests; new: test_127_step_accounting.py (4), test_127_level7_negative_matrix.py (4, corrupt checkpoint / double resume / finished resume / observation); full backend suite 1222 passed + these"
     },
     {
-      "id": "GAP-ANALYSIS",
-      "name": "Capability gap analysis: research, browser, computer, coding, repair, memory, security",
-      "status": "PASS",
-      "evidence": "docs/agent-capabilities.md updated: research search+fetch now VERIFIED live; memory cross-process restart VERIFIED; security find/fix/recheck VERIFIED offline"
-    },
-    {
-      "id": "SCENARIOS",
-      "name": "Scenario matrix A-H statuses with reproducible evidence",
-      "status": "PASS_PARTIAL",
-      "evidence": "A PARTIAL (free search live), B PASS (live TaskDesk), C PARTIAL, D PASS, E PASS (mechanics), F PARTIAL, G PASS (context), H PASS; LEVEL 6 PASS, LEVEL 7 NOT_PROVEN"
-    },
-    {
-      "id": "ZED-MODEL",
-      "name": "Verify the Zed development model configuration (read-only unless a safe change is needed)",
-      "status": "PASS",
-      "evidence": "Zed 1.26.2 settings: provider deepseek, model deepseek-flash, thinking on, effort high; no change needed"
-    },
-    {
-      "id": "LEVEL6",
-      "name": "Real-model verified completion (one LIVE run)",
-      "status": "PASS",
-      "evidence": "LIVE run 0ef569505ce04d73bdf5cb722949415e: real Qwen built TaskDesk (app/db/run/test_api), 12 tests passed, POST /api/tasks 201, SQLite row, independent browser screenshot, provenance REAL_MODEL_CONFIRMED (16 responses, 15 tool calls, tampered 0), VERIFY_PASSED"
-    },
-    {
-      "id": "LEVEL7",
-      "name": "Durable resume with a real model",
-      "status": "VERIFIED_OFFLINE",
-      "evidence": "free_resume_e2e PASS (run 60ad5d0b); live run with the real model still required"
-    },
-    {
-      "id": "REPORT",
-      "name": "Full report to Desktop (.md + .html) and artifacts/reports",
-      "status": "PASS",
-      "evidence": "artifacts/reports/CANALLA-1.2.7-CHECKREFUSED-2026-11-22.md/.html + Desktop copies"
-    },
-    {
-      "id": "FREE-SEARCH",
-      "name": "Provider-agnostic search and fetch without a paid key",
-      "status": "PASS",
-      "evidence": "app/tools/search: Wikipedia/arXiv/Stack Exchange/GitHub adapters; web_fetch falls back to the product's robots-aware reader; 17 offline tests + 5 live_web tests passed against real public APIs; artifacts/acceptance-search/free-search-live.json"
-    },
-    {
-      "id": "MEMORY-RESUME",
-      "name": "Project memory across a backend restart (scenario G)",
-      "status": "PASS",
-      "evidence": "tests/test_127_memory_resume.py: three separate processes share only SQLite; project memory reaches the model context, other project and other account do not leak; deletion and use_memory=false verified; defect fixed in _drop_superseded"
-    },
-    {
-      "id": "SECURITY-REPAIR",
-      "name": "Security find -> fix -> re-check on a local fixture (scenario F)",
-      "status": "PASS_PARTIAL",
-      "evidence": "tests/test_127_security_repair.py: 6 planted defects found with CWE, same engine re-checks the fix as clean; the fix is scripted, model-driven repair needs a LIVE"
+      "id": "LIVE",
+      "name": "Real-model LIVE (LEVEL 6/7 + Desktop LIVE)",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": "preflight: balance 12.9876163686, 0 pods, affordable 4.4876163686; catalogue: zero compatible (>=48GB) GPUs bookable in US-TX-3 at any ceiling up to $5.00, so no Pod can mount volume uwgeaie5b0; typed gpu_unavailable, no Pod created, $0.00 spent"
     }
   ],
-  "production": {
-    "installed_version": "1.2.6",
-    "installed_exe_sha256": "21b50e462156b9f109303623e4c67225d4e44daad981d8f439a83d16c8cafaf1",
-    "db_counts": {
-      "users": 2,
-      "chats": 54,
-      "messages": 120,
-      "paired_devices": 63,
-      "local_tasks": 30
-    },
-    "integrity": "ok",
-    "foreign_key_violations": 0
-  },
   "money": {
     "batch_id": "d516f71c83f347289452398e0f972f98",
     "cap_usd": 5.0,
     "spent_usd": 0.4298,
-    "balance_before_usd": 13.1542574433,
-    "balance_after_usd": 13.0751163684,
-    "balance_delta_usd": 0.0791,
+    "balance_before_usd": 12.9876163686,
+    "balance_after_usd": 12.9876163686,
     "remaining_usd": 4.5702,
     "reserve_usd": 8.5,
-    "state": "PAID_BATCH_EXHAUSTED_BY_POD_LIMIT",
+    "affordable_usd": 4.4876163686,
+    "state": "NO_POD_CAPACITY_AT_VOLUME_DATACENTER",
     "pods_created": 3,
     "pods_active": 0,
-    "attempts": 3
+    "spent_this_session_usd": 0.0
+  },
+  "production": {
+    "installed_version": "1.2.6",
+    "touched": false,
+    "note": "staging used its own data root, device dir, credential target, ports and workspace; the installed app was never launched"
   },
   "blockers": [
     {
-      "id": "DESKTOP-STAGING",
-      "reason": "the real 1.2.7 window, chat, tools and GUI recovery were not exercised at all",
-      "status": "IN_PROGRESS"
-    },
-    {
       "id": "LEVEL7-LIVE",
-      "reason": "no real-model resume run; the free E2E passes but is not LIVE evidence",
-      "status": "BLOCKED_BY_AUTHORIZATION"
-    },
-    {
-      "id": "PAID-BATCH",
-      "reason": "series d516f71c is exhausted (3/3 pods); a linked batch continuation is required and must not be created unilaterally",
-      "status": "BLOCKED_BY_AUTHORIZATION"
+      "reason": "no compatible GPU bookable in US-TX-3, the datacenter of the model's Network Volume; buying another volume or moving the model is out of scope",
+      "status": "BLOCKED_EXTERNAL"
     },
     {
       "id": "INSTALLER",
-      "reason": "1.2.7 installer not rebuilt from 481c011 and CI not run on this HEAD",
+      "reason": "the 1.2.7 installer in the primary worktree was built at e78ca91 and its backend is now stale relative to HEAD plus this session's fixes",
       "status": "IN_PROGRESS"
     }
   ],
-  "release_artifact": {
-    "name": "Canalla LLM_1.2.7_x64-setup.exe",
-    "size": 96568902,
-    "sha256": "ec47412e2dd01ca2b0438447ff1fa512ec606031c30b845f5b2ec63deed4d103",
-    "built_at_commit": "e78ca91b9fdb40a035839a44a4e4ec583caf773d",
-    "release_gate": "candidate: 22 steps, 0 FAIL, 0 BLOCKED"
-  },
-  "head": "481c011",
-  "note": "the 1.2.7 installer was built at e78ca91; the capability work after it does not change that artifact",
-  "engineering_state": "LEVEL7_OFFLINE_PASS; DESKTOP_STAGING_NOT_STARTED",
-  "live_authorization_state": "BATCH_EXHAUSTED_BY_POD_LIMIT",
-  "level7_free_e2e": {
-    "status": "PASS",
-    "evidence": "run 60ad5d0b: real pytest through the host loop, kill while VERIFYING, same task id, new backend host PIDs, verify_result after restart, verification.tests=passed, evidence_ok=true, exactly one COMPLETED",
-    "root_cause_fixed": "the fake planner counter drifted by one call and replayed a write after pytest, marking verification stale; the scenario is now transcript-driven and never writes after the test output appears"
-  },
-  "next_executable_action": "build the staging runtime from 481c011 (isolated data root, device dir, workspace), launch the real window, drive chat and a task through the GUI",
-  "tests": {
-    "regression": "70 passed",
-    "free_resume_e2e": "PASS twice",
-    "ruff": "clean",
-    "basedpyright": "0/0",
-    "monitor_armed": "8/8"
-  }
+  "head": "8428fc7",
+  "next_executable_action": "rebuild the installer from HEAD, verify the artifact, and continue the free acceptance matrix"
 }

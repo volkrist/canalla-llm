@@ -1,0 +1,9 @@
+{
+ "stage": "restore",
+ "cdp": "http://127.0.0.1:9243",
+ "email": "staging-owner-127@example.com",
+ "history_restored": true,
+ "task_desk_visible": true,
+ "composer_ready": true,
+ "screenshot": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\staging\\shots\\06-after-restart.png"
+}

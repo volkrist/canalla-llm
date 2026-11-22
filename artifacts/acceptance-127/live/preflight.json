@@ -1,0 +1,82 @@
+{
+ "at": "2026-11-22T16:32:43.062068+00:00",
+ "credential_present": true,
+ "volume_id": "uwgeaie5b0",
+ "datacenter": "US-TX-3",
+ "min_vram_gb": 48,
+ "balance_usd": "12.9876163686",
+ "current_spend_per_hr": "0.01",
+ "pods": [],
+ "pods_active": [],
+ "volume": {
+  "id": "uwgeaie5b0",
+  "size_gb": 50,
+  "datacenter": "US-TX-3",
+  "mount": null
+ },
+ "cheapest_compatible": [
+  {
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+   "vram_gb": 96,
+   "price_per_hour": "0.5",
+   "available_in": {}
+  },
+  {
+   "gpu": "NVIDIA A40",
+   "vram_gb": 48,
+   "price_per_hour": "0.59",
+   "available_in": {
+    "CA-MTL-1": "LOW",
+    "EU-SE-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA RTX A6000",
+   "vram_gb": 48,
+   "price_per_hour": "0.69",
+   "available_in": {}
+  },
+  {
+   "gpu": "NVIDIA L40",
+   "vram_gb": 48,
+   "price_per_hour": "0.82",
+   "available_in": {}
+  },
+  {
+   "gpu": "NVIDIA RTX PRO 5000 Blackwell",
+   "vram_gb": 48,
+   "price_per_hour": "0.96",
+   "available_in": {}
+  }
+ ],
+ "tx3_or_mo1": [
+  {
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "vram_gb": 80,
+   "price_per_hour": "4.39",
+   "available_in": {
+    "AP-IN-1": "LOW",
+    "AP-JP-1": "LOW",
+    "CA-MTL-1": "LOW",
+    "EU-FR-1": "LOW",
+    "EUR-IS-3": "LOW",
+    "EUR-NO-2": "LOW",
+    "US-CA-2": "LOW",
+    "US-GA-2": "LOW",
+    "US-MO-1": "LOW",
+    "US-NE-1": "LOW"
+   }
+  }
+ ],
+ "budget": {
+  "series_cap_usd": "5.00",
+  "series_spent_usd": "0.4298",
+  "series_remaining_usd": "4.5702",
+  "reserve_usd": "8.50",
+  "balance_usd": "12.9876163686",
+  "above_reserve_usd": "4.4876163686",
+  "affordable_usd": "4.4876163686"
+ },
+ "blockers": [],
+ "verdict": "READY_FOR_ONE_POD"
+}

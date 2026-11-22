@@ -30,6 +30,21 @@ from .workspace import looks_like_coding, workspace_from_settings
 
 STEP_DONE = {"COMPLETED", "SKIPPED", "CANCELLED"}
 WRITE_TOOLS = {"write_file", "patch_file", "create_directory", "copy_file", "move_file", "delete_file"}
+
+
+def checkpoint_of(row) -> dict:
+    """The task checkpoint, treated as untrusted input.
+
+    A restored backup, a hand-edited row or a future schema can leave a JSON value that is not an
+    object. Every reader used `row.checkpoint or {}`, which is only safe for `None`: a string or a
+    list got past it and the next `.get` raised, turning a resumable task into a crash. `checkpoint_of`
+    makes a corrupt checkpoint mean "nothing was saved yet", which is the honest reading and leaves
+    the controller to rebuild from verified facts instead of trusting garbage.
+    """
+    value = getattr(row, "checkpoint", None)
+    return value if isinstance(value, dict) else {}
+
+
 VERIFY_TOOLS = {"run_python", "run_process", "run_powershell", "git_status", "git_diff"}
 RETRYABLE = {
     "timeout",
@@ -302,7 +317,7 @@ class LocalTaskController:
             row.facts = facts
         extra = _git_snapshot(workspace.git_root)
         if extra:
-            row.checkpoint = {**(row.checkpoint or {}), **extra}
+            row.checkpoint = {**checkpoint_of(row), **extra}
         machine.transition(row, machine.PLANNING)
         lowered = prompt.lower()
         steps = default_plan(
@@ -398,8 +413,8 @@ class LocalTaskController:
         context.autonomous = True
         context.task_title = row.title
         context.files_changed = row.files_changed
-        context.task_commands = list((row.checkpoint or {}).get("commands") or [])
-        context.completed_digests = list((row.checkpoint or {}).get("digests_completed") or [])
+        context.task_commands = list(checkpoint_of(row).get("commands") or [])
+        context.completed_digests = list(checkpoint_of(row).get("digests_completed") or [])
         self._bind_runtime(context, row)
         return row
 
@@ -420,14 +435,14 @@ class LocalTaskController:
         from .targets import last_file_target
 
         context.verified_facts = facts
-        transcript = (row.checkpoint or {}).get("tool_transcript")
+        transcript = checkpoint_of(row).get("tool_transcript")
         context.resume_transcript = list(transcript) if isinstance(transcript, list) else []
         context.llm_retry_at = facts.get("llm_retry_at")
         context.llm_retry_since = facts.get("llm_retry_since")
         context.last_file_target = last_file_target(facts) or self.previous_file_target(
             row.user_id, row.chat_id
         )
-        owned = list((row.checkpoint or {}).get("owned_processes") or [])
+        owned = list(checkpoint_of(row).get("owned_processes") or [])
         if owned:
             context.owned_process = owned[-1]
         else:
@@ -471,7 +486,7 @@ class LocalTaskController:
             if message.get("tool_call_id"):
                 entry["tool_call_id"] = str(message["tool_call_id"])[:80]
             items.append(entry)
-        checkpoint = dict(row.checkpoint or {})
+        checkpoint = dict(checkpoint_of(row))
         checkpoint["tool_transcript"] = items[-24:]
         row.checkpoint = checkpoint
         db.commit()
@@ -481,7 +496,7 @@ class LocalTaskController:
         row = self._row(db, context)
         if not row:
             return
-        checkpoint = dict(row.checkpoint or {})
+        checkpoint = dict(checkpoint_of(row))
         checkpoint.pop("tool_transcript", None)
         row.checkpoint = checkpoint
         row.facts = reset_llm_retry(row.facts or {})
@@ -498,7 +513,7 @@ class LocalTaskController:
                 .limit(8)
             ).all()
             for row in rows:
-                owned = list((row.checkpoint or {}).get("owned_processes") or [])
+                owned = list(checkpoint_of(row).get("owned_processes") or [])
                 if owned:
                     return owned[-1]
         return None
@@ -625,7 +640,7 @@ class LocalTaskController:
             item["digest"] for item in runs if item.get("status") == "completed" and item.get("digest")
         ]
         row.checkpoint = {
-            **(row.checkpoint or {}),
+            **checkpoint_of(row),
             "changed_files": [item for item in runs if item.get("before") or item.get("after")],
             "commands": list(getattr(context, "task_commands", [])),
             "files_changed": row.files_changed,
@@ -639,8 +654,8 @@ class LocalTaskController:
             completed_steps=[step.key for step in self.steps(db, row.id) if step.status == "COMPLETED"],
             workspace_state={
                 "workspace": row.workspace,
-                "git_head": (row.checkpoint or {}).get("git_head"),
-                "changed_files": row.checkpoint.get("changed_files") if row.checkpoint else [],
+                "git_head": checkpoint_of(row).get("git_head"),
+                "changed_files": checkpoint_of(row).get("changed_files"),
             },
             verification=row.verification or {},
         )
@@ -755,7 +770,7 @@ class LocalTaskController:
             from ..tinyfish.budget import exhausted
 
             prefs = getattr(context, "settings", None) or WebSettings()
-            if exhausted(row.checkpoint, cfg, prefs):
+            if exhausted(checkpoint_of(row), cfg, prefs):
                 return "task_budget"
         return None
 
@@ -778,7 +793,7 @@ class LocalTaskController:
             raise ToolError(code)
         same = [
             item
-            for item in (row.checkpoint or {}).get("commands") or []
+            for item in checkpoint_of(row).get("commands") or []
             if item.get("digest") == digest_value and item.get("tool") == name
         ]
         if len(same) >= get_settings().tools_task_max_same_payload + 1:
@@ -968,7 +983,7 @@ class LocalTaskController:
             pid = int(match.group(1)) if match else None
         run_id = meta.get("tool_run_id") or getattr(context, "run_id", None)
         if pid or (run_id and name in {"run_python", "run_process", "run_powershell"}):
-            checkpoint = dict(row.checkpoint or {})
+            checkpoint = dict(checkpoint_of(row))
             owned = list(checkpoint.get("owned_processes") or [])
             owned.append({"pid": pid, "tool_run_id": run_id, "started_by_alex": True})
             checkpoint["owned_processes"] = owned[-8:]
@@ -1032,7 +1047,15 @@ class LocalTaskController:
             "plan": True,
             "execute": True,
         }
+        # A failure may only fail a step the tool actually belongs to. A policy-issued search is
+        # an auxiliary lookup: a real build died because `web_search` found nothing for the task
+        # prompt while the "Inspect the workspace" step was current, and the controller failed
+        # that step and then the whole task. `plan` and `execute` stay generic by design; `verify`
+        # does not, so an unrelated failure cannot fail a verification step.
+        belongs = bool(mapped.get(category)) or category in {"plan", "execute"}
         if failed:
+            if not belongs:
+                return
             if current.attempts >= current.max_attempts:
                 current.status = "FAILED"
                 current.finished_at = now()
@@ -1075,11 +1098,11 @@ class LocalTaskController:
             }:
                 return None
             facts = row.facts or {}
-            command = list((row.checkpoint or {}).get("test_command") or workspace.test_command)
-            via = (row.checkpoint or {}).get("test_via") or workspace.test_via
+            command = list(checkpoint_of(row).get("test_command") or workspace.test_command)
+            via = checkpoint_of(row).get("test_via") or workspace.test_via
             if getattr(context, "computer_mode", "off") == "off":
                 return None
-            commands = (row.checkpoint or {}).get("commands") or []
+            commands = checkpoint_of(row).get("commands") or []
             last_tool = commands[-1]["tool"] if commands else ""
             write_tools = {"write_file", "patch_file", "create_directory"}
             conflict_path = (facts or {}).get("conflict_path")
@@ -1156,8 +1179,8 @@ class LocalTaskController:
         for path in list((facts.get("file_hashes") or {}).keys())[:12]:
             if os.path.isabs(path):
                 checks.append({"kind": "file_exists", "target": path, "min_bytes": 1})
-        command = list((row.checkpoint or {}).get("test_command") or workspace.test_command)
-        via = (row.checkpoint or {}).get("test_via") or workspace.test_via
+        command = list(checkpoint_of(row).get("test_command") or workspace.test_command)
+        via = checkpoint_of(row).get("test_via") or workspace.test_via
         if command and workspace.root:
             cwd = _tests_root(workspace.root)
             if via == "run_python":
@@ -1193,13 +1216,13 @@ class LocalTaskController:
         facts = row.facts or {}
         if (
             facts.get("last_progress_error") == "no_progress"
-            and (row.checkpoint or {}).get("revised_for") != "no_progress"
+            and checkpoint_of(row).get("revised_for") != "no_progress"
         ):
             from .facts import bump_metric
 
             row.facts = bump_metric(facts, "replans")
             row.plan_revision += 1
-            row.checkpoint = {**(row.checkpoint or {}), "revised_for": "no_progress"}
+            row.checkpoint = {**checkpoint_of(row), "revised_for": "no_progress"}
             append_event(
                 db,
                 row.id,
@@ -1211,12 +1234,12 @@ class LocalTaskController:
             facts = row.facts or {}
         if not getattr(context, "coding_task", False):
             return
-        last = ((row.checkpoint or {}).get("commands") or [])[-1:]
+        last = (checkpoint_of(row).get("commands") or [])[-1:]
         if not last or last[0].get("tool") not in {"run_python", "run_process"}:
             return
         if facts.get("tests_passed") is False and facts.get("last_failures"):
             signature = str(facts["last_failures"][:1])
-            if (row.checkpoint or {}).get("revised_for") == signature:
+            if checkpoint_of(row).get("revised_for") == signature:
                 return
             cfg = get_settings()
             if row.plan_revision >= cfg.tools_task_max_plan_revisions:
@@ -1224,7 +1247,7 @@ class LocalTaskController:
             extra = revision_steps(str(facts["last_failures"][:1]))
             start = len(self.steps(db, row.id))
             row.plan_revision += 1
-            row.checkpoint = {**(row.checkpoint or {}), "revised_for": signature}
+            row.checkpoint = {**checkpoint_of(row), "revised_for": signature}
             for index, item in enumerate(extra):
                 db.add(
                     TaskStep(
@@ -1268,10 +1291,12 @@ class LocalTaskController:
             raise ToolError("not_found")
         task.pause_requested = False
         task.stop_requested = False
+        changed = False
         if task.status == machine.WAITING_WORKSPACE:
             if owns_write(db, task.workspace, task.id):
                 machine.transition(task, machine.RECOVERING)
                 machine.transition(task, machine.READY)
+                changed = True
         elif task.status in {
             machine.PAUSED,
             machine.INTERRUPTED,
@@ -1287,7 +1312,13 @@ class LocalTaskController:
             }:
                 machine.transition(task, machine.RECOVERING)
             machine.transition(task, machine.READY)
-        append_event(db, task.id, "RESUMED", {})
+            changed = True
+        # A resume of a task that is not resumable (already COMPLETED, already READY, still
+        # waiting for its workspace lock) is a no-op. Recording RESUMED for it made the journal
+        # claim work that never restarted — the second click of a double-pressed button, or a
+        # stale window re-sending the request.
+        if changed:
+            append_event(db, task.id, "RESUMED", {})
         task.updated_at = now()
         db.commit()
         return task
@@ -1332,7 +1363,7 @@ class LocalTaskController:
             return
         from ..tinyfish.budget import load_budget, store_budget
 
-        budget = load_budget(row.checkpoint)
+        budget = load_budget(checkpoint_of(row))
         secrets = getattr(context, "secrets", ())
         cost = float(result.cost_estimate or 0)
         if definition.capability == "agent":
@@ -1370,7 +1401,7 @@ class LocalTaskController:
                     {"estimated_provider_cost": cost},
                     secrets,
                 )
-        row.checkpoint = store_budget(row.checkpoint, budget)
+        row.checkpoint = store_budget(checkpoint_of(row), budget)
         append_event(
             db,
             row.id,
@@ -1554,7 +1585,7 @@ class LocalTaskController:
             if "verification_required" not in missing:
                 missing.append("verification_required")
         if coding:
-            commands = (row.checkpoint or {}).get("commands") or []
+            commands = checkpoint_of(row).get("commands") or []
             changed = any(item.get("tool") in WRITE_TOOLS for item in commands) or bool(
                 facts.get("file_hashes")
             )
@@ -1576,7 +1607,7 @@ class LocalTaskController:
         # research task - never as an impossible condition inside a build.
         research_used = any(
             str(item.get("tool") or "").startswith(("web_", "tor_"))
-            for item in ((row.checkpoint or {}).get("commands") or [])
+            for item in (checkpoint_of(row).get("commands") or [])
         )
         if (
             (research_used or not coding)
@@ -1675,7 +1706,7 @@ class LocalTaskController:
             "queue_position": waiter_position(db, row.id),
             "promoted_from_queue": bool((row.facts or {}).get("promoted_from_queue")),
             "metrics": (row.facts or {}).get("metrics") or {},
-            "tinyfish": (row.checkpoint or {}).get("tinyfish") or {},
+            "tinyfish": checkpoint_of(row).get("tinyfish") or {},
             "steps": [
                 {
                     "id": step.id,
@@ -1709,7 +1740,7 @@ class LocalTaskController:
         facts = row.facts or {}
         scope = facts.get("scope") or {}
         metrics = facts.get("metrics") or {}
-        checkpoint = row.checkpoint or {}
+        checkpoint = checkpoint_of(row)
         current = next((step.title for step in steps if step.status == "RUNNING"), row.current_step or "none")
         criteria = "; ".join((row.success_criteria or {}).get("all") or [])
         verified = public_block(facts)
@@ -1841,7 +1872,7 @@ def recover_interrupted():
         from sqlalchemy import select
 
         for row in db.scalars(select(LocalTask).where(LocalTask.finished_at.is_(None))).all():
-            raw = ((row.checkpoint or {}).get("tinyfish") or {}) if isinstance(row.checkpoint, dict) else {}
+            raw = checkpoint_of(row).get("tinyfish") or {}
             session_id = str(raw.get("active_browser_session_id") or "")
             run_id = str(raw.get("active_agent_run_id") or "")
             if session_id:
@@ -1849,7 +1880,7 @@ def recover_interrupted():
             if run_id:
                 leftover_agents.append(run_id)
             if session_id or run_id:
-                updated = dict(row.checkpoint or {})
+                updated = dict(checkpoint_of(row))
                 tiny = dict(raw)
                 tiny["active_browser_session_id"] = ""
                 tiny["active_agent_run_id"] = ""
