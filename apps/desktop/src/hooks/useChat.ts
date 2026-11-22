@@ -375,34 +375,53 @@ export function useChat(api: Api, onExpired: () => void) {
     } finally {
       streamRef.current = null;
       if (active.current && accepted && id) {
+        // Each read stands on its own. When the backend died with the turn, the first read throws
+        // while the desktop is still restarting it, and one shared `try` used to skip everything
+        // after it — including the task snapshot that tells the panel the run was interrupted.
         try {
           if (selectedRef.current === id) {
             const saved = await api.settledMessages(id);
             if (active.current) setMessages(saved);
+          }
+        } catch (e) {
+          handleError(e);
+        }
+        try {
+          if (selectedRef.current === id) {
             const runs = await api.json<ToolRun[]>(
               "/tools/runs?chat_id=" + encodeURIComponent(id),
             );
             if (active.current) setToolRuns(runs);
-            // A stream that died with its backend (or with the network) leaves the last task
-            // snapshot it received — "Работает" with a frozen clock. The task itself is fine:
-            // the controller recorded INTERRUPTED and the row is resumable. Re-read it, so the
-            // panel tells the truth and offers Resume instead of pretending the work continues.
-            const listed = await api.json<AutonomousTask[]>(
-              "/tasks?chat_id=" + encodeURIComponent(id),
-            );
-            if (active.current) {
-              const current =
-                listed.find(
-                  (item) =>
-                    !["COMPLETED", "FAILED", "STOPPED", "CANCELLED"].includes(
-                      item.status,
-                    ),
-                ) || listed[0];
-              setTask(current ?? null);
-            }
           }
         } catch (e) {
           handleError(e);
+        }
+        // A stream that died with its backend (or with the network) leaves the last task snapshot
+        // it received — "Работает" with a frozen clock. The task itself is fine: the controller
+        // recorded INTERRUPTED and the row is resumable. Ask again until the backend answers, so
+        // the panel tells the truth and offers Resume instead of pretending the work continues.
+        if (selectedRef.current === id) {
+          for (let attempt = 0; attempt < 6 && active.current; attempt += 1) {
+            try {
+              const listed = await api.json<AutonomousTask[]>(
+                "/tasks?chat_id=" + encodeURIComponent(id),
+              );
+              if (active.current) {
+                const current =
+                  listed.find(
+                    (item) =>
+                      !["COMPLETED", "FAILED", "STOPPED", "CANCELLED"].includes(
+                        item.status,
+                      ),
+                  ) || listed[0];
+                setTask(current ?? null);
+              }
+              break;
+            } catch {
+              if (attempt === 5) break;
+              await new Promise((resolve) => window.setTimeout(resolve, 1500));
+            }
+          }
         }
       }
       if (active.current) {

@@ -2,9 +2,9 @@
  "stage": "chat",
  "cdp": "http://127.0.0.1:9243",
  "email": "staging-owner-127@example.com",
- "assistant_messages_before": 1,
- "assistant_messages_after": 2,
+ "assistant_messages_before": 0,
+ "assistant_messages_after": 1,
  "last_answer_has_markdown_code": true,
- "copy_code_button": 2,
+ "copy_code_button": 1,
  "stop_settled": true
 }

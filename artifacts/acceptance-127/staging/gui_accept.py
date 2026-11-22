@@ -241,11 +241,23 @@ def stage_recovery(page: Page) -> dict:
     shot(page, "08-after-kill")
 
     # Selecting the chat again is what a user does to see the truth: the window re-reads the task
-    # from the backend instead of keeping the snapshot it received before the process died.
+    # from the backend instead of keeping the snapshot it received before the process died. Since
+    # 1.2.7 it should no longer be necessary — the panel refreshes by itself when the stream settles
+    # in error — so the automatic path is measured first and the manual one is only a fallback.
+    auto_resume = 0
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        auto_resume = page.get_by_role("button", name="Resume").count()
+        if auto_resume:
+            break
+        time.sleep(1.0)
+    auto_panel = task_status(page)
     chats = page.locator(".chat-item .chat-select")
-    if chats.count():
+    manual_reselect = False
+    if not auto_resume and chats.count():
         chats.first.click()
         page.wait_for_timeout(1500)
+        manual_reselect = True
     shot(page, "08b-after-reload")
 
     # The window may offer an explicit Resume for an interrupted task; press it the way a user
@@ -266,6 +278,9 @@ def stage_recovery(page: Page) -> dict:
     return {
         "killed_pid": pid,
         "backend_returned": revived,
+        "auto_resume_visible": auto_resume,
+        "panel_after_kill": auto_panel[:300],
+        "manual_reselect": manual_reselect,
         "resume_pressed": resumed,
         "task_id_before": task_id,
         "task_id_after": settled.get("id"),
