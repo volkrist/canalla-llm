@@ -6,57 +6,57 @@
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
   "updated_at": "2026-11-23",
-  "goal": "Finish 1.2.7 acceptance: desktop staging through the real window, LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "desktop staging and negatives done; LIVE blocked by GPU capacity at the model volume's datacenter; packaging next",
+  "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
+  "phase": "desktop staging, negatives and the installer are green; LIVE is blocked by GPU capacity at the model volume's datacenter",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
       "id": "BASELINE",
       "name": "Restore the real state and rebuild this worktree's toolchain",
       "status": "PASS",
-      "evidence": "ozone-daisy worktree was detached at v1.2.0; moved to 8428fc7, branch feature/canalla-1.2.7-overnight; Python 3.12.9 venv from apps/backend/requirements.lock; targeted suite 70 passed"
-    },
-    {
-      "id": "SIDECAR",
-      "name": "Rebuild the packaged backend from HEAD",
-      "status": "PASS",
-      "evidence": "PyInstaller onedir alex-backend.exe, 23 449 656 bytes, sha256 a8ed986eaf893cefc4a437e94444f0760a196f207d367926fc2d034af637f829, source_digest 9dda6876, 165 files, provenance test 11 passed"
+      "evidence": "ozone-daisy was detached at v1.2.0; moved to 8428fc7 and branched feature/canalla-1.2.7-overnight; Python 3.12.9 venv from requirements.lock; targeted suite 70 passed"
     },
     {
       "id": "STAGING",
-      "name": "Real Canalla window on an isolated data root with a staging model",
+      "name": "Real Canalla window on an isolated data root",
       "status": "PASS",
-      "evidence": "alex-llm.exe (release, e78ca91 build, no desktop changes since) + own venv backend via dev_owned, WebView2 CDP 9243, data root %TEMP%/canalla-127-stage/root, device credential target 'Canalla LLM/staging/127'; owner registration, streamed markdown, copy button"
+      "evidence": "release alex-llm.exe with its own data root, device dir, credential target, ports and workspace; owner registration, streamed markdown, copy button"
     },
     {
       "id": "STAGING-TASK",
       "name": "TaskDesk through the window's own tool loop",
       "status": "PASS",
-      "evidence": "task a8349648: COMPLETED, 4 real files, real pytest (.pytest_cache), verification.tests=passed, evidence_ok, 2 independent checks, panel shows Завершено"
+      "evidence": "task 35e037cd: COMPLETED, 4 real files, real pytest (.pytest_cache), verification.tests=passed, 2 independent checks, panel Завершено"
     },
     {
       "id": "STAGING-RECOVERY",
-      "name": "Backend killed mid-task, resumed from the window",
+      "name": "Backend killed mid-task and resumed from the window",
       "status": "PASS",
-      "evidence": "task 94977f36: backend PID 16332 killed and confirmed dead, desktop restarted it, Resume pressed in the window, same task id, COMPLETED, files_changed 4, verification.tests=passed"
+      "evidence": "task 40022d76: backend PID killed and confirmed dead, panel itself showed Прервано + Resume (no manual reload), same task id, COMPLETED, tests passed"
     },
     {
-      "id": "DEFECTS",
-      "name": "Defects found and fixed while staging",
+      "id": "ALWAYS-READY",
+      "name": "Backend killed during boot",
       "status": "PASS",
-      "evidence": "1) auxiliary web_search failure failed the current coding step and the task (task.py _advance_step); 2) a concluded task never emitted its terminal task event, so the panel stayed Работает/0 (chat_stream.py); 3) task panel kept a stale running snapshot after the stream died with its backend (useChat.ts); 4) a non-object checkpoint crashed resume readers (checkpoint_of); 5) resume of a non-resumable task wrote a false RESUMED event"
+      "evidence": "boot race: backend child killed during startup, window showed the honest error with Повторить запуск, then finished booting by itself; composer ready in 64.7 s"
     },
     {
       "id": "NEGATIVES",
       "name": "LEVEL 7 negative scenarios",
-      "status": "PASS_PARTIAL",
-      "evidence": "18-row matrix mapped to tests; new: test_127_step_accounting.py (4), test_127_level7_negative_matrix.py (4, corrupt checkpoint / double resume / finished resume / observation); full backend suite 1222 passed + these"
+      "status": "PASS",
+      "evidence": "18-row matrix mapped to tests; new test_127_step_accounting (4) and test_127_level7_negative_matrix (4: corrupt checkpoint, double resume, finished resume, observation); backend suite 1229 passed + 4 skipped"
+    },
+    {
+      "id": "GATE",
+      "name": "Release gate on the artifact",
+      "status": "PASS",
+      "evidence": "22 steps, 0 FAIL, 0 BLOCKED at a4af41f4d64b7615682d2e7311e739f3e5c92e14; artifact sha256 4bba1feb58cc0a5e574ef1a5581e692f1e14f59619b2bba160ad78a7c3e23061"
     },
     {
       "id": "LIVE",
       "name": "Real-model LIVE (LEVEL 6/7 + Desktop LIVE)",
       "status": "BLOCKED_EXTERNAL",
-      "evidence": "preflight: balance 12.9876163686, 0 pods, affordable 4.4876163686; catalogue: zero compatible (>=48GB) GPUs bookable in US-TX-3 at any ceiling up to $5.00, so no Pod can mount volume uwgeaie5b0; typed gpu_unavailable, no Pod created, $0.00 spent"
+      "evidence": "zero compatible (>=48GB) GPUs bookable in US-TX-3 at ceilings 0.52/1.20/5.00, so no Pod can mount volume uwgeaie5b0; typed gpu_unavailable, no Pod, $0.00 Pod spend"
     }
   ],
   "money": {
@@ -64,10 +64,12 @@
     "cap_usd": 5.0,
     "spent_usd": 0.4298,
     "balance_before_usd": 12.9876163686,
-    "balance_after_usd": 12.9876163686,
+    "balance_after_usd": 12.9681719242,
+    "balance_delta_usd": 0.019444,
+    "delta_reason": "Network Volume storage while the session ran; no Pod was created",
     "remaining_usd": 4.5702,
     "reserve_usd": 8.5,
-    "affordable_usd": 4.4876163686,
+    "affordable_usd": 4.4681719242,
     "state": "NO_POD_CAPACITY_AT_VOLUME_DATACENTER",
     "pods_created": 3,
     "pods_active": 0,
@@ -75,21 +77,47 @@
   },
   "production": {
     "installed_version": "1.2.6",
-    "touched": false,
-    "note": "staging used its own data root, device dir, credential target, ports and workspace; the installed app was never launched"
+    "installed_sha256": "21b50e462156b9f109303623e4c67225d4e44daad981d8f439a83d16c8cafaf1",
+    "db_counts": {
+      "users": 2,
+      "chats": 54,
+      "messages": 120,
+      "paired_devices": 63,
+      "local_tasks": 30
+    },
+    "integrity": "ok",
+    "foreign_key_violations": 0,
+    "alembic": "0016",
+    "touched": false
   },
+  "release_artifact": {
+    "name": "Canalla LLM_1.2.7_x64-setup.exe",
+    "size": 92473617,
+    "sha256": "4bba1feb58cc0a5e574ef1a5581e692f1e14f59619b2bba160ad78a7c3e23061",
+    "exe_sha256": "8f2e54a1a6ffcac38f69c5a050904d33c5f583317a13fc8ea8873edd66b13d4f",
+    "sidecar_sha256": "40ca318debc9ed626758e6958c0dc652ce5c0872112c5981437bb6a7fb2ae8ff",
+    "updater_key": "9B328EFF111D1FB2",
+    "authenticode": "WAIVED_BY_OWNER",
+    "built_from": "a4af41f",
+    "release_gate": "candidate: 22 steps, 0 FAIL, 0 BLOCKED"
+  },
+  "head": "a4af41f",
   "blockers": [
     {
       "id": "LEVEL7-LIVE",
-      "reason": "no compatible GPU bookable in US-TX-3, the datacenter of the model's Network Volume; buying another volume or moving the model is out of scope",
+      "reason": "no compatible GPU bookable in US-TX-3, the datacenter of the model's Network Volume",
       "status": "BLOCKED_EXTERNAL"
     },
     {
-      "id": "INSTALLER",
-      "reason": "the 1.2.7 installer in the primary worktree was built at e78ca91 and its backend is now stale relative to HEAD plus this session's fixes",
-      "status": "IN_PROGRESS"
+      "id": "LINUX-CI",
+      "reason": "the gh token has no workflow scope; a targeted backend run on WSL Ubuntu passed instead",
+      "status": "BLOCKED_BY_POLICY"
+    },
+    {
+      "id": "PUBLICATION",
+      "reason": "requires a separate owner authorization",
+      "status": "BLOCKED_BY_AUTHORIZATION"
     }
   ],
-  "head": "8428fc7",
-  "next_executable_action": "rebuild the installer from HEAD, verify the artifact, and continue the free acceptance matrix"
+  "next_executable_action": "rerun the LIVE window when a compatible GPU is bookable in US-TX-3; merge feature/canalla-1.2.7-overnight into the 1.2.7 branch"
 }
