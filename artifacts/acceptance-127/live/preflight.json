@@ -1,10 +1,10 @@
 {
- "at": "2026-11-22T18:24:18.046424+00:00",
+ "at": "2026-11-24T12:10:46.521747+00:00",
  "credential_present": true,
  "volume_id": "uwgeaie5b0",
  "datacenter": "US-TX-3",
  "min_vram_gb": 48,
- "balance_usd": "12.9681719242",
+ "balance_usd": "12.5598385918",
  "current_spend_per_hr": "0.01",
  "pods": [],
  "pods_active": [],
@@ -34,9 +34,7 @@
    "gpu": "NVIDIA RTX A6000",
    "vram_gb": 48,
    "price_per_hour": "0.69",
-   "available_in": {
-    "EU-SE-1": "LOW"
-   }
+   "available_in": {}
   },
   {
    "gpu": "NVIDIA L40",
@@ -53,14 +51,6 @@
  ],
  "tx3_or_mo1": [
   {
-   "gpu": "NVIDIA A100 80GB PCIe",
-   "vram_gb": 80,
-   "price_per_hour": "2.09",
-   "available_in": {
-    "US-MO-1": "LOW"
-   }
-  },
-  {
    "gpu": "NVIDIA H100 80GB HBM3",
    "vram_gb": 80,
    "price_per_hour": "4.39",
@@ -69,6 +59,7 @@
     "AP-JP-1": "LOW",
     "CA-MTL-1": "LOW",
     "EU-FR-1": "LOW",
+    "EUR-IS-1": "LOW",
     "EUR-IS-3": "LOW",
     "EUR-NO-2": "LOW",
     "US-CA-2": "LOW",
@@ -83,9 +74,9 @@
   "series_spent_usd": "0.4298",
   "series_remaining_usd": "4.5702",
   "reserve_usd": "8.50",
-  "balance_usd": "12.9681719242",
-  "above_reserve_usd": "4.4681719242",
-  "affordable_usd": "4.4681719242"
+  "balance_usd": "12.5598385918",
+  "above_reserve_usd": "4.0598385918",
+  "affordable_usd": "4.0598385918"
  },
  "blockers": [],
  "verdict": "READY_FOR_ONE_POD"
