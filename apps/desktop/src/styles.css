@@ -435,6 +435,20 @@ p {
   color: #f2b4ac;
   border-bottom-color: #5a3532;
 }
+.runtime-retry {
+  /* The retry lives inside the error strip so a slow backend is never a dead end. */
+  margin-left: 10px;
+  padding: 2px 10px;
+  border: 1px solid #7a4540;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.runtime-retry:hover {
+  background: #4a2d2a;
+}
 .runtime-wait {
   min-height: 100dvh;
   display: grid;

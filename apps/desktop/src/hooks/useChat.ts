@@ -222,6 +222,7 @@ export function useChat(api: Api, onExpired: () => void) {
     setStreaming(true);
     const abort = new AbortController();
     let accepted = false;
+    let streamFailed = false;
     let id = selectedRef.current;
     const state: StreamState = {
       chatId: id || "",
@@ -369,6 +370,7 @@ export function useChat(api: Api, onExpired: () => void) {
       setPhase("completed");
       setWebState("completed");
     } catch (e) {
+      streamFailed = true;
       setPhase(abort.signal.aborted ? "stopped" : "error");
       setWebState(abort.signal.aborted ? "stopped" : "failed");
       if (!abort.signal.aborted) handleError(e);
@@ -398,10 +400,18 @@ export function useChat(api: Api, onExpired: () => void) {
         }
         // A stream that died with its backend (or with the network) leaves the last task snapshot
         // it received — "Работает" with a frozen clock. The task itself is fine: the controller
-        // recorded INTERRUPTED and the row is resumable. Ask again until the backend answers, so
+        // recorded INTERRUPTED and the row is resumable. Ask again until the verdict settles, so
         // the panel tells the truth and offers Resume instead of pretending the work continues.
+        // One read is not enough: it can land before the restarted backend has reconciled the dead
+        // process, and the row still says EXECUTING at that moment.
         if (selectedRef.current === id) {
-          for (let attempt = 0; attempt < 6 && active.current; attempt += 1) {
+          const attempts = streamFailed ? 15 : 1;
+          for (
+            let attempt = 0;
+            attempt < attempts && active.current;
+            attempt += 1
+          ) {
+            let settled = false;
             try {
               const listed = await api.json<AutonomousTask[]>(
                 "/tasks?chat_id=" + encodeURIComponent(id),
@@ -415,12 +425,24 @@ export function useChat(api: Api, onExpired: () => void) {
                       ),
                   ) || listed[0];
                 setTask(current ?? null);
+                settled =
+                  !current ||
+                  Boolean(current.resume_available) ||
+                  [
+                    "COMPLETED",
+                    "FAILED",
+                    "STOPPED",
+                    "CANCELLED",
+                    "INTERRUPTED",
+                  ].includes(current.status);
+              } else {
+                settled = true;
               }
-              break;
             } catch {
-              if (attempt === 5) break;
-              await new Promise((resolve) => window.setTimeout(resolve, 1500));
+              // The backend may still be restarting; the next attempt is the point.
             }
+            if (settled) break;
+            await new Promise((resolve) => window.setTimeout(resolve, 1000));
           }
         }
       }

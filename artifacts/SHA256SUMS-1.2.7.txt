@@ -1,6 +1,6 @@
 alex-backend.exe  23450040  sha256:40ca318debc9ed626758e6958c0dc652ce5c0872112c5981437bb6a7fb2ae8ff
-alex-llm.exe  6034432  sha256:3220912c04ac3f6f53c80f31604a00f3e803d479a5ebde3f5a884ed9c792f8aa
-Canalla LLM_1.2.7_x64-setup.exe  92467673  sha256:a5a027606c0e63af65b7e83f4ff4c01be4a0b819de4205d2d7d974775f68f0d5
+alex-llm.exe  6034432  sha256:8f2e54a1a6ffcac38f69c5a050904d33c5f583317a13fc8ea8873edd66b13d4f
+Canalla LLM_1.2.7_x64-setup.exe  92473617  sha256:4bba1feb58cc0a5e574ef1a5581e692f1e14f59619b2bba160ad78a7c3e23061
 updater key id  9B328EFF111D1FB2  (minisign .sig next to the installer)
 authenticode  unsigned by owner decision (WAIVED_BY_OWNER, 15 Nov 2026)
 built from  feature/canalla-1.2.7-overnight

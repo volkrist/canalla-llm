@@ -1,0 +1,14 @@
+{
+ "killed": [
+  10272
+ ],
+ "app_pid": 5984,
+ "composer_ready": true,
+ "seconds": 64.7,
+ "body_head": "Проверяю локальный сервер…\nCanalla LLM\nNew Chat\n+\nВАШИ ДИАЛОГИ\n00\n\nЗдесь появятся\nваши разговоры.\n\nМоё использование\nSettings\nS\nstaging-owner-127\nstaging-owner-127@example.com\nНовое начало\nAI\nПроверяем…\nCOMPUTER\nПроверяем…\nWEB\nПроверяем…\nTOR\nПроверяем…\nMEMORY\nПроверяем…\nConnecting…\nОтключить AI\nRunP",
+ "markers": [
+  "Проверяю локальный сервер…",
+  "Проверяю локальный сервер…Повторить запуск",
+  "Проверяю локальный сервер…"
+ ]
+}

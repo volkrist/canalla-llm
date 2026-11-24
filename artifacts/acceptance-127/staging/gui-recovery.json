@@ -2,14 +2,14 @@
  "stage": "recovery",
  "cdp": "http://127.0.0.1:9243",
  "email": "staging-owner-127@example.com",
- "killed_pid": 1120,
+ "killed_pid": 9876,
  "backend_returned": true,
  "auto_resume_visible": 1,
- "panel_after_kill": "Прервано\nИзучает проект · 0/8 · последняя активность 6 с назад\n00:05\nPauseResumeStopПодробности",
+ "panel_after_kill": "Прервано\nИзучает проект · 0/8 · последняя активность 13 с назад\n00:06\nPauseResumeStopПодробности",
  "manual_reselect": false,
  "resume_pressed": true,
- "task_id_before": "66e70700-b2e0-4e2f-abf7-edd90ec5c02a",
- "task_id_after": "66e70700-b2e0-4e2f-abf7-edd90ec5c02a",
+ "task_id_before": "40022d76-47c2-4655-9e30-a1b0b646fdf9",
+ "task_id_after": "40022d76-47c2-4655-9e30-a1b0b646fdf9",
  "same_task": true,
  "status": "COMPLETED",
  "phase": "completed",
@@ -24,7 +24,7 @@
     "expected": "file >= 1 bytes",
     "observed": "exists=True size=1103",
     "source": "verifier",
-    "at": "2026-11-22T17:45:46+00:00",
+    "at": "2026-11-24T11:26:39+00:00",
     "detail": {
      "size": 1103
     }
@@ -36,7 +36,7 @@
     "expected": "file >= 1 bytes",
     "observed": "exists=True size=667",
     "source": "verifier",
-    "at": "2026-11-22T17:45:46+00:00",
+    "at": "2026-11-24T11:26:39+00:00",
     "detail": {
      "size": 667
     }
@@ -73,9 +73,9 @@
     {
      "kind": "FILE_CREATED",
      "confidence": "verified",
-     "timestamp": "2026-11-22T17:45:11.873226+00:00",
+     "timestamp": "2026-11-24T11:25:55.768099+00:00",
      "tool": "write_file",
-     "source_tool_run_id": "4f07f62e-d100-45c6-8972-c6a0f780f675",
+     "source_tool_run_id": "590709a5-dc2e-489e-99c8-d0308e1a7b20",
      "step_id": null,
      "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\taskdesk\\app\\__init__.py",
      "before_sha": null,
@@ -88,9 +88,9 @@
     {
      "kind": "FILE_CREATED",
      "confidence": "verified",
-     "timestamp": "2026-11-22T17:45:12.764981+00:00",
+     "timestamp": "2026-11-24T11:25:56.683785+00:00",
      "tool": "write_file",
-     "source_tool_run_id": "2cba8ab3-b09a-454d-8608-2b1e81ed5c39",
+     "source_tool_run_id": "3214e3ed-4f7e-4715-b5d0-03d6cdb7b8a5",
      "step_id": null,
      "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\taskdesk\\app\\database.py",
      "before_sha": null,
@@ -103,9 +103,9 @@
     {
      "kind": "FILE_CREATED",
      "confidence": "verified",
-     "timestamp": "2026-11-22T17:45:13.564700+00:00",
+     "timestamp": "2026-11-24T11:25:57.676842+00:00",
      "tool": "write_file",
-     "source_tool_run_id": "a79dce79-113f-4f69-b438-93da825257a4",
+     "source_tool_run_id": "d95fb006-b7bc-498c-937b-51d627dbe55f",
      "step_id": null,
      "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\taskdesk\\tests\\test_database.py",
      "before_sha": null,
@@ -118,9 +118,9 @@
     {
      "kind": "FILE_CREATED",
      "confidence": "verified",
-     "timestamp": "2026-11-22T17:45:14.139839+00:00",
+     "timestamp": "2026-11-24T11:25:58.331655+00:00",
      "tool": "write_file",
-     "source_tool_run_id": "e00f5809-424c-476c-a70c-a8df828566b8",
+     "source_tool_run_id": "61e22564-8bc4-4d5c-90c4-0e33a150eed0",
      "step_id": null,
      "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\taskdesk\\README.md",
      "before_sha": null,
@@ -137,28 +137,28 @@
     {
      "kind": "PROCESS_STARTED",
      "confidence": "verified",
-     "timestamp": "2026-11-22T17:45:44.040831+00:00",
+     "timestamp": "2026-11-24T11:26:37.488267+00:00",
      "tool": "run_python",
-     "source_tool_run_id": "8352139f-0fbb-45bf-b425-163e4ce068d0",
+     "source_tool_run_id": "692b361a-3799-4197-aafe-3068ceaf1f3b",
      "step_id": null,
-     "pid": 7664,
-     "tool_run_id": "8352139f-0fbb-45bf-b425-163e4ce068d0",
+     "pid": 16116,
+     "tool_run_id": "692b361a-3799-4197-aafe-3068ceaf1f3b",
      "started_by_alex": true
     },
     {
      "kind": "PROCESS_STARTED",
      "confidence": "verified",
-     "timestamp": "2026-11-22T17:45:45.549824+00:00",
+     "timestamp": "2026-11-24T11:26:39.486733+00:00",
      "tool": "run_python",
-     "source_tool_run_id": "bfe0f9bd-9ec6-4e5c-9b91-ed64bb309304",
+     "source_tool_run_id": "2ee03ca7-8b4c-4acf-ab70-dbbd5451c499",
      "step_id": null,
-     "pid": 15400,
-     "tool_run_id": "bfe0f9bd-9ec6-4e5c-9b91-ed64bb309304",
+     "pid": 6096,
+     "tool_run_id": "2ee03ca7-8b4c-4acf-ab70-dbbd5451c499",
      "started_by_alex": true
     }
    ],
    "sources": []
   }
  },
- "panel": "Завершено\nCompleted: Original request is addressed\n00:38\nПодробности"
+ "panel": "Завершено\nCompleted: Original request is addressed\n00:48\nПодробности"
 }

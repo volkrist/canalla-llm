@@ -170,11 +170,23 @@ def stage_task(page: Page) -> dict:
 
 
 def stage_restore(page: Page) -> dict:
+    """Reopen the chat that held the demo answer, the way a user would after a restart."""
+    chats = page.locator(".chat-item .chat-select")
+    reopened = False
+    for index in range(chats.count()):
+        if "Покажи" in chats.nth(index).inner_text():
+            chats.nth(index).click()
+            page.wait_for_timeout(2000)
+            reopened = True
+            break
     text = body(page)
     return {
-        "history_restored": "Покажи пример Python" in text,
+        "chat_reopened": reopened,
+        "history_restored": "Покажи пример Python" in text
+        and "демонстрационный" in text.lower(),
         "task_desk_visible": "TaskDesk" in text,
-        "composer_ready": page.get_by_role("textbox", name="Сообщение", exact=True).count() == 1,
+        "composer_ready": page.get_by_role("textbox", name="Сообщение", exact=True).count()
+        == 1,
         "screenshot": shot(page, "06-after-restart"),
     }
 

@@ -2,6 +2,7 @@
  "stage": "restore",
  "cdp": "http://127.0.0.1:9243",
  "email": "staging-owner-127@example.com",
+ "chat_reopened": true,
  "history_restored": true,
  "task_desk_visible": true,
  "composer_ready": true,
