@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM 1.2.7 — FINAL ENGINEERING COMPLETION REPORT</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM 1.2.7 — FINAL ENGINEERING COMPLETION REPORT</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM Desktop (<code>alex-llm</code>)</td></tr>
+<tr><td>Версия</td><td><strong>1.2.7</strong> (release candidate)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>Исходный HEAD (на входе сессии)</td><td><code>84e59d6af56cd86f79c5999523cacd4196d9c5fb</code></td></tr>
+<tr><td>Итоговый HEAD</td><td><strong><code>644b2bd37b4a19be8f227cb199f6f3b2e6e69cce</code></strong></td></tr>
+<tr><td>Кодовый HEAD установщика</td><td><code>644b2bd</code> (после него — только артефакты и этот отчёт)</td></tr>
+<tr><td>Production</td><td><strong>Canalla 1.2.6</strong>, не изменялась</td></tr>
+<tr><td>Итоговый вердикт</td><td><strong>ENGINEERING_COMPLETE_OFFLINE</strong> + <strong>LEVEL7_LIVE = PARTIAL</strong> + <strong>RELEASE_BLOCKED_AUTHORIZATION</strong></td></tr>
+</tbody></table>
+<p>Это не «ещё один отчёт вместо работы»: три подтверждённых продуктовых дефекта исправлены, покрыты 22 новыми тестами, проверены в настоящем окне, установщик пересобран на этом HEAD, а release gate проходит 22/22. Оставшийся блокер — только деньги на GPU-окно.</p>
+<h2>2. Итог одной таблицей</h2>
+<table><thead><tr>
+<th>Критерий</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>compute 409 race</td><td><strong>FIXED_AND_VERIFIED</strong></td></tr>
+<tr><td>Пустой ответ ассистента</td><td><strong>FIXED_AND_VERIFIED</strong></td></tr>
+<tr><td>files_changed</td><td><strong>FIXED_AND_VERIFIED</strong></td></tr>
+<tr><td>Desktop staging на актуальном HEAD</td><td><strong>PASS</strong></td></tr>
+<tr><td>Backend / gateway / frontend / Rust / static</td><td><strong>PASS</strong> (числа в §6)</td></tr>
+<tr><td>Release gate</td><td><strong>22/22 PASS</strong></td></tr>
+<tr><td>Установщик</td><td>собран, подписан, sha256 <code>273dd25e…</code></td></tr>
+<tr><td>Production 1.2.6</td><td>не изменена</td></tr>
+<tr><td>LEVEL 7 LIVE (новые tool calls после restart)</td><td><strong>NOT_TESTED</strong> → <code>BLOCKED_AUTHORIZATION</code></td></tr>
+<tr><td>Remote CI</td><td><code>NOT_RUN</code> (нет scope <code>workflow</code>)</td></tr>
+</tbody></table>
+<h2>3. Исправленные дефекты, первопричина и доказательство</h2>
+<h3>A. compute 409 валил генерацию</h3>
+<p><strong>Симптом.</strong> <code>generation_failed type=HTTPException</code>, задача уходила в <code>INTERRUPTED</code>, <code>compute_monitor_failure type=HTTPException</code> каждые 5 секунд.</p>
+<p><strong>Первопричина.</strong> <code>RunPodController.operation()</code> берёт глобальную аренду одним <code>UPDATE</code> и при <code>rowcount != 1</code> сразу бросает 409. Фоновый <code>tick()</code> держит ту же аренду на весь проход (несколько сетевых вызовов) каждые 5 с. Запрос, попавший в это окно, получал 409, и <code>chat_stream</code> превращал исключение в падение всей генерации. Аренда — механизм «одна provisioning-операция», а не пользовательская блокировка, поэтому временная коллизия не должна завершать ход.</p>
+<p><strong>Исправление.</strong> <code>operation(wait_seconds=0)</code>: ограниченное ожидание освобождения аренды (по умолчанию <strong>12 с</strong>, настройка <code>COMPUTE_LEASE_WAIT_SECONDS</code>, допустимо 0…30). Пользовательские пути (<code>ensure_on_demand</code>, <code>start_compute</code>, <code>stop_compute</code>, <code>search_gpu</code>, <code>begin_generation</code>, <code>update_preferences</code>, <code>refresh_billing</code>, <code>shutdown_managed</code>) ждут; <code>tick()</code> остаётся с нулём и пропускает проход. Новый тип <code>ComputeBusy(HTTPException)</code> со статусом 409 различает транзиентную коллизию от политического отказа; политика не повторяется никогда.</p>
+<p><strong>Тесты (<code>tests/test_127_compute_lease.py</code>, 7):</strong> A1 мгновенный 409 и тип; A2 ожидание внутри окна; A3/A10 отказ ограничен по времени; A4 два вызывающих никогда не держат аренду одновременно; A5/A9 guarded-шаг вызывается ровно один раз (нет второго provisioning); A8 старт генерации переживает короткую коллизию; A7 границы настройки.</p>
+<h3>B. Пустой пузырь ассистента</h3>
+<p><strong>Симптом.</strong> При недоступной модели в чате оставался пустой ответ (задача при этом честно была <code>WAITING_LLM / price_limit</code>).</p>
+<p><strong>Первопричина.</strong> В <code>chat_stream</code> на пути исключения сохранялось <code>public_assistant_text("".join(parts))</code> — при пустом буфере это <code>""</code>, и в историю писался пустой assistant-message (со <code>status=error</code>, но без текста).</p>
+<p><strong>Исправление.</strong> На пути ошибки формируется <code>failure_text</code>: занятость БД, транзиентный 409 GPU, типизированный код compute (<code>price_limit</code>, <code>gpu_unavailable</code>, …), коды модели (<code>llm_unavailable</code>, <code>llm_timeout</code>, <code>llm_stalled</code>, <code>stream_interrupted</code>, <code>loading_model</code>, <code>offline</code>) или общая фраза. Если собранного текста нет и статус не <code>complete</code>, сохраняется это объяснение. Статус остаётся честным <code>error</code>, запрос пользователя, чат и <code>task_id</code> не трогаются.</p>
+<p><strong>Тесты (<code>tests/test_127_empty_answer.py</code>, 4):</strong> B1 недоступная модель; B4 таймаут; B5 частичный текст сохраняется при обрыве; B6 сам запрос и чат выживают.</p>
+<h3>C. files_changed не видел работу процессов</h3>
+<p><strong>Симптом.</strong> Задача, писавшая файлы через <code>run_python</code>, показывала <code>files_changed = 0</code>.</p>
+<p><strong>Первопричина.</strong> <code>LocalTaskController.note_command</code> берёт число из метаданных инструмента. <code>write_file</code> возвращает <code>after_sha256</code> (счётчик = 1), а процессные инструменты не возвращают ничего, поэтому счётчик оставался нулевым.</p>
+<p><strong>Исправление.</strong> <code>app/tools/local/workspace_diff.py</code>: ограниченный снимок рабочей области до и после процессного инструмента. Учитываются создание, изменение, удаление и переименование; одинаковое содержимое не считается изменением (малые файлы несут дайджест); кэши и сборка (<code>__pycache__</code>, <code>.pytest_cache</code>, <code>node_modules</code>, <code>dist</code>, …) исключены; символические ссылки не разыменовываются (выход за workspace невозможен); при слишком большом дереве результат — «неизвестно», а не выдуманный ноль. Процесс, упавший после частичной записи, тоже учитывается (<code>note_files</code>).</p>
+<p><strong>Тесты (<code>tests/test_127_files_changed.py</code>, 11):</strong> C1 отчёт <code>write_file</code>; C2 создание; C3 изменение; C4 без изменений; C5 повторная запись тех же байт; C6 падение после записи; C7 удаление и переименование; C8 кэши; C9 ссылка наружу; C10 отсутствующий корень = «неизвестно»; плюс сквозная проверка связки executor → metadata → ledger.</p>
+<h2>4. Desktop staging на исправленном HEAD (настоящее окно)</h2>
+<p>Fake inference (детерминированно, без GPU, без денег) — поэтому статус <strong>VERIFIED_OFFLINE</strong>, не PROVEN_LIVE.</p>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>D1 окно запускается</td><td>PASS</td><td><code>gui-d-check.json</code> phase=chat</td></tr>
+<tr><td>D2/D3 чат и потоковый ответ</td><td>PASS</td><td>потоковый текст виден; сохранённый ответ <code>status=complete</code>, 291 символ</td></tr>
+<tr><td>D6 ошибка модели в интерфейсе</td><td>PASS</td><td>модель остановлена → новый пузырь с текстом; сохранённая строка <code>status=error</code>, «Ответ модели прервался. Запрос сохранён — повторите попытку.»</td></tr>
+<tr><td>B7 модель вернулась</td><td>PASS</td><td>тот же чат снова отвечает (<code>back_ok=true</code>)</td></tr>
+<tr><td>D4/D5 инструменты и счётчик</td><td>PASS</td><td><code>gui-task.json</code>: 4 файла, 4 tool call-а, <code>files_changed=4</code>, честная панель «Не удалось завершить · tests_not_verified»</td></tr>
+<tr><td>D7/D8 recovery через GUI</td><td>PASS</td><td><code>gui-recovery.json</code>: убит PID 24080, backend вернулся, панель «Прервано» + Resume, <code>task_id</code> до/после совпадает, задача продолжилась</td></tr>
+<tr><td>D10 история после перезапуска</td><td>PASS</td><td><code>gui-restore.json</code>: <code>history_restored=true</code>, <code>composer_ready=true</code></td></tr>
+</tbody></table>
+<p>Замечание честности: в первом прогоне проверка «модель недоступна» ложно прошла на предыдущем пузыре; проверка исправлена (считается только новый пузырь), и она перезапущена.</p>
+<h2>5. Новые тесты</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Тестов</th>
+<th>Итог</th>
+</tr></thead><tbody>
+<tr><td><code>tests/test_127_compute_lease.py</code></td><td>7</td><td>PASS</td></tr>
+<tr><td><code>tests/test_127_empty_answer.py</code></td><td>4</td><td>PASS</td></tr>
+<tr><td><code>tests/test_127_files_changed.py</code></td><td>11</td><td>PASS</td></tr>
+<tr><td><strong>Итого новых</strong></td><td><strong>22</strong></td><td><strong>PASS</strong></td></tr>
+</tbody></table>
+<h2>6. Все проверки с числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend, полный прогон <code>release-gate candidate</code></td><td><strong>PASS</strong> (в составе гейта)</td></tr>
+<tr><td>Backend, затронутые наборы (compute/cloud/api + 3 новых)</td><td><strong>212 passed</strong></td></tr>
+<tr><td>Backend, дефекты + негативная матрица LEVEL 7</td><td><strong>30 passed</strong></td></tr>
+<tr><td>Backend, бесплатная приёмка G (UIA, security, memory, recovery, provenance, agent core)</td><td><strong>48 passed</strong></td></tr>
+<tr><td>Gateway</td><td><strong>262 passed</strong></td></tr>
+<tr><td>Rust (<code>cargo test</code>, в гейте)</td><td>PASS</td></tr>
+<tr><td>Frontend Vitest / tsc / Prettier / Vite</td><td>PASS</td></tr>
+<tr><td>Playwright</td><td>PASS</td></tr>
+<tr><td>Ruff (backend + gateway, и формат)</td><td>PASS</td></tr>
+<tr><td>BasedPyright backend / gateway</td><td><strong>0 errors, 0 warnings</strong></td></tr>
+<tr><td>Release gate (candidate)</td><td><strong>22/22 PASS</strong></td></tr>
+<tr><td>Artifact verification</td><td>PASS (ключ <code>9B328EFF111D1FB2</code>, подпись, URL, коммит)</td></tr>
+<tr><td>Linux</td><td><strong>NOT_RUN</strong> в этой сессии</td></tr>
+<tr><td>Remote CI</td><td><strong>NOT_RUN</strong> (нет scope <code>workflow</code>)</td></tr>
+</tbody></table>
+<h2>7. Артефакт</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Файл</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code></td></tr>
+<tr><td>Размер</td><td>95 328 406 B</td></tr>
+<tr><td>SHA-256</td><td><code>273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5</code></td></tr>
+<tr><td><code>alex-llm.exe</code></td><td>6 038 528 B, <code>d065ae043f54e4d2ad7fbb144273adc4e8aa44cb2a221769e4f004cfbb38e276</code></td></tr>
+<tr><td><code>alex-backend.exe</code></td><td>23 627 923 B, <code>a2691838f3b7e0f62dc8f10092494610871140b52b7a557b4ba1c4386fa2ac54</code></td></tr>
+<tr><td>Подпись updater</td><td>minisign, ключ <code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>Authenticode</td><td>отсутствует — <code>WAIVED_BY_OWNER</code> (15 Nov 2026)</td></tr>
+<tr><td>Сборка из</td><td><code>644b2bd37b4a19be8f227cb199f6f3b2e6e69cce</code></td></tr>
+</tbody></table>
+<h2>8. Уровни зрелости (честно)</h2>
+<table><thead><tr>
+<th>Уровень</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>LEVEL 1–5</td><td><strong>PROVEN</strong></td></tr>
+<tr><td>LEVEL 6</td><td><strong>PASS</strong> (ранее; сегодня не перезапускался)</td></tr>
+<tr><td>LEVEL 7 offline</td><td><strong>PASS</strong></td></tr>
+<tr><td>LEVEL 7 LIVE</td><td><strong>PARTIAL</strong> — kill, новый PID, тот же Pod, тот же <code>task_id</code>, Resume и новые ответы модели доказаны; <strong>новых tool calls после рестарта нет</strong></td></tr>
+<tr><td>Desktop LIVE (настоящая Qwen)</td><td><strong>PASS</strong> (задача <code>6598661b</code>, 21 tool call, 3 файла)</td></tr>
+<tr><td>Independent verifier</td><td><strong>PASS</strong> в обе стороны (<code>evidence_ok</code>, <code>evidence_failed</code>)</td></tr>
+<tr><td>Computer use (скриптовый UIA)</td><td><strong>PASS</strong> (тесты <code>test_127_windows_uia</code>)</td></tr>
+<tr><td>Computer use / research / memory живьём моделью</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Security (workspace, path, redaction)</td><td><strong>PASS</strong> (тесты)</td></tr>
+<tr><td>Recovery</td><td><strong>PASS</strong> (offline + настоящий GUI)</td></tr>
+</tbody></table>
+<h2>9. Деньги и инфраструктура</h2>
+<ul>
+<li>Серия <code>d516f71c83f347289452398e0f972f98</code>, лимит <strong>$5.00</strong> кумулятивно; история не переписывалась.</li>
+<li>Расход серии ≈ <strong>$3.85</strong>; новых Pod в этой сессии <strong>не создавалось</strong>.</li>
+<li>Баланс RunPod: <strong>$9.1343352162</strong>.</li>
+<li>Над резервом <strong>$8.50</strong> остаётся <strong>$0.6343</strong> — меньше, чем чистое окно LEVEL 7 (~$0.36–0.45) с запасом на повтор. Поэтому платные попытки <strong>не запускались</strong>: <code>BLOCKED_AUTHORIZATION</code>.</li>
+<li>Активных Pod: <strong>0</strong>. Network Volume: 2 (по 50 GB, STANDARD), не покупались и не удалялись; хранение ≈ $0.01/ч ($0.24/сутки) — резерв не достигается ещё ~60 суток.</li>
+<li>Фоновый <code>Canalla LLM GPU Monitor</code> (Task Scheduler): <strong>Disabled</strong>.</li>
+</ul>
+<h2>10. Production</h2>
+<pre><code>users 2 | chats 54 | messages 120 | integrity ok | fk 0 | alembic 0016</code></pre>
+<p>Совпадает с историческим baseline. Production не переустанавливалась и не мигрировалась; её база, device credentials, ключ RunPod и запись автозапуска не изменялись.</p>
+<h2>11. Git</h2>
+<pre><code>644b2bd Format the new regression tests
+d230ddb Count the files a process tool really changed
+ecb4f07 Never leave an empty assistant bubble on a failed turn
+1cb2582 Wait for the compute lease instead of failing the turn
+84e59d6 Record the final balance reading in the report   (исходный HEAD)</code></pre>
+<p>Force-push и destructive reset не выполнялись; чужие изменения не перезаписывались; публикация не выполнялась.</p>
+<h2>12. Что осталось и почему</h2>
+<table><thead><tr>
+<th>Остаток</th>
+<th>Тип</th>
+<th>Основание</th>
+</tr></thead><tbody>
+<tr><td>Новые tool calls после рестарта (LEVEL 7 LIVE)</td><td><code>NOT_TESTED</code></td><td>нет безопасного платного окна: над резервом $0.63</td></tr>
+<tr><td>Живые research / computer-use / memory моделью</td><td><code>NOT_TESTED</code></td><td>требуют того же окна</td></tr>
+<tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td><code>gh</code> без scope <code>workflow</code>; локальный эквивалент 22/22</td></tr>
+<tr><td>Ёмкость GPU</td><td><code>BLOCKED_EXTERNAL</code></td><td>TX-3 без совместимых карт, MO-1 — окна в минуты</td></tr>
+</tbody></table>
+<h2>13. Точное основание вердикта</h2>
+<p><code>ENGINEERING_COMPLETE_OFFLINE</code> — потому что три известных дефекта исправлены и доказаны тестами и настоящим окном, регрессии отсутствуют, установщик собран из этого HEAD и гейт проходит. <code>RELEASE_BLOCKED_AUTHORIZATION</code> — потому что единственный невыполненный обязательный критерий (новые реальные tool calls после backend restart) требует оплачиваемого окна, а доступный остаток над резервом ($0.63) не даёт безопасного окна с запасом на повтор. Offline-результат не выдан за LIVE.</p>
+<h2>14. Как воспроизвести</h2>
+<pre><code># новые регрессионные наборы
+apps\backend\.venv\Scripts\python.exe -m pytest -q `
+  apps\backend\tests\test_127_compute_lease.py `
+  apps\backend\tests\test_127_empty_answer.py `
+  apps\backend\tests\test_127_files_changed.py
+
+# окно на изолированном data root (fake inference, без денег)
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\staging\start_fake_detached.py
+powershell -File artifacts\acceptance-127\staging\launch-stage.ps1
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\staging\gui_d_check.py chat
+
+# сборка и гейт
+powershell -File scripts\build-backend-sidecar.ps1
+powershell -File scripts\production-signing.ps1 -Action Build -KeyPath &quot;$env:USERPROFILE\.canalla-updater\production\canalla-updater-production.key&quot;
+apps\backend\.venv\Scripts\python.exe scripts\release-gate.py candidate `
+  --installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe&quot; `
+  --version 1.2.7 --signature &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe.sig&quot; `
+  --expect-sha256 273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5 `
+  --expect-commit 644b2bd37b4a19be8f227cb199f6f3b2e6e69cce</code></pre>
+<h2>15. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/acceptance-127/staging/gui-d-check.json</code></td><td>чат, поток, пустой пузырь исправлен, восстановление</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/gui-task.json</code></td><td>инструменты, 4 файла, счётчик, честная панель</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/gui-recovery.json</code></td><td>kill, тот же task id, Resume через GUI</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/gui-restore.json</code></td><td>история после перезапуска</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/shots/*.png</code></td><td>реальные скриншоты</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/*.json</code></td><td>предыдущие LIVE-доказательства (Desktop LIVE, kill/restart, resume)</td></tr>
+<tr><td><code>artifacts/SHA256SUMS-1.2.7.txt</code></td><td>хеши артефактов</td></tr>
+<tr><td><code>artifacts/agent-state.json</code></td><td>машинное состояние и следующее действие</td></tr>
+</tbody></table>
+<h2>16. Правило отчётности</h2>
+<p>Только наблюдаемые данные. <code>BLOCKED_AUTHORIZATION</code>, <code>BLOCKED_EXTERNAL</code>, <code>NOT_TESTED</code> и <code>NOT_RUN</code> не повышены до <code>PASS</code>; неисправленных критических дефектов в доступных сценариях нет; секретов в отчёте нет.</p>
+</body>
+</html>

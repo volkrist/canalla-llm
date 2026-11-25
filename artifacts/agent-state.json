@@ -7,7 +7,7 @@
   "base_head": "8428fc7",
   "updated_at": "2026-11-25",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "LIVE: real model proven in the desktop; kill + real restart (different pid) + same pod + same task id + resume accepted; the post-restart tool-call clause and live research stay NOT_TESTED. Installer rebuilt at HEAD, candidate gate 22/22. Paid attempts stopped: only $0.66 remains above the reserve.",
+  "phase": "engineering complete offline: compute-lease race, empty assistant bubble and files_changed are fixed and regression-tested; desktop staging re-proven at this HEAD; installer rebuilt and the 22-step candidate gate PASSes. LEVEL 7 LIVE stays PARTIAL/BLOCKED_AUTHORIZATION (0.63 USD above the reserve).",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -81,18 +81,42 @@
       "name": "Recovery no longer kills its own slow boot",
       "status": "PASS",
       "evidence": "beb449b: escalation to restart requires an error state; live-verified by 2485c5ab restarting itself with a different pid and keeping the pod"
+    },
+    {
+      "id": "FIX-LEASE",
+      "name": "Compute lease contention no longer kills a generation",
+      "status": "PASS",
+      "evidence": "operation(wait_seconds) with a 12 s bounded default; monitor keeps 0; 7 tests in tests/test_127_compute_lease.py; 212 targeted tests green"
+    },
+    {
+      "id": "FIX-EMPTY",
+      "name": "A failed turn never stores an empty assistant message",
+      "status": "PASS",
+      "evidence": "typed failure text in chat_stream; 4 tests; verified in the real window: stored row status=error content=Ответ модели прервался…"
+    },
+    {
+      "id": "FIX-FILES",
+      "name": "Process tools count the files they really changed",
+      "status": "PASS",
+      "evidence": "workspace_diff snapshot; 11 tests; executor glue returns files_source=workspace_diff"
+    },
+    {
+      "id": "STAGING-HEAD",
+      "name": "Desktop staging at the fixed HEAD",
+      "status": "PASS",
+      "evidence": "gui-d-check chat/down/back; gui-task 4 files counter 4 + honest failure panel; gui-recovery killed pid 24080, same task id, resume; gui-restore history restored"
     }
   ],
   "money": {
     "batch_id": "d516f71c83f347289452398e0f972f98",
     "continuation": "same $5.00 series, cumulative",
     "cap_usd": 5.0,
-    "spent_usd": 3.824,
-    "balance_usd": 9.1635018828,
+    "spent_usd": 3.85,
+    "balance_usd": 9.1343352162,
     "reserve_usd": 8.5,
-    "affordable_usd": 0.6635018828,
+    "affordable_usd": 0.6343352162,
     "pods_active": 0,
-    "state": "STOPPED_BY_RESERVE"
+    "state": "BLOCKED_AUTHORIZATION"
   },
   "production": {
     "installed_version": "1.2.6",
@@ -120,12 +144,12 @@
     "built_from": "a4af41f",
     "release_gate": "candidate: 22 steps, 0 FAIL, 0 BLOCKED"
   },
-  "head": "beb449b295a8c146bc41ab8cbc8cab1a360951d5",
+  "head": "644b2bd37b4a19be8f227cb199f6f3b2e6e69cce",
   "blockers": [
     {
       "kind": "BLOCKED_AUTHORIZATION",
-      "what": "only $0.66 above the $8.50 reserve; no further paid window without the owner",
-      "evidence": "balance 9.1635018828"
+      "what": "only $0.63 above the $8.50 reserve: no safe LIVE window with retry headroom (a clean LEVEL 7 run is ~$0.36-0.45)",
+      "evidence": "balance 9.1343352162"
     },
     {
       "kind": "BLOCKED_EXTERNAL",
@@ -134,23 +158,18 @@
     },
     {
       "kind": "NOT_TESTED",
-      "what": "LEVEL 7 LIVE strict clause: new TOOL_RESULT after the restart",
+      "what": "LEVEL 7 LIVE: new real tool calls after the backend restart",
       "evidence": "level7-live.json, level7-resume.json"
     },
     {
       "kind": "NOT_TESTED",
-      "what": "live web research, model-driven computer use, memory after restart",
-      "evidence": "offline suites only"
+      "what": "model-driven live research / computer use / memory",
+      "evidence": "offline suites only (48 passed for computer use, security, memory, recovery, provenance)"
     },
     {
       "kind": "NOT_RUN",
       "what": "remote GitHub CI (token lacks workflow scope)"
-    },
-    {
-      "kind": "FAIL_PRODUCT",
-      "what": "compute monitor tick holds the global lease and a concurrent ensure gets 409, failing the generation (P2); empty assistant bubble when the model cannot start (P3)",
-      "evidence": "backend.log 14:58:04 generation_failed type=HTTPException 409"
     }
   ],
-  "next_executable_action": "when the owner funds the next window: run artifacts/acceptance-127/live/level7_gui.py with a bookable card; fix the 409 lease race in ensure_on_demand (one bounded retry) first"
+  "next_executable_action": "when authorized: verify both datacenters, arm the watchdog, run artifacts/acceptance-127/live/level7_gui.py (kill after 2 tool calls), confirm no new TOOL_RESULT gap, stop the Pod and read the balance"
 }

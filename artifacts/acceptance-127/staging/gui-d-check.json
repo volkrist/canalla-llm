@@ -1,0 +1,21 @@
+{
+ "started_at": "2026-11-25T09:40:38Z",
+ "streamed_answer_length": 116,
+ "streamed_answer_head": "Canalla LLM\nASSISTANT\n18:40\nОжидаем первый ответ модели…\nЗапомнить\nИспользованная память\nКопировать\nПерегенерировать",
+ "chat_id": "36802732-cb4a-43a7-bcc2-302a7bbf47c4",
+ "stored_answer": {
+  "status": "complete",
+  "length": 291
+ },
+ "chat_ok": true,
+ "failed_turn_text": "Canalla LLM\nASSISTANT\n18:41\nОжидаем первый ответ модели…\nЗапомнить\nИспользованная память\nКопировать\nПерегенерировать",
+ "failed_turn_length": 116,
+ "stored_failure": {
+  "status": "error",
+  "length": 60,
+  "head": "Ответ модели прервался. Запрос сохранён — повторите попытку."
+ },
+ "down_ok": true,
+ "recovered_answer_length": 116,
+ "back_ok": true
+}
