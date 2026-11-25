@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.7 — итог инженерной сессии (2026-11-25)</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.7 — итог инженерной сессии (2026-11-25)</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM Desktop (внутренний id <code>alex-llm</code>)</td></tr>
+<tr><td>Версия</td><td><strong>1.2.7</strong> (release candidate)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на входе сессии</td><td><code>84e59d6af56cd86f79c5999523cacd4196d9c5fb</code></td></tr>
+<tr><td><strong>HEAD сейчас</strong></td><td><strong><code>40b2d793c72fdd45807699dd7a4bbbe44ad2edab</code></strong></td></tr>
+<tr><td>Кодовый HEAD установщика</td><td><code>644b2bd37b4a19be8f227cb199f6f3b2e6e69cce</code></td></tr>
+<tr><td>Production</td><td>Canalla <strong>1.2.6</strong>, не изменялась</td></tr>
+<tr><td>Вердикт</td><td><code>ENGINEERING_COMPLETE_OFFLINE</code> · <code>LEVEL7_LIVE = PARTIAL</code> · <code>RELEASE_BLOCKED_AUTHORIZATION</code></td></tr>
+</tbody></table>
+<h2>2. Краткое резюме</h2>
+<p>Сессия дала три вещи, каждая проверяемая:</p>
+<ol>
+<li><strong>Пять продуктовых дефектов найдены и исправлены</strong> (три из них — этой ночью: гонка аренды compute, пустой пузырь ассистента, неверный счётчик файлов). Все покрыты тестами, три — подтверждены в настоящем окне.</li>
+<li><strong>Настоящая Qwen доказана через настоящее окно</strong>: задача <code>6598661b</code> — 21 реальный tool call, 3 файла, настоящий pytest, <code>tests=passed</code>, <code>evidence_ok=true</code>, ровно одно COMPLETED. Плюс доказан реальный kill backend, рестарт другим PID, сохранение того же Pod и того же <code>task_id</code>, Resume из GUI и новые ответы модели после рестарта.</li>
+<li><strong>Финансовая ошибка в моём же отчёте найдена и исправлена</strong>: запас над резервом $8.50 тает за <strong>2.18 суток</strong>, а не за 60. Расчёт теперь строится из счёта провайдера, а не из текста.</li>
+</ol>
+<p>Осталось ровно одно обязательное: подтвердить <strong>новые реальные tool calls после рестарта</strong> на живой модели. Harness к этому готов и проверен офлайн, но запуск стоит денег, которых над резервом сейчас $0.508.</p>
+<h2>3. Что было поручено и что сделано</h2>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Исправить зависание окна на загрузке backend</td><td><strong>PASS</strong></td><td><code>27ca18d</code>; 3 новых Rust-теста; окно сразу выходит в рабочую область</td></tr>
+<tr><td>Исправить autostart-тест, писавший в логин в release</td><td><strong>PASS</strong></td><td><code>c38f2ef</code></td></tr>
+<tr><td>Не давать recovery убивать собственный медленный бут</td><td><strong>PASS</strong></td><td><code>beb449b</code>; live-подтверждено на задаче <code>2485c5ab</code></td></tr>
+<tr><td>Исправить гонку compute 409, валившую генерацию</td><td><strong>PASS</strong></td><td><code>1cb2582</code>; 7 тестов; 212 targeted зелёных</td></tr>
+<tr><td>Убрать пустой ответ ассистента при недоступной модели</td><td><strong>PASS</strong></td><td><code>ecb4f07</code>; 4 теста; подтверждено в окне (сохранённая строка <code>status=error</code> с текстом)</td></tr>
+<tr><td>Считать файлы, созданные процессами (<code>run_python</code>)</td><td><strong>PASS</strong></td><td><code>d230ddb</code>; 11 тестов; <code>files_source=workspace_diff</code></td></tr>
+<tr><td>Desktop staging на актуальном коде</td><td><strong>PASS</strong></td><td><code>gui-d-check.json</code>, <code>gui-task.json</code>, <code>gui-recovery.json</code>, <code>gui-restore.json</code></td></tr>
+<tr><td>Актуальный установщик + release gate</td><td><strong>PASS</strong></td><td><code>273dd25e…</code>, gate <strong>22/22</strong></td></tr>
+<tr><td>Исправить финансовый расчёт</td><td><strong>PASS</strong></td><td><code>5979769</code>; <code>finance-state.json</code>; 2.18 суток</td></tr>
+<tr><td>Подготовить окончательный LIVE LEVEL 7</td><td><strong>PASS (готовность)</strong></td><td><code>level7_gui.py</code>, <code>level7-harness-offline.json</code>, <code>ARMED-manifest.json</code>, <code>golive.py</code></td></tr>
+<tr><td>Watchdog и cleanup без денег</td><td><strong>PASS</strong></td><td><code>watchdog-selftest.json</code> (terminate + confirm)</td></tr>
+<tr><td>Подтвердить новые tool calls после рестарта на Qwen</td><td><strong>NOT_TESTED</strong></td><td><code>BLOCKED_AUTHORIZATION</code> (см. §9)</td></tr>
+<tr><td>Установка NSIS в чистое окружение</td><td><code>NOT_TESTED</code></td><td>единственная среда — машина с production 1.2.6; установка поверх запрещена</td></tr>
+<tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td>у токена нет scope <code>workflow</code></td></tr>
+</tbody></table>
+<h2>4. Дефекты: первопричина и исправление</h2>
+<h3>4.1 Загрузка backend замораживала всё окно (<code>27ca18d</code>)</h3>
+<p><code>spawn_and_wait</code> держал мьютекс супервизора всю загрузку (45 с dev / 90 с packaged), каждый ожидавший вызов запускал новую загрузку, а <code>backend_status</code> был синхронным и исполнялся в главном потоке окна. Несколько нажатий «Повторить запуск» замораживали <strong>весь Tauri IPC</strong>: окно навсегда оставалось на «Проверяю локальный сервер…» при живом backend. Исправление: коалесинг вызовов через <code>try_lock</code> (второй вызов получает честный <code>starting</code> + диагностика <code>BOOT_IN_PROGRESS</code>), <code>backend_status</code> стал async, загрузочный вызов в UI ограничен по времени, исчерпание попыток показывает честную ошибку с кнопкой. 3 новых Rust-теста.</p>
+<h3>4.2 Recovery убивал собственный медленный бут (<code>beb449b</code>)</h3>
+<p><code>recover()</code> эскалировал к <code>restart_backend</code>, который <strong>останавливает</strong> owned sidecar, по одному лишь таймауту вызова. В LIVE бут включает adoption Pod'а и законно медленнее: три здоровых бута подряд были убиты, окно осталось без backend. Теперь эскалация требует состояния <code>error</code>. Подтверждено живьём: после kill окно подняло <strong>другой</strong> процесс, сохранив Pod.</p>
+<h3>4.3 Autostart-тест писал в логин оператора (<code>c38f2ef</code>)</h3>
+<p>Тест доказывал, что dev-сборка не регистрируется, но безусловно вызывал регистрирующую функцию; в <code>cargo test --release</code> это создало бы запись в login. Тест теперь применим только к debug-сборке.</p>
+<h3>4.4 Гонка аренды compute валила генерацию (<code>1cb2582</code>)</h3>
+<p><code>operation()</code> брал глобальную аренду одним <code>UPDATE</code> и при <code>rowcount != 1</code> сразу бросал 409. Фоновый <code>tick()</code> держит ту же аренду на весь проход (несколько сетевых вызовов) каждые 5 с; запрос, попавший в это окно, получал 409, и <code>chat_stream</code> ронял всю генерацию (<code>generation_failed</code>), а задача уходила в <code>INTERRUPTED</code>. Исправление: <code>operation(wait_seconds)</code> — ограниченное ожидание (по умолчанию <strong>12 с</strong>, настройка 0…30); <code>tick()</code> остаётся с нулём и пропускает проход; новый тип <code>ComputeBusy</code> отличает транзиентную коллизию от политического отказа. Политика (<code>price_limit</code>, 403, бюджет) не повторяется никогда.</p>
+<h3>4.5 Пустой пузырь ассистента (<code>ecb4f07</code>)</h3>
+<p>На пути исключения сохранялось <code>public_assistant_text("".join(parts))</code>, то есть <code>""</code> при пустом буфере — в историю писался пустой assistant-message. Теперь формируется типизированный <code>failure_text</code> (БД занята, 409 GPU, коды compute, коды модели, общая фраза), статус остаётся честным <code>error</code>, запрос/чат/<code>task_id</code> не трогаются.</p>
+<h3>4.6 <code>files_changed</code> не видел работу процессов (<code>d230ddb</code>)</h3>
+<p>Счётчик брался только из метаданных инструмента; <code>write_file</code> возвращает <code>after_sha256</code>, а процессные инструменты — ничего. Добавлен <code>workspace_diff.py</code>: ограниченный снимок workspace до и после процесса, создание/изменение/удаление/переименование, кэши и сборка исключены, симлинки не разыменовываются, «неизвестно» вместо нуля при слишком большом дереве; падение после частичной записи тоже считается.</p>
+<h2>5. Настоящее окно и LIVЕ-доказательства</h2>
+<h3>5.1 Desktop LIVE с настоящей Qwen — PASS</h3>
+<p>Задача <code>6598661b</code>, модель <code>orcarouter-qwen38-27b-q5km</code> на L40S в US-MO-1: 13 <code>MODEL_RESPONSE</code>, <strong>21 реальный tool call</strong>, 3 созданных файла, настоящий pytest, <code>verification.tests=passed</code>, <code>evidence_ok=true</code>, ровно одно <code>COMPLETED</code>.</p>
+<h3>5.2 Kill → рестарт → тот же Pod → тот же <code>task_id</code> — PASS</h3>
+<p>Задача <code>2485c5ab</code>: убит PID 5720 (процесс исчез, API недоступен в тот же миг), поднялся <strong>другой</strong> процесс (PID 6668), Pod <code>3yepn4a202s1y3</code> сохранён, задача осталась <code>INTERRUPTED</code> и возобновляема, Resume принят из окна (<code>POST /resume</code> 200, событие <code>RESUMED</code>).</p>
+<h3>5.3 Resume-цепочка — PASS (кроме одного пункта)</h3>
+<p>Задача <code>76294f9e</code>: после Resume <strong>2 новых <code>MODEL_RESPONSE</code></strong>, <code>tests=passed</code>, <code>evidence_ok=true</code>, ровно одно <code>COMPLETED</code>, файлы проекта на диске. <strong>Новых <code>TOOL_RESULT</code> после рестарта нет</strong> — модель уже закончила записи до kill, после resume осталась проверка.</p>
+<h3>5.4 Верификатор работает в обе стороны — PASS</h3>
+<p><code>87f11de1</code> → <code>FAILED / evidence_failed</code> (недоказанную работу не принял). <code>8a9a574b</code> и <code>76294f9e</code> → <code>evidence_ok=true</code> с настоящим <code>pytest -q</code> в evidence.</p>
+<h3>5.5 D-9 не даёт жечь деньги — PASS</h3>
+<p><code>ca304669</code> → <code>startup_timeout</code>, Pod остановлен, задача честно завершена, второй Pod не создан.</p>
+<h3>5.6 Desktop staging на исправленном коде (fake inference, без GPU) — PASS</h3>
+<p>Чат и потоковый ответ; <strong>модель остановлена → в чате текст «Ответ модели прервался. Запрос сохранён — повторите попытку.»</strong> и сохранённая строка <code>status=error</code>; модель вернулась → тот же чат снова отвечает; задача: 4 файла, <code>files_changed=4</code>, честная панель «Не удалось завершить · tests_not_verified»; recovery: убит PID 24080, тот же <code>task_id</code>, Resume через GUI; история восстановлена после перезапуска. Статус — <strong>VERIFIED_OFFLINE</strong>, не PROVEN_LIVE.</p>
+<h2>6. Артефакт и проверки</h2>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.7_x64-setup.exe</code></td><td>95 328 406</td><td><code>273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5</code></td></tr>
+<tr><td><code>alex-llm.exe</code></td><td>6 038 528</td><td><code>d065ae043f54e4d2ad7fbb144273adc4e8aa44cb2a221769e4f004cfbb38e276</code></td></tr>
+<tr><td><code>alex-backend.exe</code></td><td>23 627 923</td><td><code>a2691838f3b7e0f62dc8f10092494610871140b52b7a557b4ba1c4386fa2ac54</code></td></tr>
+<tr><td>updater</td><td>—</td><td>ключ <code>9B328EFF111D1FB2</code>, minisign ED, подпись проверена</td></tr>
+<tr><td>Authenticode</td><td>—</td><td>нет — <code>WAIVED_BY_OWNER</code> (15 Nov 2026)</td></tr>
+</tbody></table>
+<p><code>verify-artifact</code> — <strong>8/8 PASS</strong>. Продуктовый код с момента сборки не менялся (<code>git diff 644b2bd..HEAD</code> — только <code>artifacts/</code>), незакоммиченного кода нет.</p>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend, полный прогон</td><td><strong>1236 passed, 4 skipped</strong></td></tr>
+<tr><td>Backend, затронутые наборы после исправлений</td><td><strong>212 passed</strong></td></tr>
+<tr><td>Backend, новые + негативная матрица LEVEL 7</td><td><strong>30 passed</strong></td></tr>
+<tr><td>Backend, приёмка (UIA, security, memory, recovery, provenance)</td><td><strong>48 passed</strong></td></tr>
+<tr><td>Gateway</td><td><strong>262 passed</strong></td></tr>
+<tr><td>Rust debug / release</td><td><strong>137 passed, 2 ignored</strong> / <strong>137 passed, 2 ignored</strong></td></tr>
+<tr><td>Frontend Vitest / tsc / Prettier / Vite</td><td><strong>328 passed</strong> / PASS / PASS / PASS</td></tr>
+<tr><td>Playwright e2e</td><td>PASS</td></tr>
+<tr><td>Ruff (backend, gateway, формат)</td><td>PASS</td></tr>
+<tr><td>BasedPyright backend / gateway</td><td><strong>0 errors, 0 warnings</strong></td></tr>
+<tr><td>Release gate (candidate)</td><td><strong>22/22 PASS</strong> (дважды: <code>beb449b</code>, <code>644b2bd</code>)</td></tr>
+<tr><td>Linux</td><td>NOT_RUN в этой сессии</td></tr>
+<tr><td>Remote CI</td><td>NOT_RUN (нет scope <code>workflow</code>)</td></tr>
+</tbody></table>
+<h2>7. Деньги, инфраструктура, производство</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Финансовая серия</td><td><code>d516f71c83f347289452398e0f972f98</code>, лимит <strong>$5.00</strong> кумулятивно</td></tr>
+<tr><td>Баланс (живое чтение <code>22:49Z</code>)</td><td><strong>$9.0079463276</strong></td></tr>
+<tr><td>Над резервом $8.50</td><td><strong>$0.5079463276</strong></td></tr>
+<tr><td>Ставка хранения (измерено)</td><td>2 × $0.11666667/том/сутки = <strong>$0.009722/ч</strong></td></tr>
+<tr><td><strong>Время до резерва при одном хранении</strong></td><td><strong>52.25 ч = 2.18 суток</strong></td></tr>
+<tr><td>GPU по счёту провайдера за 25.11</td><td><strong>$3.10125</strong></td></tr>
+<tr><td>Активных Pod</td><td><strong>0</strong></td></tr>
+<tr><td>Network Volume</td><td>2 × 50 GB STANDARD, не покупались и не удалялись</td></tr>
+<tr><td>GPU-монитор (Task Scheduler)</td><td><strong>Disabled</strong></td></tr>
+</tbody></table>
+<p><strong>Исправленная ошибка:</strong> предыдущая редакция моего отчёта утверждала «резерв сохранится ~60 суток». Это неверно (перепутаны сутки и час). Верно: 2.64 суток на момент первой проверки и <strong>2.18 суток</strong> на момент этой. Расчёт теперь строится из <code>GET /v2/billing/network-volumes</code> (30 дней, два тома) и пересчитывается скриптом <code>finance_now.py</code>, а не берётся из текста.</p>
+<p>Production (read-only): <code>users 2 | chats 54 | messages 120 | integrity ok | fk 0 | alembic 0016</code> — совпадает с историческим baseline. Production не переустанавливалась и не мигрировалась; её база, device credentials, ключ RunPod и запись автозапуска не изменялись.</p>
+<h2>8. Подготовка LIVE: что готово</h2>
+<table><thead><tr>
+<th>Компонент</th>
+<th>Состояние</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Драйвер LEVEL 7</td><td>готов</td><td><code>level7_gui.py</code>: kill по <strong>tool-ledger</strong> (≥2 выполненных <code>TOOL_RESULT</code> при незавершённом плане), а не по таймеру</td></tr>
+<tr><td>Анти-replay</td><td>готов</td><td>требуется <strong>новый <code>tool_call_id</code></strong> после рестарта</td></tr>
+<tr><td>PASS только для LIVE</td><td>готов</td><td><code>same_pod_adopted</code> требует непустой <code>pod_id</code> → офлайн PASS невозможен</td></tr>
+<tr><td>Офлайн-проверка harness</td><td><strong>PASS механики</strong></td><td><code>level7-harness-offline.json</code>: kill ✓, рестарт другим PID ✓, тот же <code>task_id</code> ✓, 7 новых <code>MODEL_RESPONSE</code> ✓, <strong>6 новых <code>TOOL_RESULT</code> с новыми id</strong> ✓</td></tr>
+<tr><td>ARMED manifest</td><td><code>armed=false</code></td><td>блокеры: <code>budget_below_working_minimum</code>, <code>no_bookable_candidate_in_mo1</code></td></tr>
+<tr><td>Watchdog</td><td>проверен</td><td><code>watchdog-selftest.json</code>: pod_seen → terminate (1 раз) → confirmed → exit 0</td></tr>
+<tr><td>Гейт запуска</td><td>работает</td><td><code>golive.py --minutes 20</code> → <strong>NO-GO</strong>, ровно две причины, худший случай с повтором $0.2950</td></tr>
+</tbody></table>
+<p>Заодно найден дефект legacy-монитора: <code>live-qwen/monitor/monitor.py</code> падает с <code>NameError: rdir</code> в <code>automatic_live()</code>. Задача планировщика с ним отключена; оплачиваемое окно использует проверенный <code>watchdog_arm.py</code>. Это инструментальный, не продуктовый дефект.</p>
+<h2>9. Что осталось и почему</h2>
+<table><thead><tr>
+<th>Остаток</th>
+<th>Тип</th>
+<th>Основание</th>
+</tr></thead><tbody>
+<tr><td>Новые реальные tool calls после рестарта (LEVEL 7 LIVE)</td><td><code>NOT_TESTED</code></td><td>нужен Pod; над резервом $0.508, хранение съедает их за 2.18 суток, в MO-1 карта не бронируется</td></tr>
+<tr><td>Живые research / computer-use / memory моделью</td><td><code>NOT_TESTED</code></td><td>требуют того же окна</td></tr>
+<tr><td>Установка NSIS в чистое окружение</td><td><code>NOT_TESTED</code></td><td>единственная среда — машина с production 1.2.6; установка поверх запрещена</td></tr>
+<tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td>у токена нет scope <code>workflow</code></td></tr>
+<tr><td>Ёмкость GPU</td><td><code>BLOCKED_EXTERNAL</code></td><td>TX-3 без совместимых карт, MO-1 — окна в минуты</td></tr>
+</tbody></table>
+<h2>10. Git</h2>
+<pre><code>40b2d79 Keep the staging probe screenshot with the evidence
+fa6d04f Gate the paid window and prove the watchdog without spending
+5979769 Correct the storage projection and arm the LIVE run
+f59371f State that the installed package was not re-run
+0418495 Record the engineering completion evidence and the current artifact hashes
+644b2bd Format the new regression tests
+d230ddb Count the files a process tool really changed
+ecb4f07 Never leave an empty assistant bubble on a failed turn
+1cb2582 Wait for the compute lease instead of failing the turn
+84e59d6 Record the final balance reading in the report
+5521f18 Record the LIVE acceptance evidence and the artifact hashes
+beb449b Never restart a backend that is still booting
+c38f2ef Keep the autostart test out of a release-profile run
+27ca18d Stop a backend boot from wedging the whole window
+d0e68aa Make the real LIVE path able to start and to survive a stall</code></pre>
+<p>Force-push и destructive reset не выполнялись; чужие изменения не перезаписывались; релиз не публиковался.</p>
+<h2>11. Воспроизведение</h2>
+<pre><code># новые регрессионные наборы
+apps\backend\.venv\Scripts\python.exe -m pytest -q `
+  apps\backend\tests\test_127_compute_lease.py `
+  apps\backend\tests\test_127_empty_answer.py `
+  apps\backend\tests\test_127_files_changed.py
+
+# деньги и гейт (read-only, ничего не создаёт)
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\finance_now.py
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\golive.py --minutes 20
+
+# механику harness без GPU
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\staging\start_fake_detached.py
+powershell -File artifacts\acceptance-127\staging\launch-stage.ps1
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\level7_gui.py
+
+# watchdog на фикстуре (без сети и без Pod)
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\watchdog_selftest.py
+
+# артефакт
+apps\backend\.venv\Scripts\python.exe scripts\release-gate.py verify-artifact `
+  --installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe&quot; `
+  --signature &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe.sig&quot; `
+  --expect-sha256 273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5</code></pre>
+<h2>12. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс, ставка хранения, 2.18 суток до резерва, счёт GPU</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/golive.json</code></td><td>NO-GO и его точные причины</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/watchdog-selftest.json</code></td><td>terminate + подтверждение остановки</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-harness-offline.json</code></td><td>kill по ledger, новые tool calls с новыми id</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/ARMED-manifest.json</code></td><td>готовность и честные блокеры</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-live.json</code></td><td>kill → рестарт → тот же Pod → Resume</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-resume.json</code></td><td>resume-цепочка <code>76294f9e</code></td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/gui-{d-check,task,recovery,restore}.json</code></td><td>окно, инструменты, recovery, история</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/shots/*.png</code></td><td>реальные скриншоты окна</td></tr>
+<tr><td><code>artifacts/SHA256SUMS-1.2.7.txt</code></td><td>хеши артефактов</td></tr>
+<tr><td><code>artifacts/agent-state.json</code></td><td>машинное состояние и следующее действие</td></tr>
+</tbody></table>
+<h2>13. Правило отчётности</h2>
+<p>Только наблюдаемые данные. <code>BLOCKED_AUTHORIZATION</code>, <code>BLOCKED_EXTERNAL</code>, <code>NOT_TESTED</code> и <code>NOT_RUN</code> не повышены до <code>PASS</code>; частичный результат не выдан за готовый релиз; неисправленных критических дефектов в доступных сценариях нет; секретов в отчёте нет.</p>
+</body>
+</html>
