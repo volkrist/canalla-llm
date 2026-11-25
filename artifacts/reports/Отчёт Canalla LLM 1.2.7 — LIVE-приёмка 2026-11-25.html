@@ -138,8 +138,8 @@ a { color: #0b62d6; }
 <ul>
 <li>Серия одна: <code>d516f71c83f347289452398e0f972f98</code>, лимит <strong>$5.00</strong> кумулятивно; история не переписывалась, новый batch не создавался.</li>
 <li>Расход серии по фактическим дельтам баланса: 12.9876 → <strong>9.1635</strong> = <strong>$3.824</strong> (включая хранение томов ~$0.01/ч).</li>
-<li>Баланс после остановки последнего Pod: <strong>$9.1635018828</strong>.</li>
-<li>Над резервом <strong>$8.50</strong> остаётся <strong>$0.6635</strong> — это ниже стоимости одного разумного окна, поэтому платные попытки <strong>прекращены</strong> (остановка по правилу резерва).</li>
+<li>Баланс после остановки последнего Pod: <strong>$9.1635018828</strong>; финальное чтение (после закрытия окна, с учётом хранения томов ~$0.01/ч): <strong>$9.1537796606</strong>.</li>
+<li>Над резервом <strong>$8.50</strong> остаётся <strong>$0.6538</strong> — это ниже стоимости одного разумного окна, поэтому платные попытки <strong>прекращены</strong> (остановка по правилу резерва).</li>
 <li>Активных Pod: <strong>0</strong>. Одновременно больше одного Pod не создавалось ни разу.</li>
 <li>Новых томов не покупалось, существующие не удалялись.</li>
 <li>Фоновый <code>Canalla LLM GPU Monitor</code> (Task Scheduler) <strong>отключён</strong>, осиротевший процесс снят.</li>
@@ -194,7 +194,7 @@ d0e68aa Make the real LIVE path able to start and to survive a stall   (нача
 <tr><td>Живые research / computer-use / memory</td><td><code>NOT_TESTED</code></td><td>требуют оплачиваемого окна; приоритет отдан LEVEL 7 и Desktop LIVE</td></tr>
 <tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td><code>gh</code> без scope <code>workflow</code>; локальный эквивалент 22/22</td></tr>
 <tr><td>Ёмкость GPU</td><td><code>BLOCKED_EXTERNAL</code></td><td>TX-3 без совместимых карт, MO-1 — окна в минуты</td></tr>
-<tr><td>Резерв $8.50</td><td><code>BLOCKED_AUTHORIZATION</code></td><td>над резервом осталось $0.66 — новые платные окна остановлены по правилу</td></tr>
+<tr><td>Резерв $8.50</td><td><code>BLOCKED_AUTHORIZATION</code></td><td>над резервом осталось $0.65 — новые платные окна остановлены по правилу</td></tr>
 <tr><td>Гонка ensure/monitor (409)</td><td><code>FAIL_PRODUCT</code> (P2)</td><td>воспроизведена в логе, фикс не проверен</td></tr>
 <tr><td>Пустой ответ при недоступной модели</td><td><code>FAIL_PRODUCT</code> (P3)</td><td>воспроизведено, причина не локализована</td></tr>
 </tbody></table>
@@ -238,6 +238,6 @@ python -c &quot;import sqlite3,os;db=os.path.join(os.environ[&#x27;LOCALAPPDATA&
 </tbody></table>
 <h2>Правило отчётности</h2>
 <p>Отчёт составлен по наблюдаемым данным. <code>BLOCKED_EXTERNAL</code>, <code>BLOCKED_AUTHORIZATION</code>, <code>NOT_TESTED</code> и <code>NOT_RUN</code> не повышены до <code>PASS</code>; частичный результат не выдан за готовый релиз; неисправленные дефекты перечислены отдельным разделом. Секретов нет: только хеши, id ключа и пути.</p>
-<p><strong>Вердикт: RELEASE_BLOCKED.</strong> Код, сборка и гейт готовы; не хватает одного строгого пункта LEVEL 7 LIVE и живых прогонов research/computer-use, которые упираются во внешнюю ёмкость GPU и в остаток над резервом ($0.66). Публикация не выполнялась.</p>
+<p><strong>Вердикт: RELEASE_BLOCKED.</strong> Код, сборка и гейт готовы; не хватает одного строгого пункта LEVEL 7 LIVE и живых прогонов research/computer-use, которые упираются во внешнюю ёмкость GPU и в остаток над резервом ($0.65). Публикация не выполнялась.</p>
 </body>
 </html>
