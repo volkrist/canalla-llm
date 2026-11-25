@@ -1,5 +1,6 @@
 import asyncio
 import re
+import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -34,6 +35,18 @@ from .schemas import ComputePreferences, GpuOption, StartRequest, StopRequest
 
 def utc(value: datetime):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+class ComputeBusy(HTTPException):
+    """Another compute operation holds the global lease.
+
+    A sibling of ``HTTPException`` on purpose: the routes already answer 409, while callers can
+    tell transient lease contention from a real policy refusal and wait for it instead of failing
+    the user's work. Nothing about the money policy is bypassed — a refusal is never this class.
+    """
+
+    def __init__(self, detail: str = "Операция compute уже выполняется. Дождитесь её завершения."):
+        super().__init__(409, detail)
 
 
 def estimate(session: ComputeSession, at: datetime):
@@ -107,23 +120,43 @@ class RunPodController:
                     db.rollback()
 
     @asynccontextmanager
-    async def operation(self):
+    async def operation(self, wait_seconds: float = 0.0):
+        """Run one compute operation under the single global lease.
+
+        The lease is what makes "one Pod, one provisioning attempt" true across processes. It is
+        not a user-facing lock: the background monitor holds it for every tick (up to several
+        provider round trips), so a chat request that arrives in that window used to fail with 409
+        and take the whole generation down with it. `wait_seconds` gives a *user-facing* caller a
+        bounded window to take the lease once the tick releases it; the monitor keeps 0 and simply
+        skips its tick, which is free. Policy refusals are never retried here — they are values or
+        non-409 errors, not lease contention.
+        """
         async with self.local_lock:
             self.initialize()
             owner = str(uuid4())
-            with self.sessions() as db:
-                result = db.execute(
-                    update(ComputeControl)
-                    .where(
-                        ComputeControl.id == 1,
-                        or_(ComputeControl.lease_owner.is_(None), ComputeControl.lease_until < self.clock()),
+            deadline = time.monotonic() + max(0.0, wait_seconds)
+            while True:
+                with self.sessions() as db:
+                    result = db.execute(
+                        update(ComputeControl)
+                        .where(
+                            ComputeControl.id == 1,
+                            or_(
+                                ComputeControl.lease_owner.is_(None),
+                                ComputeControl.lease_until < self.clock(),
+                            ),
+                        )
+                        .values(lease_owner=owner, lease_until=self.clock() + timedelta(seconds=120))
                     )
-                    .values(lease_owner=owner, lease_until=self.clock() + timedelta(seconds=120))
-                )
-                db.commit()
-                # An UPDATE always runs on a cursor; the base Result type does not expose rowcount.
-                if cast("CursorResult[Any]", result).rowcount != 1:
-                    raise HTTPException(409, "Операция compute уже выполняется. Дождитесь её завершения.")
+                    db.commit()
+                    # An UPDATE always runs on a cursor; the base Result type does not expose rowcount.
+                    acquired = cast("CursorResult[Any]", result).rowcount == 1
+                if acquired:
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ComputeBusy("Операция compute уже выполняется. Дождитесь её завершения.")
+                await asyncio.sleep(min(0.25, remaining))
             try:
                 async with asyncio.timeout(90):
                     yield
@@ -157,8 +190,16 @@ class RunPodController:
             db.commit()
         return preferences
 
+    def _lease_wait(self) -> float:
+        """Bounded wait for the global lease, for operations the user is waiting on.
+
+        A transient collision with the 5-second monitor tick is not a policy answer, so it must not
+        end a generation. The background tick itself keeps a zero wait and skips.
+        """
+        return max(0.0, float(getattr(self.settings, "compute_lease_wait_seconds", 12) or 0))
+
     async def update_preferences(self, user, preferences):
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             preferences.enforce(self.settings)
             with self.sessions() as db:
                 control = control_row(db)
@@ -514,7 +555,7 @@ class RunPodController:
     async def search_gpu(self, user, prefs):
         # An explicit search (the Compute button) is a start request: it lifts manual-off.
         self._allow_manual()
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 control = control_row(db)
                 if control.active_session_id:
@@ -626,7 +667,7 @@ class RunPodController:
             raise RunPodError("gateway_managed_compute", 409)
         # An explicit Start is a user invitation, so it lifts a previous manual stop.
         self._allow_manual()
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             return await self._start_compute_locked(user, request)
 
     async def _start_compute_locked(self, user, request: StartRequest, managed_lifecycle=False):
@@ -901,7 +942,7 @@ class RunPodController:
     async def stop_compute(self, user, request: StopRequest):
         if self.settings.alex_ai_mode == "shared":
             raise RunPodError("gateway_managed_compute", 409)
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             self.rate_limit(user.id, "stop")
             with self.sessions() as db:
                 control = control_row(db)
@@ -956,7 +997,7 @@ class RunPodController:
             pass
 
     async def begin_generation(self, user_id, chat_id, provider):
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 if db.scalar(
                     select(GenerationUsage.id).where(
@@ -1222,7 +1263,7 @@ class RunPodController:
     async def refresh_billing(self, user):
         if user.role != "admin":
             raise HTTPException(403, "Требуются права администратора")
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 rows = db.scalars(
                     select(ComputeSession)
@@ -1399,7 +1440,7 @@ class RunPodController:
         if self._manual_off():
             # An automatic chat request does not override a manual Stop/Disconnect.
             return self._demand_result(user, "unavailable", "manual_disconnect")
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             return await self._ensure_on_demand_locked(
                 user, chat_id=chat_id, task_id=task_id, confirm=confirm
             )
@@ -1646,7 +1687,7 @@ class RunPodController:
 
     async def shutdown_managed(self, reason="app_quit"):
         """Stop Alex-managed compute only. Never deletes the Network Volume. Never touches external Pods."""
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 control = control_row(db)
                 row = db.get(ComputeSession, control.active_session_id) if control.active_session_id else None

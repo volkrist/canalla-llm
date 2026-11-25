@@ -219,6 +219,11 @@ class Settings(BaseSettings):
     runpod_llm_port: int = Field(default=8080, ge=1024, le=65535)
     runpod_startup_timeout: int = Field(default=900, ge=60, le=3600)
     compute_poll_seconds: float = Field(default=5, ge=1, le=60)
+    # How long a user-facing compute operation (ensure, start, stop) waits for the global lease
+    # instead of failing with 409. The lease is a correctness mechanism — one provisioning
+    # operation at a time — not a reason to fail a user's generation because the 5-second monitor
+    # tick happened to hold it. Bounded so a stuck operation still ends as an honest error.
+    compute_lease_wait_seconds: float = Field(default=12, ge=0, le=30)
     compute_background_enabled: bool = True
     # Central Alex Gateway (production shared mode). The mode is chosen by build/runtime
     # configuration, never by a user-facing setting, and the RunPod master key never
