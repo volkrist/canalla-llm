@@ -154,6 +154,9 @@ async def stream_response(
     async def generate():  # pyright: ignore[reportGeneralTypeIssues]  (body exceeds the analyzer's complexity budget)
         parts = []
         status = "stopped"
+        # A turn that ends without any text still owes the user a sentence: the bubble used to be
+        # saved empty, which looks like the assistant said nothing at all.
+        failure_text: str | None = None
         # Pre-typed containers: the values are heterogeneous (counts, flags, ISO stamps, None).
         tokens: dict[str, object] = {}
         first_token_at = None
@@ -756,6 +759,34 @@ async def stream_response(
             # not an upstream outage and must not be reported as one: the turn is resumable and
             # the user is told what actually happened.
             busy = isinstance(error, _DatabaseBusy)
+            # The same sentence the error frame carries, kept for the stored message: a failed turn
+            # must leave an honest explanation in the history instead of an empty bubble.
+            from .compute.runpod_api import ERROR_MESSAGES as _COMPUTE_ERRORS
+
+            compute_code = getattr(error, "code", None) if not isinstance(error, HTTPException) else None
+            llm_text = {
+                "llm_unavailable": "Модель недоступна. Запрос сохранён — повторите, когда соединение восстановится.",
+                "llm_timeout": "Модель не ответила вовремя. Запрос сохранён — повторите попытку.",
+                "llm_stalled": "Модель перестала отвечать. Запрос сохранён — повторите попытку.",
+                "stream_interrupted": "Ответ модели прервался. Запрос сохранён — повторите попытку.",
+                "loading_model": "Модель ещё загружается. Запрос сохранён — повторите через минуту.",
+                "offline": "Нет соединения с моделью. Запрос сохранён — повторите, когда оно появится.",
+            }.get(str(compute_code or ""))
+            if busy:
+                failure_text = "Локальная база занята другой операцией. Повторите запрос."
+            elif isinstance(error, HTTPException) and error.status_code == 409:
+                failure_text = (
+                    "Другая операция с GPU ещё выполняется. Задача сохранена — повторите запрос "
+                    "через несколько секунд."
+                )
+            elif compute_code in _COMPUTE_ERRORS:
+                failure_text = f"{_COMPUTE_ERRORS[compute_code]} Задача сохранена, её можно возобновить."
+            elif llm_text:
+                failure_text = llm_text
+            elif isinstance(error, LLMError):
+                failure_text = str(error)
+            else:
+                failure_text = "Ответ прерван. Нажмите «Повторить»."
             logger.warning(
                 "generation_failed type=%s request_id=%s",
                 type(error).__name__,
@@ -829,16 +860,18 @@ async def stream_response(
                 with SessionLocal() as save_db:
                     saved = save_db.get(Message, assistant_id)
                     if saved:
-                        saved.content, saved.status = (
-                            public_assistant_text(
-                                "".join(parts),
-                                getattr(tool_context, "task_halt", None)
-                                if getattr(tool_context, "skip_final_stream", False)
-                                else None,
-                                facts,
-                            ),
-                            status,
+                        text = public_assistant_text(
+                            "".join(parts),
+                            getattr(tool_context, "task_halt", None)
+                            if getattr(tool_context, "skip_final_stream", False)
+                            else None,
+                            facts,
                         )
+                        if not text.strip() and status != "complete" and failure_text:
+                            # Never store an empty assistant turn. The status stays honest (`error`),
+                            # the history keeps the user's request and the task keeps its id.
+                            text = failure_text
+                        saved.content, saved.status = text, status
                         saved.first_token_at = first_token_at
                         saved.completed_at = now()
                         saved.ttft_ms = (
