@@ -104,8 +104,23 @@ export default function App() {
       // itself (the default is on) and an explicit «off» removes an entry the machine still has.
       void reconcileAutostart(settings.launchAtLogin);
       try {
-        const next = await ensureBackend();
-        if (cancelled || !next) return;
+        // A supervisor that is still booting (or one that stopped answering) must not freeze the
+        // first paint: bounded, then the health poll below settles the window as soon as the
+        // backend answers.
+        const next = await withTimeout(
+          ensureBackend(),
+          RECOVERY_CALL_TIMEOUT_MS,
+        );
+        if (cancelled) return;
+        if (!next) {
+          setRuntime({
+            state: "starting",
+            ownership: "none",
+            data_dir: "",
+            diagnostic: "BOOT_IN_PROGRESS",
+          });
+          return;
+        }
         setRuntime(next);
         if (next.state === "ready" && next.url) {
           const url = next.url;
@@ -218,11 +233,20 @@ export default function App() {
           return;
         }
         if (recoveryDelay(recoveryAttempts.current) === null) {
-          setRuntime((prev) =>
-            prev?.state === "ready"
-              ? { ...prev, state: "error", error: "BACKEND_START_FAILED" }
-              : prev,
-          );
+          // The attempts are spent: say so and keep the explicit retry reachable, whatever the
+          // previous snapshot claimed. A window left on «Запускаю локальный сервер…» with no
+          // button is a dead end even when the backend never came up at all.
+          setRuntime((prev) => ({
+            state: "error",
+            ownership: prev?.ownership ?? "none",
+            url: null,
+            port: null,
+            pid: null,
+            error: prev?.error ?? "BACKEND_START_FAILED",
+            data_dir: prev?.data_dir ?? "",
+            runtime_mode: prev?.runtime_mode,
+            diagnostic: prev?.diagnostic ?? null,
+          }));
           return;
         }
         recovering = false;
