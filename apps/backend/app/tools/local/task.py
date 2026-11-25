@@ -571,6 +571,32 @@ class LocalTaskController:
             items.append("Claims are backed by collected sources")
         return {"all": items, "prompt": prompt[:500]}
 
+    def note_files(self, context, count, *, enforce_limit: bool = False):
+        """Add files a process actually changed to the task's own counter.
+
+        Used when a tool has no result metadata to carry the number (it raised after writing). The
+        budget is enforced by `note_command` on the success path; here a boolean decides, because
+        raising a limit error would mask the failure that is already in flight.
+        """
+        files = int(count or 0)
+        if files <= 0:
+            return
+        context.files_changed = getattr(context, "files_changed", 0) + files
+        limits = getattr(context, "limits", None)
+        maximum = getattr(limits, "max_files_changed", 20)
+        if enforce_limit and maximum and context.files_changed > maximum:
+            raise ToolError("task_file_limit")
+        task_id = getattr(context, "task_id", None)
+        if not task_id:
+            return
+        from ...database import SessionLocal
+
+        with SessionLocal() as db:
+            row = db.get(LocalTask, task_id)
+            if row and row.user_id == getattr(context, "user_id", None):
+                row.files_changed = context.files_changed
+                db.commit()
+
     def note_command(self, context, name, digest_value, metadata=None):
         commands = getattr(context, "task_commands", None)
         if commands is None:

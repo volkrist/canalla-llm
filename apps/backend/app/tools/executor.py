@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from ..database import SessionLocal
 from ..models import Chat, Message, User, now
 from .contracts import ToolError, ToolResult
+from .local import workspace_diff
 from .models import ToolRun, WebSourceSnapshot
 from .policy import ToolPolicy, effective_risk, network_channel, preferences
 from .security import digest, input_summary, sanitized, validate_url
@@ -28,6 +29,9 @@ logger = logging.getLogger(__name__)
 # limit rejected a single real source file before parsing, which is exactly how the LIVE attempt
 # lost its TaskDesk: the model's `write_file` became `invalid_arguments`.
 MAX_TOOL_ARGUMENT_CHARS = 400_000
+
+# Tools that run a process, so they change files without reporting a digest of what they wrote.
+PROCESS_TOOLS = frozenset({"run_python", "run_process", "run_powershell"})
 
 TERMINAL = {"completed", "stopped", "failed", "denied"}
 STATES = {
@@ -842,7 +846,22 @@ class ToolExecutor:
                 started_provider = True
                 if definition.capability == "tor_fetch":
                     self._guard_tor_fetch(args, context)
-                result = await provider.execute(args, context)
+                # A process tool can write, delete or rename anything inside the workspace and does
+                # not report a digest. Its effect is read from the workspace itself: the before
+                # snapshot here, the after snapshot once it returns.
+                changes_before = None
+                workspace_root = getattr(getattr(context, "workspace", None), "root", None)
+                if definition.name in PROCESS_TOOLS:
+                    changes_before = workspace_diff.snapshot(workspace_root)
+                try:
+                    result = await provider.execute(args, context)
+                except BaseException:
+                    # A process that partly wrote before failing still changed the workspace. The
+                    # ledger must not pretend it did not.
+                    self._note_process_changes(context, changes_before, workspace_root)
+                    raise
+                if definition.name in PROCESS_TOOLS:
+                    self._note_process_changes(context, changes_before, workspace_root, result=result)
                 if definition.name == "write_file":
                     actual = str((result.metadata or {}).get("after_sha256") or "")
                     if getattr(args, "mode", "overwrite") == "append":
@@ -1211,6 +1230,31 @@ class ToolExecutor:
             "rendered": bool(source.get("rendered")),
             "browser_session_id": source.get("browser_session_id"),
         }
+
+    def _note_process_changes(self, context, before, root, *, result=None):
+        """Attribute observed workspace changes to the task ledger.
+
+        Created, modified and deleted paths all count. A finished call carries the number in its
+        metadata, where `note_command` already enforces the file budget; a call that raised has no
+        result to carry it, so the task row is updated directly — a process that wrote before it
+        failed still changed the workspace.
+        """
+        if before is None or not root:
+            return 0
+        count = workspace_diff.changed_count(before, workspace_diff.snapshot(root))
+        if count <= 0:
+            return 0
+        if result is not None:
+            result.metadata = {
+                **(result.metadata or {}),
+                "files_changed": count,
+                "files_source": "workspace_diff",
+            }
+            return count
+        from .local.task import LocalTaskController
+
+        LocalTaskController().note_files(context, count)
+        return count
 
     def _guard_tor_fetch(self, args, context):
         from .tor.router import blocked_link, normalize_http_url
