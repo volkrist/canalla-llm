@@ -7,7 +7,7 @@
   "base_head": "8428fc7",
   "updated_at": "2026-11-25",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "engineering complete offline: compute-lease race, empty assistant bubble and files_changed are fixed and regression-tested; desktop staging re-proven at this HEAD; installer rebuilt and the 22-step candidate gate PASSes. LEVEL 7 LIVE stays PARTIAL/BLOCKED_AUTHORIZATION (0.63 USD above the reserve).",
+  "phase": "release readiness: legacy monitor fixed and fenced, finance measured live, harness READY_FOR_LIVE, installer matches the code. LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -112,12 +112,12 @@
     "continuation": "same $5.00 series, cumulative",
     "cap_usd": 5.0,
     "spent_usd": 3.85,
-    "balance_usd": "9.0079463276",
+    "balance_usd": "8.9982241054",
     "reserve_usd": 8.5,
-    "affordable_usd": "0.5079463276",
+    "affordable_usd": "0.4982241054",
     "storage_per_hour_usd": "0.009722",
-    "hours_to_reserve_at_storage_only": "52.25",
-    "days_to_reserve_at_storage_only": "2.18",
+    "hours_to_reserve_at_storage_only": "51.25",
+    "days_to_reserve_at_storage_only": "2.14",
     "pods_active": 0,
     "state": "BLOCKED_AUTHORIZATION",
     "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.64 days",
@@ -149,7 +149,7 @@
     "built_from": "a4af41f",
     "release_gate": "candidate: 22 steps, 0 FAIL, 0 BLOCKED"
   },
-  "head": "644b2bd37b4a19be8f227cb199f6f3b2e6e69cce",
+  "head": "ceac89a",
   "blockers": [
     {
       "kind": "BLOCKED_AUTHORIZATION",
@@ -176,9 +176,9 @@
       "what": "remote GitHub CI (token lacks workflow scope)"
     }
   ],
-  "next_executable_action": "owner decision: top up (or accept a single unretried window) -> re-run preflight-both.py, arm make_armed.py until armed=true, start the watchdog, run artifacts/acceptance-127/live/level7_gui.py; it now kills on the tool ledger and requires a NEW tool_call_id after the restart",
+  "next_executable_action": "owner funds the account -> make_armed.py until armed=true -> golive.py GO -> watchdog + level7_gui.py (kill on the tool ledger, new tool_call_id required)",
   "harness": {
-    "status": "ready_offline",
+    "status": "READY_FOR_LIVE",
     "evidence": "artifacts/acceptance-127/live/level7-harness-offline.json",
     "kill_trigger": "two executed TOOL_RESULTs with the plan still open",
     "replay_guard": "new_tool_call_id_after_restart"
@@ -196,5 +196,28 @@
     "script": "artifacts/acceptance-127/live/watchdog_arm.py",
     "status": "terminate+confirm verified on a fixture",
     "evidence": "artifacts/acceptance-127/live/watchdog-selftest.json"
+  },
+  "legacy_monitor": {
+    "status": "FIXED_AND_DEPRECATED",
+    "defect": "NameError rdir in automatic_live()",
+    "guard": "paid pass needs CANALLA_LEGACY_MONITOR=1",
+    "tests": 5,
+    "evidence": "artifacts/acceptance-127/live-qwen/monitor/test_legacy_status.py"
+  },
+  "clean_install": {
+    "status": "NOT_TESTED",
+    "reason": "no isolated environment: Windows Sandbox absent, Hyper-V absent, no VirtualBox/VMware/QEMU",
+    "checked": "WindowsSandbox.exe, vmms service, VBoxManage, vmrun, qemu"
+  },
+  "ci": {
+    "status": "NOT_RUN",
+    "reason": "token scopes gist/read:org/repo (no workflow); the branch was never pushed",
+    "workflows_present": [
+      "ci.yml",
+      "linux-gate.yml",
+      "release-candidate.yml",
+      "updater-e2e.yml"
+    ],
+    "remote_runs_total": 248
   }
 }

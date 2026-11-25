@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM 1.2.7 — FINAL RELEASE READINESS</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM 1.2.7 — FINAL RELEASE READINESS</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM Desktop (<code>alex-llm</code>)</td></tr>
+<tr><td>Версия</td><td><strong>1.2.7</strong> (release candidate)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на входе задания</td><td><code>40b2d793c72fdd45807699dd7a4bbbe44ad2edab</code></td></tr>
+<tr><td><strong>HEAD сейчас</strong></td><td><strong><code>ceac89a</code></strong></td></tr>
+<tr><td>Кодовый HEAD установщика</td><td><code>644b2bd37b4a19be8f227cb199f6f3b2e6e69cce</code></td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, sha256 <code>273dd25e…</code></td></tr>
+<tr><td>Production</td><td>Canalla <strong>1.2.6</strong>, read-only, не изменялась</td></tr>
+<tr><td><strong>Вердикт</strong></td><td><strong><code>RELEASE_BLOCKED_AUTHORIZATION</code></strong> (уровень продукта — <code>ENGINEERING_COMPLETE_OFFLINE</code>)</td></tr>
+</tbody></table>
+<h2>2. Резюме</h2>
+<p>Всё, что можно было сделать без денег, закрыто. Единственный невыполненный обязательный критерий — <strong>новые реальные tool calls после рестарта backend на настоящей Qwen</strong> — требует оплачиваемого GPU-окна, а над резервом сейчас <strong>$0.4982</strong>, и эта сумма тает на <strong>$0.009722 каждый час</strong> сама по себе (хранение двух томов).</p>
+<p>Дополнительно в этой сессии: <strong>исправлен реальный дефект legacy GPU-монитора</strong> (он не мог записать собственный статус вообще) и этот монитор <strong>закрыт от случайного платного запуска</strong>; подтверждено отсутствие изолированной среды для чистой установки; проверены живой Research и набор функций (Computer Use, Memory, Security, Recovery) — 53 зелёных теста.</p>
+<h2>3. Финансы (P0) — измерено, не выведено из текста</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Значение</th>
+<th>Источник</th>
+</tr></thead><tbody>
+<tr><td>Баланс</td><td><strong>$8.9982241054</strong></td><td><code>myself.clientBalance</code>, <code>2026-11-25T23:07Z</code></td></tr>
+<tr><td>Резерв</td><td><strong>$8.50</strong></td><td>политика владельца</td></tr>
+<tr><td><strong>Над резервом</strong></td><td><strong>$0.4982241054</strong></td><td>расчёт</td></tr>
+<tr><td>Хранение, 1 том</td><td>$0.11666667/сутки</td><td><code>GET /v2/billing/network-volumes</code> (30 дней)</td></tr>
+<tr><td>Хранение, 2 тома</td><td><strong>$0.009722/час = $0.2333/сутки</strong></td><td>расчёт; совпадает с <code>currentSpendPerHr = 0.01</code></td></tr>
+<tr><td><strong>До порога $8.50</strong></td><td><strong>51.25 ч = 2.14 суток</strong></td><td>$0.4982 / $0.009722</td></tr>
+<tr><td>GPU по счёту за 25.11</td><td><strong>$3.101250</strong></td><td><code>GET /v2/billing/pods</code></td></tr>
+<tr><td>Активных Pod</td><td><strong>0</strong></td><td><code>GET /v2/pods</code> → <code>[]</code></td></tr>
+<tr><td>GPU Monitor (Task Scheduler)</td><td><strong>Disabled</strong></td><td><code>Get-ScheduledTask</code></td></tr>
+</tbody></table>
+<p><strong>Тома (оба на месте, ничего не удалялось):</strong></p>
+<table><thead><tr>
+<th>id</th>
+<th>Имя</th>
+<th>Размер</th>
+<th>Тип</th>
+<th>ДЦ</th>
+</tr></thead><tbody>
+<tr><td><code>uwgeaie5b0</code></td><td><code>orcarouter-storage</code></td><td>50 GB</td><td>STANDARD</td><td>US-TX-3</td></tr>
+<tr><td><code>y92bt25ru8</code></td><td><code>orcarouter-storage-mo1</code></td><td>50 GB</td><td>STANDARD</td><td>US-MO-1</td></tr>
+</tbody></table>
+<h3>Честная формулировка про резерв</h3>
+<p><code>RESERVE_PROTECTED</code> <strong>не заявляется</strong>. Новых GPU-расходов нет (0 Pod), но <strong>хранение продолжает списываться</strong>, поэтому баланс неизбежно снижается и пересечёт $8.50 примерно через <strong>2.14 суток</strong>, если ничего не изменить. Это три разных факта: нет GPU-расходов ≠ нет расходов вообще ≠ резерв в безопасности.</p>
+<h3>Экономические варианты (посчитано, ничего не выполнено)</h3>
+<table><thead><tr>
+<th>Вариант</th>
+<th>Стоимость</th>
+<th>До резерва</th>
+<th>Модель</th>
+<th>LIVE-тесты</th>
+</tr></thead><tbody>
+<tr><td><strong>A. Оставить оба тома</strong></td><td>$0.2333/сутки</td><td>51.25 ч</td><td>доступна в обоих ДЦ</td><td>невозможны: над резервом $0.498 &lt; рабочего минимума $1.00</td></tr>
+<tr><td><strong>B. Оставить один том</strong></td><td>$0.1167/сутки</td><td>102.5 ч</td><td><strong>не подтверждено без монтирования</strong>, какой том держит GGUF</td><td>тот же блок по деньгам; удаление необратимо и без разрешения недопустимо</td></tr>
+<tr><td><strong>C. Пополнить баланс</strong></td><td>$0.2333/сутки</td><td>зависит от суммы</td><td>оба тома сохраняются</td><td><strong>единственный вариант</strong>, открывающий LIVE</td></tr>
+</tbody></table>
+<p>Тома не удалялись, счёт не пополнялся, новых ресурсов не покупалось.</p>
+<h2>4. LEVEL 7 LIVE — состояние</h2>
+<h3>Доказано (настоящая Qwen, настоящее окно)</h3>
+<p>Desktop LIVE <code>6598661b</code> (21 tool call, 3 файла, pytest, <code>tests=passed</code>, 1 COMPLETED) · kill backend PID 5720 → новый PID 6668 · тот же Pod <code>3yepn4a202s1y3</code> · тот же <code>task_id</code> · Resume из GUI (<code>POST /resume</code> 200, <code>RESUMED</code>) · 2 новых <code>MODEL_RESPONSE</code> после рестарта (<code>76294f9e</code>) · independent verifier в обе стороны (<code>evidence_ok=true</code>, <code>evidence_failed</code>).</p>
+<h3>Не доказано</h3>
+<p><strong>Новый <code>TOOL_RESULT</code> после рестарта на настоящей Qwen.</strong> В <code>76294f9e</code> модель закончила записи до kill; в <code>2485c5ab</code> после <code>RESUMED</code> исчезла ёмкость GPU.</p>
+<h3>Готовность harness — <code>READY_FOR_LIVE</code></h3>
+<p>Код <code>level7_gui.py</code> не менялся после последней бесплатной проверки (git: <code>5979769</code>, дерево чистое).</p>
+<ul>
+<li>Kill триггерится <strong>состоянием tool-ledger</strong> (≥2 выполненных <code>TOOL_RESULT</code> при незавершённом плане), а не таймером.</li>
+<li>Требуется <strong>новый <code>tool_call_id</code></strong> после рестарта — replay не пройдёт.</li>
+<li><code>same_pod_adopted</code> требует непустой <code>pod_id</code> → <strong>офлайн PASS недостижим</strong>.</li>
+<li>Офлайн-прогон (<code>level7-harness-offline.json</code>): kill ✓, рестарт другим PID ✓, тот же <code>task_id</code> ✓, 7 новых <code>MODEL_RESPONSE</code> ✓, <strong>6 новых <code>TOOL_RESULT</code> с 6 новыми id</strong> ✓, <code>evidence_ok</code> ✓. Не проходят только LIVE-пункты (нет Pod; fake-проект не проходит pytest) → <strong>VERIFIED_OFFLINE</strong>.</li>
+</ul>
+<h2>5. Legacy GPU monitor — исправлен и закрыт</h2>
+<p><strong>Дефект:</strong> <code>automatic_live()</code> обращался к <code>rdir</code>, которого нет в области видимости, поэтому <code>build_status()</code> падал с <code>NameError</code> <strong>на каждом не-терминальном проходе</strong>. Монитор физически не мог записать собственный статус.</p>
+<p><strong>Исправление:</strong> пауза стала параметром (<code>automatic_live(state, paused)</code>), вызывающие передают <code>is_paused(rdir)</code>. Добавлен тест — <strong>5 passed</strong> (статус без ошибки, <code>ARMED</code>, <code>PAUSED_BY_OPERATOR</code>, запрет платного прохода без opt-in, read-only <code>--status</code>).</p>
+<p><strong>Закрытие от случайного запуска:</strong> монитор помечен deprecated в пользу <code>artifacts/acceptance-127/live/watchdog_arm.py</code>; платный проход (<code>--once</code> / обычный) требует <code>CANALLA_LEGACY_MONITOR=1</code>, иначе выход 2 с объяснением. <code>--status</code> и <code>--self-test</code> остаются бесплатными. Task Scheduler остаётся <strong>Disabled</strong>, я его не включал.</p>
+<p><strong>Известное ограничение (честно):</strong> собственный <code>--self-test</code> монитора доходит до проверки журнала расходов и падает на отсутствующем <code>batch-spend.jsonl</code>: функция <code>batch.append_journal</code> <strong>не вызывается ни из одного пути</strong> — это дормантная возможность, а не действующий учёт. Авторитет расходов — счёт провайдера. Монитор не используется в текущем процессе.</p>
+<h2>6. Чистая установка Windows — <code>NOT_TESTED</code></h2>
+<p>Проверено read-only, без изменения конфигурации системы:</p>
+<table><thead><tr>
+<th>Среда</th>
+<th>Наличие</th>
+</tr></thead><tbody>
+<tr><td>Windows Sandbox (<code>WindowsSandbox.exe</code>)</td><td><strong>отсутствует</strong></td></tr>
+<tr><td>Hyper-V (<code>vmms</code>)</td><td><strong>отсутствует</strong></td></tr>
+<tr><td>VirtualBox / VMware / QEMU</td><td><strong>отсутствуют</strong></td></tr>
+</tbody></table>
+<p>Включать компоненты Windows (риск перезагрузки/поломки рабочей машины) и покупать облачную VM запрещено заданием. Установка 1.2.7 поверх production 1.2.6 запрещена. Поэтому <code>NSIS_CLEAN_INSTALL = NOT_TESTED</code>; сам установщик проверен гейтом (имя, версия, подпись, URL, sha256).</p>
+<h2>7. GitHub CI — <code>NOT_RUN</code></h2>
+<p><code>gh auth status</code>: аккаунт <code>volkrist</code>, scopes <strong><code>gist</code>, <code>read:org</code>, <code>repo</code></strong> — <strong>нет <code>workflow</code></strong>. Workflow-файлы в репозитории есть (<code>ci.yml</code>, <code>linux-gate.yml</code>, <code>release-candidate.yml</code>, <code>updater-e2e.yml</code>), всего на remote 248 прогонов, последние Linux gate на <code>feature/canalla-1.2.7-autonomous-agent</code> — успешны. Наша ветка <strong>не публиковалась</strong>, поэтому прогонов для её коммитов нет; запустить их без <code>workflow</code> scope нельзя. Права не обходились, токены не создавались.</p>
+<h2>8. Остальные функции — что реально проверено</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><strong>Research (живой, сеть)</strong></td><td><strong>5 passed</strong>: чтение реальной публичной страницы, <code>deep_research</code> с записью источника, бесплатный поиск через публичный API, arXiv-выдача, <code>web_fetch</code> без ключа</td></tr>
+<tr><td><strong>Computer Use (scripted UIA)</strong></td><td>PASS в составе группы</td></tr>
+<tr><td><strong>Memory / Resume</strong></td><td>PASS в составе группы</td></tr>
+<tr><td><strong>Security (workspace, path, symlink, redaction)</strong></td><td>PASS в составе группы</td></tr>
+<tr><td><strong>Recovery matrix / stall sweep / provenance / agent core</strong></td><td>PASS в составе группы</td></tr>
+<tr><td>Группа целиком</td><td><strong>48 passed</strong> (47.9 s)</td></tr>
+<tr><td>Модельные LIVE-прогоны Research / Computer Use / Memory</td><td><strong>NOT_TESTED</strong> — требуют настоящей Qwen и GPU-окна</td></tr>
+</tbody></table>
+<h2>9. Артефакт, гейт, production</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.7_x64-setup.exe</code></td><td>95 328 406 B, <code>273dd25e…</code>, собран из <code>644b2bd</code></td></tr>
+<tr><td><code>verify-artifact</code></td><td><strong>8/8 PASS</strong> (имя, sha256, ключ <code>9B328EFF111D1FB2</code>, подпись, baked Gateway URL)</td></tr>
+<tr><td>Release gate (candidate)</td><td><strong>22/22 PASS</strong> на <code>644b2bd</code></td></tr>
+<tr><td>Продуктовый код после сборки</td><td><strong>не менялся</strong> (<code>git diff 644b2bd..HEAD</code> — только <code>artifacts/</code>)</td></tr>
+<tr><td>Пересборка</td><td><strong>не выполнялась</strong> — причины не было</td></tr>
+<tr><td>Authenticode</td><td>отсутствует — <code>WAIVED_BY_OWNER</code></td></tr>
+<tr><td>Production 1.2.6</td><td><code>users 2 · chats 54 · messages 120 · integrity ok · fk 0 · alembic 0016</code></td></tr>
+</tbody></table>
+<h2>10. Итоговая матрица</h2>
+<table><thead><tr>
+<th>Критерий</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>Настоящее Desktop-приложение работает</td><td><strong>PASS</strong></td></tr>
+<tr><td>Настоящая Qwen выполняет инструменты</td><td><strong>PASS</strong></td></tr>
+<tr><td>Desktop LIVE</td><td><strong>PASS</strong></td></tr>
+<tr><td>LEVEL 7 offline</td><td><strong>PASS</strong></td></tr>
+<tr><td>LEVEL 7 LIVE (полностью)</td><td><strong>PARTIAL</strong> → <code>BLOCKED_AUTHORIZATION</code></td></tr>
+<tr><td>Independent verifier</td><td><strong>PASS</strong></td></tr>
+<tr><td>Recovery через GUI</td><td><strong>PASS</strong></td></tr>
+<tr><td>Compute 409 / пустой ответ / files_changed</td><td><strong>PASS</strong> (исправлено и покрыто)</td></tr>
+<tr><td>Legacy monitor</td><td><strong>FIXED_AND_DEPRECATED</strong></td></tr>
+<tr><td>Research (живой)</td><td><strong>PASS</strong> (5 тестов)</td></tr>
+<tr><td>Computer Use / Memory / Security (scripted)</td><td><strong>PASS</strong> (48 тестов)</td></tr>
+<tr><td>Research / Computer Use / Memory моделью</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Remote CI</td><td><strong>NOT_RUN</strong> (<code>not_run_missing_workflow_scope</code>)</td></tr>
+<tr><td>Чистая установка NSIS</td><td><strong>NOT_TESTED</strong> (нет изолированной среды)</td></tr>
+<tr><td>Ёмкость GPU в MO-1</td><td><strong>BLOCKED_EXTERNAL</strong></td></tr>
+<tr><td>Установщик соответствует коду</td><td><strong>PASS</strong></td></tr>
+<tr><td>Release gate</td><td><strong>PASS</strong></td></tr>
+<tr><td>Production сохранена</td><td><strong>PASS</strong></td></tr>
+<tr><td>Резерв $8.50</td><td><strong>не защищён автоматически</strong>: хранение съедает его за 2.14 суток</td></tr>
+</tbody></table>
+<h2>11. Оставшиеся блокеры и условия снятия</h2>
+<ol>
+<li><strong>Деньги.</strong> Нужно пополнение (вариант C) или явное согласие владельца на одну попытку без повтора. Без этого <code>golive.py</code> остаётся <strong>NO-GO</strong> по <code>budget_below_working_minimum</code>.</li>
+<li><strong>Ёмкость.</strong> В US-MO-1 карта доступна короткими окнами, в US-TX-3 — нет; второй блокер <code>no_bookable_candidate_in_mo1</code>.</li>
+<li><strong>Модель на томе.</strong> Для варианта B нельзя достоверно подтвердить, какой том держит GGUF, без монтирования (это платно). Удаление тома необратимо — без разрешения недопустимо.</li>
+<li><strong>Remote CI</strong> — только при появлении <code>workflow</code> scope или при разрешённой публикации ветки.</li>
+<li><strong>Чистая установка</strong> — только при появлении изолированной среды.</li>
+</ol>
+<h2>12. Точное основание вердикта</h2>
+<p><code>ENGINEERING_COMPLETE_OFFLINE</code> — три дефекта исправлены и покрыты 22 тестами, legacy-монитор исправлен и закрыт, 53 живых/скриптовых проверки зелёные, установщик соответствует коду, гейт 22/22, production не тронута. <code>RELEASE_BLOCKED_AUTHORIZATION</code> — единственный невыполненный обязательный критерий (новые реальные tool calls после рестарта) требует оплачиваемого окна, а над резервом $0.4982 при расходе $0.2333/сутки. Offline-результат за LIVE не выдаётся.</p>
+<h2>13. Воспроизведение</h2>
+<pre><code># финансы и гейт (read-only, ничего не создаёт)
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\finance_now.py
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\make_armed.py
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\golive.py --minutes 20
+
+# legacy monitor: регрессия и статус (бесплатно)
+apps\backend\.venv\Scripts\python.exe -m pytest -q artifacts\acceptance-127\live-qwen\monitor\test_legacy_status.py
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live-qwen\monitor\monitor.py --status
+
+# живой research без GPU
+$env:ALEX_LIVE_WEB=&quot;1&quot;
+apps\backend\.venv\Scripts\python.exe -m pytest -q apps\backend\tests\test_live_web_smoke.py
+
+# артефакт
+apps\backend\.venv\Scripts\python.exe scripts\release-gate.py verify-artifact `
+  --installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe&quot; `
+  --signature &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe.sig&quot; `
+  --expect-sha256 273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5</code></pre>
+<h2>14. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс, оба тома, ставка, 2.14 суток, варианты A/B/C</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/golive.json</code></td><td>NO-GO и ровно две причины</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/watchdog-selftest.json</code></td><td>terminate + подтверждение</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-harness-offline.json</code></td><td>kill по ledger, новые tool calls с новыми id</td></tr>
+<tr><td><code>artifacts/acceptance-127/live-qwen/monitor/test_legacy_status.py</code></td><td>5 регрессионных тестов монитора</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/ARMED-manifest.json</code></td><td><code>armed=false</code>, блокеры, хеши сценария</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/gui-*.json</code></td><td>окно, инструменты, recovery, история</td></tr>
+<tr><td><code>artifacts/SHA256SUMS-1.2.7.txt</code></td><td>хеши артефактов</td></tr>
+<tr><td><code>artifacts/agent-state.json</code></td><td>машинное состояние и следующее действие</td></tr>
+</tbody></table>
+<h2>15. Правило отчётности</h2>
+<p>Только наблюдаемые данные. <code>BLOCKED_AUTHORIZATION</code>, <code>BLOCKED_EXTERNAL</code>, <code>NOT_TESTED</code> и <code>NOT_RUN</code> не повышены до <code>PASS</code>. <code>RESERVE_PROTECTED</code> не заявлен. Неисправленных критических дефектов продукта в доступных сценариях нет; секретов в отчёте нет.</p>
+</body>
+</html>
