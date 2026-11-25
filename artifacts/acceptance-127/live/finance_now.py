@@ -56,11 +56,18 @@ def main() -> int:
             per_volume_day = max(Decimal(str(row.get("standardAmount") or 0)) for row in records)
 
     volume_rows = []
-    for path in ("/network-volumes", "/v1/network-volumes"):
+    for path in ("/v2/network-volumes", "/network-volumes"):
         status, volumes = call(path, key)
-        if status == 200 and isinstance(volumes, list):
+        if status == 200 and isinstance(volumes, list) and volumes:
             volume_rows = volumes
             break
+    if not volume_rows:
+        # The list route is not served on this API version; the per-volume route is, and the two
+        # ids are the ones this project has always had.
+        for volume_id in ("uwgeaie5b0", "y92bt25ru8"):
+            status, body = call(f"/v2/network-volumes/{volume_id}", key)
+            if status == 200 and isinstance(body, dict):
+                volume_rows.append(body)
     if not volume_count:
         volume_count = len(volume_rows)
     storage_per_hour = (
@@ -118,6 +125,30 @@ def main() -> int:
             "gpu_today_usd": str(gpu_today.quantize(Decimal("0.000001"))),
             "storage_30d_total_usd": str(measured_total),
             "note": "provider records, not a balance delta",
+        },
+        "options": {
+            "A_keep_both": {
+                "daily_usd": str((per_volume_day * volume_count).quantize(Decimal("0.0001"))),
+                "hours_to_reserve": (
+                    str(((above / storage_per_hour)).quantize(Decimal("0.01")))
+                    if storage_per_hour > 0
+                    else None
+                ),
+                "note": "both volumes kept; model reachable in whatever datacenter it already sits in",
+            },
+            "B_keep_one": {
+                "daily_usd": str((per_volume_day * max(volume_count - 1, 1)).quantize(Decimal("0.0001"))),
+                "hours_to_reserve": (
+                    str(((above / (storage_per_hour / 2))).quantize(Decimal("0.01")))
+                    if storage_per_hour > 0 and volume_count > 1
+                    else None
+                ),
+                "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting",
+            },
+            "C_top_up": {
+                "daily_usd": str((per_volume_day * volume_count).quantize(Decimal("0.0001"))),
+                "note": "owner action; the only option that both keeps both volumes and buys a LIVE window",
+            },
         },
         "pods_active": len(active),
         "pods": active,

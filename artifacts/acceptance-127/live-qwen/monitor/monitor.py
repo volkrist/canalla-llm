@@ -1692,12 +1692,12 @@ def _finish(rdir: Path, state: dict, observation, grant, result) -> None:
     # every scheduled pass into a duplicate notification.
     notify(rdir, state, observation, grant)
     save_json(rdir / "state.json", state)
-    save_json(rdir / "status.json", build_status(state, observation, grant))
+    save_json(rdir / "status.json", build_status(state, observation, grant, is_paused(rdir)))
     append_check(rdir, state, observation, grant)
     result["state"] = state
 
 
-def build_status(state: dict, observation, grant) -> dict:
+def build_status(state: dict, observation, grant, paused: bool = False) -> dict:
     last = parse(state.get("last_check_time"))
     enabled = bool(state.get("monitoring_enabled", True))
     failures = int(state.get("consecutive_failures") or 0)
@@ -1721,7 +1721,7 @@ def build_status(state: dict, observation, grant) -> dict:
         "gpu_monitor": monitor,
         "gpu_availability": availability,
         "live": state.get("live_execution_state"),
-        "automatic_live": automatic_live(state),
+        "automatic_live": automatic_live(state, paused),
         "selection_mode": state.get("selection_mode"),
         "requires_selftest": bool(state.get("requires_selftest")),
         "allowed_placements": state.get("allowed_placements") or [],
@@ -1761,7 +1761,7 @@ def build_status(state: dict, observation, grant) -> dict:
     }
 
 
-def automatic_live(state: dict) -> str:
+def automatic_live(state: dict, paused: bool = False) -> str:
     """Whether a paid run may start without another human decision.
 
     ARMED means: a valid, unused grant exists, no paid attempt has been made and the task is not in
@@ -1770,7 +1770,10 @@ def automatic_live(state: dict) -> str:
     """
     if _is_terminal(state) or state.get("paid_run_already_attempted"):
         return "DISARMED"
-    if is_paused(rdir):
+    # The operator pause is a file, so the caller that knows the state directory passes it in.
+    # This used to read a bare `rdir` that does not exist here: every status build raised
+    # NameError, which is why the monitor could never record a PASS.
+    if paused:
         return "PAUSED_BY_OPERATOR"
     if not state.get("monitoring_enabled", True):
         return "DISARMED"
@@ -1858,7 +1861,9 @@ def status_block(rdir: Path) -> dict:
     status = _read_json(rdir / "status.json")
     if not status:
         state = load_state(rdir)
-        status = build_status(state, None, {"valid": False, "reason": "not_granted"})
+        status = build_status(
+            state, None, {"valid": False, "reason": "not_granted"}, is_paused(rdir)
+        )
     return status
 
 
@@ -1900,6 +1905,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.status:
         print(json.dumps(status_block(rdir), ensure_ascii=False, indent=1))
         return 0
+    # --- deprecated: this monitor is superseded by artifacts/acceptance-127/live/watchdog_arm.py.
+    # Its scheduled task is Disabled, it must never be re-armed by habit, and a *paid* pass now
+    # needs an explicit opt-in so an accidental run cannot create a Pod behind the owner's back.
+    # Read-only and administrative paths above stay available.
+    if not os.environ.get("CANALLA_LEGACY_MONITOR"):
+        print(
+            "DEPRECATED: this legacy GPU monitor no longer runs a paid pass by default. "
+            "Use artifacts/acceptance-127/live/golive.py + watchdog_arm.py. "
+            "Set CANALLA_LEGACY_MONITOR=1 only if you are deliberately reviving it.",
+            file=sys.stderr,
+        )
+        return 2
     if args.enable or args.disable:
         state = load_state(rdir)
         state["monitoring_enabled"] = bool(args.enable)
@@ -1913,7 +1930,7 @@ def main(argv: list[str] | None = None) -> int:
             paused.write_text(utcnow(), encoding="utf-8")
         save_json(
             rdir / "status.json",
-            build_status(state, None, {"valid": False, "reason": "n/a"}),
+            build_status(state, None, {"valid": False, "reason": "n/a"}, paused=not args.enable),
         )
         print(
             json.dumps(

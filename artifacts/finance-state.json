@@ -1,24 +1,55 @@
 {
- "read_at": "2026-11-25T22:49:07+00:00",
- "balance_usd": "9.0079463276",
+ "read_at": "2026-11-25T23:07:22+00:00",
+ "balance_usd": "8.9982241054",
  "reserve_usd": "8.50",
- "above_reserve_usd": "0.5079463276",
+ "above_reserve_usd": "0.4982241054",
  "volume_count": 2,
- "volumes": [],
+ "volumes": [
+  {
+   "id": "uwgeaie5b0",
+   "name": "orcarouter-storage",
+   "size_gb": 50,
+   "type": "STANDARD",
+   "datacenter": null
+  },
+  {
+   "id": "y92bt25ru8",
+   "name": "orcarouter-storage-mo1",
+   "size_gb": 50,
+   "type": "STANDARD",
+   "datacenter": null
+  }
+ ],
  "storage": {
   "per_volume_per_day_usd": "0.11666667088866234",
   "per_hour_usd": "0.009722",
-  "measured_30d_total_usd": "7.213889149948955",
+  "measured_30d_total_usd": "7.22361137252301",
   "provider_current_spend_per_hr": "0.01"
  },
- "hours_to_reserve_at_storage_only": "52.25",
- "days_to_reserve_at_storage_only": "2.18",
+ "hours_to_reserve_at_storage_only": "51.25",
+ "days_to_reserve_at_storage_only": "2.14",
  "billing": {
   "gpu_today_usd": "3.101250",
-  "storage_30d_total_usd": "7.213889149948955",
+  "storage_30d_total_usd": "7.22361137252301",
   "note": "provider records, not a balance delta"
+ },
+ "options": {
+  "A_keep_both": {
+   "daily_usd": "0.2333",
+   "hours_to_reserve": "51.25",
+   "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
+  },
+  "B_keep_one": {
+   "daily_usd": "0.1167",
+   "hours_to_reserve": "102.49",
+   "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
+  },
+  "C_top_up": {
+   "daily_usd": "0.2333",
+   "note": "owner action; the only option that both keeps both volumes and buys a LIVE window"
+  }
  },
  "pods_active": 0,
  "pods": [],
- "max_gpu_hours_above_reserve": "0.47"
+ "max_gpu_hours_above_reserve": "0.46"
 }

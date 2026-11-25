@@ -1,13 +1,13 @@
 {
  "planned_minutes": 20.0,
  "checked_at": null,
- "balance_usd": "9.0079463276",
- "above_reserve_usd": "0.5079463276",
+ "balance_usd": "8.9982241054",
+ "above_reserve_usd": "0.4982241054",
  "pods_active": 0,
  "manifest_armed": false,
- "manifest_head": "597976986225585f333b801f312786edd8df925a",
- "head": "597976986225585f333b801f312786edd8df925a",
- "capacity_source": "catalogue (price only)",
+ "manifest_head": "6be00e5f536612d0d4352e2d3d24b17e05fe4d94",
+ "head": "6be00e5f536612d0d4352e2d3d24b17e05fe4d94",
+ "capacity_source": "product unavailable: ConnectError",
  "cheapest_compatible": {
   "gpu": "NVIDIA A40",
   "price": "0.59"

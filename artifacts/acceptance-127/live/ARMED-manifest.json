@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "armed_at": "2026-11-25T22:48:44+00:00",
- "git_head": "597976986225585f333b801f312786edd8df925a",
+ "armed_at": "2026-11-25T23:10:09+00:00",
+ "git_head": "6be00e5f536612d0d4352e2d3d24b17e05fe4d94",
  "git_branch": "feature/canalla-1.2.7-overnight",
  "scenario": {
   "id": "canalla-127-live-desktop-level7",
@@ -10,7 +10,7 @@
    "driver": "70006ea3fc40f86f0d771cd06826b53adc9e8e8883117c6beff11657f7be7845",
    "verifier": "79436257c2cb9085f5380cd6d83ab4cd7b3b867a9fc833f47c16abb6fe773f1b",
    "watchdog": "0d3ff0eed33ce8f3ef458611396a0e907def96beb3314d37a5d35cf7e99f8c2e",
-   "finance": "817afb4524dacb64fe4fb132a220c5bd52138004c257bcbc9526f1555092a74a",
+   "finance": "e1b2f6947be047da3b2b243b8bfc554b9ea6569492d60841792c595fdb06b6b6",
    "resume": "a61d92f7170a2219e5a66dce648b83e1e79c44554bda0ba689dc7e947d7a8c9f"
   }
  },
@@ -28,11 +28,11 @@
   "selection": "automatic, cheapest compatible inside the user's own ceiling"
  },
  "money": {
-  "balance_source": "finance_now 2026-11-25T11:33:16+00:00; preflight was 11.1064973965",
+  "balance_source": "finance_now 2026-11-25T23:07:22+00:00; preflight was 11.1064973965",
   "cap_usd": "5.00",
   "spent_usd": "3.85",
   "reserve_usd": "8.50",
-  "affordable_usd": "0.6148907718",
+  "affordable_usd": "0.4982241054",
   "max_pods": 1
  },
  "watchdog": {
