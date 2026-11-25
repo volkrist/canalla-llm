@@ -112,11 +112,15 @@
     "continuation": "same $5.00 series, cumulative",
     "cap_usd": 5.0,
     "spent_usd": 3.85,
-    "balance_usd": 9.1343352162,
+    "balance_usd": "9.1148907718",
     "reserve_usd": 8.5,
-    "affordable_usd": 0.6343352162,
+    "affordable_usd": "0.6148907718",
+    "storage_per_hour_usd": "0.009722",
+    "hours_to_reserve_at_storage_only": "63.25",
+    "days_to_reserve_at_storage_only": "2.64",
     "pods_active": 0,
-    "state": "BLOCKED_AUTHORIZATION"
+    "state": "BLOCKED_AUTHORIZATION",
+    "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.64 days"
   },
   "production": {
     "installed_version": "1.2.6",
@@ -148,8 +152,8 @@
   "blockers": [
     {
       "kind": "BLOCKED_AUTHORIZATION",
-      "what": "only $0.63 above the $8.50 reserve: no safe LIVE window with retry headroom (a clean LEVEL 7 run is ~$0.36-0.45)",
-      "evidence": "balance 9.1343352162"
+      "what": "only $0.615 above the reserve and storage alone reaches it in 2.64 days",
+      "evidence": "artifacts/finance-state.json"
     },
     {
       "kind": "BLOCKED_EXTERNAL",
@@ -171,5 +175,11 @@
       "what": "remote GitHub CI (token lacks workflow scope)"
     }
   ],
-  "next_executable_action": "when authorized: verify both datacenters, arm the watchdog, run artifacts/acceptance-127/live/level7_gui.py (kill after 2 tool calls), confirm no new TOOL_RESULT gap, stop the Pod and read the balance"
+  "next_executable_action": "owner decision: top up (or accept a single unretried window) -> re-run preflight-both.py, arm make_armed.py until armed=true, start the watchdog, run artifacts/acceptance-127/live/level7_gui.py; it now kills on the tool ledger and requires a NEW tool_call_id after the restart",
+  "harness": {
+    "status": "ready_offline",
+    "evidence": "artifacts/acceptance-127/live/level7-harness-offline.json",
+    "kill_trigger": "two executed TOOL_RESULTs with the plan still open",
+    "replay_guard": "new_tool_call_id_after_restart"
+  }
 }

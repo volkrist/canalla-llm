@@ -1,0 +1,119 @@
+"""Read-only money state for the LIVE decision, from the provider's own billing.
+
+Nothing here creates, stops or deletes anything. It answers four questions and nothing else:
+
+* what is the balance right now;
+* what does storage actually cost per hour (measured, not guessed);
+* how long until the $8.50 reserve is reached at that rate;
+* are there any Pods.
+
+The rate is derived from ``GET /v2/billing/network-volumes`` (30 days, per volume per day) and
+cross-checked against the account's own ``currentSpendPerHr``. A projection built on a measured
+rate is honest; a number invented from a published page is not.
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+from datetime import datetime, timezone
+from decimal import Decimal
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from runpod_api_tools import call, key_or_exit  # noqa: E402
+
+RESERVE = Decimal("8.50")
+OUT = ROOT / "artifacts" / "finance-state.json"
+
+
+def main() -> int:
+    key = key_or_exit()
+    status, myself = call(
+        "https://api.runpod.io/graphql",
+        key,
+        method="POST",
+        payload={"query": "{ myself { clientBalance currentSpendPerHr } }"},
+    )
+    if status != 200:
+        raise SystemExit(f"balance read failed: HTTP {status}")
+    balance = Decimal(str(myself["data"]["myself"]["clientBalance"]))
+    advertised = Decimal(str(myself["data"]["myself"]["currentSpendPerHr"]))
+
+    status, volumes_billing = call("/v2/billing/network-volumes", key)
+    per_volume_day = Decimal("0")
+    measured_total = Decimal("0")
+    volume_count = 0
+    if status == 200:
+        meta = volumes_billing.get("metadata") or {}
+        measured_total = Decimal(str((meta.get("totals") or {}).get("standardAmount") or 0))
+        volume_count = int(meta.get("uniqueNetworkVolumeCount") or 0)
+        records = volumes_billing.get("records") or []
+        if records:
+            # The contractual daily rate for one volume, from the provider's own records.
+            per_volume_day = max(Decimal(str(row.get("standardAmount") or 0)) for row in records)
+
+    volume_rows = []
+    for path in ("/network-volumes", "/v1/network-volumes"):
+        status, volumes = call(path, key)
+        if status == 200 and isinstance(volumes, list):
+            volume_rows = volumes
+            break
+    if not volume_count:
+        volume_count = len(volume_rows)
+    storage_per_hour = (
+        (per_volume_day * volume_count) / Decimal(24) if per_volume_day and volume_count else Decimal("0")
+    )
+
+    status, pods_payload = call("/v2/pods", key)
+    pods = (pods_payload or {}).get("pods") if isinstance(pods_payload, dict) else None
+    active = [p for p in pods or [] if str(p.get("status") or "").upper() in {"RUNNING", "CREATED", "STARTING"}]
+
+    above = balance - RESERVE
+    hours_to_reserve = (above / storage_per_hour) if storage_per_hour > 0 else None
+
+    report = {
+        "read_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "balance_usd": str(balance),
+        "reserve_usd": str(RESERVE),
+        "above_reserve_usd": str(above),
+        "volume_count": volume_count,
+        "volumes": [
+            {
+                "id": v.get("id"),
+                "name": v.get("name"),
+                "size_gb": v.get("size"),
+                "type": v.get("type"),
+                "datacenter": v.get("dataCenterId"),
+            }
+            for v in volume_rows
+        ],
+        "storage": {
+            "per_volume_per_day_usd": str(per_volume_day),
+            "per_hour_usd": str(storage_per_hour.quantize(Decimal("0.000001"))),
+            "measured_30d_total_usd": str(measured_total),
+            "provider_current_spend_per_hr": str(advertised),
+        },
+        "hours_to_reserve_at_storage_only": (
+            str(hours_to_reserve.quantize(Decimal("0.01"))) if hours_to_reserve is not None else None
+        ),
+        "days_to_reserve_at_storage_only": (
+            str((hours_to_reserve / 24).quantize(Decimal("0.01"))) if hours_to_reserve is not None else None
+        ),
+        "pods_active": len(active),
+        "pods": active,
+        # The GPU gate: a run needs a Pod, so the honest ceiling is what fits above the reserve with
+        # headroom for a retry. One clean LEVEL 7 window is ~15-20 min at ~$1.09/h = $0.27-0.36.
+        "max_gpu_hours_above_reserve": (
+            str((above / Decimal("1.09")).quantize(Decimal("0.01"))) if above > 0 else "0"
+        ),
+    }
+    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,107 @@
+{
+ "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
+ "started_at": "2026-11-25T11:49:41.773908",
+ "capacity": {
+  "waited_from": "2026-11-25T11:49:41.773908",
+  "attempts": [],
+  "started_at": "2026-11-25T11:51:16.491882"
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "at": "2026-11-25T11:51:21.267366",
+   "capacity": "ready",
+   "task": "c997b52f-531d-48cd-84e7-fb61064b2851"
+  }
+ ],
+ "ledger_before_kill": {
+  "executed_tool_results": 3,
+  "steps_done": 0,
+  "steps_total": 0,
+  "tool_call_ids": [
+   "call_20631",
+   "call_33786",
+   "call_72299"
+  ]
+ },
+ "task_id": "c997b52f-531d-48cd-84e7-fb61064b2851",
+ "before_kill": {
+  "status": "EXECUTING",
+  "phase": "executing",
+  "files_changed": 0,
+  "tool_calls_used": 4,
+  "last_error": null
+ },
+ "events_before_kill": {
+  "MODEL_RESPONSE": 5,
+  "TOOL_RESULT": 3,
+  "CHECKPOINT_CREATED": 4,
+  "COMPLETED": 0
+ },
+ "pod_before_kill": null,
+ "killed_pid": 3564,
+ "log_size_before": null,
+ "old_pid_gone": true,
+ "backend_dead_instant": true,
+ "backend_back": true,
+ "new_pid": 16032,
+ "different_process": true,
+ "pod_after_restart": null,
+ "same_pod": true,
+ "after_restart_row": {
+  "status": "INTERRUPTED",
+  "phase": "interrupted",
+  "files_changed": 1,
+  "tool_calls_used": 5
+ },
+ "resume_marker": "2026-11-25T11:51:45.251983",
+ "resume_visible": 1,
+ "resumed_from_window": true,
+ "final": {
+  "id": "c997b52f-531d-48cd-84e7-fb61064b2851",
+  "status": "FAILED",
+  "phase": "partial",
+  "files_changed": 4,
+  "tool_calls_used": 6
+ },
+ "verification": {
+  "tests": "failed",
+  "evidence_ok": true,
+  "evidence_count": 2
+ },
+ "completed_events": 0,
+ "model_responses_total": 12,
+ "tool_results_total": 10,
+ "after_resume": {
+  "model_responses": 7,
+  "tool_results": 6,
+  "checkpoints": 6,
+  "completed": 0,
+  "verify_passed": 1,
+  "new_tool_call_ids": [
+   "call_32004",
+   "call_626",
+   "call_84533",
+   "call_61832",
+   "call_31157",
+   "call_12472"
+  ]
+ },
+ "same_task": true,
+ "mode": "offline",
+ "checks": {
+  "backend_process_killed": true,
+  "backend_really_restarted": true,
+  "same_task_id": true,
+  "same_pod_adopted": false,
+  "new_model_response_after_restart": true,
+  "new_tool_result_after_restart": true,
+  "new_tool_call_id_after_restart": true,
+  "tests_passed": false,
+  "evidence_ok": true,
+  "exactly_one_completed": false,
+  "task_completed": false
+ },
+ "verdict": "FAIL",
+ "note": "OFFLINE harness validation with the deterministic fake model: every mechanic of the LIVE proof ran (kill on the tool ledger, restart, same task, new model responses, a NEW tool call id after the restart). The three LIVE-only checks fail by design: no Pod, and the fake project does not pass pytest. This is not a LEVEL 7 PASS."
+}

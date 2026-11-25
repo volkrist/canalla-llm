@@ -44,7 +44,17 @@ def main() -> int:
     state = json.loads((REPO / "artifacts" / "agent-state.json").read_text(encoding="utf-8"))
     money = state.get("money") or {}
     spent = Decimal(str(money.get("spent_usd") or 0))
-    balance = Decimal(str(preflight["balance_usd"]))
+    # A fresh read of the account beats a stored preflight: the balance moves every hour on its
+    # own (network-volume storage), and a stale number is exactly how a reserve gets crossed.
+    finance_path = REPO / "artifacts" / "finance-state.json"
+    if finance_path.is_file():
+        finance = json.loads(finance_path.read_text(encoding="utf-8"))
+        balance = Decimal(str(finance["balance_usd"]))
+        preflight_balance = Decimal(str(preflight["balance_usd"]))
+        balance_note = f"finance_now {finance['read_at']}; preflight was {preflight_balance}"
+    else:
+        balance = Decimal(str(preflight["balance_usd"]))
+        balance_note = f"preflight only ({preflight.get('at')})"
     affordable = min(CAP_USD - spent, balance - RESERVE_USD)
 
     mo1 = preflight["placement_plans"].get("US-MO-1/y92bt25ru8", {}).get("1.20") or {}
@@ -81,9 +91,11 @@ def main() -> int:
     }
 
     scenario_files = {
-        "driver": HERE.parent / "staging" / "gui_accept.py",
+        "driver": HERE / "level7_gui.py",
+        "verifier": HERE / "verify_chain.py",
         "watchdog": HERE / "watchdog_arm.py",
-        "live_task": HERE / "live_task.py",
+        "finance": HERE / "finance_now.py",
+        "resume": HERE / "resume_and_verify.py",
     }
     manifest = {
         "schema": 1,
@@ -111,6 +123,7 @@ def main() -> int:
             "selection": "automatic, cheapest compatible inside the user's own ceiling",
         },
         "money": {
+            "balance_source": balance_note,
             "cap_usd": str(CAP_USD),
             "spent_usd": str(spent),
             "reserve_usd": str(RESERVE_USD),

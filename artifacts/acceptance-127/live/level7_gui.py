@@ -91,7 +91,16 @@ def bookable(http: httpx.Client) -> list[dict]:
 
 
 def capacity_ready(http: httpx.Client) -> bool:
-    """Green light to send: a warm session, or a compatible card that is bookable right now."""
+    """Green light to send: a reachable model, a warm compute session, or a bookable card.
+
+    `/llm/status.available` is the same question the composer asks, so a staging run whose
+    inference needs no Pod (the deterministic fake model) is ready without any compute at all.
+    """
+    try:
+        if http.get("/llm/status").json().get("available"):
+            return True
+    except httpx.HTTPError:
+        pass
     try:
         state = http.get("/compute/status").json().get("state")
     except httpx.HTTPError:
@@ -260,22 +269,33 @@ def finish_after_kill(http: httpx.Client, now, report: dict, task_id: str) -> in
     report["completed_events"] = len(kind(events, "COMPLETED"))
     report["model_responses_total"] = len(kind(events, "MODEL_RESPONSE"))
     report["tool_results_total"] = len(kind(events, "TOOL_RESULT"))
+    before_ids = set((report.get("ledger_before_kill") or {}).get("tool_call_ids") or [])
+    after_ids = [
+        str((e.get("payload") or {}).get("tool_call_id")) for e in kind(after, "TOOL_RESULT")
+    ]
+    fresh_ids = [call_id for call_id in after_ids if call_id and call_id not in before_ids]
     report["after_resume"] = {
         "model_responses": len(kind(after, "MODEL_RESPONSE")),
         "tool_results": len(kind(after, "TOOL_RESULT")),
         "checkpoints": len(kind(after, "CHECKPOINT_CREATED")),
         "completed": len(kind(after, "COMPLETED")),
         "verify_passed": len(kind(after, "VERIFY_PASSED")),
+        # A replayed event carries the id it already had; a real new tool call cannot.
+        "new_tool_call_ids": fresh_ids,
     }
     report["same_task"] = detail.get("id") == task_id
+    report["mode"] = "live" if report.get("pod_before_kill") else "offline"
 
     checks = {
         "backend_process_killed": bool(report.get("old_pid_gone")),
         "backend_really_restarted": bool(report.get("backend_back")) and bool(report.get("different_process")),
         "same_task_id": bool(report["same_task"]),
-        "same_pod_adopted": bool(report.get("same_pod")),
+        # Offline (fake model, no Pod) this is not applicable: requiring the id keeps PASS
+        # reserved for a real GPU run instead of letting an empty Pod id satisfy it.
+        "same_pod_adopted": bool(report.get("same_pod")) and bool(report.get("pod_before_kill")),
         "new_model_response_after_restart": report["after_resume"]["model_responses"] >= 1,
         "new_tool_result_after_restart": report["after_resume"]["tool_results"] >= 1,
+        "new_tool_call_id_after_restart": bool(report["after_resume"]["new_tool_call_ids"]),
         "tests_passed": report["verification"]["tests"] == "passed",
         "evidence_ok": report["verification"]["evidence_ok"] is True,
         "exactly_one_completed": report["completed_events"] == 1,
@@ -408,20 +428,33 @@ def main() -> int:
             # signal: a model that writes through `run_python` leaves the counter at zero while the
             # work happens. Tool calls plus an executing task are what "in the middle of the work"
             # means here.
+            # The kill is triggered by the task's own tool ledger, never by a timer: two *executed*
+            # tool results with the plan still open. A late interruption leaves nothing to do after
+            # the resume, and the proof needs new tool calls after the restart.
             deadline = time.time() + 780
             while time.time() < deadline:
                 click_allow(page)
-                current = http.get(f"/tasks/{task['id']}").json()
-                task = current
-                calls = int(current.get("tool_calls_used") or 0)
-                # Kill as soon as the agent has real work behind it: an interruption late in the
-                # plan leaves nothing to do after the resume, and the proof needs new tool calls
-                # *after* the restart.
-                if calls >= 2 or int(current.get("files_changed") or 0) >= 1:
+                detail = http.get(f"/tasks/{task['id']}", params={"include_events": "true"}).json()
+                task = {k: v for k, v in detail.items() if k != "events"}
+                executed = [
+                    e for e in (detail.get("events") or [])
+                    if e["kind"] == "TOOL_RESULT"
+                    and str((e.get("payload") or {}).get("executed")) == "True"
+                ]
+                steps_done = sum(1 for e in (detail.get("events") or []) if e["kind"] == "STEP_COMPLETED")
+                steps_total = int(((detail.get("plan") or {}).get("steps") or 0)) if isinstance(detail.get("plan"), dict) else 0
+                report["ledger_before_kill"] = {
+                    "executed_tool_results": len(executed),
+                    "steps_done": steps_done,
+                    "steps_total": steps_total,
+                    "tool_call_ids": [str((e.get("payload") or {}).get("tool_call_id")) for e in executed],
+                }
+                remaining_work = steps_total == 0 or steps_done < steps_total or len(executed) < 3
+                if len(executed) >= 2 and remaining_work:
                     break
-                if current.get("status") in {"COMPLETED", "STOPPED", "FAILED", "CANCELLED"}:
+                if detail.get("status") in {"COMPLETED", "STOPPED", "FAILED", "CANCELLED"}:
                     break
-                page.wait_for_timeout(3000)
+                page.wait_for_timeout(2500)
 
         if not task:
             report["verdict"] = "FAIL_NO_TASK"
@@ -591,22 +624,33 @@ def main() -> int:
     report["completed_events"] = len(kind(events, "COMPLETED"))
     report["model_responses_total"] = len(kind(events, "MODEL_RESPONSE"))
     report["tool_results_total"] = len(kind(events, "TOOL_RESULT"))
+    before_ids = set((report.get("ledger_before_kill") or {}).get("tool_call_ids") or [])
+    after_ids = [
+        str((e.get("payload") or {}).get("tool_call_id")) for e in kind(after, "TOOL_RESULT")
+    ]
+    fresh_ids = [call_id for call_id in after_ids if call_id and call_id not in before_ids]
     report["after_resume"] = {
         "model_responses": len(kind(after, "MODEL_RESPONSE")),
         "tool_results": len(kind(after, "TOOL_RESULT")),
         "checkpoints": len(kind(after, "CHECKPOINT_CREATED")),
         "completed": len(kind(after, "COMPLETED")),
         "verify_passed": len(kind(after, "VERIFY_PASSED")),
+        # A replayed event carries the id it already had; a real new tool call cannot.
+        "new_tool_call_ids": fresh_ids,
     }
     report["same_task"] = detail.get("id") == task_id
+    report["mode"] = "live" if report.get("pod_before_kill") else "offline"
 
     checks = {
         "backend_process_killed": bool(report.get("old_pid_gone")),
         "backend_really_restarted": bool(report.get("backend_back")) and bool(report.get("different_process")),
         "same_task_id": bool(report["same_task"]),
-        "same_pod_adopted": bool(report.get("same_pod")),
+        # Offline (fake model, no Pod) this is not applicable: requiring the id keeps PASS
+        # reserved for a real GPU run instead of letting an empty Pod id satisfy it.
+        "same_pod_adopted": bool(report.get("same_pod")) and bool(report.get("pod_before_kill")),
         "new_model_response_after_restart": report["after_resume"]["model_responses"] >= 1,
         "new_tool_result_after_restart": report["after_resume"]["tool_results"] >= 1,
+        "new_tool_call_id_after_restart": bool(report["after_resume"]["new_tool_call_ids"]),
         "tests_passed": report["verification"]["tests"] == "passed",
         "evidence_ok": report["verification"]["evidence_ok"] is True,
         "exactly_one_completed": report["completed_events"] == 1,

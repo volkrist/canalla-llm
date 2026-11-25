@@ -172,7 +172,10 @@ a { color: #0b62d6; }
 <li>Расход серии ≈ <strong>$3.85</strong>; новых Pod в этой сессии <strong>не создавалось</strong>.</li>
 <li>Баланс RunPod: <strong>$9.1343352162</strong>.</li>
 <li>Над резервом <strong>$8.50</strong> остаётся <strong>$0.6343</strong> — меньше, чем чистое окно LEVEL 7 (~$0.36–0.45) с запасом на повтор. Поэтому платные попытки <strong>не запускались</strong>: <code>BLOCKED_AUTHORIZATION</code>.</li>
-<li>Активных Pod: <strong>0</strong>. Network Volume: 2 (по 50 GB, STANDARD), не покупались и не удалялись; хранение ≈ $0.01/ч ($0.24/сутки) — резерв не достигается ещё ~60 суток.</li>
+<li>Активных Pod: <strong>0</strong>. Network Volume: 2 (по 50 GB, STANDARD), не покупались и не удалялись.</li>
+<li><strong>Стоимость хранения (измерено провайдером, а не оценено):</strong> <code>GET /v2/billing/network-volumes</code> за 30 дней → два тома по <strong>$0.11666667/том/сутки</strong> = <strong>$0.009722/ч</strong>. Совпадает с <code>currentSpendPerHr = 0.01</code> в аккаунте.</li>
+<li><strong>Время до резерва $8.50 при одном только хранении:</strong> $0.61489 / $0.009722 в час = <strong>63.25 часа = 2.64 суток</strong>, и это без единого GPU-окна. *Предыдущая редакция этого отчёта утверждала «~60 суток» — это была ошибка (перепутаны сутки и час); верная величина — 2.64 суток, и она зафиксирована в <code>artifacts/finance-state.json</code>, который строится из живых данных, а не из текста.*</li>
+<li>Это означает операционное окно, а не «фон»: если владелец не пополнит баланс или не разрешит удалить том, порог $8.50 будет пересечён сам примерно через 2.6 суток.</li>
 <li>Фоновый <code>Canalla LLM GPU Monitor</code> (Task Scheduler): <strong>Disabled</strong>.</li>
 </ul>
 <h2>10. Production</h2>
@@ -185,13 +188,22 @@ ecb4f07 Never leave an empty assistant bubble on a failed turn
 1cb2582 Wait for the compute lease instead of failing the turn
 84e59d6 Record the final balance reading in the report   (исходный HEAD)</code></pre>
 <p>Force-push и destructive reset не выполнялись; чужие изменения не перезаписывались; публикация не выполнялась.</p>
+<h2>11a. Подготовка LIVE и проверка harness (без GPU)</h2>
+<ul>
+<li><strong>Harness переведён на состояние tool-ledger.</strong> Kill срабатывает не по таймеру, а по числу *выполненных* <code>TOOL_RESULT</code> (≥2) при незавершённом плане; перед kill записываются <code>tool_call_ids</code>.</li>
+<li><strong>Доказательство не принимает replay.</strong> Добавлена проверка <code>new_tool_call_id_after_restart</code>: после рестарта должен появиться tool call с идентификатором, которого не было до kill.</li>
+<li><strong>PASS теперь недостижим офлайн:</strong> <code>same_pod_adopted</code> требует непустой <code>pod_id</code>, поэтому офлайн-прогон честно не может стать PASS.</li>
+<li><strong>Офлайн-прогон harness (fake inference, без GPU, без денег):</strong> <code>level7-harness-offline.json</code> — kill ✓, реальный рестарт другим PID ✓, тот же <code>task_id</code> ✓, 7 новых <code>MODEL_RESPONSE</code> ✓, <strong>6 новых <code>TOOL_RESULT</code> и 6 новых <code>tool_call_id</code> после рестарта</strong> ✓, <code>evidence_ok</code> ✓. Не проходят только LIVE-пункты: нет Pod, и проект fake-модели не проходит pytest. Это <code>VERIFIED_OFFLINE</code>, не LIVE PASS.</li>
+<li><strong>ARMED manifest пересобран</strong> под текущий драйвер (<code>level7_gui.py</code>, <code>verify_chain.py</code>, <code>watchdog_arm.py</code>, <code>finance_now.py</code>): <code>armed = false</code>, блокеры <code>budget_below_working_minimum</code> и <code>no_bookable_candidate_in_mo1</code>. Готовность есть, разрешения на трату нет.</li>
+<li><strong>Артефакт сверен:</strong> <code>verify-artifact</code> — 8/8 PASS (имя, sha256, ключ <code>9B328EFF111D1FB2</code>, подпись, baked Gateway URL); продуктовый код с момента сборки не менялся (<code>git diff 644b2bd..HEAD</code> — только <code>artifacts/</code>), незакоммиченного кода нет.</li>
+</ul>
 <h2>12. Что осталось и почему</h2>
 <table><thead><tr>
 <th>Остаток</th>
 <th>Тип</th>
 <th>Основание</th>
 </tr></thead><tbody>
-<tr><td>Новые tool calls после рестарта (LEVEL 7 LIVE)</td><td><code>NOT_TESTED</code></td><td>нет безопасного платного окна: над резервом $0.63</td></tr>
+<tr><td>Новые tool calls после рестарта (LEVEL 7 LIVE)</td><td><code>NOT_TESTED</code></td><td>нет безопасного платного окна: над резервом $0.61, а хранение съедает его за 2.64 суток. Harness, ARMED-манифест и watchdog к запуску готовы</td></tr>
 <tr><td>Живые research / computer-use / memory моделью</td><td><code>NOT_TESTED</code></td><td>требуют того же окна</td></tr>
 <tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td><code>gh</code> без scope <code>workflow</code>; локальный эквивалент 22/22</td></tr>
 <tr><td>Ёмкость GPU</td><td><code>BLOCKED_EXTERNAL</code></td><td>TX-3 без совместимых карт, MO-1 — окна в минуты</td></tr>

@@ -1,0 +1,19 @@
+{
+ "read_at": "2026-11-25T11:33:16+00:00",
+ "balance_usd": "9.1148907718",
+ "reserve_usd": "8.50",
+ "above_reserve_usd": "0.6148907718",
+ "volume_count": 2,
+ "volumes": [],
+ "storage": {
+  "per_volume_per_day_usd": "0.11666667088866234",
+  "per_hour_usd": "0.009722",
+  "measured_30d_total_usd": "7.106944701634347",
+  "provider_current_spend_per_hr": "0.01"
+ },
+ "hours_to_reserve_at_storage_only": "63.25",
+ "days_to_reserve_at_storage_only": "2.64",
+ "pods_active": 0,
+ "pods": [],
+ "max_gpu_hours_above_reserve": "0.56"
+}
