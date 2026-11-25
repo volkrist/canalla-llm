@@ -216,6 +216,11 @@ export default function App() {
       if (!isTauriRuntime() || recovering) return;
       const attempt = recoveryAttempts.current;
       if (recoveryDelay(attempt) === null) return;
+      // A backend that is still booting is not a failure. Escalating to the explicit restart —
+      // which stops the owned sidecar before starting it — because a LIVE boot (Pod adoption
+      // included) is slower than one call timeout is how three healthy boots were killed in a row
+      // and the window ended up with no backend at all.
+      if (attempt > 0 && runtimeRef.current?.state !== "error") return;
       recoveryAttempts.current = attempt + 1;
       recovering = true;
       setRecovering(true);
