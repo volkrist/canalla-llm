@@ -195,6 +195,7 @@ ecb4f07 Never leave an empty assistant bubble on a failed turn
 <tr><td>Живые research / computer-use / memory моделью</td><td><code>NOT_TESTED</code></td><td>требуют того же окна</td></tr>
 <tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td><code>gh</code> без scope <code>workflow</code>; локальный эквивалент 22/22</td></tr>
 <tr><td>Ёмкость GPU</td><td><code>BLOCKED_EXTERNAL</code></td><td>TX-3 без совместимых карт, MO-1 — окна в минуты</td></tr>
+<tr><td>Установка актуального установщика в чистое окружение</td><td><code>NOT_TESTED</code></td><td>в сессии проверялся <strong>бинарник приложения</strong> из этой же сборки (staged <code>alex-llm.exe</code> = payload установщика) и сам установщик гейтом (имя, версия, подпись, URL, коммит); полная установка NSIS не перезапускалась, потому что единственная доступная среда — машина с production 1.2.6, а установка поверх неё запрещена</td></tr>
 </tbody></table>
 <h2>13. Точное основание вердикта</h2>
 <p><code>ENGINEERING_COMPLETE_OFFLINE</code> — потому что три известных дефекта исправлены и доказаны тестами и настоящим окном, регрессии отсутствуют, установщик собран из этого HEAD и гейт проходит. <code>RELEASE_BLOCKED_AUTHORIZATION</code> — потому что единственный невыполненный обязательный критерий (новые реальные tool calls после backend restart) требует оплачиваемого окна, а доступный остаток над резервом ($0.63) не даёт безопасного окна с запасом на повтор. Offline-результат не выдан за LIVE.</p>
