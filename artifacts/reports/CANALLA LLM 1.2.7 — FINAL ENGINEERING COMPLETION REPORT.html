@@ -174,9 +174,9 @@ a { color: #0b62d6; }
 <li>Над резервом <strong>$8.50</strong> остаётся <strong>$0.6343</strong> — меньше, чем чистое окно LEVEL 7 (~$0.36–0.45) с запасом на повтор. Поэтому платные попытки <strong>не запускались</strong>: <code>BLOCKED_AUTHORIZATION</code>.</li>
 <li>Активных Pod: <strong>0</strong>. Network Volume: 2 (по 50 GB, STANDARD), не покупались и не удалялись.</li>
 <li><strong>Стоимость хранения (измерено провайдером, а не оценено):</strong> <code>GET /v2/billing/network-volumes</code> за 30 дней → два тома по <strong>$0.11666667/том/сутки</strong> = <strong>$0.009722/ч</strong>. Совпадает с <code>currentSpendPerHr = 0.01</code> в аккаунте.</li>
-<li><strong>Время до резерва $8.50 при одном только хранении:</strong> $0.61489 / $0.009722 в час = <strong>63.25 часа = 2.64 суток</strong>, и это без единого GPU-окна. *Предыдущая редакция этого отчёта утверждала «~60 суток» — это была ошибка (перепутаны сутки и час); верная величина — 2.64 суток, и она зафиксирована в <code>artifacts/finance-state.json</code>, который строится из живых данных, а не из текста.*</li>
-<li>Это означает операционное окно, а не «фон»: если владелец не пополнит баланс или не разрешит удалить том, порог $8.50 будет пересечён сам примерно через 2.6 суток.</li>
-<li>Фоновый <code>Canalla LLM GPU Monitor</code> (Task Scheduler): <strong>Disabled</strong>.</li>
+<li><strong>Время до резерва $8.50 при одном только хранении:</strong> $0.50795 / $0.009722 в час = <strong>52.25 часа = 2.18 суток</strong> (живое чтение <code>2026-11-25T22:49Z</code>; оно сокращается каждым часом). *Предыдущая редакция этого отчёта утверждала «~60 суток» — это была ошибка (перепутаны сутки и час). Верная величина на момент первой проверки была 2.64 суток, на момент этой — 2.18; она пересчитывается из живых данных скриптом <code>artifacts/acceptance-127/live/finance_now.py</code> и не берётся из текста.*</li>
+<li><strong>Счёт от провайдера (не дельта баланса):</strong> GPU за 2026-11-25 — <strong>$3.10125</strong>; хранение двух томов за 30 дней — <strong>$7.213889</strong> (≈$0.24/сутки). Расход серии по этим записям ≈ <strong>$3.55</strong> на 24–25 ноября, что согласуется с прежним ledger $0.4298 за более ранние дни.</li>
+<li>Это означает операционное окно, а не «фон»: если владелец не пополнит баланс или не разрешит удалить том, порог $8.50 будет пересечён сам примерно через 2.2 суток.</li>
 </ul>
 <h2>10. Production</h2>
 <pre><code>users 2 | chats 54 | messages 120 | integrity ok | fk 0 | alembic 0016</code></pre>
@@ -196,6 +196,9 @@ ecb4f07 Never leave an empty assistant bubble on a failed turn
 <li><strong>Офлайн-прогон harness (fake inference, без GPU, без денег):</strong> <code>level7-harness-offline.json</code> — kill ✓, реальный рестарт другим PID ✓, тот же <code>task_id</code> ✓, 7 новых <code>MODEL_RESPONSE</code> ✓, <strong>6 новых <code>TOOL_RESULT</code> и 6 новых <code>tool_call_id</code> после рестарта</strong> ✓, <code>evidence_ok</code> ✓. Не проходят только LIVE-пункты: нет Pod, и проект fake-модели не проходит pytest. Это <code>VERIFIED_OFFLINE</code>, не LIVE PASS.</li>
 <li><strong>ARMED manifest пересобран</strong> под текущий драйвер (<code>level7_gui.py</code>, <code>verify_chain.py</code>, <code>watchdog_arm.py</code>, <code>finance_now.py</code>): <code>armed = false</code>, блокеры <code>budget_below_working_minimum</code> и <code>no_bookable_candidate_in_mo1</code>. Готовность есть, разрешения на трату нет.</li>
 <li><strong>Артефакт сверен:</strong> <code>verify-artifact</code> — 8/8 PASS (имя, sha256, ключ <code>9B328EFF111D1FB2</code>, подпись, baked Gateway URL); продуктовый код с момента сборки не менялся (<code>git diff 644b2bd..HEAD</code> — только <code>artifacts/</code>), незакоммиченного кода нет.</li>
+<li><strong>Watchdog проверен без денег:</strong> <code>watchdog_selftest.py</code> на фикстуре — Pod замечен, по достижении потолка вызван <code>terminate</code> ровно один раз, исчезновение подтверждено повторным чтением, выход 0 (<code>watchdog-selftest.json</code>).</li>
+<li><strong>Единый гейт запуска:</strong> <code>golive.py --minutes 20</code> → <strong>NO-GO</strong>, причины ровно две: <code>budget_below_working_minimum</code> (над резервом $0.508 &lt; рабочего минимума $1.00) и <code>no_bookable_candidate_in_mo1</code> (в наших ДЦ карта сейчас не бронируется). Худший случай окна с одним повтором оценён в $0.2950. Гейт ничего не создаёт и не удаляет.</li>
+<li><strong>Найден и обойдён дефект legacy-монитора:</strong> `artifacts/acceptance-127/live-qwen/monitor/ monitor.py<code> падает с </code>NameError: rdir<code> в </code>automatic_live()` при построении статуса. Задача планировщика с ним <strong>отключена</strong>, оплачиваемое окно использует <code>watchdog_arm.py</code>, чей terminate-путь проверен выше. Это инструментальный дефект, а не продуктовый.</li>
 </ul>
 <h2>12. Что осталось и почему</h2>
 <table><thead><tr>
@@ -203,7 +206,7 @@ ecb4f07 Never leave an empty assistant bubble on a failed turn
 <th>Тип</th>
 <th>Основание</th>
 </tr></thead><tbody>
-<tr><td>Новые tool calls после рестарта (LEVEL 7 LIVE)</td><td><code>NOT_TESTED</code></td><td>нет безопасного платного окна: над резервом $0.61, а хранение съедает его за 2.64 суток. Harness, ARMED-манифест и watchdog к запуску готовы</td></tr>
+<tr><td>Новые tool calls после рестарта (LEVEL 7 LIVE)</td><td><code>NOT_TESTED</code></td><td>нет безопасного платного окна: над резервом $0.51, хранение съедает его за 2.18 суток, и в MO-1 карта не бронируется. Harness (проверен офлайн), ARMED-манифест (<code>armed=false</code>), watchdog (проверен) и <code>golive.py</code> готовы</td></tr>
 <tr><td>Живые research / computer-use / memory моделью</td><td><code>NOT_TESTED</code></td><td>требуют того же окна</td></tr>
 <tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td><code>gh</code> без scope <code>workflow</code>; локальный эквивалент 22/22</td></tr>
 <tr><td>Ёмкость GPU</td><td><code>BLOCKED_EXTERNAL</code></td><td>TX-3 без совместимых карт, MO-1 — окна в минуты</td></tr>

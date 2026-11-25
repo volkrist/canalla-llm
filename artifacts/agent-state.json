@@ -112,15 +112,16 @@
     "continuation": "same $5.00 series, cumulative",
     "cap_usd": 5.0,
     "spent_usd": 3.85,
-    "balance_usd": "9.1148907718",
+    "balance_usd": "9.0079463276",
     "reserve_usd": 8.5,
-    "affordable_usd": "0.6148907718",
+    "affordable_usd": "0.5079463276",
     "storage_per_hour_usd": "0.009722",
-    "hours_to_reserve_at_storage_only": "63.25",
-    "days_to_reserve_at_storage_only": "2.64",
+    "hours_to_reserve_at_storage_only": "52.25",
+    "days_to_reserve_at_storage_only": "2.18",
     "pods_active": 0,
     "state": "BLOCKED_AUTHORIZATION",
-    "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.64 days"
+    "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.64 days",
+    "gpu_billed_today_usd": "3.101250"
   },
   "production": {
     "installed_version": "1.2.6",
@@ -181,5 +182,19 @@
     "evidence": "artifacts/acceptance-127/live/level7-harness-offline.json",
     "kill_trigger": "two executed TOOL_RESULTs with the plan still open",
     "replay_guard": "new_tool_call_id_after_restart"
+  },
+  "launch_gate": {
+    "script": "artifacts/acceptance-127/live/golive.py",
+    "verdict": "NO-GO",
+    "reasons": [
+      "budget_below_working_minimum",
+      "no_bookable_candidate_in_mo1"
+    ],
+    "evidence": "artifacts/acceptance-127/live/golive.json"
+  },
+  "watchdog": {
+    "script": "artifacts/acceptance-127/live/watchdog_arm.py",
+    "status": "terminate+confirm verified on a fixture",
+    "evidence": "artifacts/acceptance-127/live/watchdog-selftest.json"
   }
 }

@@ -71,6 +71,18 @@ def main() -> int:
     pods = (pods_payload or {}).get("pods") if isinstance(pods_payload, dict) else None
     active = [p for p in pods or [] if str(p.get("status") or "").upper() in {"RUNNING", "CREATED", "STARTING"}]
 
+    # Provider billing, so the report can quote what was actually charged rather than a delta the
+    # agent derived. Two independent readings are kept apart on purpose.
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    status, pods_billing = call("/v2/billing/pods", key)
+    gpu_today = Decimal("0")
+    if status == 200 and isinstance(pods_billing, dict):
+        gpu_today = sum(
+            Decimal(str(row.get("totalAmount") or 0))
+            for row in pods_billing.get("records") or []
+            if str(row.get("startTime") or "").startswith(today)
+        )
+
     above = balance - RESERVE
     hours_to_reserve = (above / storage_per_hour) if storage_per_hour > 0 else None
 
@@ -102,6 +114,11 @@ def main() -> int:
         "days_to_reserve_at_storage_only": (
             str((hours_to_reserve / 24).quantize(Decimal("0.01"))) if hours_to_reserve is not None else None
         ),
+        "billing": {
+            "gpu_today_usd": str(gpu_today.quantize(Decimal("0.000001"))),
+            "storage_30d_total_usd": str(measured_total),
+            "note": "provider records, not a balance delta",
+        },
         "pods_active": len(active),
         "pods": active,
         # The GPU gate: a run needs a Pod, so the honest ceiling is what fits above the reserve with

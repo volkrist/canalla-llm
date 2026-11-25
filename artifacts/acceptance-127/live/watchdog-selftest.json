@@ -1,0 +1,18 @@
+{
+ "checks": {
+  "pod_seen": true,
+  "terminated": true,
+  "confirmed": true,
+  "terminate_called_once": true,
+  "exit_zero": true
+ },
+ "events": [
+  "armed",
+  "pod_seen",
+  "terminating",
+  "terminated"
+ ],
+ "calls": [
+  "fixture-pod-1"
+ ]
+}
