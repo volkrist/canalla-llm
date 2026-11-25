@@ -1,0 +1,192 @@
+{
+ "chat_opened": false,
+ "resume_visible": 0,
+ "resume_pressed": false,
+ "panel_before": "",
+ "panel_after": "",
+ "task": {
+  "id": "bc2dd99a-f6dd-4f84-8716-c92a29ad5536",
+  "title": "Создай небольшое приложение с базой данных, интерфейсом и тестами. Запусти его, ",
+  "status": "INTERRUPTED",
+  "chat_id": "7c86ab49-5827-41bb-b546-29f5584024bb",
+  "project_id": null,
+  "workspace": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace",
+  "current_step": "implement",
+  "current_phase": "INTERRUPTED",
+  "plan_revision": 1,
+  "tool_calls_used": 3,
+  "tool_budget": 40,
+  "files_changed": 0,
+  "file_change_budget": 20,
+  "elapsed_runtime": 123,
+  "runtime_budget": 1800,
+  "retry_count": 0,
+  "last_error": "llm_timeout",
+  "completion_summary": null,
+  "pause_requested": false,
+  "stop_requested": false,
+  "created_at": "2026-11-24T23:52:24.005549",
+  "updated_at": "2026-11-24T23:54:27.663452",
+  "started_at": "2026-11-24T23:52:24.005549",
+  "finished_at": null,
+  "success_criteria": {
+   "all": [
+    "Original request is addressed"
+   ],
+   "prompt": "Создай небольшое приложение с базой данных, интерфейсом и тестами. Запусти его, проверь результат, исправь обнаруженные ошибки и предоставь работающий проект"
+  },
+  "verification": {},
+  "message": "Interrupted",
+  "phase": "interrupted",
+  "terminal": false,
+  "waiting": false,
+  "current_action": "Write the tests",
+  "current_action_key": "tests",
+  "completed_actions": [
+   "Inspect the workspace",
+   "Create every requested file",
+   "Implement the code"
+  ],
+  "remaining_actions": [
+   "Write the tests",
+   "Write the README",
+   "Run the program",
+   "Run the tests",
+   "Final report"
+  ],
+  "completed_count": 3,
+  "worked_count": 3,
+  "remaining_count": 5,
+  "last_progress_at": "2026-11-24T23:54:39.025095+00:00",
+  "idle_seconds": 324,
+  "stall_after_seconds": null,
+  "stalled": false,
+  "stop_reason": "llm_timeout",
+  "error_code": "llm_timeout",
+  "limit": null,
+  "recoverable": true,
+  "resume_available": true,
+  "budgets": {
+   "tools_used": 3,
+   "tools_max": 40,
+   "files_changed": 0,
+   "files_max": 20,
+   "seconds_used": 123,
+   "seconds_max": 1800
+  },
+  "web": {
+   "searches": 0,
+   "fetches": 0,
+   "tor_searches": 0,
+   "tor_fetches": 0,
+   "pages_requested": 0,
+   "pages_opened": 0,
+   "pages_failed": 0,
+   "by_origin": {
+    "model": 4,
+    "server_policy": 0,
+    "other": 0
+   }
+  },
+  "security": null,
+  "security_scope": null,
+  "queue_position": null,
+  "promoted_from_queue": false,
+  "metrics": {
+   "tool_calls_total": 3,
+   "tool_calls_success": 3,
+   "verified_facts": 0
+  },
+  "tinyfish": {},
+  "steps": [
+   {
+    "id": "2feccb8b-2557-436d-913a-93d8ab2aa057",
+    "title": "Inspect the workspace",
+    "description": "List the target directory so the new project starts from a known state.",
+    "status": "COMPLETED",
+    "tool_category": "local_fs",
+    "verification_required": false,
+    "attempts": 1,
+    "result_summary": "taskdesk",
+    "key": "inspect"
+   },
+   {
+    "id": "6c8954af-65c8-4de5-a580-4a82ce5ef55a",
+    "title": "Create every requested file",
+    "description": "Create the package directory and EACH file the user listed (package modules, tests and README). One file is not the project; do not stop after the package init.",
+    "status": "COMPLETED",
+    "tool_category": "local_fs",
+    "verification_required": false,
+    "attempts": 1,
+    "result_summary": ".pytest_cache\napp\nREADME.md\ntests",
+    "key": "scaffold"
+   },
+   {
+    "id": "1a32563a-1990-4e90-8124-a36e46d4cb90",
+    "title": "Implement the code",
+    "description": "Write the real implementation for every module, not a placeholder.",
+    "status": "COMPLETED",
+    "tool_category": "local_fs",
+    "verification_required": false,
+    "attempts": 1,
+    "result_summary": "database.py\n__init__.py\n__pycache__",
+    "key": "implement"
+   },
+   {
+    "id": "41dc5540-be66-40c0-8999-18b127d44fd2",
+    "title": "Write the tests",
+    "description": "Create the test files the user asked for and make them assert the required output.",
+    "status": "PENDING",
+    "tool_category": "local_fs",
+    "verification_required": false,
+    "attempts": 0,
+    "result_summary": "",
+    "key": "tests"
+   },
+   {
+    "id": "552dad74-b320-4a44-bcad-4ed4b8202056",
+    "title": "Write the README",
+    "description": "Document install and usage exactly as requested.",
+    "status": "PENDING",
+    "tool_category": "local_fs",
+    "verification_required": false,
+    "attempts": 0,
+    "result_summary": "",
+    "key": "readme"
+   },
+   {
+    "id": "ce89d4fd-0447-47ca-be3a-dc73d5fc651d",
+    "title": "Run the program",
+    "description": "Execute the CLI command the user named and capture its real stdout.",
+    "status": "PENDING",
+    "tool_category": "local_process",
+    "verification_required": true,
+    "attempts": 0,
+    "result_summary": "",
+    "key": "run_cli"
+   },
+   {
+    "id": "5bb52195-eccf-49a1-99ab-4beb44d6afcc",
+    "title": "Run the tests",
+    "description": "Execute the test command the user named (for Python, run_python -m pytest) and fix failures until it passes.",
+    "status": "PENDING",
+    "tool_category": "local_process",
+    "verification_required": true,
+    "attempts": 0,
+    "result_summary": "",
+    "key": "run_tests"
+   },
+   {
+    "id": "e7985674-ff73-4946-8cea-9ad3f966206b",
+    "title": "Final report",
+    "description": "Summarize the created files, the real stdout and the test result.",
+    "status": "PENDING",
+    "tool_category": "verify",
+    "verification_required": true,
+    "attempts": 0,
+    "result_summary": "",
+    "key": "report"
+   }
+  ]
+ }
+}

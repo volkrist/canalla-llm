@@ -413,22 +413,65 @@ class RunPodController:
     async def list_gpu_options(self, user_id):
         prefs = self.preferences(user_id).enforce(self.settings)
         await self.api.volume()
-        return await self.api.gpu_options(prefs)
+        options, _ = self.placement_options(await self.api.gpu_offers(), prefs)
+        return options
+
+    def _placement_plan(self, rows, prefs):
+        """The one ordered candidate set every decision in this controller starts from."""
+        placements = candidate_policy.parse_placements(
+            self.settings.runpod_datacenters,
+            primary=self.primary_placement(),
+        )
+        return candidate_policy.build_plan(
+            rows,
+            min_vram_gb=prefs.min_vram_gb,
+            max_hourly_price=prefs.max_hourly_price,
+            placements=placements,
+            tiers=candidate_policy.cloud_tiers(
+                allow_community=bool(prefs.allow_community and self.settings.runpod_allow_community_cloud)
+            ),
+            selection="manual" if prefs.gpu_id else prefs.selection,
+            gpu_id=prefs.gpu_id,
+            strategy=prefs.strategy,
+        )
+
+    def placement_options(self, rows, prefs) -> tuple[list[GpuOption], str | None]:
+        """What the user may start right now, across every placement the model can be mounted in.
+
+        The quote used to be projected from the configured datacenter alone. A second Network
+        Volume with a bookable card was therefore invisible: the search answered
+        `gpu_unavailable` for US-TX-3 while the allocator could have booked exactly that card one
+        datacenter over, and the window told the user there was no GPU at all. The candidate
+        policy is the one place that decides bookability, so the quote reads it too.
+        """
+        plan = self._placement_plan(rows, prefs)
+        options: dict[str, GpuOption] = {}
+        for candidate in plan.candidates:
+            if candidate.gpu_id in options:
+                continue
+            options[candidate.gpu_id] = GpuOption(
+                id=candidate.gpu_id,
+                name=candidate.gpu_name,
+                vram_gb=candidate.vram_gb,
+                hourly_rate=candidate.hourly_rate,
+                availability=candidate.availability,
+                compatible=True,
+                selectable=True,
+            )
+        # Keep every card the single-placement projection used to explain, so the GPU table can
+        # still say "нет в наличии" or "выше вашего предела" instead of hiding it.
+        for option in self.api.project_options(rows, prefs):
+            if option.id not in options:
+                options[option.id] = option
+        ordered = sorted(options.values(), key=lambda gpu: (gpu.hourly_rate, gpu.id))
+        code = None if any(option.selectable for option in ordered) else plan.reason
+        return ordered, code
 
     async def _search(self, user_id, prefs):
         prefs.enforce(self.settings)
         await self.api.volume()
-        options = await self.api.gpu_options(prefs)
+        options, code = self.placement_options(await self.api.gpu_offers(), prefs)
         available = [gpu for gpu in options if gpu.selectable]
-        if available:
-            code = None
-        elif not any(gpu.compatible for gpu in options):
-            code = "no_compatible_gpu"
-        elif not any(gpu.compatible and gpu.availability != "NONE" for gpu in options):
-            # Compatible hardware exists but none of it can be booked: capacity, not price.
-            code = "gpu_unavailable"
-        else:
-            code = "price_limit"
         with self.sessions() as db:
             control = control_row(db)
             quote = ComputeQuote(

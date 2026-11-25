@@ -595,17 +595,19 @@ def test_auto_connect_waits_for_exact_gpu_not_cheaper_fallback(compute):
 
 def test_auto_connect_rechecks_price_and_cancel_disarms(compute):
     controller, supplier, user = compute
-    original = controller.api.gpu_options
+    original = controller.api.gpu_offers
     count = 0
 
-    async def changing(prefs):
+    async def changing():
         nonlocal count
         count += 1
         if count > 1:
             supplier.price = 1.1
-        return await original(prefs)
+        return await original()
 
-    controller.api.gpu_options = changing
+    # Since 1.2.7 the quote and the start both read the catalogue once, through `gpu_offers`;
+    # patching the projection it replaced would no longer influence the decision.
+    controller.api.gpu_offers = changing
 
     async def scenario():
         await controller.search_gpu(user, ComputePreferences(auto_connect=True, gpu_id="gpu-48"))

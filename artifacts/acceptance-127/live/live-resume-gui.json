@@ -1,0 +1,139 @@
+{
+ "panel_before": "Прервано\nПишет тесты · 3/8 · последняя активность 10 мин назад\n02:03\nPauseResumeStopПодробности",
+ "chat_index": 0,
+ "resume_visible": 1,
+ "resume_pressed": true,
+ "approvals": 3,
+ "compute": {
+  "configured": true,
+  "state": "searching",
+  "session": null,
+  "can_control": true,
+  "active_generations": 0,
+  "active_users": [],
+  "queued_requests": 0,
+  "error_code": "price_limit",
+  "message": "Подходящий GPU существует, но превышает ваш лимит.",
+  "server_now": "2026-11-25T00:12:08.126502+00:00",
+  "next_search_at": "2026-11-25T00:12:36.943182+00:00",
+  "quote_id": "a1bde1d2-c974-46d5-a30d-4862872d3642",
+  "can_cancel_search": true,
+  "preferences": {
+   "selection": "automatic",
+   "strategy": "balanced",
+   "min_vram_gb": 48,
+   "max_hourly_price": "1.20",
+   "session_budget": "2.00",
+   "auto_stop_minutes": 10,
+   "gpu_id": null,
+   "auto_connect": false,
+   "auto_search": true,
+   "search_interval": 30,
+   "allow_community": false,
+   "wait_for_capacity": false,
+   "background_start": false
+  },
+  "search_preferences": {
+   "selection": "automatic",
+   "strategy": "balanced",
+   "min_vram_gb": 48,
+   "max_hourly_price": "1.20",
+   "session_budget": "2.00",
+   "auto_stop_minutes": 10,
+   "gpu_id": null,
+   "auto_connect": false,
+   "auto_search": true,
+   "search_interval": 30,
+   "allow_community": false,
+   "wait_for_capacity": false,
+   "background_start": false
+  },
+  "limits": {
+   "min_vram_gb": 48,
+   "max_hourly_price": 100,
+   "session_budget": 1000
+  },
+  "datacenter": "US-TX-3",
+  "policy": {
+   "cloud_tiers": [
+    "SECURE"
+   ],
+   "community_allowed": false,
+   "community_blocked_by": "network_volume",
+   "datacenters": [
+    {
+     "datacenter": "US-TX-3",
+     "volume_id": "uwgeaie5b0",
+     "community_capable": false,
+     "storage_type": "regional_network_volume",
+     "pins_datacenter": true
+    },
+    {
+     "datacenter": "US-MO-1",
+     "volume_id": "y92bt25ru8",
+     "community_capable": false,
+     "storage_type": "regional_network_volume",
+     "pins_datacenter": true
+    }
+   ],
+   "candidate_limit": 3,
+   "candidate_call_timeout_seconds": 15,
+   "allocation_timeout_seconds": 60,
+   "storage": {
+    "verdict": "ready",
+    "storage_mode": "regional_network_volume",
+    "mounts": [
+     {
+      "kind": "network",
+      "volume_id": "uwgeaie5b0",
+      "path": "/workspace"
+     }
+    ],
+    "model_root": "/workspace",
+    "model_path": "/workspace/models/orcarouter-qwen38/orcarouter_Qwen3.8-27B-Uncensored-Q5_K_M.gguf",
+    "runtime_path": "/workspace/llama.cpp/build/bin/llama-server",
+    "reason": "",
+    "compatibility": "ready",
+    "compatibility_reasons": [],
+    "launch_path_writes_to_storage": true,
+    "runtime_on_storage": true
+   }
+  },
+  "model": "orcarouter-qwen38-27b-q5km",
+  "technical": {
+   "runpod": "configured",
+   "provider": "llamacpp",
+   "storage_monthly_cost": null,
+   "storage_cost_note": "Network Volume оплачивается отдельно; API не предоставляет текущий месячный тариф."
+  }
+ },
+ "llm": {
+  "provider": "llamacpp",
+  "available": false,
+  "state": "starting",
+  "model": "orcarouter-qwen38-27b-q5km",
+  "ai": "unavailable",
+  "ai_label": "AI Unavailable",
+  "diagnostic": {
+   "pod_id": null,
+   "gpu": null,
+   "datacenter": null,
+   "price_per_hour": null,
+   "estimated_spend": null,
+   "started_at": null,
+   "idle_deadline": null,
+   "managed": null,
+   "last_error": "price_limit",
+   "compute_state": "searching",
+   "search_active": false,
+   "search_deadline": "2026-11-25T00:12:36.943182+00:00",
+   "observed_at": "2026-11-25T00:12:08.126502+00:00",
+   "operation_id": null,
+   "last_success_at": null,
+   "startup_deadline": null,
+   "readiness_valid_until": null,
+   "terminal_state": null,
+   "typed_error": "price_limit"
+  }
+ }
+}

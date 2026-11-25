@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "armed_at": "2026-11-24T23:29:41+00:00",
+ "git_head": "1ebf8443932aa4a4a5ef0aa5b1b5205a634230e3",
+ "git_branch": "feature/canalla-1.2.7-overnight",
+ "scenario": {
+  "id": "canalla-127-live-desktop-level7",
+  "prompt": "LIVE_GUI_TASK",
+  "hashes": {
+   "driver": "01a1a14b8a3cb67e19fbb7143e9eba41a568bdcaaf40fa464739e874fb60f051",
+   "watchdog": "0d3ff0eed33ce8f3ef458611396a0e907def96beb3314d37a5d35cf7e99f8c2e",
+   "live_task": "77cea2e326da1c63fa44a723c49842066165cbef25736b88ba75f4363e2c5eb4"
+  }
+ },
+ "placement": {
+  "datacenter": "US-MO-1",
+  "volume_id": "y92bt25ru8",
+  "volume_datacenter_confirmed": true,
+  "model_sha256": "4ad98832b3d376dd274df5bba59dd34834f0f401593e1463f38fd5fa219293b1",
+  "model_bytes": 20752787712,
+  "runtime_version": "b11565",
+  "prior_live_proof": "docs/report-2026-10-13-gpu-acceptance-us-mo-1.md"
+ },
+ "gpu": {
+  "candidate": {
+   "gpu": "NVIDIA L40S",
+   "vram_gb": 48,
+   "hourly_rate": "1.09",
+   "cloud": "SECURE",
+   "datacenter": "US-MO-1",
+   "volume_id": "y92bt25ru8",
+   "availability": "LOW",
+   "storage_type": "regional_network_volume"
+  },
+  "selection": "automatic, cheapest compatible inside the user's own ceiling"
+ },
+ "money": {
+  "cap_usd": "5.00",
+  "spent_usd": "0.4298",
+  "reserve_usd": "8.50",
+  "affordable_usd": "3.9528941476",
+  "max_pods": 1
+ },
+ "watchdog": {
+  "path": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog_arm.py",
+  "max_minutes": 50,
+  "terminates_only": "pods whose name starts with alex-llm-"
+ },
+ "preflight_sha256": "351f9a83cdf8af9454391619cf731d3e4fdfab207cef2e15ce49c595c38a1237",
+ "blockers": [],
+ "armed": true
+}

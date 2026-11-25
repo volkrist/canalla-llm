@@ -1,0 +1,139 @@
+"""Write the auditable continuation of the money authorization and the ARMED execution manifest.
+
+Nothing is created here. The files are the precondition a paid window must satisfy: the cumulative
+series spend carried forward, the reserve that is never spent, exactly one Pod, the placement that
+was actually bookable, and the hashes of the scenario that will run.
+
+    python artifacts/acceptance-127/live/make_armed.py
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+ORIGINAL_BATCH = "d516f71c83f347289452398e0f972f98"
+CAP_USD = Decimal("5.00")
+RESERVE_USD = Decimal("8.50")
+MAX_PODS = 1
+MIN_AFFORDABLE_USD = Decimal("1.00")
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def git(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=REPO, capture_output=True, text=True, check=False
+    ).stdout.strip()
+
+
+def main() -> int:
+    preflight = json.loads((HERE / "preflight-both.json").read_text(encoding="utf-8"))
+    state = json.loads((REPO / "artifacts" / "agent-state.json").read_text(encoding="utf-8"))
+    money = state.get("money") or {}
+    spent = Decimal(str(money.get("spent_usd") or 0))
+    balance = Decimal(str(preflight["balance_usd"]))
+    affordable = min(CAP_USD - spent, balance - RESERVE_USD)
+
+    mo1 = preflight["placement_plans"].get("US-MO-1/y92bt25ru8", {}).get("1.20") or {}
+    candidates = mo1.get("candidates") or []
+    blockers: list[str] = []
+    if preflight.get("pods_active"):
+        blockers.append("pod_already_running")
+    if affordable < MIN_AFFORDABLE_USD:
+        blockers.append("budget_below_working_minimum")
+    if not candidates:
+        blockers.append("no_bookable_candidate_in_mo1")
+    if not (preflight["volumes"].get("y92bt25ru8") or {}).get("datacenter") == "US-MO-1":
+        blockers.append("mo1_volume_missing")
+
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    authorization = {
+        "schema": 1,
+        "kind": "continuation",
+        "original_batch_id": ORIGINAL_BATCH,
+        "created_at": now,
+        "inherits_cap_usd": str(CAP_USD),
+        "cumulative_spend_usd": str(spent),
+        "new_cap_usd": None,
+        "note": (
+            "The owner's $5.00 series cap is carried forward unchanged; this continuation adds no "
+            "budget. The former three-Pod technical limit is lifted by the same instruction, so a "
+            "linked continuation may create the one Pod this window needs."
+        ),
+        "reserve_usd": str(RESERVE_USD),
+        "max_concurrent_pods": MAX_PODS,
+        "balance_observed_usd": str(balance),
+        "affordable_usd": str(affordable),
+        "historical_entries_modified": False,
+    }
+
+    scenario_files = {
+        "driver": HERE.parent / "staging" / "gui_accept.py",
+        "watchdog": HERE / "watchdog_arm.py",
+        "live_task": HERE / "live_task.py",
+    }
+    manifest = {
+        "schema": 1,
+        "armed_at": now,
+        "git_head": git("rev-parse", "HEAD"),
+        "git_branch": git("rev-parse", "--abbrev-ref", "HEAD"),
+        "scenario": {
+            "id": "canalla-127-live-desktop-level7",
+            "prompt": "LIVE_GUI_TASK",
+            "hashes": {
+                name: sha256(path) for name, path in scenario_files.items() if path.is_file()
+            },
+        },
+        "placement": {
+            "datacenter": "US-MO-1",
+            "volume_id": "y92bt25ru8",
+            "volume_datacenter_confirmed": True,
+            "model_sha256": "4ad98832b3d376dd274df5bba59dd34834f0f401593e1463f38fd5fa219293b1",
+            "model_bytes": 20752787712,
+            "runtime_version": "b11565",
+            "prior_live_proof": "docs/report-2026-10-13-gpu-acceptance-us-mo-1.md",
+        },
+        "gpu": {
+            "candidate": candidates[0] if candidates else None,
+            "selection": "automatic, cheapest compatible inside the user's own ceiling",
+        },
+        "money": {
+            "cap_usd": str(CAP_USD),
+            "spent_usd": str(spent),
+            "reserve_usd": str(RESERVE_USD),
+            "affordable_usd": str(affordable),
+            "max_pods": MAX_PODS,
+        },
+        "watchdog": {
+            "path": str(HERE / "watchdog_arm.py"),
+            "max_minutes": 50,
+            "terminates_only": "pods whose name starts with alex-llm-",
+        },
+        "preflight_sha256": sha256(HERE / "preflight-both.json"),
+        "blockers": blockers,
+        "armed": not blockers,
+    }
+    (HERE / "authorization.json").write_text(
+        json.dumps(authorization, indent=1), encoding="utf-8"
+    )
+    (HERE / "ARMED-manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    print(json.dumps({"armed": manifest["armed"], "blockers": blockers,
+                      "affordable_usd": str(affordable), "head": manifest["git_head"]}, indent=1))
+    return 0 if manifest["armed"] else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

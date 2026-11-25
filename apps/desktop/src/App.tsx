@@ -136,9 +136,9 @@ export default function App() {
     // its own startup seconds later. A bounded backoff asks again, and the banner offers an
     // explicit retry for the case where even that is not enough.
     if (!isTauriRuntime() || runtime?.state !== "error") return;
-    if (bootRetries.current >= 6) return;
+    if (bootRetries.current >= 10) return;
     let cancelled = false;
-    const delay = Math.min(8000, 1000 * 2 ** bootRetries.current);
+    const delay = Math.min(10000, 1000 * 2 ** Math.min(bootRetries.current, 4));
     const timer = window.setTimeout(() => {
       bootRetries.current += 1;
       void (async () => {

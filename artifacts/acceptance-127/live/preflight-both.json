@@ -1,0 +1,300 @@
+{
+ "at": "2026-11-24T23:27:08.888461+00:00",
+ "credential_present": true,
+ "balance_usd": "12.4528941476",
+ "current_spend_per_hr": "0.01",
+ "pods": [],
+ "pods_active": [],
+ "volume_list": {
+  "networkVolumes": [
+   {
+    "dataCenter": "US-MO-1",
+    "id": "y92bt25ru8",
+    "name": "orcarouter-storage-mo1",
+    "size": 50,
+    "tags": [],
+    "type": "STANDARD"
+   },
+   {
+    "dataCenter": "US-TX-3",
+    "id": "uwgeaie5b0",
+    "name": "orcarouter-storage",
+    "size": 50,
+    "tags": [],
+    "type": "STANDARD"
+   }
+  ],
+  "pagination": {
+   "hasNextPage": false,
+   "nextCursor": null
+  }
+ },
+ "volumes": {
+  "uwgeaie5b0": {
+   "id": "uwgeaie5b0",
+   "name": "orcarouter-storage",
+   "size_gb": 50,
+   "datacenter": "US-TX-3",
+   "type": "STANDARD",
+   "expected_datacenter": "US-TX-3"
+  },
+  "y92bt25ru8": {
+   "id": "y92bt25ru8",
+   "name": "orcarouter-storage-mo1",
+   "size_gb": 50,
+   "datacenter": "US-MO-1",
+   "type": "STANDARD",
+   "expected_datacenter": "US-MO-1"
+  }
+ },
+ "catalogue_rows": 43,
+ "placement_plans": {
+  "US-TX-3/uwgeaie5b0": {
+   "0.52": {
+    "reason": "gpu_unavailable",
+    "candidates": []
+   },
+   "1.20": {
+    "reason": "gpu_unavailable",
+    "candidates": []
+   },
+   "5.00": {
+    "reason": "gpu_unavailable",
+    "candidates": []
+   }
+  },
+  "US-MO-1/y92bt25ru8": {
+   "0.52": {
+    "reason": "price_limit",
+    "candidates": []
+   },
+   "1.20": {
+    "reason": null,
+    "candidates": [
+     {
+      "gpu": "NVIDIA L40S",
+      "vram_gb": 48,
+      "hourly_rate": "1.09",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     }
+    ]
+   },
+   "5.00": {
+    "reason": null,
+    "candidates": [
+     {
+      "gpu": "NVIDIA L40S",
+      "vram_gb": 48,
+      "hourly_rate": "1.09",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     },
+     {
+      "gpu": "NVIDIA H100 80GB HBM3",
+      "vram_gb": 80,
+      "hourly_rate": "4.39",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     }
+    ]
+   }
+  }
+ },
+ "compatible_offers": [
+  {
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+   "vram_gb": 96,
+   "secure_price": "0.5",
+   "bookable_in": {}
+  },
+  {
+   "gpu": "NVIDIA A40",
+   "vram_gb": 48,
+   "secure_price": "0.59",
+   "bookable_in": {
+    "EU-SE-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA RTX A6000",
+   "vram_gb": 48,
+   "secure_price": "0.69",
+   "bookable_in": {
+    "CA-MTL-3": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA L40",
+   "vram_gb": 48,
+   "secure_price": "0.82",
+   "bookable_in": {}
+  },
+  {
+   "gpu": "NVIDIA RTX PRO 5000 Blackwell",
+   "vram_gb": 48,
+   "secure_price": "0.96",
+   "bookable_in": {}
+  },
+  {
+   "gpu": "NVIDIA L40S",
+   "vram_gb": 48,
+   "secure_price": "1.09",
+   "bookable_in": {
+    "EUR-IS-1": "LOW",
+    "US-MO-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA RTX 6000 Ada Generation",
+   "vram_gb": 48,
+   "secure_price": "1.09",
+   "bookable_in": {
+    "US-IL-1": "LOW",
+    "US-WA-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb",
+   "vram_gb": 48,
+   "secure_price": "1.39",
+   "bookable_in": {
+    "EUR-IS-2": "LOW",
+    "US-PA-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA A100 80GB PCIe",
+   "vram_gb": 80,
+   "secure_price": "2.09",
+   "bookable_in": {
+    "CA-MTL-3": "LOW",
+    "US-KS-2": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA A100-SXM4-80GB",
+   "vram_gb": 80,
+   "secure_price": "2.19",
+   "bookable_in": {
+    "US-KS-2": "LOW",
+    "US-MD-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "vram_gb": 96,
+   "secure_price": "2.69",
+   "bookable_in": {
+    "CA-MTL-3": "LOW",
+    "EU-CZ-1": "LOW",
+    "EU-NL-1": "LOW",
+    "EU-RO-1": "LOW",
+    "EUR-IS-1": "LOW",
+    "EUR-IS-2": "LOW",
+    "US-CO-1": "LOW",
+    "US-NC-1": "LOW",
+    "US-NC-2": "LOW",
+    "US-NC-3": "LOW",
+    "US-NE-1": "LOW",
+    "US-PA-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+   "vram_gb": 96,
+   "secure_price": "2.79",
+   "bookable_in": {
+    "EU-CZ-1": "LOW",
+    "EU-RO-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA H100 PCIe",
+   "vram_gb": 80,
+   "secure_price": "2.89",
+   "bookable_in": {}
+  },
+  {
+   "gpu": "NVIDIA H100 NVL",
+   "vram_gb": 94,
+   "secure_price": "3.19",
+   "bookable_in": {}
+  },
+  {
+   "gpu": "NVIDIA H200 NVL",
+   "vram_gb": 143,
+   "secure_price": "3.79",
+   "bookable_in": {}
+  },
+  {
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "vram_gb": 80,
+   "secure_price": "4.39",
+   "bookable_in": {
+    "AP-IN-1": "LOW",
+    "AP-JP-1": "LOW",
+    "CA-MTL-1": "LOW",
+    "EU-FR-1": "LOW",
+    "EUR-IS-1": "LOW",
+    "EUR-IS-3": "LOW",
+    "EUR-NO-2": "LOW",
+    "US-CA-2": "LOW",
+    "US-MO-1": "LOW",
+    "US-NE-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA H200",
+   "vram_gb": 141,
+   "secure_price": "5.29",
+   "bookable_in": {
+    "AP-JP-1": "LOW",
+    "CA-MTL-3": "LOW",
+    "CA-MTL-4": "LOW",
+    "EUR-IS-4": "LOW",
+    "EUR-IS-5": "LOW",
+    "US-CO-1": "LOW",
+    "US-NC-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA B200",
+   "vram_gb": 180,
+   "secure_price": "7.99",
+   "bookable_in": {
+    "EU-RO-1": "LOW",
+    "US-CA-2": "LOW",
+    "US-NC-2": "LOW",
+    "US-NE-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA B300 SXM6 AC",
+   "vram_gb": 288,
+   "secure_price": "8.99",
+   "bookable_in": {
+    "EUR-IS-1": "LOW",
+    "US-WA-2": "LOW"
+   }
+  }
+ ],
+ "budget": {
+  "series_cap_usd": "5.00",
+  "series_spent_usd": "0.4298",
+  "series_remaining_usd": "4.5702",
+  "reserve_usd": "8.50",
+  "balance_usd": "12.4528941476",
+  "above_reserve_usd": "3.9528941476",
+  "affordable_usd": "3.9528941476"
+ }
+}

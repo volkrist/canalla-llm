@@ -107,13 +107,14 @@ async def lifespan(application):
 
     async def queue_monitor():
         from .compute.demand import resume_parked_demand
-        from .tools.local.continue_task import continue_pending
+        from .tools.local.continue_task import continue_pending, sweep_stalled
         from .tools.registry import make_orchestrator
 
         while True:
             await asyncio.sleep(2)
             try:
                 await resume_parked_demand(application.state.compute)
+                sweep_stalled()
                 await continue_pending(
                     make_orchestrator(application.state.tools),
                     application.state.provider,
@@ -127,6 +128,15 @@ async def lifespan(application):
         await compute.recover()
     except RunPodError as error:
         logging.getLogger(__name__).warning("compute_recovery_failure code=%s", error.code)
+    except Exception as error:  # noqa: BLE001 - recovery must never abort the application
+        # A hard-killed backend leaves its compute lease behind. `operation()` refuses a second
+        # owner with 409 and that exception used to escape: uvicorn reported "Application startup
+        # failed" and exited, so a backend killed with a live Pod could not come back at all. The
+        # lease is short (120 s) and the monitor retries, so skipping one recovery tick is safe;
+        # dying is not.
+        logging.getLogger(__name__).warning(
+            "compute_recovery_skipped type=%s detail=%s", type(error).__name__, str(error)[:200]
+        )
 
     async def monitor():
         while True:

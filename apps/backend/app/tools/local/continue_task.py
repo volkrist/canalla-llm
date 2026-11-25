@@ -1,6 +1,7 @@
 """Promote WAITING_WORKSPACE → READY → execute without a new user message."""
 
 import logging
+from datetime import timedelta, timezone
 from types import SimpleNamespace
 
 from sqlalchemy import select
@@ -14,10 +15,56 @@ from ..models import LocalTask
 from ..policy import ToolLimits, preferences
 from . import machine
 from .facts import bump_metric
+from .journal import append_event
 from .public_text import public_assistant_text
 from .task import LocalTaskController, llm_retry_due
 
 logger = logging.getLogger(__name__)
+
+# A turn that ends without concluding leaves the task in an active phase with no driver: nothing
+# calls the model again, and the queue monitor only continues READY tasks. Six minutes is longer
+# than any single model call (the HTTP timeout is 120 s and the startup deadline is 300 s), so a
+# live turn can never be mistaken for a stall. The verdict is INTERRUPTED — recoverable, honest
+# and resumable — never a silent "working" that can last forever.
+STALL_SECONDS = 360
+DRIVEN_PHASES = {
+    machine.PLANNING,
+    machine.INSPECTING,
+    machine.EXECUTING,
+    machine.VERIFYING,
+    machine.RETRYING,
+    machine.RESEARCHING,
+}
+
+
+def sweep_stalled(threshold_seconds: int = STALL_SECONDS) -> list[str]:
+    """Mark tasks that stopped making progress as interrupted, so they can be resumed."""
+    from sqlalchemy import func
+
+    from ..models import TaskEvent
+
+    stalled: list[str] = []
+    cutoff = now() - timedelta(seconds=threshold_seconds)
+    with SessionLocal() as db:
+        rows = db.scalars(select(LocalTask).where(LocalTask.status.in_(DRIVEN_PHASES))).all()
+        for row in rows:
+            last = db.scalar(select(func.max(TaskEvent.created_at)).where(TaskEvent.task_id == row.id))
+            reference = last or row.updated_at or row.started_at
+            if reference is None:
+                continue
+            if reference.tzinfo is None:
+                reference = reference.replace(tzinfo=timezone.utc)
+            if reference > cutoff:
+                continue
+            if row.status in machine.TERMINAL:
+                continue
+            machine.transition(row, machine.INTERRUPTED)
+            row.last_error = "stalled"
+            row.updated_at = now()
+            append_event(db, row.id, "INTERRUPTED", {"reason": "stalled"})
+            stalled.append(row.id)
+        db.commit()
+    return stalled
 
 
 def mark_auto_continue(task: LocalTask):
