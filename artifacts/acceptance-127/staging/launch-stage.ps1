@@ -1,7 +1,12 @@
-param([switch]$Stop)
+param([switch]$Stop, [switch]$Live)
 
 # Isolated staging runtime for Canalla 1.2.7. Every mutable path lives under %TEMP%; the
 # production data root, credentials, pairing and the installed 1.2.6 product are never used.
+#
+# `-Live` points the same window at the real model on the US-MO-1 volume instead of the staging
+# server: direct provider mode, the RunPod controller, and the MO-1 placement added to the
+# product's own allocator. One Pod at a time, the user's own money policy, background monitor on
+# so the startup deadline and the idle stop are live.
 $stage = Join-Path $env:TEMP 'canalla-127-stage'
 $exe = Join-Path $stage 'alex-llm.exe'
 $fake = Join-Path $stage 'fake'
@@ -32,13 +37,8 @@ $env:ALEX_RUNTIME_MODE = 'dev_owned'
 $env:ALEX_AI_MODE = 'direct'
 $env:ALEX_BACKEND_PYTHON = (Resolve-Path 'apps\backend\.venv\Scripts\python.exe').Path
 $env:LLM_PROVIDER = 'llamacpp'
-$env:LLM_CONNECTION_MODE = 'static'
-$env:LLM_BASE_URL = 'http://127.0.0.1:18081'
-$env:LLM_MODEL = 'fake-qwen'
 $env:ALEX_WORKSPACE_ROOTS = (Join-Path $stage 'workspace')
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9243'
-$env:COMPUTE_BACKGROUND_ENABLED = 'false'
-$env:ALLOW_USER_COMPUTE_START = 'false'
 $env:TINYFISH_API_KEY = ''
 $env:ADMIN_EMAILS = '[]'
 $env:APP_ENV = 'development'
@@ -46,5 +46,28 @@ $env:APP_ENV = 'development'
 # a dev-owned staging launch has to state it or the window cannot reach its own backend.
 $env:CORS_ORIGINS = '["https://tauri.localhost","tauri://localhost"]'
 
+if ($Live) {
+  Remove-Item Env:LLM_BASE_URL -ErrorAction SilentlyContinue
+  $env:LLM_CONNECTION_MODE = 'runpod'
+  $env:LLM_MODEL = 'orcarouter-qwen38-27b-q5km'
+  # The Pod's own gateway key the product generates per installation. Staging only, never a real
+  # secret: it authenticates the client to the Pod that this same backend creates.
+  $env:LLM_API_KEY = 'staging-live-gateway-key-0123456789abcdef0123456789abcdef'
+  $env:RUNPOD_DATACENTERS = 'US-MO-1:y92bt25ru8'
+  # The provisioning + model-load path in MO-1 has taken longer than the product default of 300 s,
+  # and D-9 then stops the Pod honestly with `startup_timeout`. 900 s is still a hard deadline and
+  # the user's own session budget still bounds the money; it is an operator-side bound, not a
+  # client one.
+  $env:COMPUTE_STARTUP_TIMEOUT_SECONDS = '900'
+  $env:COMPUTE_BACKGROUND_ENABLED = 'true'
+  $env:ALLOW_USER_COMPUTE_START = 'true'
+} else {
+  $env:LLM_CONNECTION_MODE = 'static'
+  $env:LLM_BASE_URL = 'http://127.0.0.1:18081'
+  $env:LLM_MODEL = 'fake-qwen'
+  $env:COMPUTE_BACKGROUND_ENABLED = 'false'
+  $env:ALLOW_USER_COMPUTE_START = 'false'
+}
+
 Start-Process -FilePath (Join-Path $stage 'alex-llm.exe') -WorkingDirectory $stage | Out-Null
-Write-Output 'launched'
+Write-Output ('launched mode=' + $(if ($Live) { 'live' } else { 'static-staging' }))

@@ -1,0 +1,626 @@
+"""LEVEL 7 through the real window: real model, real kill, real resume, one completion.
+
+Chain proved, every assertion read back from the product's own API:
+a real Qwen starts a task in the real desktop window and writes real files through the host loop;
+the owned backend process is killed (a different PID serves afterwards, the log rotates); the
+window brings a backend back on the same data root and adopts the same Pod; the same task id is
+resumed; after that resume the model produces new responses and new tool results; the tests pass;
+verification has evidence; exactly one COMPLETED exists.
+
+Capacity is watched read-only first: the flow starts only while a compatible card is actually
+bookable, and a task that ends in a capacity conclusion is retried only as a new user request.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import httpx
+from playwright.sync_api import sync_playwright
+
+API = "http://127.0.0.1:8000"
+CDP = "http://127.0.0.1:9243"
+HERE = Path(__file__).resolve().parent
+STAGE = Path(__file__).resolve().parents[1] / "staging"
+EMAIL = "staging-owner-127@example.com"
+PASSWORD = "stage-password-127"
+PROMPT = (
+    "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл "
+    "test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат."
+)
+
+
+def api() -> httpx.Client:
+    http = httpx.Client(base_url=API, timeout=40)
+    token = http.post("/auth/login", json={"email": EMAIL, "password": PASSWORD}).json()
+    http.headers["Authorization"] = f"Bearer {token['access_token']}"
+    return http
+
+
+def healthy(timeout: float = 3.0) -> bool:
+    try:
+        return httpx.get(f"{API}/health", timeout=timeout).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
+def wait_health(seconds: int) -> bool:
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if healthy():
+            return True
+        time.sleep(2)
+    return False
+
+
+def listener_pid() -> int | None:
+    out = subprocess.run(
+        ["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, check=False
+    ).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 5 and parts[1].endswith(":8000") and parts[3] == "LISTENING":
+            return int(parts[4])
+    return None
+
+
+def pid_alive(pid: int) -> bool:
+    out = subprocess.run(
+        ["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, check=False
+    ).stdout
+    return str(pid) in out
+
+
+def pod_id(http: httpx.Client) -> str | None:
+    return ((http.get("/compute/status").json().get("session") or {}).get("pod_id")) or None
+
+
+def bookable(http: httpx.Client) -> list[dict]:
+    options = http.get("/compute/options").json()["options"]
+    return [
+        {"name": row["name"], "rate": row["hourly_rate"]}
+        for row in options
+        if row["vram_gb"] >= 48 and row.get("selectable")
+    ]
+
+
+def capacity_ready(http: httpx.Client) -> bool:
+    """Green light to send: a warm session, or a compatible card that is bookable right now."""
+    try:
+        state = http.get("/compute/status").json().get("state")
+    except httpx.HTTPError:
+        state = None
+    if state in {"ready", "generating", "starting", "starting_pod", "loading_model"}:
+        return True
+    return bool(bookable(http))
+
+
+def launch_window() -> None:
+    subprocess.run(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+         str(STAGE / "launch-stage.ps1"), "-Live"],
+        capture_output=True,
+        check=False,
+    )
+
+
+def page_of(browser):
+    pages = [p for c in browser.contexts for p in c.pages if not p.is_closed()]
+    return pages[0] if pages else None
+
+
+def click_allow(page) -> None:
+    allow = page.get_by_role("button", name="Разрешить один раз")
+    if allow.count():
+        try:
+            allow.first.click()
+        except Exception:  # noqa: BLE001 - the dialog can settle itself
+            pass
+
+
+def send(page, prompt: str) -> None:
+    """Send one message as the user would, from whatever chat is open.
+
+    No «New Chat» press: that button is not always mounted (a task panel or a collapsed sidebar
+    replaces it) and its absence used to abort the run. The composer is the only thing needed.
+    """
+    if not page.get_by_role("textbox", name="Сообщение", exact=True).count():
+        page.reload()
+        page.wait_for_timeout(4000)
+    box = page.get_by_role("textbox", name="Сообщение", exact=True)
+    box.fill(prompt)
+    page.wait_for_timeout(700)
+    button = page.get_by_role("button", name="Send", exact=True)
+    if button.count() and button.first.is_enabled():
+        button.first.click()
+    else:
+        box.press("Enter")
+    page.wait_for_timeout(1500)
+
+
+def finish_after_kill(http: httpx.Client, now, report: dict, task_id: str) -> int:
+    """Kill the owned backend, let the window bring it back, resume, and prove the chain."""
+    with sync_playwright() as play:
+        browser = play.chromium.connect_over_cdp(CDP)
+        page = page_of(browser)
+        pid = listener_pid()
+        report["killed_pid"] = pid
+        if pid:
+            subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, check=False)
+        gone = False
+        for _ in range(20):
+            if pid and not pid_alive(pid):
+                gone = True
+                break
+            time.sleep(0.5)
+        report["old_pid_gone"] = gone
+        report["backend_dead_instant"] = not healthy(1.5)
+        page.screenshot(path=str(HERE / "shots" / "l7-02-killed.png"))
+
+        restarted = wait_health(150)
+        if not restarted and page is not None:
+            page.reload()
+            restarted = wait_health(120)
+        if not restarted:
+            launch_window()
+            restarted = wait_health(180)
+        report["backend_back"] = restarted
+        report["new_pid"] = listener_pid()
+        report["different_process"] = bool(report["new_pid"]) and report["new_pid"] != pid
+        browser.close()
+
+    if not restarted:
+        report["verdict"] = "FAIL_BACKEND_DID_NOT_RETURN"
+        (HERE / "level7-live.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=1, default=str)[:2000])
+        return 1
+
+    fresh = api()
+    report["pod_after_restart"] = pod_id(fresh)
+    report["same_pod"] = report["pod_after_restart"] == report["pod_before_kill"]
+    row = fresh.get(f"/tasks/{task_id}").json()
+    report["after_restart_row"] = {
+        k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used")
+    }
+    report["resume_marker"] = now()
+
+    with sync_playwright() as play:
+        browser = play.chromium.connect_over_cdp(CDP)
+        page = page_of(browser)
+        for _ in range(20):
+            if page.get_by_role("textbox", name="Сообщение", exact=True).count():
+                break
+            page.reload()
+            page.wait_for_timeout(4000)
+
+        chats = page.locator(".chat-item .chat-select")
+        for index in range(min(chats.count(), 8)):
+            try:
+                chats.nth(index).click()
+            except Exception:  # noqa: BLE001
+                continue
+            page.wait_for_timeout(2000)
+            panel = page.locator("[aria-label='Статус задачи']")
+            if panel.count() and "Прервано" in panel.inner_text():
+                break
+        resume = page.get_by_role("button", name="Resume")
+        report["resume_visible"] = resume.count()
+        report["resumed_from_window"] = False
+        if resume.count():
+            try:
+                resume.first.click()
+                report["resumed_from_window"] = True
+                report["resume_marker"] = now()
+            except Exception:  # noqa: BLE001
+                pass
+        page.screenshot(path=str(HERE / "shots" / "l7-03-resumed.png"))
+
+        deadline, task = time.time() + 900, {}
+        while time.time() < deadline:
+            click_allow(page)
+            try:
+                task = fresh.get(f"/tasks/{task_id}").json()
+            except httpx.HTTPError:
+                time.sleep(5)
+                continue
+            if task.get("status") in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
+                break
+            page.wait_for_timeout(5000)
+        page.screenshot(path=str(HERE / "shots" / "l7-04-final.png"))
+        browser.close()
+
+    detail = fresh.get(f"/tasks/{task_id}", params={"include_events": "true"}).json()
+    events = detail.get("events") or []
+    marker = report["resume_marker"]
+    after = [e for e in events if str(e.get("created_at") or "") >= marker]
+    kind = lambda rows, name: [e for e in rows if e["kind"] == name]  # noqa: E731
+    verification = detail.get("verification") or {}
+    if isinstance(verification, str):
+        try:
+            verification = json.loads(verification)
+        except ValueError:
+            verification = {}
+
+    report["final"] = {
+        k: detail.get(k) for k in ("id", "status", "phase", "files_changed", "tool_calls_used")
+    }
+    report["verification"] = {
+        "tests": verification.get("tests"),
+        "evidence_ok": verification.get("evidence_ok"),
+        "evidence_count": len(verification.get("evidence") or []),
+    }
+    report["completed_events"] = len(kind(events, "COMPLETED"))
+    report["model_responses_total"] = len(kind(events, "MODEL_RESPONSE"))
+    report["tool_results_total"] = len(kind(events, "TOOL_RESULT"))
+    report["after_resume"] = {
+        "model_responses": len(kind(after, "MODEL_RESPONSE")),
+        "tool_results": len(kind(after, "TOOL_RESULT")),
+        "checkpoints": len(kind(after, "CHECKPOINT_CREATED")),
+        "completed": len(kind(after, "COMPLETED")),
+        "verify_passed": len(kind(after, "VERIFY_PASSED")),
+    }
+    report["same_task"] = detail.get("id") == task_id
+
+    checks = {
+        "backend_process_killed": bool(report.get("old_pid_gone")),
+        "backend_really_restarted": bool(report.get("backend_back")) and bool(report.get("different_process")),
+        "same_task_id": bool(report["same_task"]),
+        "same_pod_adopted": bool(report.get("same_pod")),
+        "new_model_response_after_restart": report["after_resume"]["model_responses"] >= 1,
+        "new_tool_result_after_restart": report["after_resume"]["tool_results"] >= 1,
+        "tests_passed": report["verification"]["tests"] == "passed",
+        "evidence_ok": report["verification"]["evidence_ok"] is True,
+        "exactly_one_completed": report["completed_events"] == 1,
+        "task_completed": detail.get("status") == "COMPLETED",
+    }
+    report["checks"] = checks
+    report["verdict"] = "PASS" if all(checks.values()) else "FAIL"
+    (HERE / "level7-live.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+    )
+    print(json.dumps({"verdict": report["verdict"], "checks": checks, "task": task_id,
+                      "status": detail.get("status")}, ensure_ascii=False, indent=1))
+    return 0 if report["verdict"] == "PASS" else 1
+
+
+def run_attached(http: httpx.Client, now, report: dict, task_id: str) -> int:
+    """LEVEL 7 for a task the product already started (its Pod is already paid for).
+
+    Used when capacity appears for a request that was already waiting: the same proof is taken,
+    but the acquisition step is skipped instead of spending another booking.
+    """
+    report["attached"] = True
+    report["task_id"] = task_id
+
+    with sync_playwright() as play:
+        browser = play.chromium.connect_over_cdp(CDP)
+        page = page_of(browser)
+        deadline = time.time() + 900
+        while time.time() < deadline:
+            click_allow(page)
+            row = http.get(f"/tasks/{task_id}").json()
+            if int(row.get("files_changed") or 0) >= 2:
+                break
+            if row.get("status") in {"FAILED", "STOPPED", "CANCELLED"}:
+                break
+            page.wait_for_timeout(3000)
+        row = http.get(f"/tasks/{task_id}").json()
+        report["before_kill"] = {
+            k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used", "last_error")
+        }
+        worked = int(row.get("tool_calls_used") or 0) >= 2 or int(row.get("files_changed") or 0) >= 1
+        if not worked:
+            report["verdict"] = "FAIL_TASK_NEVER_WROTE"
+            (HERE / "level7-live.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+            )
+            page.screenshot(path=str(HERE / "shots" / "l7-00-attach-failed.png"))
+            browser.close()
+            print(json.dumps(report, ensure_ascii=False, indent=1, default=str)[:2000])
+            return 1
+        pre = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json().get("events") or []
+        report["events_before_kill"] = {
+            kind: sum(1 for e in pre if e["kind"] == kind)
+            for kind in ("MODEL_RESPONSE", "TOOL_RESULT", "CHECKPOINT_CREATED", "COMPLETED")
+        }
+        report["pod_before_kill"] = pod_id(http)
+        page.screenshot(path=str(HERE / "shots" / "l7-01-working.png"))
+        browser.close()
+
+    return finish_after_kill(http, now, report, task_id)
+
+
+def main() -> int:
+    now = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")  # noqa: E731
+    http = api()
+    report: dict = {"prompt": PROMPT, "started_at": now()}
+    attach = os.environ.get("LEVEL7_TASK_ID", "").strip()
+    if attach:
+        return run_attached(http, now, report, attach)
+
+    # --- 0. one opportunistic capacity read (the request path repeats this itself) -------------
+    report["capacity"] = {"waited_from": now(), "attempts": []}
+    deadline = time.time() + 90
+    while time.time() < deadline:
+        try:
+            free = bookable(http)
+        except httpx.HTTPError as error:
+            free = []
+            report["capacity"]["attempts"].append({"at": now(), "error": str(error)[:120]})
+        if free:
+            report["capacity"]["bookable"] = free
+            break
+        time.sleep(15)
+    report["capacity"]["started_at"] = now()
+
+    before_ids = {row["id"] for row in http.get("/tasks", params={"limit": 30}).json()}
+
+    # --- 1. a real task from the real window ---------------------------------------------------
+    # Capacity in this account appears in short windows, and a request that arrives outside one
+    # ends as a capacity conclusion without creating a task. Each retry below is a *new* user
+    # request driven through the real window — never an automatic loop inside the product.
+    attempts: list[dict] = []
+    report["attempts"] = attempts
+    with sync_playwright() as play:
+        browser = play.chromium.connect_over_cdp(CDP)
+        page = page_of(browser)
+        if page is None:
+            raise SystemExit("no window page on CDP")
+        task = None
+        for attempt in range(1, 9):
+            free = bookable(http)
+            if not capacity_ready(http):
+                waited = time.time() + 120
+                while time.time() < waited:
+                    time.sleep(15)
+                    if capacity_ready(http):
+                        break
+            if not capacity_ready(http):
+                attempts.append({"attempt": attempt, "at": now(), "skipped": "no_capacity"})
+                continue
+            attempts.append({"attempt": attempt, "at": now(), "capacity": free or "ready"})
+            send(page, PROMPT)
+            deadline = time.time() + 150
+            while time.time() < deadline:
+                click_allow(page)
+                task = next(
+                    (r for r in http.get("/tasks", params={"limit": 15}).json() if r["id"] not in before_ids),
+                    None,
+                )
+                if task:
+                    break
+                page.wait_for_timeout(3000)
+            if task:
+                attempts[-1]["task"] = task["id"]
+                break
+            attempts[-1]["no_task"] = True
+
+        if task:
+            # The kill has to land while the agent is really working. `files_changed` alone is not a
+            # signal: a model that writes through `run_python` leaves the counter at zero while the
+            # work happens. Tool calls plus an executing task are what "in the middle of the work"
+            # means here.
+            deadline = time.time() + 780
+            while time.time() < deadline:
+                click_allow(page)
+                current = http.get(f"/tasks/{task['id']}").json()
+                task = current
+                calls = int(current.get("tool_calls_used") or 0)
+                # Kill as soon as the agent has real work behind it: an interruption late in the
+                # plan leaves nothing to do after the resume, and the proof needs new tool calls
+                # *after* the restart.
+                if calls >= 2 or int(current.get("files_changed") or 0) >= 1:
+                    break
+                if current.get("status") in {"COMPLETED", "STOPPED", "FAILED", "CANCELLED"}:
+                    break
+                page.wait_for_timeout(3000)
+
+        if not task:
+            report["verdict"] = "FAIL_NO_TASK"
+            (HERE / "level7-live.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+            )
+            print(json.dumps({"verdict": report["verdict"]}, indent=1))
+            return 1
+        task_id = task["id"]
+        report["task_id"] = task_id
+        report["before_kill"] = {
+            k: task.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used", "last_error")
+        }
+        worked = int(task.get("tool_calls_used") or 0) >= 1 or int(task.get("files_changed") or 0) >= 1
+        if not worked:
+            # The product reached a capacity conclusion: this attempt spent nothing and cannot
+            # produce a LEVEL 7 proof. It is recorded, not retried in a loop.
+            detail = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json()
+            report["events"] = [
+                {"kind": e["kind"], "payload": e.get("payload")} for e in (detail.get("events") or [])[:6]
+            ]
+            report["verdict"] = "BLOCKED_EXTERNAL_CAPACITY"
+            page.screenshot(path=str(HERE / "shots" / "l7-00-no-capacity.png"))
+            browser.close()
+            (HERE / "level7-live.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+            )
+            print(json.dumps({"verdict": report["verdict"], "task": task_id,
+                              "error": task.get("last_error")}, indent=1))
+            return 2
+
+        pre = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json().get("events") or []
+        report["events_before_kill"] = {
+            kind: sum(1 for e in pre if e["kind"] == kind)
+            for kind in ("MODEL_RESPONSE", "TOOL_RESULT", "CHECKPOINT_CREATED", "COMPLETED")
+        }
+        report["pod_before_kill"] = pod_id(http)
+        page.screenshot(path=str(HERE / "shots" / "l7-01-working.png"))
+
+        # --- 2. the owned backend process is really killed -------------------------------------
+        pid = listener_pid()
+        report["killed_pid"] = pid
+        stamp = (STAGE.parent / "root" / "logs" / "backend.log")
+        report["log_size_before"] = stamp.stat().st_size if stamp.exists() else None
+        if pid:
+            subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, check=False)
+        gone = False
+        for _ in range(15):
+            if pid and not pid_alive(pid):
+                gone = True
+                break
+            time.sleep(0.5)
+        report["old_pid_gone"] = gone
+        report["backend_dead_instant"] = not healthy(1.5)
+        page.screenshot(path=str(HERE / "shots" / "l7-02-killed.png"))
+
+        # --- 3. a backend comes back (the desktop owns it) -------------------------------------
+        restarted = wait_health(150)
+        if not restarted:
+            page.reload()
+            restarted = wait_health(120)
+        if not restarted:
+            launch_window()
+            restarted = wait_health(180)
+        report["backend_back"] = restarted
+        report["new_pid"] = listener_pid()
+        report["different_process"] = bool(report["new_pid"]) and report["new_pid"] != pid
+        browser.close()
+
+    if not restarted:
+        report["verdict"] = "FAIL_BACKEND_DID_NOT_RETURN"
+        (HERE / "level7-live.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=1, default=str))
+        return 1
+
+    http = api()
+    report["pod_after_restart"] = pod_id(http)
+    report["same_pod"] = report["pod_after_restart"] == report["pod_before_kill"]
+    row = http.get(f"/tasks/{task_id}").json()
+    report["after_restart_row"] = {
+        k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used")
+    }
+    report["resume_marker"] = now()
+
+    # --- 4. resume the same task from the window ----------------------------------------------
+    with sync_playwright() as play:
+        browser = play.chromium.connect_over_cdp(CDP)
+        page = page_of(browser)
+        if page is None:
+            launch_window()
+            wait_health(120)
+            browser = play.chromium.connect_over_cdp(CDP)
+            page = page_of(browser)
+        for _ in range(20):
+            if page.get_by_role("textbox", name="Сообщение", exact=True).count():
+                break
+            page.reload()
+            page.wait_for_timeout(4000)
+
+        chats = page.locator(".chat-item .chat-select")
+        for index in range(min(chats.count(), 8)):
+            try:
+                chats.nth(index).click()
+            except Exception:  # noqa: BLE001
+                continue
+            page.wait_for_timeout(2000)
+            panel = page.locator("[aria-label='Статус задачи']")
+            if panel.count() and "Прервано" in panel.inner_text():
+                break
+        resume = page.get_by_role("button", name="Resume")
+        report["resume_visible"] = resume.count()
+        report["resumed_from_window"] = False
+        if resume.count():
+            try:
+                resume.first.click()
+                report["resumed_from_window"] = True
+                report["resume_marker"] = now()
+            except Exception:  # noqa: BLE001
+                pass
+        page.screenshot(path=str(HERE / "shots" / "l7-03-resumed.png"))
+
+        deadline, task = time.time() + 900, {}
+        while time.time() < deadline:
+            click_allow(page)
+            try:
+                task = http.get(f"/tasks/{task_id}").json()
+            except httpx.HTTPError:
+                time.sleep(5)
+                continue
+            if task.get("status") in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
+                break
+            page.wait_for_timeout(5000)
+        page.screenshot(path=str(HERE / "shots" / "l7-04-final.png"))
+        browser.close()
+
+    # --- 5. prove it, from the product's own records -------------------------------------------
+    detail: dict = {}
+    for _ in range(30):  # the backend can be rebooting after a stall; never lose the evidence
+        try:
+            detail = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json()
+            break
+        except httpx.HTTPError:
+            wait_health(30)
+            http = api()
+            time.sleep(3)
+    events = detail.get("events") or []
+    marker = report["resume_marker"]
+    after = [e for e in events if str(e.get("created_at") or "") >= marker]
+    kind = lambda rows, name: [e for e in rows if e["kind"] == name]  # noqa: E731
+    verification = detail.get("verification") or {}
+    if isinstance(verification, str):
+        try:
+            verification = json.loads(verification)
+        except ValueError:
+            verification = {}
+
+    report["final"] = {
+        k: detail.get(k) for k in ("id", "status", "phase", "files_changed", "tool_calls_used")
+    }
+    report["verification"] = {
+        "tests": verification.get("tests"),
+        "evidence_ok": verification.get("evidence_ok"),
+        "evidence_count": len(verification.get("evidence") or []),
+    }
+    report["completed_events"] = len(kind(events, "COMPLETED"))
+    report["model_responses_total"] = len(kind(events, "MODEL_RESPONSE"))
+    report["tool_results_total"] = len(kind(events, "TOOL_RESULT"))
+    report["after_resume"] = {
+        "model_responses": len(kind(after, "MODEL_RESPONSE")),
+        "tool_results": len(kind(after, "TOOL_RESULT")),
+        "checkpoints": len(kind(after, "CHECKPOINT_CREATED")),
+        "completed": len(kind(after, "COMPLETED")),
+        "verify_passed": len(kind(after, "VERIFY_PASSED")),
+    }
+    report["same_task"] = detail.get("id") == task_id
+
+    checks = {
+        "backend_process_killed": bool(report.get("old_pid_gone")),
+        "backend_really_restarted": bool(report.get("backend_back")) and bool(report.get("different_process")),
+        "same_task_id": bool(report["same_task"]),
+        "same_pod_adopted": bool(report.get("same_pod")),
+        "new_model_response_after_restart": report["after_resume"]["model_responses"] >= 1,
+        "new_tool_result_after_restart": report["after_resume"]["tool_results"] >= 1,
+        "tests_passed": report["verification"]["tests"] == "passed",
+        "evidence_ok": report["verification"]["evidence_ok"] is True,
+        "exactly_one_completed": report["completed_events"] == 1,
+        "task_completed": detail.get("status") == "COMPLETED",
+    }
+    report["checks"] = checks
+    report["verdict"] = "PASS" if all(checks.values()) else "FAIL"
+    (HERE / "level7-live.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+    )
+    print(json.dumps({"verdict": report["verdict"], "checks": checks, "task": task_id,
+                      "status": detail.get("status")}, ensure_ascii=False, indent=1))
+    return 0 if report["verdict"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

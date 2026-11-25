@@ -1,0 +1,86 @@
+{
+ "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
+ "started_at": "2026-11-25T05:55:52.929734",
+ "capacity": {
+  "waited_from": "2026-11-25T05:55:52.929734",
+  "attempts": [],
+  "started_at": "2026-11-25T05:57:25.251360"
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "at": "2026-11-25T05:57:29.169904",
+   "capacity": "ready",
+   "task": "2485c5ab-f5f0-4525-af09-4b2ed10a55e8"
+  }
+ ],
+ "task_id": "2485c5ab-f5f0-4525-af09-4b2ed10a55e8",
+ "before_kill": {
+  "status": "INSPECTING",
+  "phase": "inspecting",
+  "files_changed": 0,
+  "tool_calls_used": 2,
+  "last_error": null
+ },
+ "events_before_kill": {
+  "MODEL_RESPONSE": 2,
+  "TOOL_RESULT": 2,
+  "CHECKPOINT_CREATED": 2,
+  "COMPLETED": 0
+ },
+ "pod_before_kill": "3yepn4a202s1y3",
+ "killed_pid": 5720,
+ "log_size_before": null,
+ "old_pid_gone": true,
+ "backend_dead_instant": true,
+ "backend_back": true,
+ "new_pid": 6668,
+ "different_process": true,
+ "pod_after_restart": "3yepn4a202s1y3",
+ "same_pod": true,
+ "after_restart_row": {
+  "status": "INTERRUPTED",
+  "phase": "interrupted",
+  "files_changed": 0,
+  "tool_calls_used": 2
+ },
+ "resume_marker": "2026-11-25T05:58:04.575890",
+ "resume_visible": 1,
+ "resumed_from_window": true,
+ "final": {
+  "id": "2485c5ab-f5f0-4525-af09-4b2ed10a55e8",
+  "status": "INTERRUPTED",
+  "phase": "interrupted",
+  "files_changed": 0,
+  "tool_calls_used": 2
+ },
+ "verification": {
+  "tests": null,
+  "evidence_ok": null,
+  "evidence_count": 0
+ },
+ "completed_events": 0,
+ "model_responses_total": 2,
+ "tool_results_total": 2,
+ "after_resume": {
+  "model_responses": 0,
+  "tool_results": 0,
+  "checkpoints": 0,
+  "completed": 0,
+  "verify_passed": 0
+ },
+ "same_task": true,
+ "checks": {
+  "backend_process_killed": true,
+  "backend_really_restarted": true,
+  "same_task_id": true,
+  "same_pod_adopted": true,
+  "new_model_response_after_restart": false,
+  "new_tool_result_after_restart": false,
+  "tests_passed": false,
+  "evidence_ok": false,
+  "exactly_one_completed": false,
+  "task_completed": false
+ },
+ "verdict": "FAIL"
+}

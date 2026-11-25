@@ -5,9 +5,9 @@
   "branch": "feature/canalla-1.2.7-overnight",
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
-  "updated_at": "2026-11-23",
+  "updated_at": "2026-11-25",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "desktop staging, negatives and the installer are green; LIVE is blocked by GPU capacity at the model volume's datacenter",
+  "phase": "LIVE: real model proven in the desktop; kill + real restart (different pid) + same pod + same task id + resume accepted; the post-restart tool-call clause and live research stay NOT_TESTED. Installer rebuilt at HEAD, candidate gate 22/22. Paid attempts stopped: only $0.66 remains above the reserve.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -54,26 +54,45 @@
     },
     {
       "id": "LIVE",
-      "name": "Real-model LIVE (LEVEL 6/7 + Desktop LIVE)",
-      "status": "BLOCKED_EXTERNAL",
-      "evidence": "zero compatible (>=48GB) GPUs bookable in US-TX-3 at ceilings 0.52/1.20/5.00, so no Pod can mount volume uwgeaie5b0; typed gpu_unavailable, no Pod, $0.00 Pod spend"
+      "name": "Real Qwen, kill, restart, resume",
+      "status": "PARTIAL",
+      "evidence": "6598661b Desktop LIVE PASS (21 tool calls, 3 files, pytest); 2485c5ab killed pid 5720 (gone, dead instant), restarted as pid 6668 with the same pod 3yepn4a202s1y3 and the same task id, resume accepted (RESUMED); 76294f9e resumed with 2 new MODEL_RESPONSE, tests=passed, 1 COMPLETED; no new TOOL_RESULT after a restart yet"
+    },
+    {
+      "id": "LIVE-CAPACITY",
+      "name": "Both datacenters and both Network Volumes",
+      "status": "PASS",
+      "evidence": "US-TX-3/uwgeaie5b0 50 GB and US-MO-1/y92bt25ru8 50 GB confirmed; TX-3 has no compatible stock, MO-1 books L40S at .09 in short windows; the product allocates across both (placement_options + shared candidate policy)"
+    },
+    {
+      "id": "FIX-BOOT",
+      "name": "A backend boot can no longer wedge the window",
+      "status": "PASS",
+      "evidence": "supervisor calls coalesce (try_lock), backend_status is async, the boot call is bounded; 3 new Rust tests; the window reached the workspace immediately after a hard restart"
+    },
+    {
+      "id": "ARTIFACT",
+      "name": "Installer at final HEAD",
+      "status": "PASS",
+      "evidence": "beb449b: setup.exe sha256 51c8fe1e… 95 291 970 B, signed with 9B328EFF111D1FB2; candidate gate 22/22 (one arXiv network flake on the first run, clean on re-run)"
+    },
+    {
+      "id": "FIX-RECOVERY",
+      "name": "Recovery no longer kills its own slow boot",
+      "status": "PASS",
+      "evidence": "beb449b: escalation to restart requires an error state; live-verified by 2485c5ab restarting itself with a different pid and keeping the pod"
     }
   ],
   "money": {
     "batch_id": "d516f71c83f347289452398e0f972f98",
+    "continuation": "same $5.00 series, cumulative",
     "cap_usd": 5.0,
-    "spent_usd": 0.4298,
-    "balance_before_usd": 12.9876163686,
-    "balance_after_usd": 12.5598385918,
-    "balance_delta_usd": 0.4277777768,
-    "delta_reason": "Network Volume storage over the elapsed wall-clock time (~$0.01/h); no Pod was created",
-    "remaining_usd": 4.5702,
+    "spent_usd": 3.824,
+    "balance_usd": 9.1635018828,
     "reserve_usd": 8.5,
-    "affordable_usd": 4.0598385918,
-    "state": "NO_POD_CAPACITY_AT_VOLUME_DATACENTER",
-    "pods_created": 3,
+    "affordable_usd": 0.6635018828,
     "pods_active": 0,
-    "spent_this_session_usd": 0.0
+    "state": "STOPPED_BY_RESERVE"
   },
   "production": {
     "installed_version": "1.2.6",
@@ -101,23 +120,37 @@
     "built_from": "a4af41f",
     "release_gate": "candidate: 22 steps, 0 FAIL, 0 BLOCKED"
   },
-  "head": "a4af41f",
+  "head": "beb449b295a8c146bc41ab8cbc8cab1a360951d5",
   "blockers": [
     {
-      "id": "LEVEL7-LIVE",
-      "reason": "no compatible GPU bookable in US-TX-3, the datacenter of the model's Network Volume",
-      "status": "BLOCKED_EXTERNAL"
+      "kind": "BLOCKED_AUTHORIZATION",
+      "what": "only $0.66 above the $8.50 reserve; no further paid window without the owner",
+      "evidence": "balance 9.1635018828"
     },
     {
-      "id": "LINUX-CI",
-      "reason": "the gh token has no workflow scope; a targeted backend run on WSL Ubuntu passed instead",
-      "status": "BLOCKED_BY_POLICY"
+      "kind": "BLOCKED_EXTERNAL",
+      "what": "GPU capacity in US-MO-1 appears in short windows; TX-3 has none",
+      "evidence": "capacity-watch.json, preflight-both.json"
     },
     {
-      "id": "PUBLICATION",
-      "reason": "requires a separate owner authorization",
-      "status": "BLOCKED_BY_AUTHORIZATION"
+      "kind": "NOT_TESTED",
+      "what": "LEVEL 7 LIVE strict clause: new TOOL_RESULT after the restart",
+      "evidence": "level7-live.json, level7-resume.json"
+    },
+    {
+      "kind": "NOT_TESTED",
+      "what": "live web research, model-driven computer use, memory after restart",
+      "evidence": "offline suites only"
+    },
+    {
+      "kind": "NOT_RUN",
+      "what": "remote GitHub CI (token lacks workflow scope)"
+    },
+    {
+      "kind": "FAIL_PRODUCT",
+      "what": "compute monitor tick holds the global lease and a concurrent ensure gets 409, failing the generation (P2); empty assistant bubble when the model cannot start (P3)",
+      "evidence": "backend.log 14:58:04 generation_failed type=HTTPException 409"
     }
   ],
-  "next_executable_action": "rerun the LIVE window when a compatible GPU is bookable in US-TX-3; merge feature/canalla-1.2.7-overnight into the 1.2.7 branch"
+  "next_executable_action": "when the owner funds the next window: run artifacts/acceptance-127/live/level7_gui.py with a bookable card; fix the 409 lease race in ensure_on_demand (one bounded retry) first"
 }

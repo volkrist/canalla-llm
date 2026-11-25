@@ -1,7 +1,7 @@
 {
- "at": "2026-11-24T23:27:08.888461+00:00",
+ "at": "2026-11-25T02:14:58.415418+00:00",
  "credential_present": true,
- "balance_usd": "12.4528941476",
+ "balance_usd": "11.1064973965",
  "current_spend_per_hr": "0.01",
  "pods": [],
  "pods_active": [],
@@ -69,33 +69,12 @@
     "candidates": []
    },
    "1.20": {
-    "reason": null,
-    "candidates": [
-     {
-      "gpu": "NVIDIA L40S",
-      "vram_gb": 48,
-      "hourly_rate": "1.09",
-      "cloud": "SECURE",
-      "datacenter": "US-MO-1",
-      "volume_id": "y92bt25ru8",
-      "availability": "LOW",
-      "storage_type": "regional_network_volume"
-     }
-    ]
+    "reason": "price_limit",
+    "candidates": []
    },
    "5.00": {
     "reason": null,
     "candidates": [
-     {
-      "gpu": "NVIDIA L40S",
-      "vram_gb": 48,
-      "hourly_rate": "1.09",
-      "cloud": "SECURE",
-      "datacenter": "US-MO-1",
-      "volume_id": "y92bt25ru8",
-      "availability": "LOW",
-      "storage_type": "regional_network_volume"
-     },
      {
       "gpu": "NVIDIA H100 80GB HBM3",
       "vram_gb": 80,
@@ -122,7 +101,8 @@
    "vram_gb": 48,
    "secure_price": "0.59",
    "bookable_in": {
-    "EU-SE-1": "LOW"
+    "CA-MTL-1": "LOW",
+    "EU-SE-1": "MEDIUM"
    }
   },
   {
@@ -130,7 +110,7 @@
    "vram_gb": 48,
    "secure_price": "0.69",
    "bookable_in": {
-    "CA-MTL-3": "LOW"
+    "EU-SE-1": "LOW"
    }
   },
   {
@@ -150,8 +130,8 @@
    "vram_gb": 48,
    "secure_price": "1.09",
    "bookable_in": {
-    "EUR-IS-1": "LOW",
-    "US-MO-1": "LOW"
+    "OC-AU-1": "LOW",
+    "US-TX-4": "LOW"
    }
   },
   {
@@ -186,8 +166,10 @@
    "vram_gb": 80,
    "secure_price": "2.19",
    "bookable_in": {
+    "EUR-IS-1": "LOW",
     "US-KS-2": "LOW",
-    "US-MD-1": "LOW"
+    "US-MD-1": "LOW",
+    "US-WA-1": "LOW"
    }
   },
   {
@@ -195,16 +177,12 @@
    "vram_gb": 96,
    "secure_price": "2.69",
    "bookable_in": {
-    "CA-MTL-3": "LOW",
-    "EU-CZ-1": "LOW",
     "EU-NL-1": "LOW",
     "EU-RO-1": "LOW",
     "EUR-IS-1": "LOW",
     "EUR-IS-2": "LOW",
-    "US-CO-1": "LOW",
     "US-NC-1": "LOW",
     "US-NC-2": "LOW",
-    "US-NC-3": "LOW",
     "US-NE-1": "LOW",
     "US-PA-1": "LOW"
    }
@@ -214,8 +192,8 @@
    "vram_gb": 96,
    "secure_price": "2.79",
    "bookable_in": {
-    "EU-CZ-1": "LOW",
-    "EU-RO-1": "LOW"
+    "EU-RO-1": "LOW",
+    "EUR-IS-1": "LOW"
    }
   },
   {
@@ -248,7 +226,7 @@
     "EUR-IS-1": "LOW",
     "EUR-IS-3": "LOW",
     "EUR-NO-2": "LOW",
-    "US-CA-2": "LOW",
+    "US-GA-2": "LOW",
     "US-MO-1": "LOW",
     "US-NE-1": "LOW"
    }
@@ -258,13 +236,14 @@
    "vram_gb": 141,
    "secure_price": "5.29",
    "bookable_in": {
-    "AP-JP-1": "LOW",
     "CA-MTL-3": "LOW",
-    "CA-MTL-4": "LOW",
+    "EU-FR-1": "LOW",
     "EUR-IS-4": "LOW",
     "EUR-IS-5": "LOW",
     "US-CO-1": "LOW",
-    "US-NC-1": "LOW"
+    "US-GA-2": "LOW",
+    "US-NC-1": "LOW",
+    "US-PA-1": "LOW"
    }
   },
   {
@@ -273,9 +252,7 @@
    "secure_price": "7.99",
    "bookable_in": {
     "EU-RO-1": "LOW",
-    "US-CA-2": "LOW",
-    "US-NC-2": "LOW",
-    "US-NE-1": "LOW"
+    "US-NC-2": "LOW"
    }
   },
   {
@@ -283,7 +260,6 @@
    "vram_gb": 288,
    "secure_price": "8.99",
    "bookable_in": {
-    "EUR-IS-1": "LOW",
     "US-WA-2": "LOW"
    }
   }
@@ -293,8 +269,8 @@
   "series_spent_usd": "0.4298",
   "series_remaining_usd": "4.5702",
   "reserve_usd": "8.50",
-  "balance_usd": "12.4528941476",
-  "above_reserve_usd": "3.9528941476",
-  "affordable_usd": "3.9528941476"
+  "balance_usd": "11.1064973965",
+  "above_reserve_usd": "2.6064973965",
+  "affordable_usd": "2.6064973965"
  }
 }

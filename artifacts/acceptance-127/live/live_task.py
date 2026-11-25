@@ -28,9 +28,10 @@ STAGE = Path(os.environ.get("STAGE_DIR", Path(os.environ["TEMP"]) / "canalla-127
 SHOTS = Path(__file__).with_name("shots")
 EMAIL = "staging-owner-127@example.com"
 PASSWORD = "stage-password-127"
-PROMPT = (
+PROMPT = os.environ.get(
+    "LIVE_PROMPT",
     "Создай небольшое приложение с базой данных, интерфейсом и тестами. "
-    "Запусти его, проверь результат, исправь обнаруженные ошибки и предоставь работающий проект"
+    "Запусти его, проверь результат, исправь обнаруженные ошибки и предоставь работающий проект",
 )
 TERMINAL = {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}
 
@@ -200,14 +201,17 @@ def stage_interrupt() -> dict:
 
 def stage_finish(timeout_min: int = 30) -> dict:
     http = api()
-    tasks = http.get("/tasks", params={"limit": 20}).json()
-    task = next(
-        (row for row in tasks if row.get("title", "")[:40].startswith("Создай небольшое")),
-        tasks[0] if tasks else None,
-    )
-    if not task:
-        raise SystemExit("no task found")
-    task_id = task["id"]
+    started = json.loads((Path(__file__).with_name("live-start.json")).read_text(encoding="utf-8"))
+    task_id = ((started.get("task") or {}).get("id")) or ""
+    if not task_id:
+        tasks = http.get("/tasks", params={"limit": 20}).json()
+        task = next(
+            (row for row in tasks if row.get("title", "")[:20].startswith(PROMPT[:20])),
+            tasks[0] if tasks else None,
+        )
+        if not task:
+            raise SystemExit("no task found")
+        task_id = task["id"]
     deadline = time.time() + timeout_min * 60
     while time.time() < deadline:
         current = http.get(f"/tasks/{task_id}").json()

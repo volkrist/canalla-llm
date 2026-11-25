@@ -1,0 +1,70 @@
+{
+ "phase": "resume",
+ "started_at": "2026-11-25T06:13:36.808112",
+ "task_id": "2485c5ab-f5f0-4525-af09-4b2ed10a55e8",
+ "before_resume": {
+  "status": "INTERRUPTED",
+  "phase": "interrupted",
+  "files_changed": 0,
+  "tool_calls_used": 2,
+  "recoverable": true
+ },
+ "pod_before": null,
+ "events_before": {
+  "MODEL_RESPONSE": 2,
+  "TOOL_RESULT": 2,
+  "CHECKPOINT_CREATED": 2,
+  "RESUMED": 1,
+  "COMPLETED": 0
+ },
+ "resume_marker": "2026-11-25T06:13:39.553654",
+ "resume_visible": 1,
+ "resumed_from_window": true,
+ "final": {
+  "id": "2485c5ab-f5f0-4525-af09-4b2ed10a55e8",
+  "status": "WAITING_LLM",
+  "phase": "waiting_resource",
+  "files_changed": 0,
+  "tool_calls_used": 2
+ },
+ "verification": {
+  "tests": null,
+  "evidence_ok": null,
+  "evidence_count": 0
+ },
+ "completed_events": 0,
+ "resumed_events": 2,
+ "after_resume": {
+  "model_responses": 0,
+  "tool_results": 0,
+  "checkpoints": 0,
+  "completed": 0,
+  "verify_passed": 0
+ },
+ "workspace_files": [
+  "__pycache__\\ledger.cpython-312.pyc",
+  "__pycache__\\test_ledger.cpython-312-pytest-9.1.1.pyc",
+  "ledger.py",
+  "test_ledger.py"
+ ],
+ "same_task": true,
+ "backend_logs": [
+  "backend.log",
+  "backend.log.1",
+  "backend.log.2",
+  "backend.log.3"
+ ],
+ "checks": {
+  "task_was_interrupted": true,
+  "same_task_id": true,
+  "resumed": true,
+  "new_model_response_after_restart": false,
+  "new_tool_result_after_restart": false,
+  "tests_passed": false,
+  "evidence_ok": false,
+  "exactly_one_completed": false,
+  "task_completed": false,
+  "workspace_has_project": true
+ },
+ "verdict": "FAIL"
+}
