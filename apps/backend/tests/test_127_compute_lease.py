@@ -44,7 +44,10 @@ def hold_lease(compute, *, seconds=120):
         db.execute(
             update(ComputeControl)
             .where(ComputeControl.id == 1)
-            .values(lease_owner="someone-else-" + uuid.uuid4().hex, lease_until=compute.clock() + timedelta(seconds=seconds))
+            .values(
+                lease_owner="someone-else-" + uuid.uuid4().hex,
+                lease_until=compute.clock() + timedelta(seconds=seconds),
+            )
         )
         db.commit()
 
@@ -59,6 +62,7 @@ def test_a_busy_lease_answers_immediately_and_is_a_409(compute):
     hold_lease(compute)
     started = time.monotonic()
     with pytest.raises(ComputeBusy) as raised:
+
         async def run():
             async with compute.operation():
                 pytest.fail("the lease was not free")
@@ -77,7 +81,11 @@ def test_the_lease_is_taken_once_it_frees_inside_the_window(compute):
         async def release():
             await asyncio.sleep(0.4)
             with compute.sessions() as db:
-                db.execute(update(ComputeControl).where(ComputeControl.id == 1).values(lease_owner=None, lease_until=None))
+                db.execute(
+                    update(ComputeControl)
+                    .where(ComputeControl.id == 1)
+                    .values(lease_owner=None, lease_until=None)
+                )
                 db.commit()
 
         releaser = asyncio.create_task(release())
@@ -125,10 +133,18 @@ def test_two_callers_never_hold_the_lease_at_the_same_time(compute):
         async def release():
             await asyncio.sleep(0.2)
             with compute.sessions() as db:
-                db.execute(update(ComputeControl).where(ComputeControl.id == 1).values(lease_owner=None, lease_until=None))
+                db.execute(
+                    update(ComputeControl)
+                    .where(ComputeControl.id == 1)
+                    .values(lease_owner=None, lease_until=None)
+                )
                 db.commit()
 
-        tasks = [asyncio.create_task(worker(0.0)), asyncio.create_task(worker(0.0)), asyncio.create_task(release())]
+        tasks = [
+            asyncio.create_task(worker(0.0)),
+            asyncio.create_task(worker(0.0)),
+            asyncio.create_task(release()),
+        ]
         await asyncio.gather(*tasks)
 
     asyncio.run(run())
@@ -166,7 +182,11 @@ def test_the_demand_path_runs_its_guarded_step_once(compute, monkeypatch):
         async def release():
             await asyncio.sleep(0.3)
             with compute.sessions() as db:
-                db.execute(update(ComputeControl).where(ComputeControl.id == 1).values(lease_owner=None, lease_until=None))
+                db.execute(
+                    update(ComputeControl)
+                    .where(ComputeControl.id == 1)
+                    .values(lease_owner=None, lease_until=None)
+                )
                 db.commit()
 
         task = asyncio.create_task(release())
@@ -197,7 +217,11 @@ def test_a_generation_start_survives_a_short_collision(compute):
         async def release():
             await asyncio.sleep(0.2)
             with compute.sessions() as db:
-                db.execute(update(ComputeControl).where(ComputeControl.id == 1).values(lease_owner=None, lease_until=None))
+                db.execute(
+                    update(ComputeControl)
+                    .where(ComputeControl.id == 1)
+                    .values(lease_owner=None, lease_until=None)
+                )
                 db.commit()
 
         task = asyncio.create_task(release())
