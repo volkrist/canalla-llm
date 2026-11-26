@@ -1,8 +1,8 @@
 {
- "read_at": "2026-11-26T04:25:20+00:00",
- "balance_usd": "7.5302149278",
+ "read_at": "2026-11-26T05:04:24+00:00",
+ "balance_usd": "7.4430955111",
  "reserve_usd": "8.50",
- "above_reserve_usd": "-0.9697850722",
+ "above_reserve_usd": "-1.0569044889",
  "volume_count": 2,
  "volumes": [
   {
@@ -23,25 +23,25 @@
  "storage": {
   "per_volume_per_day_usd": "0.11666667088866234",
   "per_hour_usd": "0.009722",
-  "measured_30d_total_usd": "7.038889143615961",
+  "measured_30d_total_usd": "7.048611366190016",
   "provider_current_spend_per_hr": "0.01"
  },
- "hours_to_reserve_at_storage_only": "-99.75",
- "days_to_reserve_at_storage_only": "-4.16",
+ "hours_to_reserve_at_storage_only": "-108.71",
+ "days_to_reserve_at_storage_only": "-4.53",
  "billing": {
   "gpu_today_usd": "0.776620",
-  "storage_30d_total_usd": "7.038889143615961",
+  "storage_30d_total_usd": "7.048611366190016",
   "note": "provider records, not a balance delta"
  },
  "options": {
   "A_keep_both": {
    "daily_usd": "0.2333",
-   "hours_to_reserve": "-99.75",
+   "hours_to_reserve": "-108.71",
    "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
   },
   "B_keep_one": {
    "daily_usd": "0.1167",
-   "hours_to_reserve": "-199.50",
+   "hours_to_reserve": "-217.42",
    "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
   },
   "C_top_up": {
