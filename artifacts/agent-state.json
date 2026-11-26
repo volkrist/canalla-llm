@@ -6,10 +6,10 @@
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
   "updated_at": "2026-11-26",
-  "head": "2cce2e1",
-  "head_note": "2cce2e1 carries the finance fix, the fresh preflight and the final LIVE release result; this checkpoint commit follows it and only updates this file",
+  "head": "3d1e119",
+  "head_note": "3d1e119 carries the unified finance policy and the fresh preflight; later commits only add reports and this file",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "live preflight re-run on 26 Nov: 0 pods, US-TX-3 gpu_unavailable, US-MO-1 price_limit at the user's $1.20 ceiling (A100 $2.19/h, H100 $4.39/h above it), $0.4788 above reserve vs a $1.00 minimum -> golive NO-GO. Finance reader defect fixed with 3 tests. LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
+  "phase": "owner authorized $2.19/h, A100, $2.00 per task and a $7.00 series on 26 Nov. Preflight finds A100-SXM4-80GB at $2.19 bookable in US-MO-1, but the account still holds only $0.4788 above the $8.50 reserve against a required $1.095 (shortfall $0.616220339). golive NO-GO; no GPU started; LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -119,12 +119,20 @@
       "name": "The finance report survives a day with no GPU spend",
       "status": "PASS",
       "evidence": "sum() over an empty generator returned int 0 and crashed .quantize() on the first day without billing rows; day_total() now always returns Decimal; 3 tests in apps/backend/tests/test_127_finance_now.py"
+    },
+    {
+      "id": "FINANCE-POLICY",
+      "name": "One authorized policy instead of three sets of limits",
+      "status": "PASS",
+      "evidence": "finance_policy.py enforces $2.19/h, $2.00 per task, $7.00 series, $8.50 reserve and one Pod; preflight/arming/gate import it; 7 tests incl. the exact $0.616220339 shortfall; level7_gui applies the preference through PUT /compute/preferences and fails closed; golive now prices the manifest's A100 instead of an unbookable catalogue A40"
     }
   ],
   "money": {
     "batch_id": "d516f71c83f347289452398e0f972f98",
-    "continuation": "same $5.00 series, cumulative, no new authorization",
-    "cap_usd": 5.0,
+    "continuation": "owner authorization of 26 Nov 2026: $2.19/h ceiling, $2.00 per task, $7.00 series, $8.50 reserve, one Pod",
+    "cap_usd": 7.0,
+    "per_task_cap_usd": "2.00",
+    "max_hourly_price_usd": "2.19",
     "spent_usd": 3.85,
     "balance_usd": "8.978779661",
     "reserve_usd": 8.5,
@@ -134,6 +142,9 @@
     "days_to_reserve_at_storage_only": "2.05",
     "pods_active": 0,
     "state": "BLOCKED_AUTHORIZATION",
+    "required_above_reserve_usd": "1.095",
+    "shortfall_usd": "0.616220339",
+    "bookable_candidate": "NVIDIA A100-SXM4-80GB $2.19/h, US-MO-1, y92bt25ru8, SECURE, LOW",
     "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.05 days at the current balance",
     "gpu_billed_today_usd": "0.000000",
     "read_at": "2026-11-26T01:10:37+00:00"
@@ -166,12 +177,12 @@
   "blockers": [
     {
       "kind": "BLOCKED_AUTHORIZATION",
-      "what": "LEVEL 7 LIVE: only $0.4982 above the $8.50 reserve, below the $1.00 working minimum; storage alone reaches the reserve in 2.14 days",
+      "what": "only $0.478779661 above the $8.50 reserve against the $1.095 a 20-minute A100 window with one retry needs: shortfall $0.616220339; the authorization is raised but the account was not topped up",
       "evidence": "artifacts/finance-state.json, artifacts/acceptance-127/live/golive.json"
     },
     {
       "kind": "BLOCKED_EXTERNAL",
-      "what": "GPU capacity at a price inside the user's own policy: US-TX-3 is gpu_unavailable at every ceiling; US-MO-1 is price_limit at $1.20 and only offers A100 at $2.19/h or H100 at $4.39/h above it",
+      "what": "US-TX-3 is gpu_unavailable at every ceiling; US-MO-1 does have the authorized A100 at $2.19, so capacity is no longer the binding blocker",
       "evidence": "artifacts/acceptance-127/live/preflight-both.json"
     },
     {
