@@ -7,63 +7,66 @@
   "vm": "Canalla-127-Acceptance",
   "os": "Microsoft Windows 11 Enterprise Evaluation build 26100",
   "session_user": "canalla",
-  "state_before": "the previous 1.2.7 build (installed exe 132447ef…) was left installed by the earlier hash-recheck step, with its data root and a HKCU Run entry from the earlier session"
+  "state_before": "clean: no programme, 0 uninstall registry entries, 0 processes; the data root from earlier runs was preserved deliberately"
  },
  "artifact_under_test": {
   "name": "Canalla LLM_1.2.7_x64-setup.exe",
-  "bytes": 95291567,
-  "sha256": "393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66",
-  "built_from": "479b1bd42928e922070294056f6ad427c175e1f1",
-  "served_to_the_guest": "http://10.0.2.2:8765/setup.exe (bytes and hash above measured independently on the host first)"
+  "bytes": 95309216,
+  "sha256": "43c0545961398f8d92c10d9d419627a7951dd8ee9302b8b81d4c579f312bd289",
+  "built_from": "a5841ce (workspace-lock reclaim fix), rebuilt with ALEX_GATEWAY_URL=https://gateway.12testers.store",
+  "served_to_the_guest": "http://10.0.2.2:8765/setup.exe (bytes and hash measured independently on the host first)"
  },
  "steps": [
   {
-   "step": "remove the leftover installation",
+   "step": "verify the guest is clean before installing",
    "result": "PASS",
-   "evidence": "uninstall exit 0; program dir gone; uninstall registry entries 0; processes 0; data root preserved; the leftover HKCU Run value was removed"
+   "evidence": "PRE_PROGRAM_EXISTS False, PRE_REGISTRY_ENTRIES 0, PRE_PROCESSES 0, only the OneDrive Run value"
   },
   {
-   "step": "install the rebuilt artifact silently",
+   "step": "install silently",
    "result": "PASS",
-   "evidence": "installer exit 0; programme present; installed alex-llm.exe 6 046 208 B sha256 5468dd8a… version 1.2.7; installed sidecar 23 628 928 B sha256 91fcc90d… (the hash the release gate verified); sidecar build stamp source_digest 3c6d5713…, product_version 1.2.7; alex-host-loop.exe and runtime tor present; registry 'Canalla LLM | 1.2.7'; desktop shortcut and one Start Menu link"
+   "evidence": "downloaded 95309216 B with the expected sha256; installer exit 0; installed alex-llm.exe 6046208 B sha256 7a301fb6… version 1.2.7; installed sidecar 23629169 B sha256 6314b3b0… (the hash the release gate verified); build stamp source_digest a527c701…, source_files 166; alex-host-loop.exe and runtime tor present; registry 'Canalla LLM | 1.2.7'; desktop shortcut and one Start Menu link"
   },
   {
    "step": "gateway URL baked into the installed binary",
    "result": "PASS",
-   "evidence": "the bytes of the installed alex-llm.exe contain https://gateway.12testers.store — the 1.2.0 defect (EXE without the bare Gateway URL) is absent"
+   "evidence": "the installed bytes contain https://gateway.12testers.store"
   },
   {
    "step": "no autostart invented by the installer",
    "result": "PASS",
-   "evidence": "after install the only HKCU Run value is OneDrive; the installer neither re-adds the old Canalla run value nor a RunOnce entry"
+   "evidence": "after install the only HKCU Run value is OneDrive"
   },
   {
    "step": "first run",
    "result": "PASS",
-   "evidence": "/health returned status ok product=alex-llm version=1.2.7 on port 8000; data root present; database present; window title 'Canalla LLM'"
+   "evidence": "/health returned status ok product=alex-llm version=1.2.7 on port 8000; data root and database present; window title 'Canalla LLM'"
   },
   {
    "step": "close and start again",
    "result": "PASS",
-   "evidence": "port 8000 not listening after close; second launch /health ok product=alex-llm version=1.2.7; database survived; no leftover alex-llm process"
+   "evidence": "port 8000 not listening after close; second launch /health ok 1.2.7; database survived; no leftover alex-llm process"
   },
   {
    "step": "uninstall",
    "result": "PASS",
-   "evidence": "uninstall exit 0; program dir gone; registry entries 0; data root preserved; leftover processes 0"
+   "evidence": "uninstall exit 0; programme directory gone; registry entries 0; data root preserved; leftover processes 0"
   }
  ],
  "limits": {
-  "data_root": "the data root existed before this run (the earlier acceptance kept it, and only the programme was removed), so this run proves install/launch/restart/uninstall of the rebuilt artifact on a clean Windows, not the first-creation of a data root",
-  "fresh_data_root": "the fresh-OS + fresh-data-root path was proved earlier with the previous 1.2.7 build (sha256 273dd25e…) on this same VM; artifacts/acceptance-127/clean-install/clean-install-result.json",
+  "data_root": "the data root existed before this run, so this proves install/launch/restart/uninstall of the shipped artifact on a clean Windows, not the first creation of a data root",
+  "fresh_data_root": "the fresh-OS + fresh-data-root path was proved earlier on this same VM (clean-install-result.json)",
   "model": "no model runs in this VM; inference is not exercised here",
-  "exe_hash": "the installed alex-llm.exe (5468dd8a…) differs from the build-tree binary (ac2231b4…) at the same 6 046 208 B size: the bundle was produced in one build and the tree binary was relinked in a later build of the same commit. The source link is carried by the sidecar build stamp, and the gateway-URL check above is read from the installed bytes",
+  "exe_hash": "the installed alex-llm.exe (7a301fb6…) differs from the build-tree binary (b57c9859…) at the same size: the bundle is produced by one build pass and the tree binary is relinked by a later pass of the same commit. The source link is carried by the sidecar build stamp, and the gateway-URL check above reads the installed bytes",
   "automation": "keyboard scan-code injection into the headless VM; the script posted its log to the host over the NAT gateway"
  },
+ "history": [
+  "the previous build (e7cbb9ee… before the Gateway-URL rebuild, and 273dd25e… before the lock fix) passed the same cycle; this run re-verified the shipped artifact"
+ ],
  "log": "artifacts/acceptance-127/clean-install/clean2.log",
  "script": "artifacts/acceptance-127/clean-install/clean2.ps1",
  "screenshots": [
-  "artifacts/acceptance-127/clean-install/rerun-boot-02.png",
-  "artifacts/acceptance-127/clean-install/rerun-12.png"
+  "artifacts/acceptance-127/clean-install/rerun2-typed.png",
+  "artifacts/acceptance-127/clean-install/rerun2-mid.png"
  ]
 }

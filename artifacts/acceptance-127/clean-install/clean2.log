@@ -1,31 +1,28 @@
 WINDOWS Microsoft Windows 11 Enterprise Evaluation build 26100
 SESSION_USER canalla
 STAGE 0 leftover state before this run
-PRE_PROGRAM_EXISTS True
+PRE_PROGRAM_EXISTS False
 PRE_LEGACY_EXISTS False
 PRE_DATA_ROOT True
-PRE_REGISTRY_ENTRIES 1
-PRE_EXE size=6038528 sha256=132447ef58ed5bb130b8c76fdfc3f1a7c37415b2e3e8d99ad01b09f03315582f version=1.2.7
+PRE_REGISTRY_ENTRIES 0
 PRE_AUTOSTART HKCU:\Software\Microsoft\Windows\CurrentVersion\Run :: OneDrive = "C:\Users\canalla\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
-PRE_AUTOSTART HKCU:\Software\Microsoft\Windows\CurrentVersion\Run :: Canalla LLM = "C:\Users\canalla\AppData\Local\Programs\Canalla LLM\alex-llm.exe"
-PRE_PROCESSES 2
+PRE_PROCESSES 0
 STAGE 1 remove the leftover installation
-UNINSTALLER_EXISTS True
-UNINSTALL_EXIT 0
+UNINSTALLER_EXISTS False
 AFTER_UNINSTALL_PROGRAM False
 AFTER_UNINSTALL_REGISTRY 0
 AFTER_UNINSTALL_PROCESSES 0
 AFTER_UNINSTALL_DATA_ROOT True
 AFTER_UNINSTALL_AUTOSTART HKCU:\Software\Microsoft\Windows\CurrentVersion\Run :: OneDrive = "C:\Users\canalla\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
 STAGE 2 install the rebuilt artifact
-DOWNLOADED_BYTES 95291567
-DOWNLOADED_SHA256 393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66
+DOWNLOADED_BYTES 95309216
+DOWNLOADED_SHA256 43c0545961398f8d92c10d9d419627a7951dd8ee9302b8b81d4c579f312bd289
 INSTALLER_EXIT 0
 INSTALLED_PROGRAM True
-INSTALLED_EXE size=6046208 sha256=5468dd8a885011ff51bb13d7daf1e06063b5600efa55990e882f00542853c9e5 version=1.2.7
+INSTALLED_EXE size=6046208 sha256=7a301fb68ff6919f79eaaeab4ef274beb8289e7a0481b900a91982b31675478f version=1.2.7
 EXE_HAS_GATEWAY_URL True
-INSTALLED_SIDECAR size=23628928 sha256=91fcc90d8792fa5b7a504e2c79915980f9a5c50b684207cca8f1ddb783078316
-SIDECAR_STAMP { "product": "alex-llm", "product_version": "1.2.7", "source_digest": "3c6d57134cb8427b00170432f3e2f4a3d4165f72d20793d6632161326523ab81", "source_files": 166, "backend_exe": "alex-backend.exe", "backend_exe_sha256": "91fcc90d8792fa5b7a504e2c79915980f9a5c50b684207cca8f1ddb783078316" } 
+INSTALLED_SIDECAR size=23629169 sha256=6314b3b0447f346cb0eebbca0f46ba020e38e673cffe955ef84f8349746bfd81
+SIDECAR_STAMP { "product": "alex-llm", "product_version": "1.2.7", "source_digest": "a527c701e42eb367aadfa39ed31a7dd804d595945bb15ec905f426624fbf8d78", "source_files": 166, "backend_exe": "alex-backend.exe", "backend_exe_sha256": "6314b3b0447f346cb0eebbca0f46ba020e38e673cffe955ef84f8349746bfd81" } 
 HOST_LOOP_PRESENT True
 TOR_PRESENT True
 REGISTRY Canalla LLM | 1.2.7 | "C:\Users\canalla\AppData\Local\Programs\Canalla LLM"
@@ -34,7 +31,7 @@ DESKTOP_SHORTCUT True
 START_MENU_LINKS 1
 INSTALLED_AUTOSTART HKCU:\Software\Microsoft\Windows\CurrentVersion\Run :: OneDrive = "C:\Users\canalla\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
 STAGE 3 first run
-APP_PID 4708
+APP_PID 3636
 HEALTH first-run port=8000 product=alex-llm version=1.2.7
 DATA_ROOT_CREATED True
 DATABASE_CREATED True
@@ -42,7 +39,7 @@ DATABASE_BYTES 4096
 WINDOW_TITLES Canalla LLM | Windows PowerShell
 STAGE 4 close and start again
 PORT_8000_AFTER_CLOSE False
-APP_PID_2 8308
+APP_PID_2 8608
 HEALTH second-run port=8000 product=alex-llm version=1.2.7
 DATABASE_SURVIVED True
 NO_LEFTOVER_ALEX_LLM True
