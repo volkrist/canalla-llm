@@ -7,6 +7,7 @@ mod autostart;
 mod backend;
 mod backup;
 mod credential;
+mod diag;
 mod fs_guard;
 mod gateway;
 mod git;

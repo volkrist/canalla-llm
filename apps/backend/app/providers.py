@@ -478,6 +478,12 @@ class LlamaCppProvider(LLMProvider):
     provenance_name = "llamacpp"
     live_model = True
 
+    # `/health` is the desktop's liveness probe, with a 400 ms budget. A model endpoint that is
+    # loading answers `/v1/models` in seconds, so awaiting readiness there made the supervisor time
+    # out, kill a serving backend and start another — a ~50 s restart loop while a Pod was live.
+    # Readiness is therefore served from a cache refreshed in the background, never awaited.
+    READY_TTL_SECONDS = 2.0
+
     def _planner_tokens(self, messages) -> int:
         """How much room a tool call may use without pushing the request past the served window."""
         chars = 0
@@ -579,6 +585,9 @@ class LlamaCppProvider(LLMProvider):
         self.first_line_seconds = settings.llm_stream_first_line_seconds
         self.context_window = int(getattr(settings, "llm_context_window", 32768) or 32768)
         self._last_prompt_tokens = 0
+        self._ready = False
+        self._ready_checked_at = 0.0
+        self._ready_refresh = None
 
     def endpoint(self):
         base = self.target() if self.target else self.base
@@ -615,7 +624,27 @@ class LlamaCppProvider(LLMProvider):
             return "malformed_response"
 
     async def health(self):
-        return await self.status() == "ready"
+        """The cached answer, with a bounded background refresh behind it.
+
+        Never awaits the model: a slow upstream must not make liveness slow, because the desktop
+        kills and respawns a backend whose `/health` exceeds its 400 ms probe.
+        """
+        loop = asyncio.get_running_loop()
+        stale = loop.time() - self._ready_checked_at >= self.READY_TTL_SECONDS
+        if stale and (self._ready_refresh is None or self._ready_refresh.done()):
+            self._ready_refresh = asyncio.create_task(self._refresh_readiness())
+        return self._ready
+
+    async def _refresh_readiness(self) -> None:
+        try:
+            self._ready = await self.status() == "ready"
+        except Exception:  # noqa: BLE001 - a failed probe is "not ready", never an exception
+            self._ready = False
+        finally:
+            try:
+                self._ready_checked_at = asyncio.get_running_loop().time()
+            except RuntimeError:
+                self._ready_checked_at = 0.0
 
     async def stream_chat(self, messages):
         iterator = self.stream_with_usage(messages, {})

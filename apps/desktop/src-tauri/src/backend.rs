@@ -607,16 +607,26 @@ fn protocol_compatible(body: &Value) -> bool {
     }
 }
 
-fn wait_ready(port: u16, instance: &str, timeout: Duration) -> Result<Value, String> {
+fn wait_ready(
+    port: u16,
+    instance: &str,
+    timeout: Duration,
+    probes: &mut u32,
+    last: &mut String,
+) -> Result<Value, String> {
     let url = url_for(port);
     let deadline = Instant::now() + timeout;
     while Instant::now() < deadline {
+        *probes += 1;
         if let Some(body) = alex_health(&url) {
             if body.get("instance").and_then(Value::as_str) == Some(instance)
                 || body.get("instance").and_then(Value::as_str).is_none()
             {
                 return Ok(body);
             }
+            *last = "instance_mismatch".into();
+        } else {
+            *last = "health_unreadable".into();
         }
         std::thread::sleep(Duration::from_millis(200));
     }
@@ -683,13 +693,35 @@ fn spawn_and_wait(sup: &mut Supervisor, port: u16, restarts: u8) -> Result<Backe
     }
     let mut live = spawn_owned(port, &instance, &secret)?;
     live.restarts = restarts;
+    crate::diag::event(
+        "spawn",
+        serde_json::json!({
+            "child_pid": live.pid,
+            "port": port,
+            "restarts": restarts,
+            "mode": format!("{:?}", live.mode),
+            "instance": instance,
+        }),
+    );
     let timeout = if live.mode == RuntimeMode::Packaged {
         Duration::from_secs(90)
     } else {
         STARTUP_TIMEOUT
     };
-    match wait_ready(port, &instance, timeout) {
+    let started = Instant::now();
+    let mut probes = 0u32;
+    let mut last = String::new();
+    match wait_ready(port, &instance, timeout, &mut probes, &mut last) {
         Ok(body) => {
+            crate::diag::event(
+                "ready",
+                serde_json::json!({
+                    "child_pid": live.pid,
+                    "port": port,
+                    "elapsed_ms": started.elapsed().as_millis(),
+                    "probes": probes,
+                }),
+            );
             if live.mode == RuntimeMode::Packaged && !protocol_compatible(&body) {
                 if let Some(mut child) = live.child.take() {
                     let _ = child.kill();
@@ -703,6 +735,17 @@ fn spawn_and_wait(sup: &mut Supervisor, port: u16, restarts: u8) -> Result<Backe
             Ok(status)
         }
         Err(code) => {
+            crate::diag::event(
+                "wait_timeout",
+                serde_json::json!({
+                    "child_pid": live.pid,
+                    "port": port,
+                    "elapsed_ms": started.elapsed().as_millis(),
+                    "probes": probes,
+                    "last": last,
+                    "code": code,
+                }),
+            );
             if let Some(mut child) = live.child.take() {
                 let _ = child.kill();
                 let wait = child.wait().ok().and_then(|status| status.code());
@@ -874,7 +917,12 @@ fn observe_owned_child() {
     }
     let attempts = sup.restarts;
     sup.live = None;
+    crate::diag::event(
+        "watchdog_restart",
+        serde_json::json!({"attempts": attempts, "limit": RESTART_LIMIT}),
+    );
     if attempts >= RESTART_LIMIT {
+        crate::diag::note("watchdog_exhausted", "code", "BACKEND_START_FAILED");
         let status = BackendStatus::error("BACKEND_START_FAILED", data_root());
         sup.last = status;
         return;
@@ -894,6 +942,7 @@ fn observe_owned_child() {
 }
 
 pub fn ensure_backend_blocking() -> Result<BackendStatus, String> {
+    crate::diag::note("ensure_enter", "origin", "ensure");
     let mut sup = match supervisor().try_lock() {
         Ok(guard) => guard,
         // A boot already owns the supervisor. `spawn_and_wait` holds this lock for the whole boot
@@ -942,6 +991,7 @@ pub fn current_status() -> BackendStatus {
 }
 
 pub fn restart_backend_blocking() -> Result<BackendStatus, String> {
+    crate::diag::note("restart_enter", "origin", "restart_backend_command");
     let mut sup = match supervisor().try_lock() {
         Ok(guard) => guard,
         // The explicit restart has the same coalescing rule as `ensure`: while a boot owns the
@@ -968,6 +1018,7 @@ pub fn restart_backend_blocking() -> Result<BackendStatus, String> {
 /// the sidecar in its one-shot ``--restore-backup`` mode while nothing holds the database.
 /// An external developer backend is never stopped: `Err` carries the refusal code.
 pub fn stop_backend_blocking() -> Result<BackendStatus, String> {
+    crate::diag::note("stop_enter", "origin", "stop_backend");
     let mut sup = supervisor().lock().map_err(|e| e.to_string())?;
     let root = data_root();
     if let Some(status) = stop_owned_locked(&mut sup, &root)? {
@@ -999,14 +1050,25 @@ fn stop_owned_locked(sup: &mut Supervisor, root: &Path) -> Result<Option<Backend
         let port = live.port;
         let pid = live.pid;
         let had_job = live.job.is_some();
+        crate::diag::event(
+            "stop_owned",
+            serde_json::json!({
+                "target_pid": pid,
+                "port": port,
+                "had_job": had_job,
+                "state": format!("{:?}", live.mode),
+            }),
+        );
         let token =
             fs::read_to_string(root.join("runtime").join("shutdown.token")).unwrap_or_default();
         request_managed_shutdown(port, token.trim());
         if let Some(mut child) = live.child.take() {
             let _ = child.kill();
             let _ = child.wait();
+            crate::diag::note("kill_child", "target_pid", pid.to_string());
         } else if pid != 0 {
             terminate_pid(pid);
+            crate::diag::note("terminate_pid", "target_pid", pid.to_string());
         }
         // Dropping the Job Object stops the sidecar tree (KILL_ON_JOB_CLOSE).
         drop(live);
@@ -1016,11 +1078,21 @@ fn stop_owned_locked(sup: &mut Supervisor, root: &Path) -> Result<Option<Backend
         let _ = fs::remove_file(root.join("runtime").join("backend.lock"));
         // Wait for the port to free so ensure_locked spawns a fresh backend
         // instead of adopting the dying one as external.
+        let wait_started = Instant::now();
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline && port_connectable(port) {
             std::thread::sleep(Duration::from_millis(150));
         }
-        if port_connectable(port) {
+        let free = !port_connectable(port);
+        crate::diag::event(
+            "port_wait",
+            serde_json::json!({
+                "port": port,
+                "free": free,
+                "waited_ms": wait_started.elapsed().as_millis(),
+            }),
+        );
+        if !free {
             return Ok(Some(BackendStatus::error(
                 "BACKEND_STOP_TIMEOUT",
                 root.to_path_buf(),

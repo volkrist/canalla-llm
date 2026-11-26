@@ -529,6 +529,20 @@ def main() -> int:
             return 1
         task_id = task["id"]
         report["task_id"] = task_id
+        # A freshly created task has not executed anything yet, and reading the list row once made a
+        # healthy start look like a capacity conclusion. Wait (bounded) for the agent to actually
+        # work or to end, and only then judge the attempt.
+        deadline = time.time() + 180
+        task = http.get(f"/tasks/{task_id}").json()
+        while time.time() < deadline:
+            if (
+                int(task.get("tool_calls_used") or 0) >= 1
+                or int(task.get("files_changed") or 0) >= 1
+                or task.get("status") in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}
+            ):
+                break
+            page.wait_for_timeout(3000)
+            task = http.get(f"/tasks/{task_id}").json()
         report["before_kill"] = {
             k: task.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used", "last_error")
         }

@@ -1,0 +1,277 @@
+{
+ "started_at": "2026-11-26T03:04:46+00:00",
+ "observe_s": 330.0,
+ "exe": {
+  "sha256": "dfe4341125a9b5fbda778205756ff3898cbd655d613343d3e0fe5cb9b5678425",
+  "bytes": 6046208
+ },
+ "seed": {
+  "session_id": "11111111-2222-3333-4444-555555555555",
+  "seeded_at": "2026-11-26 03:04:50"
+ },
+ "backend_up": true,
+ "backend_pid": 16528,
+ "startups_before": 19,
+ "console": [
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED",
+  "error: Failed to load resource: net::ERR_CONNECTION_REFUSED"
+ ],
+ "killed_pid": 16528,
+ "kill_at": "2026-11-26T03:05:15+00:00",
+ "samples": [
+  {
+   "at": "2026-11-26T03:05:25+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:05:35+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:05:45+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:05:55+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:06:06+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:06:16+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:06:26+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:06:36+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:06:46+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:06:57+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:07:07+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:07:17+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:07:27+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:07:37+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:07:47+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:07:57+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:08:08+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:08:18+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:08:28+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:08:38+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:08:48+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:08:58+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:09:09+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:09:19+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:09:29+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:09:39+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:09:49+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:09:59+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:10:09+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:10:19+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:10:29+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:10:39+00:00",
+   "pid": 18788,
+   "startups": 20
+  },
+  {
+   "at": "2026-11-26T03:10:49+00:00",
+   "pid": 18788,
+   "startups": 20
+  }
+ ],
+ "tabs": 1,
+ "startups_after": 20,
+ "startups_delta": 1,
+ "backend_pid_after": 18788,
+ "trace": [
+  {
+   "kind": "ensure_enter",
+   "mono_ms": 0,
+   "origin": "ensure",
+   "pid": 20872,
+   "seq": 0,
+   "utc_ms": 1795662295186
+  },
+  {
+   "kind": "ensure_enter",
+   "mono_ms": 628,
+   "origin": "ensure",
+   "pid": 20872,
+   "seq": 1,
+   "utc_ms": 1795662295814
+  },
+  {
+   "child_pid": 21952,
+   "instance": "90973e3e86fee8d30867ad5fe4a77783",
+   "kind": "spawn",
+   "mode": "DevOwned",
+   "mono_ms": 1151,
+   "pid": 20872,
+   "port": 8000,
+   "restarts": 0,
+   "seq": 2,
+   "utc_ms": 1795662296337
+  },
+  {
+   "child_pid": 21952,
+   "elapsed_ms": 16490,
+   "kind": "ready",
+   "mono_ms": 17642,
+   "pid": 20872,
+   "port": 8000,
+   "probes": 27,
+   "seq": 3,
+   "utc_ms": 1795662312828
+  },
+  {
+   "attempts": 0,
+   "kind": "watchdog_restart",
+   "limit": 3,
+   "mono_ms": 21708,
+   "pid": 20872,
+   "seq": 4,
+   "utc_ms": 1795662316894
+  },
+  {
+   "child_pid": 15028,
+   "instance": "4d243925511fbfaaed6271e4b2d6aa58",
+   "kind": "spawn",
+   "mode": "DevOwned",
+   "mono_ms": 23095,
+   "pid": 20872,
+   "port": 8000,
+   "restarts": 1,
+   "seq": 5,
+   "utc_ms": 1795662318281
+  },
+  {
+   "child_pid": 15028,
+   "elapsed_ms": 4588,
+   "kind": "ready",
+   "mono_ms": 27684,
+   "pid": 20872,
+   "port": 8000,
+   "probes": 8,
+   "seq": 6,
+   "utc_ms": 1795662322870
+  }
+ ],
+ "verdict": "NO_LOOP",
+ "finished_at": "2026-11-26T03:10:49+00:00"
+}
