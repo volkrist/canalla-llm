@@ -7,10 +7,13 @@ affordable" is the shape of a defect, so the numbers live here once and the scri
 The limits encode the owner's authorization of 26 Nov 2026 for the final LEVEL 7 window:
 
 * at most **$2.19/hour** and an A100 80GB (or anything cheaper) — H100 at $4.39 is not authorized;
-* at most **$2.00** of additional GPU spend in that task;
+* at most **$2.00** taken from the existing balance for this task;
 * at most **$7.00** cumulative in the original series, historical spend included;
-* the **$8.50** balance reserve is never spent;
 * exactly **one** Pod.
+
+That instruction also **waived the former $8.50 reserve** for this final acceptance
+(`RESERVE_WAIVED_BY_OWNER`). The waiver is scoped: the $2.00 task cap and the real balance remain
+hard, so a window can never spend more than it was granted or more than the account holds.
 
 Raising a limit here is a money decision and needs the owner. Lowering one to make a gate pass is
 forbidden — the working minimum is ``max($1.00, retried window)``, so a pricier card raises it.
@@ -23,7 +26,12 @@ from decimal import Decimal
 
 ORIGINAL_BATCH = "d516f71c83f347289452398e0f972f98"
 
-RESERVE_USD = Decimal("8.50")
+RESERVE_USD = Decimal("0.00")
+# Owner decision of 26 Nov 2026 for the final LEVEL 7 acceptance: the former $8.50 reserve does not
+# apply to this task. The $2.00 task cap is what bounds the exposure now, and the balance is still
+# read and enforced, so the waiver cannot turn into an unbounded spend.
+RESERVE_WAIVED_BY_OWNER = True
+TASK_SPEND_CAP_USD = Decimal("2.00")
 SERIES_CAP_USD = Decimal("7.00")
 PER_TASK_CAP_USD = Decimal("2.00")
 MAX_HOURLY_PRICE_USD = Decimal("2.19")
@@ -80,16 +88,20 @@ def assess(
     hourly: Decimal,
     minutes: Decimal = PLANNED_MINUTES,
 ) -> BudgetVerdict:
-    """Decide whether one window at ``hourly`` fits the authorization and the account."""
+    """Decide whether one window at ``hourly`` fits the authorization and the account.
+
+    ``affordable`` is the tightest of three independent caps: the $2.00 granted for this task, what
+    is left in the series, and what the account actually holds above the (waived) reserve.
+    """
     above = balance - RESERVE_USD
     series_remaining = SERIES_CAP_USD - spent
-    affordable = min(series_remaining, above)
+    affordable = min(TASK_SPEND_CAP_USD, series_remaining, above)
     worst = window_cost(hourly, minutes) * RETRY_FACTOR
     required = max(FLOOR_MINIMUM_USD, worst)
 
     reasons: list[str] = []
     if above <= 0:
-        reasons.append("reserve_would_be_touched")
+        reasons.append("balance_exhausted")
     if affordable < required:
         reasons.append("budget_below_working_minimum")
     if worst > PER_TASK_CAP_USD:

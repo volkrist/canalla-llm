@@ -1,13 +1,13 @@
 {
  "schema": 1,
- "armed_at": "2026-11-26T01:27:21+00:00",
- "git_head": "a02bf7067a22bd92e5762143a2f52f4aa68849df",
+ "armed_at": "2026-11-26T01:39:39+00:00",
+ "git_head": "e71fff26e994fb17cb601805fb5bb5b9a2072be6",
  "git_branch": "feature/canalla-1.2.7-overnight",
  "scenario": {
   "id": "canalla-127-live-desktop-level7",
   "prompt": "LIVE_GUI_TASK",
   "hashes": {
-   "driver": "c2b450adc761b813f8d9e3c932dcf8b7fd2b05d0077e9fef83455b0079019e9a",
+   "driver": "74a49bec5a810b27f520993fef65fc354cc06b2a19aec716fb3e204693ede610",
    "verifier": "79436257c2cb9085f5380cd6d83ab4cd7b3b867a9fc833f47c16abb6fe773f1b",
    "watchdog": "0d3ff0eed33ce8f3ef458611396a0e907def96beb3314d37a5d35cf7e99f8c2e",
    "finance": "0ffe4ba73290231f054cac90255fbdc07419b12b4bcadcbdc176b2bf5cf71057",
@@ -37,29 +37,25 @@
   "selection": "automatic, cheapest compatible inside the user's own ceiling"
  },
  "money": {
-  "balance_source": "finance_now 2026-11-26T01:23:35+00:00; preflight was 8.978779661",
+  "balance_source": "finance_now 2026-11-26T01:32:57+00:00; preflight was 8.978779661",
   "cap_usd": "7.00",
   "spent_usd": "3.85",
-  "reserve_usd": "8.50",
-  "affordable_usd": "0.478779661",
+  "reserve_usd": "0.00",
+  "affordable_usd": "2.00",
   "max_pods": 1,
   "max_hourly_price_usd": "2.19",
   "per_task_cap_usd": "2.00",
   "worst_case_with_retry_usd": "1.095",
   "required_above_reserve_usd": "1.095",
-  "shortfall_usd": "0.616220339",
-  "budget_reasons": [
-   "budget_below_working_minimum"
-  ]
+  "shortfall_usd": "0",
+  "budget_reasons": []
  },
  "watchdog": {
   "path": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog_arm.py",
   "max_minutes": 50,
   "terminates_only": "pods whose name starts with alex-llm-"
  },
- "preflight_sha256": "4582528030e2360dc935bd3acaf8dd464107bc6bc4bff38a1ffa4b7671ede154",
- "blockers": [
-  "budget_below_working_minimum"
- ],
- "armed": false
+ "preflight_sha256": "ec5862dee7f8f24e41fa25d18344c9310f31de25192f99bc1fcbd7d09b4d6daa",
+ "blockers": [],
+ "armed": true
 }

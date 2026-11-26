@@ -41,11 +41,28 @@ PROMPT = (
 )
 
 
-def api() -> httpx.Client:
-    http = httpx.Client(base_url=API, timeout=40)
-    token = http.post("/auth/login", json={"email": EMAIL, "password": PASSWORD}).json()
-    http.headers["Authorization"] = f"Bearer {token['access_token']}"
-    return http
+def api(timeout_s: float = 90) -> httpx.Client:
+    """A logged-in client, tolerating a backend that is still coming back.
+
+    After the forced kill the owned backend is replaced by the desktop. ``/health`` can answer from
+    the process that is already dying, so the very next login may hit a closed port; aborting the
+    whole proof on that race loses a real run (it did on 26 Nov). Retrying inside a bound keeps the
+    assertion honest — the client only exists once a backend actually answered a login.
+    """
+    deadline = time.time() + timeout_s
+    last: str = "no attempt"
+    while time.time() < deadline:
+        try:
+            http = httpx.Client(base_url=API, timeout=40)
+            response = http.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+            response.raise_for_status()
+            token = response.json()["access_token"]
+            http.headers["Authorization"] = f"Bearer {token}"
+            return http
+        except (httpx.HTTPError, KeyError, ValueError) as error:
+            last = f"{type(error).__name__}: {error}"[:200]
+            time.sleep(2)
+    raise SystemExit(f"api_unavailable: {last}")
 
 
 def healthy(timeout: float = 3.0) -> bool:

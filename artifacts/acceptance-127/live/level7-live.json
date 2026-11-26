@@ -1,104 +1,114 @@
 {
  "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
- "started_at": "2026-11-25T11:49:41.773908",
+ "started_at": "2026-11-26T01:57:32.284301",
+ "policy": {
+  "before_max_hourly_price": "2.19",
+  "after_max_hourly_price": "2.19",
+  "session_budget": "2.00",
+  "min_vram_gb": 48,
+  "allow_community": false
+ },
  "capacity": {
-  "waited_from": "2026-11-25T11:49:41.773908",
+  "waited_from": "2026-11-26T01:57:35.189549",
   "attempts": [],
-  "started_at": "2026-11-25T11:51:16.491882"
+  "bookable": [
+   {
+    "name": "A100 SXM",
+    "rate": "2.19"
+   }
+  ],
+  "started_at": "2026-11-26T01:57:39.217489"
  },
  "attempts": [
   {
    "attempt": 1,
-   "at": "2026-11-25T11:51:21.267366",
-   "capacity": "ready",
-   "task": "c997b52f-531d-48cd-84e7-fb61064b2851"
+   "at": "2026-11-26T01:57:43.697920",
+   "capacity": [
+    {
+     "name": "A100 SXM",
+     "rate": "2.19"
+    }
+   ],
+   "task": "c7a30f1f-2b6a-4bbd-ae90-c1c34e367f9f"
   }
  ],
  "ledger_before_kill": {
-  "executed_tool_results": 3,
-  "steps_done": 0,
+  "executed_tool_results": 2,
+  "steps_done": 2,
   "steps_total": 0,
   "tool_call_ids": [
-   "call_20631",
-   "call_33786",
-   "call_72299"
+   "EIgIJDorlPR5ymwxmIkuBz7h65ZDSK01",
+   "QG4zv1E2jtArK3fzxg4iJM65EynAx1vw"
   ]
  },
- "task_id": "c997b52f-531d-48cd-84e7-fb61064b2851",
+ "task_id": "c7a30f1f-2b6a-4bbd-ae90-c1c34e367f9f",
  "before_kill": {
-  "status": "EXECUTING",
-  "phase": "executing",
+  "status": "INSPECTING",
+  "phase": "inspecting",
   "files_changed": 0,
-  "tool_calls_used": 4,
+  "tool_calls_used": 2,
   "last_error": null
  },
  "events_before_kill": {
-  "MODEL_RESPONSE": 5,
-  "TOOL_RESULT": 3,
-  "CHECKPOINT_CREATED": 4,
+  "MODEL_RESPONSE": 2,
+  "TOOL_RESULT": 2,
+  "CHECKPOINT_CREATED": 2,
   "COMPLETED": 0
  },
- "pod_before_kill": null,
- "killed_pid": 3564,
+ "pod_before_kill": "gq4lzn4dyj4dui",
+ "killed_pid": 396,
  "log_size_before": null,
  "old_pid_gone": true,
  "backend_dead_instant": true,
  "backend_back": true,
- "new_pid": 16032,
+ "new_pid": 6340,
  "different_process": true,
- "pod_after_restart": null,
+ "pod_after_restart": "gq4lzn4dyj4dui",
  "same_pod": true,
  "after_restart_row": {
   "status": "INTERRUPTED",
   "phase": "interrupted",
-  "files_changed": 1,
-  "tool_calls_used": 5
+  "files_changed": 0,
+  "tool_calls_used": 2
  },
- "resume_marker": "2026-11-25T11:51:45.251983",
+ "resume_marker": "2026-11-26T02:01:33.437857",
  "resume_visible": 1,
  "resumed_from_window": true,
  "final": {
-  "id": "c997b52f-531d-48cd-84e7-fb61064b2851",
-  "status": "FAILED",
-  "phase": "partial",
-  "files_changed": 4,
-  "tool_calls_used": 6
+  "id": "c7a30f1f-2b6a-4bbd-ae90-c1c34e367f9f",
+  "status": "INTERRUPTED",
+  "phase": "interrupted",
+  "files_changed": 0,
+  "tool_calls_used": 2
  },
  "verification": {
-  "tests": "failed",
-  "evidence_ok": true,
-  "evidence_count": 2
+  "tests": null,
+  "evidence_ok": null,
+  "evidence_count": 0
  },
  "completed_events": 0,
- "model_responses_total": 12,
- "tool_results_total": 10,
+ "model_responses_total": 2,
+ "tool_results_total": 2,
  "after_resume": {
-  "model_responses": 7,
-  "tool_results": 6,
-  "checkpoints": 6,
+  "model_responses": 0,
+  "tool_results": 0,
+  "checkpoints": 0,
   "completed": 0,
-  "verify_passed": 1,
-  "new_tool_call_ids": [
-   "call_32004",
-   "call_626",
-   "call_84533",
-   "call_61832",
-   "call_31157",
-   "call_12472"
-  ]
+  "verify_passed": 0,
+  "new_tool_call_ids": []
  },
  "same_task": true,
- "mode": "offline",
+ "mode": "live",
  "checks": {
   "backend_process_killed": true,
   "backend_really_restarted": true,
   "same_task_id": true,
-  "same_pod_adopted": false,
-  "new_model_response_after_restart": true,
-  "new_tool_result_after_restart": true,
-  "new_tool_call_id_after_restart": true,
+  "same_pod_adopted": true,
+  "new_model_response_after_restart": false,
+  "new_tool_result_after_restart": false,
+  "new_tool_call_id_after_restart": false,
   "tests_passed": false,
-  "evidence_ok": true,
+  "evidence_ok": false,
   "exactly_one_completed": false,
   "task_completed": false
  },

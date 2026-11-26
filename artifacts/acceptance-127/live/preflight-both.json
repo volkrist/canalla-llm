@@ -1,5 +1,5 @@
 {
- "at": "2026-11-26T01:24:51.453737+00:00",
+ "at": "2026-11-26T01:32:53.757231+00:00",
  "credential_present": true,
  "balance_usd": "8.978779661",
  "current_spend_per_hr": "0.01",
@@ -138,9 +138,7 @@
    "gpu": "NVIDIA RTX A6000",
    "vram_gb": 48,
    "secure_price": "0.69",
-   "bookable_in": {
-    "EU-SE-1": "LOW"
-   }
+   "bookable_in": {}
   },
   {
    "gpu": "NVIDIA L40",
@@ -159,7 +157,8 @@
    "vram_gb": 48,
    "secure_price": "1.09",
    "bookable_in": {
-    "EUR-IS-2": "LOW"
+    "EUR-IS-2": "LOW",
+    "US-NC-1": "LOW"
    }
   },
   {
@@ -184,9 +183,7 @@
    "gpu": "NVIDIA A100 80GB PCIe",
    "vram_gb": 80,
    "secure_price": "2.09",
-   "bookable_in": {
-    "CA-MTL-3": "LOW"
-   }
+   "bookable_in": {}
   },
   {
    "gpu": "NVIDIA A100-SXM4-80GB",
@@ -195,7 +192,7 @@
    "bookable_in": {
     "EUR-IS-1": "LOW",
     "US-KS-2": "LOW",
-    "US-MD-1": "MEDIUM",
+    "US-MD-1": "LOW",
     "US-MO-1": "LOW",
     "US-WA-1": "LOW"
    }
@@ -217,6 +214,7 @@
     "US-NC-1": "LOW",
     "US-NC-2": "LOW",
     "US-NC-3": "LOW",
+    "US-NE-1": "LOW",
     "US-PA-1": "LOW"
    }
   },
@@ -225,8 +223,7 @@
    "vram_gb": 96,
    "secure_price": "2.79",
    "bookable_in": {
-    "EU-CZ-1": "LOW",
-    "EUR-IS-1": "LOW"
+    "EU-CZ-1": "LOW"
    }
   },
   {
@@ -257,7 +254,6 @@
     "CA-MTL-1": "LOW",
     "EU-FR-1": "LOW",
     "EUR-IS-1": "LOW",
-    "EUR-IS-3": "LOW",
     "EUR-NO-2": "LOW",
     "US-CA-2": "LOW",
     "US-GA-2": "LOW",
@@ -272,7 +268,6 @@
    "bookable_in": {
     "AP-JP-1": "LOW",
     "CA-MTL-3": "LOW",
-    "EU-FR-1": "LOW",
     "EUR-IS-4": "LOW",
     "EUR-IS-5": "LOW",
     "US-CA-2": "LOW",
@@ -288,7 +283,8 @@
    "secure_price": "8.99",
    "bookable_in": {
     "EU-RO-1": "LOW",
-    "US-CA-2": "LOW"
+    "US-CA-2": "LOW",
+    "US-NC-2": "LOW"
    }
   },
   {
@@ -296,7 +292,8 @@
    "vram_gb": 288,
    "secure_price": "10.49",
    "bookable_in": {
-    "EUR-IS-1": "LOW"
+    "EUR-IS-1": "LOW",
+    "US-WA-2": "LOW"
    }
   }
  ],
@@ -304,19 +301,17 @@
   "series_cap_usd": "7.00",
   "series_spent_usd": "3.85",
   "series_remaining_usd": "3.15",
-  "reserve_usd": "8.50",
+  "reserve_usd": "0.00",
   "balance_usd": "8.978779661",
-  "above_reserve_usd": "0.478779661",
-  "affordable_usd": "0.478779661",
+  "above_reserve_usd": "8.978779661",
+  "affordable_usd": "2.00",
   "max_hourly_price_usd": "2.19",
   "per_task_cap_usd": "2.00",
   "planned_hourly_usd": "2.19",
   "worst_case_with_retry_usd": "1.095",
   "required_above_reserve_usd": "1.095",
-  "shortfall_usd": "0.616220339",
-  "verdict": "NO-GO",
-  "reasons": [
-   "budget_below_working_minimum"
-  ]
+  "shortfall_usd": "0",
+  "verdict": "GO",
+  "reasons": []
  }
 }
