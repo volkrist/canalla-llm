@@ -6,10 +6,10 @@
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
   "updated_at": "2026-11-26",
-  "head": "f3838f9",
-  "head_note": "f3838f9 is the last commit carrying code, evidence and the final report; this checkpoint commit follows it and only updates this file",
+  "head": "2cce2e1",
+  "head_note": "2cce2e1 carries the finance fix, the fresh preflight and the final LIVE release result; this checkpoint commit follows it and only updates this file",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "clean install proven on a real clean Windows 11 in the acceptance VM; artifact gate honest; finance measured live; LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
+  "phase": "live preflight re-run on 26 Nov: 0 pods, US-TX-3 gpu_unavailable, US-MO-1 price_limit at the user's $1.20 ceiling (A100 $2.19/h, H100 $4.39/h above it), $0.4788 above reserve vs a $1.00 minimum -> golive NO-GO. Finance reader defect fixed with 3 tests. LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -113,6 +113,12 @@
       "name": "The legacy GPU monitor is fixed and fenced",
       "status": "PASS",
       "evidence": "NameError rdir in automatic_live() fixed; paid pass needs CANALLA_LEGACY_MONITOR=1; 5 tests; Task Scheduler entry Disabled"
+    },
+    {
+      "id": "FIX-FINANCE",
+      "name": "The finance report survives a day with no GPU spend",
+      "status": "PASS",
+      "evidence": "sum() over an empty generator returned int 0 and crashed .quantize() on the first day without billing rows; day_total() now always returns Decimal; 3 tests in apps/backend/tests/test_127_finance_now.py"
     }
   ],
   "money": {
@@ -120,17 +126,17 @@
     "continuation": "same $5.00 series, cumulative, no new authorization",
     "cap_usd": 5.0,
     "spent_usd": 3.85,
-    "balance_usd": "8.9982241054",
+    "balance_usd": "8.978779661",
     "reserve_usd": 8.5,
-    "above_reserve_usd": "0.4982241054",
+    "above_reserve_usd": "0.478779661",
     "storage_per_hour_usd": "0.009722",
-    "hours_to_reserve_at_storage_only": "51.25",
-    "days_to_reserve_at_storage_only": "2.14",
+    "hours_to_reserve_at_storage_only": "49.25",
+    "days_to_reserve_at_storage_only": "2.05",
     "pods_active": 0,
     "state": "BLOCKED_AUTHORIZATION",
-    "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.14 days at the current balance",
-    "gpu_billed_today_usd": "3.101250",
-    "read_at": "2026-11-25T23:38:09+00:00"
+    "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.05 days at the current balance",
+    "gpu_billed_today_usd": "0.000000",
+    "read_at": "2026-11-26T01:10:37+00:00"
   },
   "production": {
     "installed_version": "1.2.6",
@@ -165,8 +171,8 @@
     },
     {
       "kind": "BLOCKED_EXTERNAL",
-      "what": "GPU capacity: US-MO-1 appears in short windows, US-TX-3 has none",
-      "evidence": "artifacts/acceptance-127/live/capacity-watch.json"
+      "what": "GPU capacity at a price inside the user's own policy: US-TX-3 is gpu_unavailable at every ceiling; US-MO-1 is price_limit at $1.20 and only offers A100 at $2.19/h or H100 at $4.39/h above it",
+      "evidence": "artifacts/acceptance-127/live/preflight-both.json"
     },
     {
       "kind": "NOT_TESTED",
@@ -195,8 +201,7 @@
     "verdict": "NO-GO",
     "reasons": [
       "budget_below_working_minimum",
-      "no_bookable_candidate_in_mo1",
-      "manifest_for_another_commit"
+      "no_bookable_candidate_in_mo1"
     ],
     "evidence": "artifacts/acceptance-127/live/golive.json"
   },
