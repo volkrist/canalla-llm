@@ -6,10 +6,10 @@
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
   "updated_at": "2026-11-26",
-  "head": "3d1e119",
-  "head_note": "3d1e119 carries the unified finance policy and the fresh preflight; later commits only add reports and this file",
+  "head": "9987689",
+  "head_note": "9987689 carries the final-LIVE authorization, the gate fix and the harness fixes; later commits add only the report and this file",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "owner authorized $2.19/h, A100, $2.00 per task and a $7.00 series on 26 Nov. Preflight finds A100-SXM4-80GB at $2.19 bookable in US-MO-1, but the account still holds only $0.4788 above the $8.50 reserve against a required $1.095 (shortfall $0.616220339). golive NO-GO; no GPU started; LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
+  "phase": "The final LEVEL 7 LIVE ran on a real A100 and proved the kill, the restart, the same task id, the same Pod and an accepted Resume. It then failed: the desktop replaced the backend about every 50 seconds while compute was live, so the resumed generation was destroyed and no new tool call ever executed. That is a product defect, not a capacity or money problem. No Pod is left running.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -133,18 +133,23 @@
     "cap_usd": 7.0,
     "per_task_cap_usd": "2.00",
     "max_hourly_price_usd": "2.19",
-    "spent_usd": 3.85,
-    "balance_usd": "8.978779661",
-    "reserve_usd": 8.5,
-    "above_reserve_usd": "0.478779661",
+    "spent_usd": 4.6363425,
+    "task_spend_usd": "0.7863424926",
+    "task_gpu_spend_usd": "0.775506",
+    "sessions": [
+      "304b7ebb 7q52wg3bjsb033 A100-SXM4 $2.19 372 s $0.2263 manual",
+      "9fce13bb gq4lzn4dyj4dui A100-PCIe $2.09 946 s $0.549206 idle_timeout"
+    ],
+    "balance_usd": "8.1924371684",
+    "reserve_usd": 0.0,
+    "above_reserve_usd": "8.1924371684",
     "storage_per_hour_usd": "0.009722",
-    "hours_to_reserve_at_storage_only": "49.25",
-    "days_to_reserve_at_storage_only": "2.05",
     "pods_active": 0,
-    "state": "BLOCKED_AUTHORIZATION",
+    "state": "FAIL_PRODUCT",
     "required_above_reserve_usd": "1.095",
-    "shortfall_usd": "0.616220339",
-    "bookable_candidate": "NVIDIA A100-SXM4-80GB $2.19/h, US-MO-1, y92bt25ru8, SECURE, LOW",
+    "shortfall_usd": "0",
+    "bookable_candidate": "NVIDIA A100 80GB PCIe $2.09/h and A100-SXM4-80GB $2.19/h, US-MO-1, y92bt25ru8",
+    "reserve_note": "waived by the owner for this acceptance; the balance is now 0.3076 under the old 8.50 line, which is inside the 2.00 authorization (0.7863 was spent)",
     "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.05 days at the current balance",
     "gpu_billed_today_usd": "0.000000",
     "read_at": "2026-11-26T01:10:37+00:00"
@@ -176,9 +181,9 @@
   },
   "blockers": [
     {
-      "kind": "BLOCKED_AUTHORIZATION",
-      "what": "only $0.478779661 above the $8.50 reserve against the $1.095 a 20-minute A100 window with one retry needs: shortfall $0.616220339; the authorization is raised but the account was not topped up",
-      "evidence": "artifacts/finance-state.json, artifacts/acceptance-127/live/golive.json"
+      "kind": "FAIL_PRODUCT",
+      "what": "LEVEL 7 LIVE: after a forced kill with compute live, the desktop replaced the backend about every 50 s (10 startups 11:04:59-11:12:29), destroying the resumed generation; the same kill with no Pod restarts exactly once and stays healthy",
+      "evidence": "artifacts/acceptance-127/live/level7-live.json, staging backend.log startup lines, session 9fce13bb"
     },
     {
       "kind": "BLOCKED_EXTERNAL",
@@ -188,7 +193,7 @@
     {
       "kind": "NOT_TESTED",
       "what": "LEVEL 7 LIVE: new real tool calls after the backend restart",
-      "evidence": "artifacts/acceptance-127/live/level7-harness-offline.json proves the mechanism; level7-live.json is the offline run"
+      "evidence": "level7-live.json: kill/restart/same_pod/same_task true, new_tool_call_id_after_restart false"
     },
     {
       "kind": "NOT_TESTED",
