@@ -1,6 +1,6 @@
 alex-backend.exe  23629169  sha256:6314b3b0447f346cb0eebbca0f46ba020e38e673cffe955ef84f8349746bfd81
-alex-llm.exe (build tree)  6046208  sha256:e70a9f2112823bb9ca855a0ea8ad60e66f3cab1fc5013cb8b6399879e0ff2054
-Canalla LLM_1.2.7_x64-setup.exe  95301072  sha256:e7cbb9ee427556f3bb0e1a353e1b014712acbfd0f769170705b1ec9e92d4503e
+alex-llm.exe (build tree)  6046208  sha256:b57c98591be8e7ba5ab979d1fd4a092c23d992e41449262f2941504ec1a8c516
+Canalla LLM_1.2.7_x64-setup.exe  95309216  sha256:43c0545961398f8d92c10d9d419627a7951dd8ee9302b8b81d4c579f312bd289
 updater key id  9B328EFF111D1FB2  (minisign .sig next to the installer)
 authenticode  unsigned by owner decision (WAIVED_BY_OWNER, 15 Nov 2026)
 built from  feature/canalla-1.2.7-overnight at the commit carrying the workspace-lock reclaim fix
