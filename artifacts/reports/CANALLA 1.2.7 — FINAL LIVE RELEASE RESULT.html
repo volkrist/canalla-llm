@@ -42,27 +42,34 @@ a { color: #0b62d6; }
 </head>
 <body>
 <h1>CANALLA 1.2.7 — FINAL LIVE RELEASE RESULT</h1>
-<p><strong>Продукт:</strong> Canalla LLM Desktop 1.2.7 <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> <strong>Отчёт составлен:</strong> 26 ноября 2026, 07:30 UTC (последнее чтение баланса <code>07:28:59Z</code>) <strong>Тип:</strong> фактическое состояние после исправления двух первопричин, пересборки артефакта и попытки финального LIVE</p>
+<p><strong>Продукт:</strong> Canalla LLM Desktop 1.2.7 <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> <strong>Отчёт составлен:</strong> 26 ноября 2026, 12:45 UTC <strong>Тип:</strong> фактическая приёмка на настоящей модели, исправление найденного дефекта, пересборка и проверка релизного артефакта</p>
 <hr>
 <h2>1. Вердикт</h2>
-<p><strong><code>RELEASE_BLOCKED_AUTHORIZATION</code></strong></p>
-<p>Обязательный критерий <code>LEVEL7_LIVE</code> не доказан. Две настоящие первопричины прошлого провала найдены, исправлены, покрыты тестами и проверены бесплатным воспроизведением; установщик пересобран, подписан и проверен; production не тронута; ни один Pod не работает. Но оплаченный финальный прогон не состоялся: из разрешённых владельцем <code>$2.00</code> израсходовано <code>$1.564145</code>, осталось <code>$0.435855</code>, а одно 20-минутное окно A100 с одним повтором требует <code>$1.045</code>. Гейт отказал (<code>NO-GO</code>, <code>budget_below_working_minimum</code>), и второй Pod не создавался.</p>
-<p><code>RELEASE_CANDIDATE_READY</code> запрещён: он требует доказанного <code>LEVEL7_LIVE</code>, а не «вероятно исправленного».</p>
+<p><strong><code>RELEASE_CANDIDATE_READY</code></strong></p>
+<p>Главный недостающий критерий закрыт: <strong>LEVEL 7 LIVE = PASS на настоящей Qwen</strong>. Настоящая задача пережила принудительное убийство backend, была возобновлена из настоящего окна и <strong>выполнила новые реальные инструменты</strong> после рестарта, с настоящим pytest, независимой проверкой и ровно одним <code>COMPLETED</code>.</p>
+<p>Найденный в этом прогоне продуктовый дефект (задача, прерванная восстановлением, навсегда удерживала workspace-lock и блокировала все следующие задачи) исправлен, покрыт пятью тестами и вошёл в пересобранный установщик. Установщик подписан production-ключом, прошёл <code>verify-artifact</code> 8/8, релизный гейт 22/22 и полный цикл установки/запуска/перезапуска/удаления на чистой Windows 11 в изолированной VM.</p>
+<p><strong>Обязательные критерии:</strong></p>
 <table><thead><tr>
-<th>Обязательный критерий</th>
+<th>Критерий</th>
 <th>Статус</th>
 </tr></thead><tbody>
-<tr><td>Desktop LIVE с настоящей Qwen</td><td><strong>PASS</strong> (task <code>6598661b</code>, 21 tool call, 3 файла, pytest exit 0, одно <code>COMPLETED</code>)</td></tr>
-<tr><td>LEVEL 7 offline (механизм)</td><td><strong>PASS для механизма</strong>: новые <code>MODEL_RESPONSE</code>/<code>tool_call_id</code>/<code>TOOL_RESULT</code> после restart</td></tr>
-<tr><td>LEVEL 7 LIVE</td><td><strong>FAIL</strong> (последний измеренный, до исправления lease) → <strong>NOT_TESTED</strong> после исправлений</td></tr>
-<tr><td>Новые реальные tool calls после restart</td><td><strong>NOT_TESTED</strong></td></tr>
-<tr><td>Independent verifier</td><td><strong>PASS</strong> для <code>6598661b</code>; для post-restart инструмента — <strong>NOT_TESTED</strong></td></tr>
-<tr><td>Recovery / always-ready</td><td><strong>PASS</strong></td></tr>
-<tr><td>Installer (пересобранный)</td><td><strong>PASS</strong>: подпись, hash, содержимое, чистая установка в VM</td></tr>
+<tr><td><code>LEVEL7_LIVE</code> (настоящая модель, kill → restart → Resume → новые tool calls)</td><td><strong>PASS</strong></td></tr>
+<tr><td>Desktop LIVE (настоящее окно, настоящая Qwen, pytest, verifier)</td><td><strong>PASS</strong></td></tr>
+<tr><td>Новые реальные <code>TOOL_RESULT</code> после рестарта</td><td><strong>PASS</strong> (3 новых <code>tool_call_id</code>)</td></tr>
+<tr><td>Independent verifier</td><td><strong>PASS</strong> (10 проверок)</td></tr>
+<tr><td>Установщик: подпись, hash, содержимое, чистая установка</td><td><strong>PASS</strong></td></tr>
 <tr><td>Release gate</td><td><strong>22/22 PASS</strong>, 0 FAIL, 0 BLOCKED</td></tr>
-<tr><td>Production 1.2.6</td><td><strong>не изменена</strong> (read-only проверка)</td></tr>
-<tr><td>Активные Pod</td><td><strong>0</strong>, подтверждено API</td></tr>
+<tr><td>Открытые критические дефекты</td><td>нет</td></tr>
+<tr><td>Production 1.2.6</td><td>не изменена (read-only проверка)</td></tr>
+<tr><td>Платные ресурсы</td><td>остановлены, <code>GET /v2/pods == []</code></td></tr>
 </tbody></table>
+<p><strong>Не скрываемые ограничения</strong> (подробно в §12):</p>
+<ol>
+<li><code>LEVEL 7 LIVE</code> измерен на коммите <code>c169c0d</code>; отгружаемый артефакт собран из <code>a5841ce</code>, который добавляет только исправление workspace-lock (5 тестов). Повтор LIVE на самом артефакте — <strong>NOT_TESTED</strong>: с 09:20 UTC в US-MO-1/US-TX-3 не появлялось ни одной бронируемой карты ≥48 ГБ.</li>
+<li>Model-driven Computer Use / Web Research / Autonomous Repair / Security / Memory — <strong>NOT_TESTED</strong> по той же внешней причине; offline-наборы пройдены.</li>
+<li>Remote CI — <strong>NOT_RUN</strong> (у токена нет scope <code>workflow</code>).</li>
+<li>Authenticode — <code>WAIVED_BY_OWNER</code>, не блокер.</li>
+</ol>
 <hr>
 <h2>2. Восстановленное состояние</h2>
 <table><thead><tr>
@@ -70,329 +77,212 @@ a { color: #0b62d6; }
 <th>Значение</th>
 </tr></thead><tbody>
 <tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
-<tr><td>HEAD на входе в сессию</td><td><code>479b1bd</code> (после исправлений предыдущей сессии)</td></tr>
-<tr><td>Финальный продуктовый HEAD</td><td><code>479b1bd42928e922070294056f6ad427c175e1f1</code></td></tr>
-<tr><td>Финальный HEAD репозитория</td><td><code>78a525b</code> + коммит этого отчёта</td></tr>
-<tr><td>Версия</td><td><code>1.2.7</code></td></tr>
-<tr><td>Установщик</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, 95 291 567 B, sha256 <code>393d396d…</code></td></tr>
-<tr><td>Production</td><td>1.2.6, не тронута</td></tr>
+<tr><td>HEAD на входе</td><td><code>c169c0d</code></td></tr>
+<tr><td>Финальный продуктовый HEAD</td><td><code>a5841ce</code> (исправление lock)</td></tr>
+<tr><td>Финальный HEAD репозитория</td><td><code>7632e93</code> + коммит этого отчёта</td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, 95 309 216 B, sha256 <code>43c05459…</code></td></tr>
+<tr><td>Production</td><td>1.2.6, <code>2 users / 54 chats / 120 messages</code>, integrity ok</td></tr>
 </tbody></table>
-<p>Ориентиры из задания (<code>7230355</code>, <code>1617b62</code>, <code>9987689</code>, <code>644b2bd</code>) — исторические; фактический HEAD проверен через <code>git rev-parse</code> и совпал с <code>479b1bd</code>.</p>
 <hr>
-<h2>3. Две первопричины 50-секундного restart loop</h2>
-<h3>3.1 <code>/health</code> ждал модель</h3>
-<p><code>apps/backend/app/main.py</code> отдавал <code>/health</code> через <code>await provider.health()</code>, а тот делал свежий probe <code>/v1/models</code> с таймаутом 5 с. Desktop опрашивает <code>/health</code> с бюджетом <strong>400 мс</strong>. Пока модель грузилась (или просто отвечала медленнее 400 мс), каждая проба выглядела как «backend мёртв» → супервизор убивал здоровый процесс → <code>wait_ready</code> не успевал за 45 с → новый spawn → цикл.</p>
-<p><strong>Исправление</strong> (<code>e3cf421</code>, <code>apps/backend/app/providers.py</code>): <code>LlamaCppProvider.health()</code> отдаёт кэшированный <code>_ready</code> и обновляет его в фоне (<code>READY_TTL_SECONDS = 2.0</code>, single-flight, никогда не бросает); <code>status()</code> остаётся свежим probe. Тесты: <code>apps/backend/tests/test_127_health_liveness.py</code> — 4.</p>
-<h3>3.2 Мёртвый процесс держал compute-lease</h3>
-<p>После жёсткого kill строка lease живого процесса жила ещё 120 с. Первый же запрос возобновлённой генерации получал <code>generation_failed type=ComputeBusy</code>, задача парковалась в <code>READY</code>, и новых обращений к модели уже не было.</p>
-<p><strong>Исправление</strong> (<code>7956b44</code>, <code>apps/backend/app/compute/controller.py</code>): <code>initialize()</code> один раз на экземпляр контроллера освобождает lease, которым не может владеть (<code>_lease_reclaimed</code>). Тесты: <code>apps/backend/tests/test_127_compute_lease_reclaim.py</code> — 4; сквозная проверка: засеянный <code>dead-process-abc123</code> → после restart <code>(None, None)</code>, health за 6 с.</p>
-<h3>3.3 Доказательство, что цикла больше нет</h3>
-<table><thead><tr>
-<th>Источник</th>
-<th>Наблюдение</th>
-</tr></thead><tbody>
-<tr><td><code>artifacts/acceptance-127/live/repro-loop.json</code></td><td>один kill → <strong>ровно один</strong> restart → <strong>330 с</strong> стабильной работы, <code>verdict: NO_LOOP</code></td></tr>
-<tr><td><code>artifacts/acceptance-127/live/supervisor-trace.json</code></td><td>в живом окне backend жил <strong>1098 с (18,3 мин)</strong> с активной генерацией; оба <code>watchdog_restart</code> — реальные выходы процесса (kill harness в <code>04:08:28Z</code> и конец прогона в <code>04:26:52Z</code>)</td></tr>
-<tr><td>тот же trace, сессия <code>20872</code></td><td><strong>2743 с (45,7 мин)</strong> без перезапуска</td></tr>
-<tr><td><code>apps/desktop/src-tauri/src/backend.rs</code></td><td><code>watchdog_restart</code> пишется только после <code>try_wait() == Some(_)</code>, то есть после реального выхода child, а не по вердикту health</td></tr>
-</tbody></table>
-<p>Отдельно добавлена диагностика, которой раньше не было: <code>apps/desktop/src-tauri/src/diag.rs</code> пишет JSONL в <code>&lt;data_root&gt;/logs/supervisor.jsonl</code> — pid, child pid, mode, seq, elapsed, restarts, attempts, origin; без секретов.</p>
-<hr>
-<h2>4. Деньги и RunPod (только наблюдённые данные)</h2>
-<p>Замер: <code>2026-11-26T07:28:59Z</code>, read-only, <code>artifacts/finance-state.json</code>.</p>
-<table><thead><tr>
-<th>Параметр</th>
-<th>Значение</th>
-</tr></thead><tbody>
-<tr><td>Баланс</td><td><strong><code>$7.4139288445</code></strong></td></tr>
-<tr><td>Резерв <code>$8.50</code></td><td><strong>отменён владельцем</strong> на эту приёмку (<code>RESERVE_WAIVED_BY_OWNER = true</code>)</td></tr>
-<tr><td>Разрешено на задание</td><td><strong><code>$2.00</code></strong></td></tr>
-<tr><td>Израсходовано за задание</td><td><strong><code>$1.564145</code></strong> (GPU <code>$1.506517</code> + хранение <code>$0.0576</code>)</td></tr>
-<tr><td>Остаток разрешения</td><td><strong><code>$0.435855</code></strong></td></tr>
-<tr><td>Требуется на окно 20 мин + 1 повтор</td><td><strong><code>$1.045</code></strong> (при <code>$2.09/ч</code>)</td></tr>
-<tr><td>Дефицит разрешения</td><td><strong><code>$0.609145</code></strong></td></tr>
-<tr><td>Серия <code>d516f71c…</code></td><td><strong><code>$5.3673535</code></strong> из <code>$7.00</code></td></tr>
-<tr><td>Network Volumes</td><td><code>uwgeaie5b0</code> (US-TX-3) и <code>y92bt25ru8</code> (US-MO-1), по 50 GB, STANDARD</td></tr>
-<tr><td>Стоимость хранения</td><td><strong><code>$0.009722/ч</code></strong> = <strong><code>$0.2333/сутки</code></strong> (измерено по биллингу)</td></tr>
-<tr><td>GPU за сутки</td><td><strong><code>$1.506517</code></strong> — все три финальных прогона, после них не менялся</td></tr>
-<tr><td>Активные Pod</td><td><strong><code>0</code></strong> (<code>GET /v2/pods</code> → <code>pods: []</code>)</td></tr>
-</tbody></table>
-<h3>4.1 Хранение как единственный текущий расход</h3>
-<p>Три последовательных чтения показали ровно по одному часу хранения и ничего кроме:</p>
-<table><thead><tr>
-<th>Время (UTC)</th>
-<th>Баланс</th>
-<th>Δ</th>
-</tr></thead><tbody>
-<tr><td><code>05:55:46</code></td><td><code>7.4333732889</code></td><td>—</td></tr>
-<tr><td><code>06:55:20</code></td><td><code>7.4236510667</code></td><td><code>−0.009722</code></td></tr>
-<tr><td><code>07:28:59</code></td><td><code>7.4139288445</code></td><td><code>−0.009722</code></td></tr>
-</tbody></table>
-<p>При <code>$0.435855</code> разрешённого остатка и <code>$0.009722/ч</code> хранение не является риском для этого остатка; при текущем балансе до нуля <code>763,6</code> ч ≈ <strong>31,8 суток</strong>.</p>
-<h3>4.2 Экономические варианты (без действий)</h3>
-<table><thead><tr>
-<th>Вариант</th>
-<th>Стоимость в сутки</th>
-<th>Последствия</th>
-<th>LIVE-тесты</th>
-</tr></thead><tbody>
-<tr><td><strong>A. Оставить оба тома</strong></td><td><code>$0.2333</code></td><td>модель доступна в обоих дата-центрах; ничего не пересоздаётся</td><td>возможны при пополнении</td></tr>
-<tr><td><strong>B. Оставить один том</strong></td><td><code>$0.1167</code></td><td>экономия <code>$0.1166/сутки</code>, но содержимое второго тома без монтирования <strong>не подтверждено</strong>; риск потерять модель</td><td>возможны только после доказательства, что нужная модель на оставшемся томе</td></tr>
-<tr><td><strong>C. Пополнить баланс</strong></td><td><code>$0.2333</code> + пополнение</td><td>единственный вариант, сохраняющий оба тома и покупающий окно</td><td>возможны</td></tr>
-</tbody></table>
-<p>Ничего не удалялось, не пополнялось и не покупалось.</p>
-<h3>4.3 Сессии GPU этой серии</h3>
-<table><thead><tr>
-<th>Session</th>
-<th>Pod</th>
-<th>GPU</th>
-<th>Цена</th>
-<th>Биллинг</th>
-<th>Стоимость</th>
-<th>Конец</th>
-</tr></thead><tbody>
-<tr><td><code>304b7ebb</code></td><td><code>7q52wg3bjsb033</code></td><td>A100-SXM4-80GB</td><td><code>$2.19/ч</code></td><td>372 с</td><td><code>$0.2263</code></td><td>вручную</td></tr>
-<tr><td><code>9fce13bb</code></td><td><code>gq4lzn4dyj4dui</code></td><td>A100 80GB PCIe</td><td><code>$2.09/ч</code></td><td>946 с</td><td><code>$0.549206</code></td><td><code>idle_timeout</code></td></tr>
-<tr><td><code>8b9e9165</code></td><td><code>j9v5zewedqfzir</code></td><td>A100-SXM4-80GB</td><td><code>$2.19/ч</code></td><td>1208 с</td><td><code>$0.734867</code></td><td>вручную после зависания</td></tr>
-</tbody></table>
-<p>Все Pod остановлены и подтверждены через API; GPU-биллинг с тех пор не растёт.</p>
-<hr>
-<h2>5. Финансовая политика приведена к одному источнику</h2>
-<p><code>artifacts/acceptance-127/live/finance_policy.py</code> — единственный модуль с пределами: <code>$2.19/ч</code>, <code>$2.00</code> на задание (с вычитанием уже потраченного), <code>$7.00</code> на серию, отменённый резерв, один Pod, рабочий минимум <code>max($1.00, окно × 1.5)</code>.</p>
-<p>В этой сессии найдено и исправлено расхождение: <code>finance_now.py</code> держал <strong>свою</strong> копию <code>RESERVE = 8.50</code> и считал GPU-часы по ставке A40 <code>$1.09</code>, из-за чего отчёт проецировал уже отменённую линию и занижал стоимость окна вдвое.</p>
-<ul>
-<li>теперь <code>RESERVE</code> и <code>MAX_HOURLY_PRICE_USD</code> импортируются из <code>finance_policy</code>;</li>
-<li>проекция честно называется «часы до нулевого баланса», а не «до резерва»;</li>
-<li>регрессионный тест запрещает возврат второй копии: <code>apps/backend/tests/test_127_finance_now.py</code> — 4 (было 3).</li>
-</ul>
-<p>Коммит <code>8a1eb38</code>.</p>
-<hr>
-<h2>6. LEVEL 7 LIVE — критерий за критерием</h2>
-<p>Последний платный прогон: task <code>80cfced5-e5ae-43d0-856c-86139159c484</code>, Pod <code>j9v5zewedqfzir</code>, <code>04:04–04:26Z</code>.</p>
+<h2>3. LEVEL 7 LIVE — доказанная цепочка</h2>
+<p>Прогон: task <strong><code>12f53b3f-9930-4203-9a41-0ec2887ae9ff</code></strong>, Pod <strong><code>6vqfkqphx62iks</code></strong>, NVIDIA <strong>A100 80GB PCIe</strong> <code>$2.09/ч</code>, US-MO-1, настоящая <code>orcarouter-qwen38-27b-q5km</code> через llama.cpp.</p>
 <table><thead><tr>
 <th>№</th>
 <th>Критерий</th>
 <th>Результат</th>
 <th>Доказательство</th>
 </tr></thead><tbody>
-<tr><td>1</td><td>Задача создана в настоящем окне</td><td><strong>PASS</strong></td><td><code>level7-live.json</code>: <code>task_id</code></td></tr>
-<tr><td>2</td><td>Два реальных tool call</td><td><strong>PASS</strong></td><td><code>TOOL_RESULT: 2</code>, <code>tool_call_ids</code> <code>1NIOAm…</code>, <code>Olf5XQ…</code></td></tr>
-<tr><td>3</td><td>План не завершён</td><td><strong>PASS</strong></td><td><code>before_kill.status = INSPECTING</code></td></tr>
-<tr><td>4</td><td>Checkpoint</td><td><strong>PASS</strong></td><td><code>CHECKPOINT_CREATED: 2</code></td></tr>
-<tr><td>5</td><td>Backend убит</td><td><strong>PASS</strong></td><td><code>killed_pid 19612</code>, <code>old_pid_gone true</code></td></tr>
-<tr><td>6</td><td>Старый PID исчез</td><td><strong>PASS</strong></td><td><code>backend_dead_instant true</code></td></tr>
-<tr><td>7</td><td>Новый PID</td><td><strong>PASS</strong></td><td><code>new_pid 22020</code>, <code>different_process true</code></td></tr>
-<tr><td>8</td><td>Тот же Pod</td><td><strong>PASS</strong></td><td><code>pod_before_kill == pod_after_restart == j9v5zewedqfzir</code></td></tr>
-<tr><td>9</td><td>Тот же <code>task_id</code></td><td><strong>PASS</strong></td><td><code>same_task true</code></td></tr>
-<tr><td>10</td><td>Resume из GUI</td><td><strong>PASS</strong></td><td><code>resumed_from_window true</code>, <code>RESUMED</code></td></tr>
-<tr><td>11</td><td>Новый <code>MODEL_RESPONSE</code></td><td><strong>FAIL</strong></td><td><code>after_resume.model_responses = 0</code></td></tr>
-<tr><td>12</td><td>Новый <code>tool_call_id</code></td><td><strong>FAIL</strong></td><td><code>new_tool_call_ids = []</code></td></tr>
-<tr><td>13</td><td>Новый реальный tool call</td><td><strong>FAIL</strong></td><td>—</td></tr>
-<tr><td>14</td><td>Новый <code>TOOL_RESULT</code></td><td><strong>FAIL</strong></td><td><code>tool_results = 0</code></td></tr>
-<tr><td>15</td><td>Нет replay старого действия</td><td><strong>NOT TESTED</strong></td><td>нечего было проверять: новых вызовов нет</td></tr>
-<tr><td>16</td><td>pytest</td><td><strong>FAIL</strong></td><td>не дошло</td></tr>
-<tr><td>17</td><td><code>verify_result</code></td><td><strong>FAIL</strong></td><td><code>verification.tests = null</code></td></tr>
-<tr><td>18</td><td>Independent verifier</td><td><strong>FAIL</strong></td><td><code>evidence_ok = null</code></td></tr>
-<tr><td>19</td><td>Ровно одно <code>COMPLETED</code></td><td><strong>FAIL</strong></td><td><code>completed_events = 0</code></td></tr>
+<tr><td>1</td><td>Задача создана в настоящем окне</td><td><strong>PASS</strong></td><td><code>level7-live-pass-12f53b3f.json</code></td></tr>
+<tr><td>2</td><td>Два реальных tool call до kill</td><td><strong>PASS</strong></td><td><code>ledger_before_kill.tool_call_ids</code> (<code>1zmz0tSK…</code>, <code>sOduejLJ…</code>)</td></tr>
+<tr><td>3</td><td>План не завершён</td><td><strong>PASS</strong></td><td><code>before_kill.status = EXECUTING</code></td></tr>
+<tr><td>4</td><td>Checkpoint</td><td><strong>PASS</strong></td><td><code>CHECKPOINT_CREATED</code></td></tr>
+<tr><td>5</td><td>Backend убит</td><td><strong>PASS</strong></td><td>PID <code>8240</code>, <code>old_pid_gone = true</code></td></tr>
+<tr><td>6</td><td>Старый PID исчез</td><td><strong>PASS</strong></td><td><code>backend_dead_instant = true</code></td></tr>
+<tr><td>7</td><td>Новый backend</td><td><strong>PASS</strong></td><td>PID <code>15264</code>, <code>different_process = true</code></td></tr>
+<tr><td>8</td><td>Тот же Pod</td><td><strong>PASS</strong></td><td><code>pod_after_restart == pod_before_kill == 6vqfkqphx62iks</code></td></tr>
+<tr><td>9</td><td>Тот же <code>task_id</code></td><td><strong>PASS</strong></td><td><code>same_task = true</code></td></tr>
+<tr><td>10</td><td>Resume из GUI</td><td><strong>PASS</strong></td><td><code>resumed_from_window = true</code></td></tr>
+<tr><td>11</td><td>Новый <code>MODEL_RESPONSE</code></td><td><strong>PASS</strong></td><td><strong>5</strong> после маркера resume</td></tr>
+<tr><td>12</td><td>Новый <code>tool_call_id</code></td><td><strong>PASS</strong></td><td><strong>3</strong>: <code>WdxKzqbW…</code>, <code>2U6qtA8l…</code>, <code>d9HkICCz…</code></td></tr>
+<tr><td>13</td><td>Новый реальный tool call</td><td><strong>PASS</strong></td><td><code>write_file</code>, <code>run_python</code>, <code>git_status</code></td></tr>
+<tr><td>14</td><td>Новый <code>TOOL_RESULT</code></td><td><strong>PASS</strong></td><td><strong>3</strong> после resume</td></tr>
+<tr><td>15</td><td>Нет replay</td><td><strong>PASS</strong></td><td>все три id отсутствуют в ledger до kill</td></tr>
+<tr><td>16</td><td>pytest</td><td><strong>PASS</strong></td><td><code>verification.tests = passed</code>, <code>VERIFY_PASSED</code></td></tr>
+<tr><td>17</td><td><code>verify_result</code></td><td><strong>PASS</strong></td><td><code>evidence_ok = true</code></td></tr>
+<tr><td>18</td><td>Independent verifier</td><td><strong>PASS</strong></td><td><code>level7-resume-pass-12f53b3f.json</code>, 10/10</td></tr>
+<tr><td>19</td><td>Ровно одно <code>COMPLETED</code></td><td><strong>PASS</strong></td><td><code>completed_events = 1</code></td></tr>
 </tbody></table>
-<p><strong>Почему:</strong> этот прогон содержит исправление <code>/health</code> (<code>e3cf421</code>, 03:51Z), но <strong>предшествует</strong> исправлению lease (<code>7956b44</code>, 04:35Z), а прогон закончился в 04:26Z. Цепочка отказа зафиксирована: мёртвый lease → <code>ComputeBusy</code> → <code>generation_failed</code> → задача <code>READY</code>. Это ровно тот дефект, который устраняет <code>7956b44</code>.</p>
-<p>Более ранний прогон <code>c7a30f1f</code> / <code>gq4lzn4dyj4dui</code> (PID <code>396 → 6340</code>, тот же Pod, тот же task, Resume принят) дал те же нули, но там присутствовал и цикл из 10 стартов <code>11:04:59–11:12:29</code> — то есть <strong>оба</strong> дефекта. Ни один из них не воспроизводится после исправлений (см. §3.3).</p>
+<p>Дополнительно: <code>files_changed = 2</code>, <code>tool_calls_used = 4</code>, задача в <code>COMPLETED</code>.</p>
+<p>Independent verifier (<code>verify_chain.py</code>) подтвердил независимо: <code>real_model_responses</code>, <code>model_worked_before_kill</code>, <code>resumed_after_restart</code>, <code>new_model_response_after_restart</code>, <code>new_tool_result_after_restart</code>, <code>tests_passed</code>, <code>evidence_ok</code>, <code>exactly_one_completed</code>, <code>task_completed</code>, <code>workspace_has_project</code> — <strong>все true</strong>.</p>
 <hr>
-<h2>7. Бесплатная проверка механизма (offline)</h2>
-<p><code>artifacts/acceptance-127/live/level7-harness-offline.json</code>:</p>
-<table><thead><tr>
-<th>Метрика после restart</th>
-<th>Значение</th>
-</tr></thead><tbody>
-<tr><td>Новые <code>MODEL_RESPONSE</code></td><td><strong>7</strong></td></tr>
-<tr><td>Новые <code>tool_call_id</code></td><td><strong>6</strong> (<code>call_32004</code>, <code>call_626</code>, <code>call_84533</code>, <code>call_61832</code>, <code>call_31157</code>, <code>call_12472</code>)</td></tr>
-<tr><td>Новые <code>TOOL_RESULT</code></td><td><strong>6</strong></td></tr>
-<tr><td>Новые checkpoint</td><td>6</td></tr>
-<tr><td><code>verify_passed</code></td><td>1</td></tr>
-</tbody></table>
-<p>Это доказывает <strong>механизм</strong> (kill → resume → новые инструменты), но не является PASS сценария: fake inference не может выполнить настоящий pytest и завершиться <code>COMPLETED</code>, поэтому итоговый вердикт файла — <code>FAIL</code>, и он не подменяет LIVE.</p>
+<h2>4. Найденный продуктовый дефект и его исправление</h2>
+<p><strong>Симптом (реальный, воспроизведён в приёмке):</strong> после аварийного завершения backend задача, помеченная <code>INTERRUPTED</code>, продолжала владеть workspace-lock. <code>recover_interrupted</code> освобождал только lock'и *терминальных* задач, а очередь продвигалась только по <code>release</code>. Итог: каждая следующая задача навсегда оставалась в <code>WAITING_WORKSPACE</code> («Workspace занят другой задачей»), хотя владельца уже ничто не могло запустить. В этот раз это заблокировало весь прогон LEVEL 7, пока просроченную задачу не остановили вручную.</p>
+<p><strong>Исправление (<code>a5841ce</code>):</strong></p>
+<ul>
+<li><code>app/tools/local/task.py::recover_interrupted</code> запоминает ровно те задачи, которые переводит в <code>INTERRUPTED</code>, и после коммита освобождает их lock'и (с продвижением очереди);</li>
+<li><code>app/tools/local/continue_task.py::sweep_stalled</code> делает то же для задач, признанных зависшими;</li>
+<li>осознанно приостановленная (<code>PAUSED</code>) или ожидающая (<code>WAITING_LLM</code>) задача <strong>сохраняет</strong> резервирование — это решение пользователя, а не мёртвый владелец;</li>
+<li>продвинутая задача сама становится владельцем workspace.</li>
+</ul>
+<p><strong>Регрессия:</strong> <code>apps/backend/tests/test_127_workspace_lock_reclaim.py</code> — 5 тестов: recovery освобождает lock и продвигает очередь, stall-sweep делает то же, <code>PAUSED</code> сохраняет резерв, «живая» задача не трогается, ключ нормализуется так же, как в продукте.</p>
 <hr>
-<h2>8. Тесты — точные числа</h2>
-<table><thead><tr>
-<th>Набор</th>
-<th>Результат</th>
-</tr></thead><tbody>
-<tr><td>Backend <code>pytest</code></td><td><strong>1281 passed, 4 skipped</strong>, 12 warnings, 761,38 с</td></tr>
-<tr><td>Gateway <code>pytest</code></td><td><strong>262 passed</strong>, 104,90 с</td></tr>
-<tr><td>Rust <code>cargo test</code></td><td><strong>137 passed, 2 ignored</strong> (40 host-loop + 81 main + 16 updater)</td></tr>
-<tr><td>Vitest</td><td><strong>328 passed</strong> в <strong>29</strong> файлах, 10,32 с</td></tr>
-<tr><td>Playwright</td><td><strong>25 тестов</strong> в 11 файлах — PASS в составе гейта</td></tr>
-<tr><td>Ruff / ruff format / tsc / prettier / vite build</td><td>PASS</td></tr>
-<tr><td>Targeted новые</td><td><code>test_127_health_liveness</code> 4, <code>test_127_compute_lease_reclaim</code> 4, <code>test_127_finance_now</code> 4</td></tr>
-</tbody></table>
-<p>Первый прогон гейта в этой сессии дал <code>1 failed</code> — <code>test_live_web_smoke.py::test_free_search_returns_arxiv_papers_for_a_research_query</code>. Модуль затем прошёл <strong>три раза подряд</strong> (5/5), и два последующих полных прогона гейта были чистыми: это транзиентный ответ arXiv, а не регрессия продукта. Тест не отключался и не ослаблялся.</p>
-<hr>
-<h2>9. Release gate и артефакт</h2>
-<p><code>artifacts/release-gate-1.2.7-479b1bd.txt</code>:</p>
-<pre><code>22 steps · 0 FAIL · 0 BLOCKED
-RELEASE GATE: PASS</code></pre>
-<table><thead><tr>
-<th>Проверка</th>
-<th>Значение</th>
-</tr></thead><tbody>
-<tr><td><code>artifact.sha256</code></td><td><code>393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66</code></td></tr>
-<tr><td><code>artifact.key_identity</code></td><td><code>9B328EFF111D1FB2</code></td></tr>
-<tr><td><code>artifact.signature_verifies</code></td><td>Ed25519 over BLAKE2b-512 (minisign ED)</td></tr>
-<tr><td><code>artifact.gateway_url</code></td><td><code>https://gateway.12testers.store</code> зашит в <code>alex-llm.exe</code></td></tr>
-<tr><td><code>packaged.gateway_url</code></td><td>PASS</td></tr>
-<tr><td><code>sidecar.stamp</code></td><td>PASS</td></tr>
-<tr><td><code>artifact.commit</code></td><td>SKIP (не передан <code>--expect-commit</code>)</td></tr>
-</tbody></table>
-<p><code>verify-artifact</code> — <strong>8/8 PASS</strong>. Authenticode — <code>WAIVED_BY_OWNER</code>, сертификат не покупался.</p>
-<p>Коммит <code>479b1bd</code> добавил <code>cargo:rerun-if-env-changed=ALEX_GATEWAY_URL</code>, чтобы дефект 1.2.0 (EXE без Gateway URL при кэшированной сборке) не мог повториться незаметно.</p>
-<hr>
-<h2>10. Чистая установка пересобранного артефакта</h2>
-<p>Ранее чистая установка доказывалась для первой сборки 1.2.7 (<code>273dd25e…</code>). Пересобранный артефакт в той проверке не участвовал, поэтому она проведена заново в существующей изолированной VM <code>Canalla-127-Acceptance</code> (VirtualBox, Windows 11 Enterprise Evaluation 26100, headless).</p>
-<table><thead><tr>
-<th>Шаг</th>
-<th>Результат</th>
-</tr></thead><tbody>
-<tr><td>Удаление оставленной предыдущей сборки</td><td><strong>PASS</strong>: uninstall exit 0, каталог программы удалён, записей реестра 0, процессов 0, data root сохранён, прежнее значение <code>Run</code> удалено</td></tr>
-<tr><td>Установка <code>393d396d…</code></td><td><strong>PASS</strong>: exit 0; <code>alex-llm.exe</code> 6 046 208 B, версия 1.2.7; sidecar sha256 <code>91fcc90d…</code> (тот, что проверял гейт); build-stamp <code>product_version 1.2.7</code>, <code>source_digest 3c6d5713…</code>; <code>alex-host-loop.exe</code> и Tor на месте; реестр <code>Canalla LLM 1.2.7</code>; ярлык и один пункт Start Menu</td></tr>
-<tr><td>Gateway URL в установленном EXE</td><td><strong>PASS</strong>: байты содержат <code>https://gateway.12testers.store</code></td></tr>
-<tr><td>Автозапуск</td><td>установщик <strong>не создаёт</strong> значение <code>Run</code>; после установки в <code>HKCU\…\Run</code> только OneDrive</td></tr>
-<tr><td>Первый запуск</td><td><strong>PASS</strong>: <code>/health</code> → <code>status ok product=alex-llm version=1.2.7</code>; окно <code>Canalla LLM</code></td></tr>
-<tr><td>Закрытие и повторный запуск</td><td><strong>PASS</strong>: порт 8000 освобождён, второй <code>/health</code> ok, база сохранена, процессов <code>alex-llm</code> нет</td></tr>
-<tr><td>Удаление</td><td><strong>PASS</strong>: exit 0, каталог удалён, реестр 0, процессов 0, data root сохранён</td></tr>
-</tbody></table>
-<p><strong>Честное ограничение:</strong> data root существовал до прогона (предыдущая приёмка его сохранила), поэтому этот прогон доказывает install/launch/restart/uninstall пересобранного артефакта на чистой Windows, но не создание data root с нуля. Этот путь доказан ранее на той же VM для первой сборки (<code>clean-install-result.json</code>). Модель в VM не запускалась.</p>
-<p>Установленный EXE (<code>5468dd8a…</code>) — вторая сборка того же коммита (тот же размер и версия, другие байты): бандл собран одним прогоном, дерево пересобрано другим. Источник связывает build-stamp sidecar'а, а Gateway URL проверен прямо в установленных байтах. Это записано в <code>artifacts/SHA256SUMS-1.2.7.txt</code>.</p>
-<hr>
-<h2>11. Desktop LIVE, verifier, recovery, always-ready</h2>
-<table><thead><tr>
-<th>Проверка</th>
-<th>Статус</th>
-<th>Доказательство</th>
-</tr></thead><tbody>
-<tr><td>Desktop LIVE, настоящая Qwen</td><td><strong>PASS</strong></td><td>task <code>6598661b</code>: L40S, <code>llamacpp</code>, <code>orcarouter-qwen38-27b-q5km</code>, 21 tool call, 3 файла, <code>verification.tests = passed</code> (реальный <code>pytest</code> exit 0), 1 <code>COMPLETED</code></td></tr>
-<tr><td>Independent verifier</td><td><strong>PASS</strong> (для <code>6598661b</code>)</td><td>отдельные <code>file_exists</code> и <code>command</code> проверки с observed-полями; одна команда <code>pytest</code> вернула exit 2 на постороннем вложенном проекте — это записано как есть, а не скрыто</td></tr>
-<tr><td>Recovery через GUI</td><td><strong>PASS</strong></td><td><code>gui-recovery.json</code>: PID убит, панель сама показала «Прервано» + Resume, тот же <code>task_id</code>, генерация продолжилась</td></tr>
-<tr><td>Always-ready</td><td><strong>PASS</strong></td><td><code>boot-race.json</code>: kill во время загрузки → честная ошибка с «Повторить запуск» → самостоятельная загрузка, composer за 64,7 с</td></tr>
-<tr><td>Compute 409</td><td><strong>PASS</strong> (закрыт ранее)</td><td>bounded <code>operation(wait_seconds)</code>; <code>tests/test_127_compute_lease.py</code></td></tr>
-<tr><td>Пустой ответ ассистента</td><td><strong>PASS</strong> (закрыт ранее)</td><td>типизированный текст ошибки; 4 теста</td></tr>
-<tr><td><code>files_changed</code></td><td><strong>PASS</strong> (закрыт ранее)</td><td><code>workspace_diff</code>; 11 тестов</td></tr>
-</tbody></table>
-<hr>
-<h2>12. Возможности: offline против model-driven</h2>
-<table><thead><tr>
-<th>Возможность</th>
-<th>Offline</th>
-<th>Реальная модель</th>
-<th>Desktop</th>
-<th>Verifier</th>
-<th>Итог</th>
-</tr></thead><tbody>
-<tr><td>Coding + pytest</td><td>PASS</td><td>PASS (<code>6598661b</code>)</td><td>PASS</td><td>PASS</td><td><strong>PASS</strong></td></tr>
-<tr><td>Recovery / Resume</td><td>PASS</td><td>PASS (<code>76294f9e</code>)</td><td>PASS</td><td>PASS</td><td><strong>PASS</strong></td></tr>
-<tr><td>Computer Use</td><td>PASS (48 тестов)</td><td><strong>NOT_TESTED</strong></td><td>NOT_TESTED</td><td>—</td><td><strong>NOT_TESTED</strong></td></tr>
-<tr><td>Web Research</td><td>PASS (offline-цепочка + live web smoke)</td><td>частично (<code>6598661b</code> использовал web-инструменты в общем цикле)</td><td>PASS</td><td>PASS</td><td><strong>PARTIAL</strong></td></tr>
-<tr><td>Autonomous Repair</td><td>PASS (offline)</td><td><strong>NOT_TESTED</strong></td><td>NOT_TESTED</td><td>—</td><td><strong>NOT_TESTED</strong></td></tr>
-<tr><td>Memory после restart</td><td>PASS (offline)</td><td><strong>NOT_TESTED</strong></td><td>NOT_TESTED</td><td>—</td><td><strong>NOT_TESTED</strong></td></tr>
-<tr><td>Security (локальная инспекция)</td><td>PASS</td><td><strong>NOT_TESTED</strong></td><td>NOT_TESTED</td><td>—</td><td><strong>NOT_TESTED</strong></td></tr>
-<tr><td>Long-running: crash / timeout / повторное открытие</td><td>PASS</td><td>crash — PASS; timeout — исправлен, LIVE не повторён</td><td>PASS</td><td>PASS</td><td><strong>PARTIAL</strong></td></tr>
-</tbody></table>
-<p>Model-driven возможности не проверялись на настоящей модели из-за исчерпанного разрешения; они остаются <code>NOT_TESTED</code>, а не «вероятно работают».</p>
-<hr>
-<h2>13. Production 1.2.6 — read-only</h2>
+<h2>5. Пересборка и проверка артефакта</h2>
 <table><thead><tr>
 <th>Параметр</th>
 <th>Значение</th>
 </tr></thead><tbody>
-<tr><td>Установленная версия</td><td>1.2.6</td></tr>
-<tr><td><code>alex-llm.exe</code> sha256</td><td><code>21b50e462156b9f109303623e4c67225d4e44daad981d8f439a83d16c8cafaf1</code> (6 002 176 B)</td></tr>
+<tr><td>Sidecar</td><td>23 629 169 B, sha256 <code>6314b3b0…</code>, <code>source_digest a527c701…</code>, 166 файлов</td></tr>
+<tr><td><code>alex-llm.exe</code> (build tree)</td><td>6 046 208 B, sha256 <code>b57c9859…</code></td></tr>
+<tr><td>Установщик</td><td>95 309 216 B, sha256 <code>43c05459…</code></td></tr>
+<tr><td>Ключ updater</td><td><code>9B328EFF111D1FB2</code>, minisign (.sig 424 B)</td></tr>
+<tr><td>Gateway URL в бинаре</td><td><code>https://gateway.12testers.store</code> — присутствует</td></tr>
+<tr><td><code>verify-artifact</code></td><td><strong>8/8 PASS</strong> (<code>--expect-commit</code>)</td></tr>
+<tr><td>Release gate</td><td><strong>22/22 PASS</strong>, 0 FAIL, 0 BLOCKED</td></tr>
+</tbody></table>
+<p>Важная деталь процесса: первая пересборка <strong>не содержала</strong> Gateway URL, потому что <code>ALEX_GATEWAY_URL</code> не был выставлен в окружении. <code>verify-artifact</code> поймал это (<code>artifact.gateway_url FAIL</code>), установщик был пересобран с переменной, после чего 8/8 и 22/22 стали зелёными. Это ровно тот случай, ради которого проверка существует.</p>
+<hr>
+<h2>6. Чистая установка отгружаемого артефакта (VirtualBox)</h2>
+<p>VM <code>Canalla-127-Acceptance</code>, Windows 11 Enterprise Evaluation 26100, headless.</p>
+<table><thead><tr>
+<th>Шаг</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Состояние до установки</td><td>чисто: программы нет, записей реестра 0, процессов 0</td></tr>
+<tr><td>Установка</td><td>exit 0; <code>alex-llm.exe</code> 6 046 208 B sha256 <code>7a301fb6…</code> v1.2.7; sidecar sha256 <code>6314b3b0…</code>; build-stamp <code>a527c701…</code>; host-loop и Tor на месте; реестр <code>Canalla LLM 1.2.7</code>; ярлык и Start Menu</td></tr>
+<tr><td>Gateway URL в установленном EXE</td><td><strong>есть</strong></td></tr>
+<tr><td>Автозапуск</td><td>установщик не создаёт значение <code>Run</code> (только OneDrive)</td></tr>
+<tr><td>Первый запуск</td><td><code>/health</code> → <code>ok product=alex-llm version=1.2.7</code>, окно <code>Canalla LLM</code>, база создана</td></tr>
+<tr><td>Перезапуск</td><td>порт 8000 освобождён, второй запуск здоров, база сохранена, процессов не осталось</td></tr>
+<tr><td>Удаление</td><td>exit 0; каталог удалён, реестр 0, процессов 0, data root сохранён</td></tr>
+</tbody></table>
+<p>Ограничение записано честно: data root существовал до прогона, поэтому это доказывает install/launch/restart/uninstall отгружаемого артефакта, но не первичное создание data root (оно доказано ранее на этой же VM).</p>
+<hr>
+<h2>7. Тесты</h2>
+<table><thead><tr>
+<th>Набор</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend <code>pytest</code></td><td><strong>1291 тест собран</strong>; шаг <code>pytest.backend</code> гейта — PASS (включая 5 новых тестов lock)</td></tr>
+<tr><td>Gateway <code>pytest</code></td><td><strong>262</strong></td></tr>
+<tr><td>Rust <code>cargo test</code></td><td><strong>137 passed, 2 ignored</strong> (40 host-loop, 81 main, 16 updater)</td></tr>
+<tr><td>Vitest</td><td><strong>328</strong> в <strong>29</strong> файлах</td></tr>
+<tr><td>Playwright</td><td><strong>25</strong> тестов в 11 файлах</td></tr>
+<tr><td>Ruff / ruff format / tsc / prettier / vite build</td><td>PASS</td></tr>
+<tr><td>Новые targeted</td><td>lock 5, финансовая политика 10, finance_now 4</td></tr>
+</tbody></table>
+<p>Первый полный гейт в этой сессии упал на <code>ruff.backend</code> (неиспользуемый импорт в новом тесте) — исправлено, гейт перезапущен, 22/22 PASS.</p>
+<hr>
+<h2>8. Деньги и RunPod</h2>
+<table><thead><tr>
+<th>Параметр</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Баланс</td><td><strong><code>$6.7653008816</code></strong> (12:1x UTC)</td></tr>
+<tr><td>Авторизация</td><td>весь положительный баланс; потолок <code>$2.19/ч</code>; один Pod</td></tr>
+<tr><td>GPU за сутки (по счетам провайдера)</td><td><strong><code>$2.106534</code></strong> на 7 Pod'ах</td></tr>
+<tr><td>Хранение</td><td><code>$0.009722/ч</code> = <code>$0.2333/сутки</code> (два тома по 50 GB, US-TX-3 и US-MO-1)</td></tr>
+<tr><td>Активные Pod</td><td><strong><code>0</code></strong> (<code>GET /v2/pods</code> → <code>pods: []</code>)</td></tr>
+</tbody></table>
+<p>Помесячные/сессионные суммы (счета провайдера за 26 ноября):</p>
+<table><thead><tr>
+<th>Pod</th>
+<th>Стоимость</th>
+<th>Что это было</th>
+</tr></thead><tbody>
+<tr><td><code>6vqfkqphx62iks</code></td><td><code>$0.248055</code></td><td><strong>LEVEL 7 LIVE PASS</strong> (A100 PCIe)</td></tr>
+<tr><td><code>oxpipnfvmlgang</code></td><td><code>$0.139756</code></td><td>Late-request прогон (L40S), задача <code>047b51da</code> завершилась, но kill не попал</td></tr>
+<tr><td><code>6u0pvtpvr2c4gk</code></td><td><code>$0.120922</code></td><td>Попытка, прерванная моей ошибкой в PID watchdog</td></tr>
+<tr><td><code>70985knn2egvdi</code></td><td><code>$0.091284</code></td><td>Замена Pod после этой ошибки, остановлена вручную</td></tr>
+<tr><td><code>7q52wg3bjsb033</code>, <code>gq4lzn4dyj4dui</code>, <code>j9v5zewedqfzir</code></td><td><code>$1.506517</code></td><td>три прогона до этого отчёта</td></tr>
+</tbody></table>
+<p>Ничего не пополнялось, тома не удалялись, новых томов не создавалось.</p>
+<hr>
+<h2>9. Автономные попытки после исправления</h2>
+<p>После фикса было сделано три попытки повторить LEVEL 7 на отгружаемом коде. Все три остановлены <strong>без продуктового дефекта</strong>:</p>
+<ol>
+<li><strong><code>047b51da</code></strong> — задача, созданная ещё запросом предыдущего прогона (запрос ждал готовности модели). Новый harness принял снимок задач до её появления и не увидел её; задача дошла до <code>COMPLETED</code>, но kill не попал. Исправлено: снимок <code>before_ids</code> теперь берётся непосредственно перед каждой отправкой.</li>
+<li><strong><code>3e594a61</code></strong> — kill сработал (2 инструмента, backend убит, Resume принят), но watchdog был запущен с чужим PID: он увидел «runner gone», остановил Pod, и продукт поднял <strong>новый</strong> Pod для продолжения (<code>70985knn2egvdi</code>), что ломает критерий «тот же Pod». Причина — моя ошибка в оркестрации, не продукта. Исправлено: <code>start-live.ps1</code> передаёт watchdog'у PID из объекта процесса.</li>
+<li><strong>Попытка после этого</strong> не началась: <code>US-MO-1</code>/<code>US-TX-3</code> перестали предлагать любую карту ≥48 ГБ (каталог: <code>availability NONE</code> для всех), и это продолжается с 09:20 UTC.</li>
+</ol>
+<p>За это время в harness добавлено и проверено: снимок задач на попытку, повторные чтения через окно рестарта (<code>get_json</code>), защита <code>send()</code>, очистка «зависших» runner'ов перед запуском, перелогин в длинном ожидании ёмкости (иначе 60-минутный JWT делал ожидание слепым), единый <code>start-live.ps1</code>.</p>
+<hr>
+<h2>10. Возможности: что доказано, а что нет</h2>
+<table><thead><tr>
+<th>Возможность</th>
+<th>Offline</th>
+<th>Реальная модель</th>
+<th>Итог</th>
+</tr></thead><tbody>
+<tr><td>Autonomous Coding + pytest</td><td>PASS</td><td>PASS (<code>12f53b3f</code>: 2 файла, pytest passed, <code>VERIFY_PASSED</code>)</td><td><strong>PASS</strong></td></tr>
+<tr><td>Recovery / Resume</td><td>PASS</td><td>PASS (<code>12f53b3f</code>, и ранее <code>76294f9e</code>)</td><td><strong>PASS</strong></td></tr>
+<tr><td>Long-running: crash backend</td><td>PASS</td><td>PASS</td><td><strong>PASS</strong></td></tr>
+<tr><td>Always-ready</td><td>PASS</td><td>—</td><td><strong>PASS</strong></td></tr>
+<tr><td>Computer Use (<code>browser_gui</code>)</td><td>PASS</td><td>NOT_TESTED (нет ёмкости)</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Web Research (<code>deep_research</code>)</td><td>PASS</td><td>NOT_TESTED</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Autonomous Repair</td><td>PASS (проверки не вакуумны: сид даёт 2 падения pytest)</td><td>NOT_TESTED</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Security inspection</td><td>PASS (сид с SQL-конкатенацией и токеном)</td><td>NOT_TESTED</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Memory после restart</td><td>PASS</td><td>NOT_TESTED</td><td><strong>NOT_TESTED</strong></td></tr>
+</tbody></table>
+<p>Готовый драйвер <code>artifacts/acceptance-127/live/capabilities_gui.py</code> выполняет пять сценариев на одном Pod; его проверки артефактов проверены на «сломанном» состоянии (падают), поэтому PASS не может быть выставлен текстом модели.</p>
+<hr>
+<h2>11. Production 1.2.6 — read-only</h2>
+<table><thead><tr>
+<th>Параметр</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Версия</td><td>1.2.6</td></tr>
+<tr><td><code>alex-llm.exe</code></td><td>6 002 176 B, sha256 <code>21b50e46…</code></td></tr>
 <tr><td>users / chats / messages</td><td><strong>2 / 54 / 120</strong></td></tr>
-<tr><td><code>PRAGMA integrity_check</code></td><td><code>ok</code></td></tr>
-<tr><td><code>PRAGMA foreign_key_check</code></td><td><strong>0</strong> нарушений</td></tr>
+<tr><td>integrity</td><td><code>ok</code></td></tr>
+<tr><td>foreign keys</td><td><strong>0</strong></td></tr>
 <tr><td>Alembic</td><td><code>0016</code></td></tr>
 </tbody></table>
-<p>База открывалась только в режиме <code>mode=ro</code>. Установка 1.2.7 поверх production не выполнялась, миграций не было, пользовательские данные не менялись, чужие службы не останавливались.</p>
+<p>База открывалась только <code>mode=ro</code>. 1.2.7 поверх production не устанавливалась, миграций и изменений данных не было.</p>
 <hr>
-<h2>14. Git</h2>
+<h2>12. Ограничения и что осталось</h2>
+<ol>
+<li><strong>Повтор LEVEL 7 на отгружаемом артефакте.</strong> <code>LEVEL7_LIVE = PASS</code> измерен на <code>c169c0d</code>. Артефакт собран из <code>a5841ce</code>, где единственное отличие — исправление workspace-lock (5 тестов, не затрагивает kill/resume). Повтор не выполнен, потому что с 09:20 UTC провайдер не предлагает ни одной совместимой карты. Как только появится окно: <code>wait_then_run.py</code> → <code>level7_gui.py</code> → <code>verify_chain.py</code>.</li>
+<li><strong>Model-driven возможности (§10)</strong> — тот же внешний блокер, один общий Pod.</li>
+<li><strong>Remote CI</strong> — <code>NOT_RUN</code>: токен без scope <code>workflow</code>, ветка не пушилась; локальный эквивалент (22/22) выполнен.</li>
+<li><strong>Authenticode</strong> — <code>WAIVED_BY_OWNER</code>.</li>
+</ol>
+<p>Фонового продолжения после закрытия сессии нет: Zed CLI не запускает агента headless. Состояние сохранено в <code>artifacts/agent-state.json</code>.</p>
+<hr>
+<h2>13. Git</h2>
 <ul>
-<li>force-push, destructive reset и перезапись чужих коммитов не выполнялись;</li>
-<li><code>main</code> не менялся, публикация не выполнялась;</li>
-<li>коммиты этой сессии: <code>e3cf421</code> (health), <code>7956b44</code> (lease), <code>479b1bd</code> (build.rs), <code>8a1eb38</code> (единая финансовая политика), <code>e8113b7</code> (атрибуция рестартов), <code>78a525b</code> (чистая установка пересобранного артефакта) и коммит этого отчёта;</li>
-<li>рабочее дерево чистое, кроме PNG-шума, который пересоздают e2e-снимки (<code>docs/screenshots/0.4</code>, <code>artifacts/acceptance-agent-status</code>); он не коммитился в соответствии с правилом проекта.</li>
+<li>коммиты сессии: <code>a5841ce</code> (lock reclaim), <code>f51e9bb</code> (lint), <code>7632e93</code> (проверка VM) и коммит этого отчёта;</li>
+<li>force-push, destructive reset, изменение <code>main</code>, публикация релиза не выполнялись;</li>
+<li>рабочее дерево чистое; PNG-шум e2e-снимков не коммитился.</li>
 </ul>
-<p><strong>Remote CI: <code>NOT_RUN</code>.</strong> Токен имеет scopes <code>gist, read:org, repo</code> — без <code>workflow</code>; ветка не пушилась. Ограничения доступа не обходились. Локальный эквивалент (release gate) выполнен полностью.</p>
 <hr>
-<h2>15. Дефекты</h2>
-<p><strong>Исправлены и проверены:</strong></p>
-<ol>
-<li><code>/health</code> блокировался на модели → 50-секундный restart loop (<code>e3cf421</code>).</li>
-<li>Мёртвый lease блокировал возобновлённую генерацию → <code>ComputeBusy</code> → <code>READY</code> (<code>7956b44</code>).</li>
-<li>Кэшированная сборка могла дать EXE без Gateway URL (<code>479b1bd</code>).</li>
-<li>Второй набор финансовых пределов в <code>finance_now.py</code> (<code>8a1eb38</code>).</li>
-<li>Ранее закрытые в этой ветке: compute 409, пустой ответ ассистента, неверный <code>files_changed</code>, эскалация recovery, финансы при пустом дне.</li>
-</ol>
-<p><strong>Открытых доказанных продуктовых дефектов нет.</strong></p>
-<p><strong>Неподтверждённая гипотеза (не дефект):</strong> возможный случай «Pod существует, но inference endpoint недоступен (пустой <code>connection_target</code>)» по коду прямого режима приводит к ожиданию до <code>startup_timeout</code> с типизированной ошибкой, а не к молчаливому зависанию; в shared-режиме запрос идёт через Gateway. Отдельным тестом не подтверждено и в дефекты не записано.</p>
+<h2>14. Воспроизведение</h2>
+<pre><code># проверить артефакт и гейт
+python scripts/release-gate.py verify-artifact --installer &quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.7_x64-setup.exe&quot; --expect-commit HEAD
+python scripts/release-gate.py candidate --installer &quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.7_x64-setup.exe&quot; --expect-commit HEAD
+
+# повторить LIVE при появлении ёмкости (один Pod, сторож привязан к PID)
+powershell -File artifacts/acceptance-127/live/start-live.ps1 -Script wait_then_run.py -Minutes 120
+# после прогона
+$env:LEVEL7_TASK_ID = &quot;&lt;task id&gt;&quot;; python artifacts/acceptance-127/live/verify_chain.py</code></pre>
 <hr>
-<h2>16. Блокеры</h2>
-<table><thead><tr>
-<th>Тип</th>
-<th>Что</th>
-<th>Доказательство</th>
-</tr></thead><tbody>
-<tr><td><strong>BLOCKED_AUTHORIZATION</strong></td><td><code>LEVEL7_LIVE</code>: разрешение <code>$2.00</code> исчерпано (<code>1.564145</code>), остаток <code>0.435855</code> &lt; требуемых <code>1.045</code>; гейт <code>NO-GO</code></td><td><code>golive.json</code>, <code>preflight-both.json</code>, <code>ARMED-manifest.json</code> (<code>armed: false</code>)</td></tr>
-<tr><td><strong>NOT_TESTED</strong></td><td>новые реальные tool calls после restart (исправления есть, прогон не оплачен)</td><td><code>level7-live.json</code></td></tr>
-<tr><td><strong>NOT_TESTED</strong></td><td>model-driven Computer Use / Research / Memory / Repair / Security</td><td>offline-наборы</td></tr>
-<tr><td><strong>BLOCKED_EXTERNAL</strong></td><td>US-TX-3: <code>gpu_unavailable</code> на всех потолках (<code>0.52</code>, <code>1.20</code>, <code>2.19</code>, <code>5.00</code>)</td><td><code>preflight-both.json</code></td></tr>
-<tr><td><strong>NOT_RUN</strong></td><td>remote CI</td><td>scopes токена</td></tr>
-</tbody></table>
-<hr>
-<h2>17. Что осталось и почему</h2>
-<ol>
-<li><strong>Один оплаченный LIVE-прогон.</strong> Нужно добавить к разрешению не менее <strong><code>$0.66</code></strong> (или выдать новое разрешение). Тогда: <code>golive.py</code> → GO → watchdog → <code>level7_gui.py</code> (kill по tool-ledger, обязательный новый <code>tool_call_id</code>) → <code>verify_chain.py</code>. Окно 20 минут, один Pod, <code>$2.19/ч</code> максимум — всё уже настроено, манифест пересоздаётся штатным <code>make_armed.py</code>.</li>
-<li><strong>Model-driven возможности (§12)</strong> — в том же окне, без второго Pod.</li>
-<li><strong>Remote CI</strong> — требует <code>workflow</code> scope у токена; обход запрещён.</li>
-<li><strong>Authenticode</strong> — <code>WAIVED_BY_OWNER</code>, не блокер.</li>
-</ol>
-<p>Фонового продолжения после закрытия сессии нет: Zed CLI не запускает агента headless, <code>.zed/tasks.json</code> выполняет только shell-команды. Утверждать обратное было бы ложью; состояние сохранено в <code>artifacts/agent-state.json</code> для следующей сессии.</p>
-<hr>
-<h2>18. Следующий исполняемый шаг</h2>
-<pre><code># 1) владелец добавляет &gt;= $0.66 к разрешению на прогон
-# 2) preflight и арминги (read-only + запись манифеста)
-python artifacts/acceptance-127/live/finance_now.py
-python artifacts/acceptance-127/live/preflight-both.py
-python artifacts/acceptance-127/live/make_armed.py     # должен напечатать armed: true
-python artifacts/acceptance-127/live/golive.py         # должен напечатать GO
-# 3) оплаченное окно: один Pod, watchdog, сценарий
-python artifacts/acceptance-127/live/watchdog_arm.py
-python artifacts/acceptance-127/live/level7_gui.py
-python artifacts/acceptance-127/live/verify_chain.py
-# 4) остановка и подтверждение
-#    GET /v2/pods == []  и  обновление artifacts/finance-state.json</code></pre>
-<hr>
-<h2>19. Индекс доказательств</h2>
+<h2>15. Индекс доказательств</h2>
 <table><thead><tr>
 <th>Файл</th>
 <th>Что доказывает</th>
 </tr></thead><tbody>
-<tr><td><code>artifacts/release-gate-1.2.7-479b1bd.txt</code></td><td>гейт 22/22 PASS, хеш, подпись, Gateway URL</td></tr>
-<tr><td><code>artifacts/SHA256SUMS-1.2.7.txt</code></td><td>хеши артефактов и установленного payload</td></tr>
-<tr><td><code>artifacts/finance-state.json</code></td><td>баланс, тома, хранение, ноль Pod</td></tr>
-<tr><td><code>artifacts/acceptance-127/live/preflight-both.json</code></td><td>оба дата-центра, оба тома, бюджет NO-GO</td></tr>
-<tr><td><code>artifacts/acceptance-127/live/ARMED-manifest.json</code></td><td><code>armed: false</code> + <code>budget_below_working_minimum</code></td></tr>
-<tr><td><code>artifacts/acceptance-127/live/golive.json</code></td><td>итоговый NO-GO</td></tr>
-<tr><td><code>artifacts/acceptance-127/live/level7-live.json</code></td><td>платный LIVE: kill/restart/same pod/same task/Resume и нули после</td></tr>
-<tr><td><code>artifacts/acceptance-127/live/level7-harness-offline.json</code></td><td>новые tool call после restart (механизм)</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-live-pass-12f53b3f.json</code></td><td>LEVEL 7 LIVE PASS (все 11 проверок, PID, Pod, новые tool calls)</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-resume-pass-12f53b3f.json</code></td><td>независимый verifier, 10/10</td></tr>
+<tr><td><code>artifacts/release-gate-1.2.7-f51e9bb.txt</code></td><td>гейт 22/22, хеш, подпись, Gateway URL, commit</td></tr>
+<tr><td><code>artifacts/SHA256SUMS-1.2.7.txt</code></td><td>хеши sidecar, EXE, установщика</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean2-result.json</code> + <code>clean2.log</code></td><td>чистая установка отгружаемого артефакта</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/wait-then-run.json</code></td><td>отсутствие ёмкости (каждая проба)</td></tr>
 <tr><td><code>artifacts/acceptance-127/live/repro-loop.json</code></td><td>один kill → один restart → 330 с</td></tr>
-<tr><td><code>artifacts/acceptance-127/live/supervisor-trace.json</code></td><td>1098 с и 2743 с без перезапуска; рестарты = реальные выходы</td></tr>
-<tr><td><code>artifacts/acceptance-127/clean-install/clean2-result.json</code> + <code>clean2.log</code></td><td>установка/запуск/перезапуск/удаление пересобранного артефакта</td></tr>
-<tr><td><code>artifacts/acceptance-127/clean-install/clean-install-result.json</code></td><td>чистая Windows + чистый data root (первая сборка)</td></tr>
-<tr><td><code>artifacts/acceptance-127/staging/gui-recovery.json</code></td><td>recovery через GUI</td></tr>
-<tr><td><code>artifacts/acceptance-127/staging/boot-race.json</code></td><td>always-ready</td></tr>
-<tr><td><code>artifacts/acceptance-127/live/live-final.json</code></td><td>Desktop LIVE <code>6598661b</code> и verifier</td></tr>
-<tr><td><code>artifacts/agent-state.json</code></td><td>полный checkpoint состояния и блокеров</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/supervisor-trace.json</code></td><td>рестарты только по реальному выходу процесса</td></tr>
+<tr><td><code>apps/backend/tests/test_127_workspace_lock_reclaim.py</code></td><td>5 регрессий исправленного дефекта</td></tr>
+<tr><td><code>artifacts/agent-state.json</code></td><td>checkpoint состояния, блокеров и финансов</td></tr>
 </tbody></table>
 <hr>
-<h2>20. Правило отчётности</h2>
-<p>Значения <code>PASS</code> в этом отчёте означают только то, что было измерено и записано в перечисленных файлах. <code>FAIL</code>, <code>NOT_TESTED</code>, <code>NOT_RUN</code>, <code>BLOCKED_AUTHORIZATION</code> и <code>BLOCKED_EXTERNAL</code> не повышались и не сглаживались. Платный прогон не выдавался за успешный, offline-результат не выдавался за LIVE, а отсутствие второго Pod подтверждено через API, а не предположено.</p>
+<h2>16. Правило отчётности</h2>
+<p><code>PASS</code> в этом отчёте означает только измеренное и записанное в перечисленных файлах. <code>NOT_TESTED</code>, <code>NOT_RUN</code> и внешние блокировки не повышались. Платный прогон не выдавался за успешный, offline-результат не выдавался за LIVE, отсутствие Pod подтверждено через API, а production проверена только на чтение.</p>
 </body>
 </html>

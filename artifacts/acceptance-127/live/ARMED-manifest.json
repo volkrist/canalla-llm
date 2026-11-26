@@ -1,13 +1,13 @@
 {
  "schema": 1,
- "armed_at": "2026-11-26T08:14:10+00:00",
- "git_head": "c169c0d76d7a36eae1426bc69aea9a6acb4f19c9",
+ "armed_at": "2026-11-26T12:09:06+00:00",
+ "git_head": "7632e9389541e3393a630a0d02d24d1e7ed98aad",
  "git_branch": "feature/canalla-1.2.7-overnight",
  "scenario": {
   "id": "canalla-127-live-desktop-level7",
   "prompt": "LIVE_GUI_TASK",
   "hashes": {
-   "driver": "e92d45fb871e50d223c8f8c5be09e22f6bc471af04188d3471b9e907f5a9aacc",
+   "driver": "e032379e5ad4b5d1ac5b2adf9e69f4dd6b61ef12b5098a40b1849aa21d5f446a",
    "verifier": "79436257c2cb9085f5380cd6d83ab4cd7b3b867a9fc833f47c16abb6fe773f1b",
    "watchdog": "0d3ff0eed33ce8f3ef458611396a0e907def96beb3314d37a5d35cf7e99f8c2e",
    "finance": "c498958944829fbc370e0d676d643d18661c87a322bf59f526ca62b3414d80e6",
@@ -24,30 +24,21 @@
   "prior_live_proof": "docs/report-2026-10-13-gpu-acceptance-us-mo-1.md"
  },
  "gpu": {
-  "candidate": {
-   "gpu": "NVIDIA A100 80GB PCIe",
-   "vram_gb": 80,
-   "hourly_rate": "2.09",
-   "cloud": "SECURE",
-   "datacenter": "US-MO-1",
-   "volume_id": "y92bt25ru8",
-   "availability": "LOW",
-   "storage_type": "regional_network_volume"
-  },
+  "candidate": null,
   "selection": "automatic, cheapest compatible inside the user's own ceiling"
  },
  "money": {
-  "balance_source": "finance_now 2026-11-26T08:13:56+00:00; preflight was 7.4042066223",
+  "balance_source": "finance_now 2026-11-26T12:09:00+00:00; preflight was 6.7653008816",
   "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
   "spent_history_usd": "5.3673535",
   "task_spent_history_usd": "1.564145",
   "reserve_usd": "0.00",
-  "affordable_usd": "7.4042066223",
+  "affordable_usd": "6.7653008816",
   "max_pods": 1,
   "max_hourly_price_usd": "2.19",
-  "window_usd": "0.6966666666666666666666666667",
-  "stop_margin_usd": "0.06966666666666666666666666667",
-  "required_usd": "0.7663333333333333333333333334",
+  "window_usd": "0.73",
+  "stop_margin_usd": "0.073",
+  "required_usd": "0.803",
   "shortfall_usd": "0",
   "budget_reasons": []
  },
@@ -56,7 +47,9 @@
   "max_minutes": 50,
   "terminates_only": "pods whose name starts with alex-llm-"
  },
- "preflight_sha256": "ec9eb70dca06cb9ed8ae156d5349423750418855adafd7897dae0a1b76a78fe4",
- "blockers": [],
- "armed": true
+ "preflight_sha256": "4439379ad1023a826bc971a7b8c9a3b8a87d1e8ad653fe24a614e5e467c63826",
+ "blockers": [
+  "no_bookable_candidate_in_mo1"
+ ],
+ "armed": false
 }

@@ -6,10 +6,10 @@
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
   "updated_at": "2026-11-26",
-  "head": "479b1bd42928e922070294056f6ad427c175e1f1",
+  "head": "7632e9389541e3393a630a0d02d24d1e7ed98aad",
   "head_note": "479b1bd is the fixed product code the installer was rebuilt from. It carries both root-cause fixes, the Gateway-URL rerun trigger and the finance-policy alignment; nothing after it is product code. Commits after 479b1bd are artifacts only: 8a1eb38 aligns finance_now with the single money policy; the final report commit follows.",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "LEVEL 7 LIVE is proven on the real model after both root-cause fixes: a real Qwen task survived a forced backend kill, was resumed from the real window, produced new tool calls and tool results after the restart, passed a real pytest and an independent verifier, and ended in exactly one COMPLETED. The Pod was stopped and the provider confirms none. What remains is the model-driven capability batch and the final release checks.",
+  "phase": "LEVEL 7 LIVE is PASS on the real model (task 12f53b3f: kill, restart, same Pod, same task, GUI Resume, new tool calls and tool results after the restart, real pytest, independent verifier, one COMPLETED). The workspace-lock deadlock the run exposed is fixed, tested and shipped in a rebuilt, signed installer that passed verify-artifact 8/8, the 22/22 release gate and the clean-VM cycle. What remains is a repeat of LEVEL 7 and the model-driven capability batch on the final binary: US-MO-1/US-TX-3 have shown no bookable 48 GB+ card since 09:20Z, so the paid runs are externally blocked on stock, not on money.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -155,6 +155,24 @@
       "name": "The rebuilt installer installs, runs and uninstalls on a clean Windows",
       "status": "PASS",
       "evidence": "clean2-result.json / clean2.log: uninstall the leftover build, install 393d396d…, health ok 1.2.7, restart keeps the database, uninstall leaves 0 registry entries and 0 processes, data root preserved, Gateway URL present in the installed EXE, no autostart value created"
+    },
+    {
+      "id": "FIX-LOCK",
+      "name": "An interrupted task releases its workspace lock",
+      "status": "PASS",
+      "evidence": "recover_interrupted and sweep_stalled now release the locks of exactly the tasks they interrupt (a paused/waiting task keeps its reservation). Found on 26 Nov 2026 when a task interrupted by the previous session blocked the whole LEVEL 7 run in WAITING_WORKSPACE forever. 5 tests in tests/test_127_workspace_lock_reclaim.py"
+    },
+    {
+      "id": "REBUILD-2",
+      "name": "Installer rebuilt from the lock fix, with the Gateway URL baked",
+      "status": "PASS",
+      "evidence": "sidecar 23629169 B sha256 6314b3b0…, source_digest a527c701…; setup.exe 95309216 B sha256 43c05459…; updater key 9B328EFF111D1FB2; the first rebuild lacked the Gateway URL (ALEX_GATEWAY_URL was not set) and verify-artifact caught it, so it was rebuilt with the variable set"
+    },
+    {
+      "id": "CLEAN-REBUILT-2",
+      "name": "The shipped installer installs, runs and uninstalls on the clean VM",
+      "status": "PASS",
+      "evidence": "clean2-result.json: clean guest, install exit 0, installed sidecar 6314b3b0…, Gateway URL in the installed bytes, /health ok 1.2.7, restart keeps the database, uninstall leaves 0 registry entries and 0 processes, data root preserved"
     }
   ],
   "money": {
@@ -172,9 +190,9 @@
       "8b9e9165 j9v5zewedqfzir A100-SXM4 $2.19 1208 s $0.734867 manual terminate (stall)",
       "80cfced5 j9v5zewedqfzir task id of that same Pod session (level7-live.json)"
     ],
-    "balance_usd": "7.2332444121",
+    "balance_usd": "6.7653008816",
     "reserve_usd": 0.0,
-    "above_reserve_usd": "7.2332444121",
+    "above_reserve_usd": "6.7653008816",
     "storage_per_hour_usd": "0.009722",
     "pods_active": 0,
     "state": "AUTHORIZED_WHOLE_BALANCE",
@@ -184,7 +202,7 @@
     "reserve_note": "reserve waived by the owner for this acceptance (RESERVE_WAIVED_BY_OWNER). The binding limit is the $2.00 task grant: 1.564145 used, 0.435855 left, while one 20-minute A100 window with one retry needs 1.045 at the cheapest bookable card ($2.09). Series 5.3673535 of 7.00.",
     "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.05 days at the current balance",
     "gpu_billed_today_usd": "1.506517",
-    "read_at": "2026-11-26T08:25:43+00:00",
+    "read_at": "2026-11-26T12:09:00+00:00",
     "task_remaining_usd": "0.435855",
     "accounting": "task_gpu_spend = provider /v2/billing/pods total for 2026-11-26 (all three final runs); task_spend adds the measured 0.009722/h storage for the task window. Series spend = the recorded 4.6363425 (01:10Z) plus the provider GPU delta since then.",
     "storage_burn_observed": "three reads: 7.4333732889 at 05:55:46Z, 7.4236510667 at 06:55:20Z, 7.4139288445 at 07:28:59Z; each step is exactly 0.009722 (both volumes), posted per whole hour. No GPU charge after 1.506517 for the day and zero Pods throughout.",
@@ -214,31 +232,40 @@
   },
   "release_artifact": {
     "name": "Canalla LLM_1.2.7_x64-setup.exe",
-    "size": 95291567,
-    "sha256": "393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66",
-    "built_from": "479b1bd42928e922070294056f6ad427c175e1f1",
+    "size": 95309216,
+    "sha256": "43c0545961398f8d92c10d9d419627a7951dd8ee9302b8b81d4c579f312bd289",
+    "built_from": "a5841ce",
     "updater_key": "9B328EFF111D1FB2",
     "authenticode": "WAIVED_BY_OWNER",
     "verify_artifact": "8/8 PASS",
-    "sidecar_sha256": "91fcc90d8792fa5b7a504e2c79915980f9a5c50b684207cca8f1ddb783078316",
-    "installed_exe_sha256": "ac2231b4f152a258b32d10b42344a95f5da33ef98fda936c2f83d8812f78a706"
+    "release_gate": "22/22 PASS at f51e9bb (artifacts/release-gate-1.2.7-f51e9bb.txt)",
+    "sidecar_sha256": "6314b3b0447f346cb0eebbca0f46ba020e38e673cffe955ef84f8349746bfd81",
+    "installed_exe_sha256": "7a301fb68ff6919f79eaaeab4ef274beb8289e7a0481b900a91982b31675478f",
+    "clean_vm": "PASS (artifacts/acceptance-127/clean-install/clean2-result.json)"
   },
   "blockers": [
     {
-      "kind": "NOT_RUN",
-      "what": "remote GitHub CI (token lacks workflow scope; branch never pushed)"
+      "kind": "BLOCKED_EXTERNAL",
+      "what": "no bookable 48 GB+ GPU in US-MO-1/US-TX-3 since 09:20Z: the catalogue reports availability NONE for every compatible card, so a repeat of LEVEL 7 and the capability batch cannot start. Money is not the blocker ($6.77 available)",
+      "evidence": "artifacts/acceptance-127/live/wait-then-run.json, preflight-both.json"
     },
     {
       "kind": "NOT_TESTED",
-      "what": "model-driven Computer Use / Web Research / Autonomous Repair / Security inspection / Memory after restart (LEVEL 7 LIVE is PASS; these run next on one shared Pod)"
+      "what": "model-driven Computer Use / Web Research / Autonomous Repair / Security / Memory",
+      "evidence": "capabilities_gui.py is ready; artifacts/acceptance-127/live/capabilities-live.json is absent"
+    },
+    {
+      "kind": "NOT_RUN",
+      "what": "remote GitHub CI (token lacks workflow scope; branch never pushed)"
     }
   ],
-  "next_executable_action": "one shared Pod for the model-driven capability batch (research, repair, security, memory), then stop it, then the final release gate and the production read-only check",
+  "next_executable_action": "a bookable compatible card -> wait_then_run.py starts level7_gui.py -> verify_chain; then the same Pod runs capabilities_gui.py; then stop the Pod and confirm GET /v2/pods == []",
   "harness": {
     "status": "LIVE_PASS",
     "evidence": "artifacts/acceptance-127/live/level7-live.json, level7-resume.json",
     "task": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
-    "pod": "6vqfkqphx62iks"
+    "pod": "6vqfkqphx62iks",
+    "repro": "artifacts/acceptance-127/live/repro-loop.json"
   },
   "launch_gate": {
     "script": "artifacts/acceptance-127/live/golive.py",
@@ -280,5 +307,31 @@
     "desktop_copy": true,
     "verdict": "RELEASE_BLOCKED_AUTHORIZATION",
     "written_at": "2026-11-26T07:30:00+00:00"
+  },
+  "live_pass": {
+    "task": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
+    "pod": "6vqfkqphx62iks",
+    "gpu": "NVIDIA A100 80GB PCIe $2.09/h",
+    "killed_pid": 8240,
+    "new_pid": 15264,
+    "new_tool_call_ids": [
+      "WdxKzqbWD9IsXBimkxficDFfTnzlyEu8",
+      "2U6qtA8lKB59pkkI5nqQUM8MoekaXuP3",
+      "d9HkICCzbGhp8T9VdlUOpl9fYQSVo7Ir"
+    ],
+    "after_resume": {
+      "model_responses": 5,
+      "tool_results": 3,
+      "checkpoints": 4,
+      "completed": 1,
+      "verify_passed": 1,
+      "new_tool_call_ids": [
+        "WdxKzqbWD9IsXBimkxficDFfTnzlyEu8",
+        "2U6qtA8lKB59pkkI5nqQUM8MoekaXuP3",
+        "d9HkICCzbGhp8T9VdlUOpl9fYQSVo7Ir"
+      ]
+    },
+    "verifier": "PASS (10 checks, level7-resume-pass-12f53b3f.json)",
+    "code": "proved before the workspace-lock fix; a repeat on the shipped binary is pending"
   }
 }
