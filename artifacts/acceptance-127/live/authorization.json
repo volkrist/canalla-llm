@@ -2,14 +2,14 @@
  "schema": 1,
  "kind": "continuation",
  "original_batch_id": "d516f71c83f347289452398e0f972f98",
- "created_at": "2026-11-25T23:10:09+00:00",
+ "created_at": "2026-11-26T01:11:38+00:00",
  "inherits_cap_usd": "5.00",
  "cumulative_spend_usd": "3.85",
  "new_cap_usd": null,
  "note": "The owner's $5.00 series cap is carried forward unchanged; this continuation adds no budget. The former three-Pod technical limit is lifted by the same instruction, so a linked continuation may create the one Pod this window needs.",
  "reserve_usd": "8.50",
  "max_concurrent_pods": 1,
- "balance_observed_usd": "8.9982241054",
- "affordable_usd": "0.4982241054",
+ "balance_observed_usd": "8.978779661",
+ "affordable_usd": "0.478779661",
  "historical_entries_modified": false
 }

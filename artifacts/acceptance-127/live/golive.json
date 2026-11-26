@@ -1,12 +1,12 @@
 {
  "planned_minutes": 20.0,
  "checked_at": null,
- "balance_usd": "8.9982241054",
- "above_reserve_usd": "0.4982241054",
+ "balance_usd": "8.978779661",
+ "above_reserve_usd": "0.478779661",
  "pods_active": 0,
  "manifest_armed": false,
- "manifest_head": "6be00e5f536612d0d4352e2d3d24b17e05fe4d94",
- "head": "f449bc1c46af01aff3a476aee943a7c18cc7c4a5",
+ "manifest_head": "7230355cfa26de3c2abc15580c70a2bc8e304062",
+ "head": "7230355cfa26de3c2abc15580c70a2bc8e304062",
  "capacity_source": "product unavailable: ConnectError",
  "cheapest_compatible": {
   "gpu": "NVIDIA A40",
@@ -14,8 +14,7 @@
  },
  "worst_case_with_retry_usd": "0.2950",
  "reasons": [
-  "manifest_not_armed:budget_below_working_minimum,no_bookable_candidate_in_mo1",
-  "manifest_for_another_commit"
+  "manifest_not_armed:budget_below_working_minimum,no_bookable_candidate_in_mo1"
  ],
  "verdict": "NO-GO"
 }

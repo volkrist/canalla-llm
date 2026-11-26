@@ -29,6 +29,22 @@ RESERVE = Decimal("8.50")
 OUT = ROOT / "artifacts" / "finance-state.json"
 
 
+def day_total(records: list[dict], day: str) -> Decimal:
+    """Provider GPU charges for one UTC day, always as a Decimal.
+
+    ``sum`` with no start value returns ``int`` 0 when the generator is empty, which made this
+    report crash on any day with no GPU billing rows. The explicit start keeps the type.
+    """
+    return sum(
+        (
+            Decimal(str(row.get("totalAmount") or 0))
+            for row in records or []
+            if str(row.get("startTime") or "").startswith(day)
+        ),
+        Decimal("0"),
+    )
+
+
 def main() -> int:
     key = key_or_exit()
     status, myself = call(
@@ -84,11 +100,7 @@ def main() -> int:
     status, pods_billing = call("/v2/billing/pods", key)
     gpu_today = Decimal("0")
     if status == 200 and isinstance(pods_billing, dict):
-        gpu_today = sum(
-            Decimal(str(row.get("totalAmount") or 0))
-            for row in pods_billing.get("records") or []
-            if str(row.get("startTime") or "").startswith(today)
-        )
+        gpu_today = day_total(pods_billing.get("records") or [], today)
 
     above = balance - RESERVE
     hours_to_reserve = (above / storage_per_hour) if storage_per_hour > 0 else None
