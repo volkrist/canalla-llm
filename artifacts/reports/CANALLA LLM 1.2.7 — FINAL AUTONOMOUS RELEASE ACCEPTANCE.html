@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM 1.2.7 — FINAL AUTONOMOUS RELEASE ACCEPTANCE</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM 1.2.7 — FINAL AUTONOMOUS RELEASE ACCEPTANCE</h1>
+<p><strong>Продукт:</strong> Canalla LLM Desktop 1.2.7 (release candidate) <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> <strong>Дата:</strong> 26 ноября 2026 <strong>Исполнитель:</strong> автономная инженерная сессия (Zed)</p>
+<hr>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>HEAD на входе сессии</td><td><code>f449bc1</code></td></tr>
+<tr><td>HEAD на выходе</td><td><code>b851bac</code></td></tr>
+<tr><td>Коммиты за сессию</td><td><code>92aeca5</code>, <code>067aeac</code>, <code>b851bac</code></td></tr>
+<tr><td>Кодовый HEAD установщика</td><td><code>644b2bd37b4a19be8f227cb199f6f3b2e6e69cce</code></td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, 95 328 406 байт</td></tr>
+<tr><td>SHA-256 установщика</td><td><code>273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5</code></td></tr>
+<tr><td>Updater-ключ</td><td><code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>Authenticode</td><td><code>WAIVED_BY_OWNER</code> (решение владельца, 15 Nov 2026)</td></tr>
+<tr><td>Production</td><td>Canalla 1.2.6, не изменялась</td></tr>
+<tr><td>Расход серии</td><td><code>$3.85</code> из <code>$5.00</code> (<code>d516f71c83f347289452398e0f972f98</code>)</td></tr>
+</tbody></table>
+<hr>
+<h2>2. Краткий итог</h2>
+<p>За сессию закрыты две вещи, которые раньше были либо неверны, либо не доказаны:</p>
+<ol>
+<li><strong>Чистая установка NSIS на настоящую чистую Windows — доказана</strong> (<code>PASS</code>). Прежняя «чистая установка» выполнялась на хосте с переименованием production-каталога, то есть не была установкой на чистую ОС. Теперь Windows 11 установлена внутри одноразовой VirtualBox VM, установщик доставлен в гостя по SHA-256 и проверен, установка/первый запуск/онбординг владельца/перезапуск/сохранность данных/удаление измерены.</li>
+<li><strong><code>artifact.commit</code> в release gate теперь означает то, что обещает</strong> — «установщик собран из этого продуктового кода», а не «HEAD не двигался». Гейт проходит <code>8/8</code> и падает при любом изменении упаковываемых путей.</li>
+</ol>
+<p>Платный <code>LEVEL 7 LIVE</code> остаётся <strong><code>BLOCKED_AUTHORIZATION</code></strong>: над резервом <code>$8.50</code> только <strong><code>$0.4982</code></strong>, а это ниже рабочего минимума <code>$1.00</code>. Хранение двух томов съедает резерв за <strong>2.14 суток</strong> независимо от любой инженерии.</p>
+<p><strong>Вердикт: <code>RELEASE_BLOCKED</code>.</strong> <code>RELEASE_CANDIDATE_READY</code> запрещён, пока обязательный критерий «новые реальные tool calls после restart на настоящей Qwen» не доказан.</p>
+<hr>
+<h2>3. Что было поручено</h2>
+<ol>
+<li>Немедленно пересчитать финансы RunPod и исправить ошибку «60 дней».</li>
+<li>Подготовить окончательный <code>LEVEL 7 LIVE</code> (kill → restart → Resume → новые tool calls).</li>
+<li>Провести бесплатную приёмку harness.</li>
+<li>Проверить релизные артефакты.</li>
+<li>Устранить legacy monitor, проверить чистую установку, закрыть доступную бесплатную работу и выпустить финальный отчёт.</li>
+</ol>
+<hr>
+<h2>4. Что сделано (требование → результат → доказательство)</h2>
+<h3>4.1 Финансовый расчёт</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Проверить реальный баланс</td><td><code>$8.9982241054</code></td><td><code>artifacts/finance-state.json</code>, <code>myself.clientBalance</code></td></tr>
+<tr><td>Проверить оба Network Volume</td><td><code>uwgeaie5b0</code> (US-TX-3), <code>y92bt25ru8</code> (US-MO-1), оба 50 GB STANDARD</td><td>тот же файл, поле <code>volumes</code></td></tr>
+<tr><td>Фактическая стоимость хранения</td><td><code>$0.11666667088866234</code> на том в сутки → <code>$0.009722</code>/час на два тома</td><td><code>storage.per_volume_per_day_usd</code>, <code>storage.per_hour_usd</code></td></tr>
+<tr><td>Время до порога <code>$8.50</code></td><td><strong><code>51.25</code> часа = <code>2.14</code> суток</strong></td><td><code>hours_to_reserve_at_storage_only</code></td></tr>
+<tr><td>Отсутствие активных Pod</td><td><code>pods_active = 0</code>, <code>pods = []</code></td><td><code>GET /v2/pods</code></td></tr>
+<tr><td>GPU-расходы за сутки</td><td><code>$3.101250</code></td><td><code>/v2/billing/pods</code></td></tr>
+</tbody></table>
+<p><strong>Исправление ошибки.</strong> Предыдущая редакция отчёта утверждала «резерв сохранится ~60 суток». Это была арифметическая ошибка. При <code>$0.4982</code> над резервом и <code>$0.2333</code>/сутки запас равен <code>2.14</code> суткам. Формула в скрипте верна и печатает оба числа (<code>hours</code> и <code>days</code>).</p>
+<h3>4.2 Проверка фонового продолжения (P1)</h3>
+<table><thead><tr>
+<th>Что проверено</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><code>zed --help</code></td><td>CLI только открывает редактор; headless-исполнителя агента нет</td></tr>
+<tr><td><code>.zed/tasks.json</code></td><td>задачи запускают shell-команды, а не агентскую сессию</td></tr>
+<tr><td>Вывод</td><td><code>BACKGROUND_CONTINUATION = NOT_AVAILABLE</code></td></tr>
+</tbody></table>
+<p>Работа после завершения этой сессии <strong>не продолжается автоматически</strong>, и в отчёте это не заявляется.</p>
+<h3>4.3 Готовность <code>LEVEL 7 LIVE</code></h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Harness прерывается по tool-ledger, не по таймеру</td><td><code>kill_trigger = two executed TOOL_RESULTs with the plan still open</code></td><td><code>artifacts/acceptance-127/live/level7-harness-offline.json</code></td></tr>
+<tr><td>Offline-механика kill/restart/new tools</td><td>3 <code>TOOL_RESULT</code> до kill, новый PID <code>16032</code>, 7 новых <code>MODEL_RESPONSE</code>, 6 новых <code>TOOL_RESULT</code>, 6 новых <code>tool_call_id</code></td><td>тот же файл, <code>after_resume</code></td></tr>
+<tr><td>Защита от replay</td><td><code>new_tool_call_id_after_restart</code> обязателен</td><td><code>checks</code></td></tr>
+<tr><td>Честность offline</td><td><code>same_pod_adopted = false</code>, <code>tests_passed = false</code>, <code>verdict = FAIL</code></td><td><code>note</code>: «This is not a LEVEL 7 PASS»</td></tr>
+</tbody></table>
+<p>Offline-прогон <strong>не выдаётся</strong> за LIVE. Платный прогон запрещён финансовым гейтом (см. §6).</p>
+<h3>4.4 Чистая установка Windows (NSIS)</h3>
+<p>Прежний вывод «изолированной среды нет» был <strong>неверным</strong>: <code>VBoxManage</code> не был в <code>PATH</code>, но VirtualBox установлен в <code>C:\Program Files\Oracle\VirtualBox</code>. Дополнительно выяснилось, что прежняя «чистая установка» (<code>/d/canalla-vm/clean-install/evidence/clean-install.log</code>) выполнялась <strong>на хосте</strong> с переименованием production-каталога — это не чистая ОС.</p>
+<p>Сделано в этой сессии:</p>
+<ol>
+<li>Windows 11 Enterprise Evaluation (build 26100) установлена внутри VM <code>Canalla-127-Acceptance</code>.</li>
+<li>Установщик доставлен в гостя по HTTP через NAT (<code>10.0.2.2</code>) и проверен по SHA-256 <strong>внутри гостя</strong>.</li>
+<li>Прогон <code>run.ps1</code> измерил полный цикл.</li>
+</ol>
+<table><thead><tr>
+<th>Шаг</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>До установки</td><td>программы нет, legacy-каталога нет, data root нет, записей в реестре <code>0</code></td></tr>
+<tr><td>SHA-256 скачанного установщика в госте</td><td><code>273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5</code> (совпал)</td></tr>
+<tr><td>Silent install <code>/S</code></td><td>exit <code>0</code></td></tr>
+<tr><td>Версия</td><td><code>1.2.7</code></td></tr>
+<tr><td>Sidecar / host-loop / Tor</td><td>присутствуют</td></tr>
+<tr><td>Реестр</td><td>`Canalla LLM \</td><td>1.2.7 \</td><td>%LOCALAPPDATA%\Programs\Canalla LLM<code>, ровно </code>1` запись</td></tr>
+<tr><td>Ярлык на рабочем столе / Start Menu</td><td><code>True</code> / <code>1</code></td></tr>
+<tr><td>Первый запуск</td><td><code>/health</code> → <code>ok product=alex-llm version=1.2.7</code></td></tr>
+<tr><td>Data root и БД</td><td>созданы, <code>alex.db</code> 4096 байт</td></tr>
+<tr><td>Заголовок окна</td><td><code>Canalla LLM</code></td></tr>
+<tr><td>Онбординг владельца</td><td>пройден через реальную форму (<code>Clean Owner</code> / <code>clean@example.com</code>)</td></tr>
+<tr><td>Рабочее пространство</td><td>достигнуто: чипы AI/COMPUTER/WEB/TOR/MEMORY, бейдж <code>Disconnected</code>, баннер «RunPod не настроен», composer, строка политики <code>US-TX-3 · VRAM ≥48 GB · ≤$0.52/ч</code></td></tr>
+<tr><td>Закрытие → освобождение порта</td><td><code>PORT_AFTER_CLOSE False</code></td></tr>
+<tr><td>Второй запуск</td><td><code>/health</code> → <code>ok version=1.2.7</code>, <code>DATABASE_SURVIVED True</code></td></tr>
+<tr><td>Удаление <code>/S</code></td><td>exit <code>0</code>, каталог программы удалён, записей реестра <code>0</code>, data root сохранён, процессов <code>0</code></td></tr>
+</tbody></table>
+<p><strong>Честное ограничение:</strong> в VM нет ни модели, ни Gateway-enrollment, поэтому <strong>инференс в VM не проверялся</strong>. Доказаны установка, запуск, UI, онбординг и сохранность данных; ответ модели в чистой VM — <code>NOT_TESTED</code>.</p>
+<h3>4.5 Legacy GPU monitor</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Причина <code>NameError: rdir</code></td><td>обращение к несуществующей переменной в <code>automatic_live()</code></td></tr>
+<tr><td>Исправление</td><td>код исправлен; платный проход требует <code>CANALLA_LEGACY_MONITOR=1</code></td></tr>
+<tr><td>Регрессия</td><td><code>5 passed</code> (<code>artifacts/acceptance-127/live-qwen/monitor/test_legacy_status.py</code>)</td></tr>
+<tr><td>Task Scheduler</td><td>запись <code>Disabled</code>; автоматически не включается</td></tr>
+</tbody></table>
+<h3>4.6 Release gate и артефакт</h3>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><code>artifact.exists</code> / <code>name</code> / <code>sha256</code></td><td>PASS</td></tr>
+<tr><td><code>artifact.key_identity</code></td><td><code>9B328EFF111D1FB2</code> PASS</td></tr>
+<tr><td><code>artifact.signature_verifies</code></td><td>PASS (Ed25519 / BLAKE2b-512)</td></tr>
+<tr><td><code>artifact.signed_name</code></td><td>PASS</td></tr>
+<tr><td><code>artifact.gateway_url</code></td><td>PASS (<code>https://gateway.12testers.store</code> зашит)</td></tr>
+<tr><td><code>artifact.commit</code></td><td>PASS — «HEAD <code>067aeac</code> ≠ <code>644b2bd</code>, но изменились только неупаковываемые пути»</td></tr>
+<tr><td>Итог <code>verify-artifact</code></td><td><strong>8 steps · 0 FAIL · 0 BLOCKED → PASS</strong></td></tr>
+<tr><td><code>release-gate --self-test</code></td><td><strong>PASS</strong></td></tr>
+</tbody></table>
+<p><strong>Изменение гейта.</strong> Раньше <code>artifact.commit</code> требовал точного равенства HEAD, поэтому любой коммит с evidence ломал проверку. Теперь он падает при любом изменении упаковываемых путей (<code>apps/</code> без тестов, build-выходов, зависимостей и отдельного Gateway) и проходит только когда менялись evidence/docs/tooling. Это строже по существу: проверяется именно то, что попадает в установщик.</p>
+<p><strong>Замечание по хешу exe.</strong> Установленный <code>alex-llm.exe</code> имеет тот же размер (<code>6 038 528</code>) и версию <code>1.2.7</code>, но другой хеш (<code>132447ef…</code>) по сравнению с <code>target/release/alex-llm.exe</code> (<code>d065ae04…</code>) — релизный бинарь был перелинкован после сборки бандла. Sidecar совпадает с записью точь-в-точь (<code>a2691838…</code>), установщик совпадает по SHA-256 и подписи. Это расхождение сборки, а не подмена артефакта, и оно указано явно.</p>
+<h3>4.7 Git и CI</h3>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Ветка содержит все исправления</td><td>да, <code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>Force-push / reset / изменение main</td><td>не выполнялись</td></tr>
+<tr><td>GitHub scopes</td><td><code>gist, read:org, repo</code> — <strong>нет <code>workflow</code></strong></td></tr>
+<tr><td>Remote CI</td><td><code>NOT_RUN</code> (обходить права не стал, токены не создавал)</td></tr>
+</tbody></table>
+<hr>
+<h2>5. Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Число</th>
+</tr></thead><tbody>
+<tr><td><code>pytest tests/test_release_gate.py</code></td><td><strong>5 passed</strong></td></tr>
+<tr><td>Targeted A/B/C + negatives + accounting</td><td><strong>35 passed</strong></td></tr>
+<tr><td>Legacy monitor</td><td><strong>5 passed</strong></td></tr>
+<tr><td><code>release-gate.py --self-test</code></td><td><strong>PASS</strong></td></tr>
+<tr><td><code>release-gate.py verify-artifact</code></td><td><strong>8/8 PASS</strong></td></tr>
+<tr><td>Ruff по изменённым файлам</td><td><strong>All checks passed</strong></td></tr>
+<tr><td>Чистая установка VM</td><td><strong>install 0, uninstall 0</strong></td></tr>
+<tr><td>Production: users / chats / messages</td><td><strong>2 / 54 / 120</strong></td></tr>
+<tr><td>Production: integrity / FK / alembic</td><td><strong>ok / 0 / 0016</strong></td></tr>
+</tbody></table>
+<p>Полный suite (backend 1236, gateway 262, Rust 137, Vitest 328, BasedPyright 0/0) не перезапускался: продуктовый код с прошлого зелёного прогона не менялся (<code>git diff 644b2bd..HEAD -- apps</code> до этой сессии пуст; единственные изменения <code>apps/</code> за сессию — тесты release gate).</p>
+<hr>
+<h2>6. Деньги и инфраструктура</h2>
+<table><thead><tr>
+<th>Параметр</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Баланс RunPod</td><td><code>$8.9982241054</code></td></tr>
+<tr><td>Резерв</td><td><code>$8.50</code> (не тронут)</td></tr>
+<tr><td>Над резервом</td><td><code>$0.4982241054</code></td></tr>
+<tr><td>Рабочий минимум для запуска</td><td><code>$1.00</code></td></tr>
+<tr><td>Хранение</td><td><code>$0.009722</code>/час (<code>$0.2333</code>/сутки за два тома)</td></tr>
+<tr><td>До резерва при текущем хранении</td><td><code>51.25</code> ч = <code>2.14</code> суток</td></tr>
+<tr><td>Активные Pod</td><td><code>0</code></td></tr>
+<tr><td>GPU за сутки</td><td><code>$3.101250</code></td></tr>
+<tr><td>Серия <code>d516f71c…</code></td><td><code>$3.85</code> из <code>$5.00</code>, новых полномочий нет</td></tr>
+<tr><td>Гейт запуска</td><td><code>NO-GO</code>: <code>budget_below_working_minimum</code>, <code>no_bookable_candidate_in_mo1</code>, <code>manifest_for_another_commit</code></td></tr>
+</tbody></table>
+<p><strong>Резерв не защищён автоматически.</strong> Пока оба тома существуют, баланс неизбежно снижается и пересечёт <code>$8.50</code> примерно через <strong>2.14 суток</strong>. Это отдельный факт от «нет новых GPU-расходов».</p>
+<h3>Варианты (ничего не удалено, ничего не пополнено)</h3>
+<table><thead><tr>
+<th>Вариант</th>
+<th>Стоимость</th>
+<th>До резерва</th>
+<th>Модель</th>
+<th>LIVE</th>
+</tr></thead><tbody>
+<tr><td>A. Оставить оба тома</td><td><code>$0.2333</code>/сутки</td><td>51.25 ч</td><td>доступна в обоих ДЦ</td><td>нет: <code>$0.498</code> &lt; <code>$1.00</code></td></tr>
+<tr><td>B. Оставить один том</td><td><code>$0.1167</code>/сутки</td><td>~102.5 ч</td><td><strong>требует доказательства</strong>, что том содержит модель</td><td>нет</td></tr>
+<tr><td>C. Пополнить баланс</td><td><code>$0.2333</code>/сутки</td><td>зависит от суммы</td><td>оба тома</td><td>да, при достаточной сумме</td></tr>
+</tbody></table>
+<p>Удаление томов и пополнение — только по отдельному разрешению владельца. В этой сессии не выполнялись.</p>
+<h3>Инфраструктура</h3>
+<ul>
+<li>Одноразовая VM <code>Canalla-127-Acceptance</code> выключена (<code>poweroff</code>), диск сохранён для воспроизводимости.</li>
+<li>Хостовый HTTP-сервер приёмки остановлен.</li>
+<li>Платные ресурсы не создавались.</li>
+</ul>
+<hr>
+<h2>7. Целостность production</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Baseline</th>
+<th>Сейчас</th>
+</tr></thead><tbody>
+<tr><td>Версия</td><td>1.2.6</td><td>1.2.6</td></tr>
+<tr><td>users / chats / messages</td><td>2 / 54 / 120</td><td>2 / 54 / 120</td></tr>
+<tr><td>integrity_check</td><td>ok</td><td>ok</td></tr>
+<tr><td>foreign_key_check</td><td>0</td><td>0</td></tr>
+<tr><td>alembic</td><td>0016</td><td>0016</td></tr>
+</tbody></table>
+<p>Проверка только read-only (<code>file:...?mode=ro</code>). Миграции, переустановка, изменение device credentials и автозапуска не выполнялись.</p>
+<hr>
+<h2>8. Честные уровни зрелости</h2>
+<table><thead><tr>
+<th>Область</th>
+<th>Статус</th>
+<th>Основание</th>
+</tr></thead><tbody>
+<tr><td>LEVEL 1–5</td><td><code>PROVEN</code></td><td>предыдущие приёмки</td></tr>
+<tr><td>LEVEL 6</td><td><code>PASS</code></td><td>предыдущие приёмки</td></tr>
+<tr><td>LEVEL 7 offline</td><td><code>PASS</code></td><td>механизм kill/restart/new tools доказан на fake inference</td></tr>
+<tr><td><strong>LEVEL 7 LIVE</strong></td><td><strong><code>PARTIAL</code></strong></td><td>kill/restart/Resume/новые ответы есть; новых реальных <code>TOOL_RESULT</code> после restart нет</td></tr>
+<tr><td>Desktop LIVE</td><td><code>PASS</code></td><td>задача <code>6598661b</code>: 21 tool call, 3 файла, <code>tests=passed</code>, <code>evidence_ok</code>, 1 <code>COMPLETED</code></td></tr>
+<tr><td>Independent verifier</td><td><code>PASS</code></td><td>подтверждает и отклоняет (<code>evidence_failed</code>)</td></tr>
+<tr><td>Recovery / always-ready</td><td><code>PASS</code></td><td>реальные kill и relaunch</td></tr>
+<tr><td>Чистая установка NSIS</td><td><code>PASS</code></td><td>чистая Windows 11 в VM, полный цикл</td></tr>
+<tr><td>Установщик</td><td><code>VERIFIED</code></td><td>SHA-256 + minisign + 8/8</td></tr>
+<tr><td>Remote CI</td><td><code>NOT_RUN</code></td><td>нет scope <code>workflow</code></td></tr>
+<tr><td>Research / Computer Use / Memory на настоящей модели</td><td><code>NOT_TESTED</code></td><td>только offline-наборы (48 passed)</td></tr>
+</tbody></table>
+<hr>
+<h2>9. Исправленные дефекты</h2>
+<table><thead><tr>
+<th>Дефект</th>
+<th>Исправление</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td><code>artifact.commit</code> ломался от любого evidence-коммита</td><td>сравнение упаковываемых путей</td><td><code>verify-artifact</code> 8/8, 3 регрессионных теста</td></tr>
+<tr><td>Финансовый прогноз «60 суток»</td><td>измеренная ставка: 2.14 суток</td><td><code>finance-state.json</code></td></tr>
+<tr><td>Вывод «VirtualBox недоступен»</td><td>проверен явный путь установки</td><td>VM + прогон</td></tr>
+<tr><td>Прежняя «чистая установка» была на хосте</td><td>чистая Windows 11 в VM</td><td><code>clean-install-result.json</code></td></tr>
+<tr><td><code>NameError: rdir</code> в legacy monitor</td><td>исправлен и огорожен</td><td>5 тестов</td></tr>
+<tr><td>compute 409 / пустой ответ / <code>files_changed</code></td><td>исправлены ранее</td><td>7 / 4 / 11 тестов</td></tr>
+</tbody></table>
+<hr>
+<h2>10. Git</h2>
+<pre><code>b851bac Record the clean install and the measured money state
+067aeac Judge the artifact by packaged paths only
+92aeca5 Prove the clean install and harden the artifact gate
+f449bc1 Add the final release readiness report</code></pre>
+<hr>
+<h2>11. Что осталось и почему</h2>
+<table><thead><tr>
+<th>Остаток</th>
+<th>Причина</th>
+<th>Что нужно</th>
+</tr></thead><tbody>
+<tr><td><code>LEVEL 7 LIVE</code></td><td><code>BLOCKED_AUTHORIZATION</code>: <code>$0.4982</code> &lt; <code>$1.00</code>; и <code>BLOCKED_EXTERNAL</code>: нет stock в MO-1/TX-3</td><td>пополнение или иное разрешение владельца + окно ёмкости</td></tr>
+<tr><td>Model-driven Research / Computer Use / Memory</td><td>требует оплачиваемого окна</td><td>то же</td></tr>
+<tr><td>Remote CI</td><td>токен без <code>workflow</code></td><td>выдать scope или запушить ветку с правами</td></tr>
+<tr><td>Инференс в чистой VM</td><td>в VM нет модели</td><td>не требуется для критерия установки</td></tr>
+</tbody></table>
+<p>Ни один незакрытый пункт не замаскирован под <code>PASS</code>.</p>
+<hr>
+<h2>12. Команды воспроизведения</h2>
+<pre><code># финансы и гейт
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/finance_now.py
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/golive.py --minutes 20
+
+# артефакт
+apps/backend/.venv/Scripts/python.exe scripts/release-gate.py --self-test
+apps/backend/.venv/Scripts/python.exe scripts/release-gate.py verify-artifact \
+  --installer &quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.7_x64-setup.exe&quot; \
+  --expect-sha256 273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5 \
+  --expect-commit 644b2bd37b4a19be8f227cb199f6f3b2e6e69cce
+
+# целевая регрессия
+cd apps/backend &amp;&amp; .venv/Scripts/python.exe -m pytest \
+  tests/test_127_compute_lease.py tests/test_127_empty_answer.py \
+  tests/test_127_files_changed.py tests/test_127_step_accounting.py \
+  tests/test_127_level7_negative_matrix.py tests/test_release_gate.py -q</code></pre>
+<p>Чистая установка воспроизводится так: VM <code>Canalla-127-Acceptance</code> с чистым Windows 11, хостовый <code>serve-clean.py</code> на <code>:8765</code>, в госте <code>powershell -NoProfile -Command iwr http://10.0.2.2:8765/run.ps1 -UseBasicParsing | iex</code>.</p>
+<hr>
+<h2>13. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс, тома, ставка, 2.14 суток, 0 Pod</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/golive.json</code></td><td><code>NO-GO</code> и причины</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-harness-offline.json</code></td><td>механика kill/restart/new tool calls (offline)</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-live.json</code></td><td>offline-прогон (не LIVE)</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/live-final.json</code></td><td>задача <code>6598661b</code>: 21 tool call, <code>tests=passed</code>, 1 COMPLETED</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/watchdog-selftest.json</code></td><td>terminate + confirm на фикстуре</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean-install-result.json</code></td><td>полный результат чистой установки</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean-accept.log</code></td><td>пошаговый лог из гостя</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/vm-workspace.png</code></td><td>рабочее пространство в чистой VM</td></tr>
+<tr><td><code>artifacts/agent-state.json</code></td><td>checkpoint сессии</td></tr>
+<tr><td><code>artifacts/SHA256SUMS-1.2.7.txt</code></td><td>хеши артефактов</td></tr>
+</tbody></table>
+<hr>
+<h2>14. Итоговый вердикт</h2>
+<p><strong><code>RELEASE_BLOCKED</code>.</strong></p>
+<p>Инженерная часть 1.2.7 завершена в пределах бесплатных и разрешённых действий: дефекты исправлены, чистая установка доказана, артефакт проверен, production не тронута, финансы измерены и зафиксированы.</p>
+<p>Единственный незакрытый обязательный критерий — <strong>реальные новые tool calls настоящей Qwen после перезапуска backend</strong>. Он требует оплачиваемого окна, а действующая авторизация и текущий баланс его не допускают: над резервом <code>$0.4982</code> при рабочем минимуме <code>$1.00</code>, и хранение двух томов сокращает это окно на <code>$0.009722</code> в час.</p>
+<p><code>RELEASE_CANDIDATE_READY</code> не заявляется. Публикация, обновление установленной production и удаление томов — отдельные операции, не входившие в это разрешение.</p>
+<hr>
+<h2>15. Правило отчётности</h2>
+<p>Этот отчёт создан без запроса подтверждения, сохранён на Рабочем столе в форматах Markdown и самодостаточного HTML и продублирован в <code>artifacts/reports/</code>. Приведены только наблюдаемые данные: <code>BLOCKED</code>, <code>NOT_TESTED</code> и <code>NOT_RUN</code> не повышены до <code>PASS</code>; каждый блокер указан с типизированной причиной; секреты не раскрыты (хеши, идентификаторы ключей и пути допустимы).</p>
+</body>
+</html>

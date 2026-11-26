@@ -114,9 +114,9 @@ All of the following ran on this branch at the commit recorded in the release ga
 | **Linux runtime** (Ubuntu 24.04, WSL2) | **10/10 PASS** — the packaged Linux backend answers `/health` with an empty `PATH`, reports 1.2.7, the bundled Tor 0.4.9.16 proves a real SOCKS5h circuit, survives being killed and recovers with a fresh proof, and leaves no daemon behind |
 | **Upgrade 1.2.6 → 1.2.7 with real 1.2.6 data** | **PASS** — the installer replaced the binaries (version 1.2.7), and a sidecar started against a database created by 1.2.6 migrated `0016 → 0017` with a verified pre-upgrade backup; the user and the chat row survived |
 | **Rollback after the migration** | **refused, safely** — the restored 1.2.6 sidecar on the 0017 database exits `16` with `ALEX_RUNTIME_ERROR database_ahead`, records `refused_database_ahead`, leaves the database untouched and writes no pointless backup |
-| **Clean installation** (isolated data root + credential, programme renamed away and restored) | **PASS** — installer exit 0, product 1.2.7, 1088 files, Tor and host-loop present, registry 1.2.7 |
-| **First run and restart** | **PASS** — `/health` 1.2.7 twice on the same isolated data root; the database was created and survived the restart; no leftover processes |
-| **Uninstall** | **PASS** — program directory removed, uninstall entry removed, data root preserved, no processes left. Required the pre-uninstall hook fix below |
+| **Clean installation** (genuinely clean Windows 11 in the acceptance VM) | **PASS** — installer fetched into the guest and verified by SHA-256, exit 0, product 1.2.7, sidecar/Tor/host-loop present, registry 1.2.7, desktop and Start Menu shortcuts; first run reached owner onboarding and the workspace |
+| **Clean-install first run and restart** | **PASS** — `/health` 1.2.7 twice on the same data root; the database was created and survived the restart; no leftover processes |
+| **Clean-install uninstall** | **PASS** — exit 0, program directory removed, registry entry removed, data root preserved, no processes left |
 | **Windows CI on a free GitHub runner** | `CI` dispatches on `windows-latest`: **7/7 jobs PASS** (developer gate, native gate, frontend E2E, Tor runtime, llama runtime, installer build); `Linux gate` 7m05s PASS |
 | Production 1.2.6 database | unchanged (2 users / 54 chats / 120 messages / 63 devices / 30 tasks, integrity ok, 0 FK); the installed build was restored to the exact pre-test SHA-256 |
 
@@ -131,13 +131,14 @@ All of the following ran on this branch at the commit recorded in the release ga
 - [x] Free CI on the release commit (backend, gateway, frontend, Rust, acceptance self-tests)
 - [x] Linux runtime acceptance on Ubuntu 24.04 (packaged backend + bundled Tor)
 - [x] Upgrade with real 1.2.6 data and the rollback refusal behaviour
-- [x] **Clean install, first run, restart, uninstall** on an isolated data root (programme renamed away and restored byte for byte)
+- [x] **Clean install, first run, restart, uninstall** on a genuinely clean Windows 11 in the acceptance VM
 - [x] Windows `CI` on `windows-latest`: **7/7 jobs**; `Linux gate` PASS
 - [x] Deployed Gateway dry run (no Pod, no spend)
 - [x] Production database untouched and the installed build restored
 - [x] `release-gate.py candidate` on the artifact: **22 steps, 0 FAIL, 0 BLOCKED**
-- [ ] Installed install / upgrade / rollback on a clean VM (procedure `acceptance-clean-vm-1.2.1.md`;
-      no clean VM or Windows Sandbox on the build host)
+- [x] Clean-VM install / first run / restart / uninstall — **PASS** in VirtualBox `Canalla-127-Acceptance`
+      (Windows 11 Enterprise Evaluation build 26100); evidence in `artifacts/acceptance-127/clean-install/`
+- [ ] Installed **upgrade** and **rollback** on a clean VM (procedure `acceptance-clean-vm-1.2.1.md`)
 - [ ] Ubuntu runtime acceptance (`scripts/acceptance-linux-runtime.sh`; needs a Linux host)
 - [ ] Publication — **requires a separate owner authorization**; `release-gate.py publish` refuses
 - [x] Authenticode — **WAIVED_BY_OWNER**, removed from the blocker list
@@ -157,11 +158,13 @@ All of the following ran on this branch at the commit recorded in the release ga
   1.2.7 migrated the database exits with `16` and `database_ahead`. That is deliberate: Alembic
   cannot move a schema backwards, and refusing loudly (with the database untouched) is the only
   honest answer. Restore the pre-upgrade backup to go back.
-- **A clean Windows VM did not complete installation in the build environment.** VirtualBox and a
-  free Windows 11 Enterprise Evaluation ISO are present, the VM boots Windows Setup, but the
-  unattended phase rolls back at ~11%; the installer behaviour above was therefore proven on the
-  real installation with a verified snapshot and restoration instead. A clean-VM run remains a
-  publication precondition.
+- **The clean-VM run has no model.** VirtualBox and the free Windows 11 Enterprise Evaluation ISO were
+  already present; an earlier attempt failed because the Windows ISO was not attached to a drive, so
+  the "clean" install was really done on the host with the programme renamed aside. That gap is
+  closed: Windows 11 build 26100 was installed in the VM, the installer was fetched into the guest
+  and verified by SHA-256, and install, first run, owner onboarding, restart, data survival and
+  uninstall all passed. The VM has no model and no Gateway enrollment, so **chat inference was not
+  exercised there** — that stays proven only in staging and in the real-model LIVE.
 - **Windows SmartScreen will warn** because the installer is not Authenticode-signed. That is the
   owner's accepted trade-off, not a defect to be fixed in a later session.
 - WM-07 (TinyFish Browser live lifecycle) and CD-08 (REAL stale-SHA coverage) remain open.
