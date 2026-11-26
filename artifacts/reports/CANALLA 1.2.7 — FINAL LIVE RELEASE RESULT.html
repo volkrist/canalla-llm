@@ -202,7 +202,7 @@ a { color: #0b62d6; }
 <ol>
 <li><strong><code>047b51da</code></strong> — задача, созданная ещё запросом предыдущего прогона (запрос ждал готовности модели). Новый harness принял снимок задач до её появления и не увидел её; задача дошла до <code>COMPLETED</code>, но kill не попал. Исправлено: снимок <code>before_ids</code> теперь берётся непосредственно перед каждой отправкой.</li>
 <li><strong><code>3e594a61</code></strong> — kill сработал (2 инструмента, backend убит, Resume принят), но watchdog был запущен с чужим PID: он увидел «runner gone», остановил Pod, и продукт поднял <strong>новый</strong> Pod для продолжения (<code>70985knn2egvdi</code>), что ломает критерий «тот же Pod». Причина — моя ошибка в оркестрации, не продукта. Исправлено: <code>start-live.ps1</code> передаёт watchdog'у PID из объекта процесса.</li>
-<li><strong>Попытка после этого</strong> не началась: <code>US-MO-1</code>/<code>US-TX-3</code> перестали предлагать любую карту ≥48 ГБ (каталог: <code>availability NONE</code> для всех), и это продолжается с 09:20 UTC до 21:46 UTC (две охоты: 120 и 120 минут, 477 и текущая серия проб).</li>
+<li><strong>Попытка после этого</strong> не началась: <code>US-MO-1</code>/<code>US-TX-3</code> перестали предлагать любую карту ≥48 ГБ (каталог: <code>availability NONE</code> для всех), и это продолжается с 09:20 UTC до 22:46 UTC (две охоты по 120 минут). Провайдерский каталог (не кэш продукта) на 22:46 UTC: проверена 21 карта ≥48 ГБ, доступных в US-MO-1/US-TX-3 — <strong>ноль</strong> (<code>provider-catalog.json</code>).</li>
 </ol>
 <p>За это время в harness добавлено и проверено: снимок задач на попытку, повторные чтения через окно рестарта (<code>get_json</code>), защита <code>send()</code>, очистка «зависших» runner'ов перед запуском, перелогин в длинном ожидании ёмкости (иначе 60-минутный JWT делал ожидание слепым), единый <code>start-live.ps1</code>.</p>
 <hr>
@@ -276,6 +276,7 @@ $env:LEVEL7_TASK_ID = &quot;&lt;task id&gt;&quot;; python artifacts/acceptance-1
 <tr><td><code>artifacts/SHA256SUMS-1.2.7.txt</code></td><td>хеши sidecar, EXE, установщика</td></tr>
 <tr><td><code>artifacts/acceptance-127/clean-install/clean2-result.json</code> + <code>clean2.log</code></td><td>чистая установка отгружаемого артефакта</td></tr>
 <tr><td><code>artifacts/acceptance-127/live/wait-then-run.json</code></td><td>отсутствие ёмкости (каждая проба)</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/provider-catalog.json</code></td><td>каталог провайдера: 0 доступных карт ≥48 ГБ в двух целевых ДЦ</td></tr>
 <tr><td><code>artifacts/acceptance-127/live/repro-loop.json</code></td><td>один kill → один restart → 330 с</td></tr>
 <tr><td><code>artifacts/acceptance-127/live/supervisor-trace.json</code></td><td>рестарты только по реальному выходу процесса</td></tr>
 <tr><td><code>apps/backend/tests/test_127_workspace_lock_reclaim.py</code></td><td>5 регрессий исправленного дефекта</td></tr>
