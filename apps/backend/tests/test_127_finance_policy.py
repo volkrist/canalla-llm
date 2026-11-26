@@ -50,9 +50,7 @@ def test_the_working_minimum_never_drops_below_the_floor():
 
 def test_the_measured_balance_now_covers_the_window():
     policy = _policy()
-    verdict = policy.assess(
-        balance=Decimal("8.978779661"), spent=Decimal("3.85"), hourly=Decimal("2.19")
-    )
+    verdict = policy.assess(balance=Decimal("8.978779661"), spent=Decimal("3.85"), hourly=Decimal("2.19"))
     assert verdict.ok, verdict.reasons
     assert verdict.affordable_usd == Decimal("2.00")
     assert verdict.required_usd == Decimal("1.095")
