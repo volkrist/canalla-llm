@@ -5,9 +5,10 @@
   "branch": "feature/canalla-1.2.7-overnight",
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
-  "updated_at": "2026-11-25",
+  "updated_at": "2026-11-26",
+  "head": "067aeac",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "release readiness: legacy monitor fixed and fenced, finance measured live, harness READY_FOR_LIVE, installer matches the code. LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
+  "phase": "clean install proven on a real clean Windows 11 in the acceptance VM; artifact gate honest; finance measured live; LEVEL 7 LIVE stays BLOCKED_AUTHORIZATION.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -44,49 +45,13 @@
       "id": "NEGATIVES",
       "name": "LEVEL 7 negative scenarios",
       "status": "PASS",
-      "evidence": "18-row matrix mapped to tests; new test_127_step_accounting (4) and test_127_level7_negative_matrix (4: corrupt checkpoint, double resume, finished resume, observation); backend suite 1229 passed + 4 skipped"
-    },
-    {
-      "id": "GATE",
-      "name": "Release gate on the artifact",
-      "status": "PASS",
-      "evidence": "22 steps, 0 FAIL, 0 BLOCKED at a4af41f4d64b7615682d2e7311e739f3e5c92e14; artifact sha256 4bba1feb58cc0a5e574ef1a5581e692f1e14f59619b2bba160ad78a7c3e23061"
-    },
-    {
-      "id": "LIVE",
-      "name": "Real Qwen, kill, restart, resume",
-      "status": "PARTIAL",
-      "evidence": "6598661b Desktop LIVE PASS (21 tool calls, 3 files, pytest); 2485c5ab killed pid 5720 (gone, dead instant), restarted as pid 6668 with the same pod 3yepn4a202s1y3 and the same task id, resume accepted (RESUMED); 76294f9e resumed with 2 new MODEL_RESPONSE, tests=passed, 1 COMPLETED; no new TOOL_RESULT after a restart yet"
-    },
-    {
-      "id": "LIVE-CAPACITY",
-      "name": "Both datacenters and both Network Volumes",
-      "status": "PASS",
-      "evidence": "US-TX-3/uwgeaie5b0 50 GB and US-MO-1/y92bt25ru8 50 GB confirmed; TX-3 has no compatible stock, MO-1 books L40S at .09 in short windows; the product allocates across both (placement_options + shared candidate policy)"
-    },
-    {
-      "id": "FIX-BOOT",
-      "name": "A backend boot can no longer wedge the window",
-      "status": "PASS",
-      "evidence": "supervisor calls coalesce (try_lock), backend_status is async, the boot call is bounded; 3 new Rust tests; the window reached the workspace immediately after a hard restart"
-    },
-    {
-      "id": "ARTIFACT",
-      "name": "Installer at final HEAD",
-      "status": "PASS",
-      "evidence": "beb449b: setup.exe sha256 51c8fe1e… 95 291 970 B, signed with 9B328EFF111D1FB2; candidate gate 22/22 (one arXiv network flake on the first run, clean on re-run)"
-    },
-    {
-      "id": "FIX-RECOVERY",
-      "name": "Recovery no longer kills its own slow boot",
-      "status": "PASS",
-      "evidence": "beb449b: escalation to restart requires an error state; live-verified by 2485c5ab restarting itself with a different pid and keeping the pod"
+      "evidence": "18-row matrix mapped to tests; test_127_step_accounting (4) and test_127_level7_negative_matrix (4: corrupt checkpoint, double resume, finished resume, observation); backend suite green"
     },
     {
       "id": "FIX-LEASE",
       "name": "Compute lease contention no longer kills a generation",
       "status": "PASS",
-      "evidence": "operation(wait_seconds) with a 12 s bounded default; monitor keeps 0; 7 tests in tests/test_127_compute_lease.py; 212 targeted tests green"
+      "evidence": "operation(wait_seconds) with a 12 s bounded default; monitor keeps 0; 7 tests in tests/test_127_compute_lease.py"
     },
     {
       "id": "FIX-EMPTY",
@@ -101,27 +66,70 @@
       "evidence": "workspace_diff snapshot; 11 tests; executor glue returns files_source=workspace_diff"
     },
     {
+      "id": "FIX-RECOVERY",
+      "name": "Recovery no longer kills its own slow boot",
+      "status": "PASS",
+      "evidence": "beb449b: escalation to restart requires an error state; live-verified by 2485c5ab restarting itself with a different pid and keeping the pod"
+    },
+    {
       "id": "STAGING-HEAD",
       "name": "Desktop staging at the fixed HEAD",
       "status": "PASS",
       "evidence": "gui-d-check chat/down/back; gui-task 4 files counter 4 + honest failure panel; gui-recovery killed pid 24080, same task id, resume; gui-restore history restored"
+    },
+    {
+      "id": "LIVE",
+      "name": "Real Qwen, kill, restart, resume",
+      "status": "PARTIAL",
+      "evidence": "6598661b Desktop LIVE PASS (21 tool calls, 3 files, pytest passed, evidence_ok, 1 COMPLETED); 2485c5ab killed pid 5720 (gone, dead instant), restarted as pid 6668 with the same pod 3yepn4a202s1y3 and the same task id, resume accepted (RESUMED); 76294f9e resumed with 2 new MODEL_RESPONSE, tests=passed, 1 COMPLETED; no new TOOL_RESULT after a restart yet"
+    },
+    {
+      "id": "LIVE-CAPACITY",
+      "name": "Both datacenters and both Network Volumes",
+      "status": "PASS",
+      "evidence": "US-TX-3/uwgeaie5b0 50 GB and US-MO-1/y92bt25ru8 50 GB confirmed; TX-3 has no compatible stock, MO-1 books L40S in short windows"
+    },
+    {
+      "id": "ARTIFACT",
+      "name": "Installer at the built commit",
+      "status": "PASS",
+      "evidence": "setup.exe sha256 273dd25e… 95 328 406 B, signed with 9B328EFF111D1FB2; verify-artifact 8/8 PASS at 067aeac; candidate gate 22/22 (historical at 644b2bd)"
+    },
+    {
+      "id": "GATE-ARTIFACT",
+      "name": "The artifact check means what it says",
+      "status": "PASS",
+      "evidence": "artifact.commit now compares packaged paths (apps/ minus tests, build outputs, deps and the separate gateway) instead of raw HEAD equality; 3 regression tests; self-test PASS; verify-artifact 8/8"
+    },
+    {
+      "id": "CLEAN-INSTALL",
+      "name": "NSIS install on a genuinely clean Windows",
+      "status": "PASS",
+      "evidence": "VirtualBox Canalla-127-Acceptance: fresh Windows 11 Enterprise Evaluation 26100 (no programme, no data root, 0 registry entries); installer fetched by SHA-256 into the guest; exit 0; v1.2.7; registry + shortcut + Start Menu; health ok; DB created; window 'Canalla LLM'; owner onboarding reached the workspace; restart kept the database; uninstall removed the programme and registry, preserved the data root, left no process"
+    },
+    {
+      "id": "LEGACY-MONITOR",
+      "name": "The legacy GPU monitor is fixed and fenced",
+      "status": "PASS",
+      "evidence": "NameError rdir in automatic_live() fixed; paid pass needs CANALLA_LEGACY_MONITOR=1; 5 tests; Task Scheduler entry Disabled"
     }
   ],
   "money": {
     "batch_id": "d516f71c83f347289452398e0f972f98",
-    "continuation": "same $5.00 series, cumulative",
+    "continuation": "same $5.00 series, cumulative, no new authorization",
     "cap_usd": 5.0,
     "spent_usd": 3.85,
     "balance_usd": "8.9982241054",
     "reserve_usd": 8.5,
-    "affordable_usd": "0.4982241054",
+    "above_reserve_usd": "0.4982241054",
     "storage_per_hour_usd": "0.009722",
     "hours_to_reserve_at_storage_only": "51.25",
     "days_to_reserve_at_storage_only": "2.14",
     "pods_active": 0,
     "state": "BLOCKED_AUTHORIZATION",
-    "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.64 days",
-    "gpu_billed_today_usd": "3.101250"
+    "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.14 days at the current balance",
+    "gpu_billed_today_usd": "3.101250",
+    "read_at": "2026-11-25T23:38:09+00:00"
   },
   "production": {
     "installed_version": "1.2.6",
@@ -129,9 +137,7 @@
     "db_counts": {
       "users": 2,
       "chats": 54,
-      "messages": 120,
-      "paired_devices": 63,
-      "local_tasks": 30
+      "messages": 120
     },
     "integrity": "ok",
     "foreign_key_violations": 0,
@@ -140,31 +146,31 @@
   },
   "release_artifact": {
     "name": "Canalla LLM_1.2.7_x64-setup.exe",
-    "size": 92473617,
-    "sha256": "4bba1feb58cc0a5e574ef1a5581e692f1e14f59619b2bba160ad78a7c3e23061",
-    "exe_sha256": "8f2e54a1a6ffcac38f69c5a050904d33c5f583317a13fc8ea8873edd66b13d4f",
-    "sidecar_sha256": "40ca318debc9ed626758e6958c0dc652ce5c0872112c5981437bb6a7fb2ae8ff",
+    "size": 95328406,
+    "sha256": "273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5",
+    "built_from": "644b2bd37b4a19be8f227cb199f6f3b2e6e69cce",
     "updater_key": "9B328EFF111D1FB2",
     "authenticode": "WAIVED_BY_OWNER",
-    "built_from": "a4af41f",
-    "release_gate": "candidate: 22 steps, 0 FAIL, 0 BLOCKED"
+    "verify_artifact": "8/8 PASS at 067aeac",
+    "sidecar_sha256": "a2691838f3b7e0f62dc8f10092494610871140b52b7a557b4ba1c4386fa2ac54",
+    "installed_exe_sha256": "132447ef58ed5bb130b8c76fdfc3f1a7c37415b2e3e8d99ad01b09f03315582f",
+    "exe_hash_note": "the build-tree exe is d065ae04…; same size and version, so the release binary was relinked after the bundle. The sidecar and the installer hashes match their records."
   },
-  "head": "ceac89a",
   "blockers": [
     {
       "kind": "BLOCKED_AUTHORIZATION",
-      "what": "only $0.615 above the reserve and storage alone reaches it in 2.64 days",
-      "evidence": "artifacts/finance-state.json"
+      "what": "LEVEL 7 LIVE: only $0.4982 above the $8.50 reserve, below the $1.00 working minimum; storage alone reaches the reserve in 2.14 days",
+      "evidence": "artifacts/finance-state.json, artifacts/acceptance-127/live/golive.json"
     },
     {
       "kind": "BLOCKED_EXTERNAL",
-      "what": "GPU capacity in US-MO-1 appears in short windows; TX-3 has none",
-      "evidence": "capacity-watch.json, preflight-both.json"
+      "what": "GPU capacity: US-MO-1 appears in short windows, US-TX-3 has none",
+      "evidence": "artifacts/acceptance-127/live/capacity-watch.json"
     },
     {
       "kind": "NOT_TESTED",
       "what": "LEVEL 7 LIVE: new real tool calls after the backend restart",
-      "evidence": "level7-live.json, level7-resume.json"
+      "evidence": "artifacts/acceptance-127/live/level7-harness-offline.json proves the mechanism; level7-live.json is the offline run"
     },
     {
       "kind": "NOT_TESTED",
@@ -173,7 +179,7 @@
     },
     {
       "kind": "NOT_RUN",
-      "what": "remote GitHub CI (token lacks workflow scope)"
+      "what": "remote GitHub CI (token lacks workflow scope; branch never pushed)"
     }
   ],
   "next_executable_action": "owner funds the account -> make_armed.py until armed=true -> golive.py GO -> watchdog + level7_gui.py (kill on the tool ledger, new tool_call_id required)",
@@ -188,7 +194,8 @@
     "verdict": "NO-GO",
     "reasons": [
       "budget_below_working_minimum",
-      "no_bookable_candidate_in_mo1"
+      "no_bookable_candidate_in_mo1",
+      "manifest_for_another_commit"
     ],
     "evidence": "artifacts/acceptance-127/live/golive.json"
   },
@@ -197,17 +204,15 @@
     "status": "terminate+confirm verified on a fixture",
     "evidence": "artifacts/acceptance-127/live/watchdog-selftest.json"
   },
-  "legacy_monitor": {
-    "status": "FIXED_AND_DEPRECATED",
-    "defect": "NameError rdir in automatic_live()",
-    "guard": "paid pass needs CANALLA_LEGACY_MONITOR=1",
-    "tests": 5,
-    "evidence": "artifacts/acceptance-127/live-qwen/monitor/test_legacy_status.py"
-  },
   "clean_install": {
-    "status": "NOT_TESTED",
-    "reason": "no isolated environment: Windows Sandbox absent, Hyper-V absent, no VirtualBox/VMware/QEMU",
-    "checked": "WindowsSandbox.exe, vmms service, VBoxManage, vmrun, qemu"
+    "status": "PASS",
+    "environment": "VirtualBox Canalla-127-Acceptance, fresh Windows 11 Enterprise Evaluation build 26100",
+    "evidence": "artifacts/acceptance-127/clean-install/clean-install-result.json",
+    "limit": "no model in the VM, so chat inference was not exercised there; install/launch/data/uninstall are measured"
+  },
+  "background_continuation": {
+    "status": "NOT_AVAILABLE",
+    "reason": "Zed's CLI only opens the editor; .zed/tasks.json runs shell commands, not the agent. There is no supported headless way to continue this chat session, so nothing here claims work continues after the session ends."
   },
   "ci": {
     "status": "NOT_RUN",
@@ -217,7 +222,6 @@
       "linux-gate.yml",
       "release-candidate.yml",
       "updater-e2e.yml"
-    ],
-    "remote_runs_total": 248
+    ]
   }
 }
