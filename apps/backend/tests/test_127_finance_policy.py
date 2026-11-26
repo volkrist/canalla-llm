@@ -88,3 +88,30 @@ def test_an_empty_balance_is_refused():
     verdict = policy.assess(balance=Decimal("0"), spent=Decimal("3.85"), hourly=Decimal("2.19"))
     assert not verdict.ok
     assert "balance_exhausted" in verdict.reasons
+
+
+def test_the_task_grant_covers_every_final_run_together():
+    policy = _policy()
+    # $0.7863 was already spent on the first final run, so only $1.2137 of the $2.00 is left.
+    verdict = policy.assess(
+        balance=Decimal("8.1827149462"),
+        spent=Decimal("4.6363425"),
+        hourly=Decimal("2.19"),
+        task_spent=Decimal("0.7863424926"),
+    )
+    assert verdict.ok, verdict.reasons
+    assert verdict.affordable_usd == Decimal("1.2136575074")
+    assert verdict.required_usd == Decimal("1.095")
+
+
+def test_a_spent_task_grant_refuses_another_window():
+    policy = _policy()
+    verdict = policy.assess(
+        balance=Decimal("20"),
+        spent=Decimal("4.0"),
+        hourly=Decimal("2.19"),
+        task_spent=Decimal("1.50"),
+    )
+    assert not verdict.ok
+    assert verdict.affordable_usd == Decimal("0.50")
+    assert "budget_below_working_minimum" in verdict.reasons

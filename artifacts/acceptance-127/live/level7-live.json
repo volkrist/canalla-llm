@@ -1,6 +1,6 @@
 {
  "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
- "started_at": "2026-11-26T03:49:19.472186",
+ "started_at": "2026-11-26T04:04:35.616416",
  "policy": {
   "before_max_hourly_price": "2.19",
   "after_max_hourly_price": "2.19",
@@ -9,103 +9,117 @@
   "allow_community": false
  },
  "capacity": {
-  "waited_from": "2026-11-26T03:49:19.495399",
+  "waited_from": "2026-11-26T04:04:35.641062",
   "attempts": [],
-  "started_at": "2026-11-26T03:50:51.927812"
+  "bookable": [
+   {
+    "name": "A100 SXM",
+    "rate": "2.19"
+   }
+  ],
+  "started_at": "2026-11-26T04:04:39.082056"
  },
  "attempts": [
   {
    "attempt": 1,
-   "at": "2026-11-26T03:50:57.568457",
-   "capacity": "ready",
-   "task": "bf11261f-b0af-4da8-a0bc-339c2285127b"
+   "at": "2026-11-26T04:04:50.428524",
+   "capacity": [
+    {
+     "name": "A100 SXM",
+     "rate": "2.19"
+    }
+   ],
+   "no_task": true
+  },
+  {
+   "attempt": 2,
+   "at": "2026-11-26T04:07:27.707462",
+   "capacity": [
+    {
+     "name": "A100 SXM",
+     "rate": "2.19"
+    }
+   ],
+   "task": "80cfced5-e5ae-43d0-856c-86139159c484"
   }
  ],
  "ledger_before_kill": {
-  "executed_tool_results": 5,
-  "steps_done": 0,
+  "executed_tool_results": 2,
+  "steps_done": 2,
   "steps_total": 0,
   "tool_call_ids": [
-   "call_67491",
-   "call_64381",
-   "call_36615",
-   "call_91637",
-   "call_56092"
+   "1NIOAmkK47USlZ8jfy1SxKVzJzVAGi5w",
+   "Olf5XQL4FVWTdjlHSLNYz8Pj9uBGX02C"
   ]
  },
- "task_id": "bf11261f-b0af-4da8-a0bc-339c2285127b",
+ "task_id": "80cfced5-e5ae-43d0-856c-86139159c484",
  "before_kill": {
-  "status": "EXECUTING",
-  "phase": "executing",
-  "files_changed": 2,
-  "tool_calls_used": 6,
+  "status": "INSPECTING",
+  "phase": "inspecting",
+  "files_changed": 0,
+  "tool_calls_used": 2,
   "last_error": null
  },
  "events_before_kill": {
-  "MODEL_RESPONSE": 7,
-  "TOOL_RESULT": 5,
-  "CHECKPOINT_CREATED": 6,
+  "MODEL_RESPONSE": 2,
+  "TOOL_RESULT": 2,
+  "CHECKPOINT_CREATED": 2,
   "COMPLETED": 0
  },
- "pod_before_kill": null,
- "killed_pid": 18788,
+ "pod_before_kill": "j9v5zewedqfzir",
+ "killed_pid": 19612,
  "log_size_before": null,
  "old_pid_gone": true,
  "backend_dead_instant": true,
  "backend_back": true,
- "new_pid": 18124,
+ "new_pid": 22020,
  "different_process": true,
- "pod_after_restart": null,
+ "pod_after_restart": "j9v5zewedqfzir",
  "same_pod": true,
  "after_restart_row": {
   "status": "INTERRUPTED",
   "phase": "interrupted",
-  "files_changed": 3,
-  "tool_calls_used": 7
+  "files_changed": 0,
+  "tool_calls_used": 2
  },
- "resume_marker": "2026-11-26T03:51:15.437968",
+ "resume_marker": "2026-11-26T04:08:38.421389",
  "resume_visible": 1,
  "resumed_from_window": true,
  "final": {
-  "id": "bf11261f-b0af-4da8-a0bc-339c2285127b",
-  "status": "FAILED",
-  "phase": "partial",
-  "files_changed": 4,
-  "tool_calls_used": 7
+  "id": "80cfced5-e5ae-43d0-856c-86139159c484",
+  "status": "READY",
+  "phase": "ready",
+  "files_changed": 0,
+  "tool_calls_used": 2
  },
  "verification": {
-  "tests": "failed",
-  "evidence_ok": true,
-  "evidence_count": 2
+  "tests": null,
+  "evidence_ok": null,
+  "evidence_count": 0
  },
  "completed_events": 0,
- "model_responses_total": 12,
- "tool_results_total": 10,
+ "model_responses_total": 2,
+ "tool_results_total": 2,
  "after_resume": {
-  "model_responses": 5,
-  "tool_results": 4,
-  "checkpoints": 4,
+  "model_responses": 0,
+  "tool_results": 0,
+  "checkpoints": 0,
   "completed": 0,
-  "verify_passed": 1,
-  "new_tool_call_ids": [
-   "call_75601",
-   "call_33099",
-   "call_68419",
-   "call_15489"
-  ]
+  "verify_passed": 0,
+  "new_tool_call_ids": []
  },
  "same_task": true,
- "mode": "offline",
+ "mode": "live",
  "checks": {
   "backend_process_killed": true,
   "backend_really_restarted": true,
   "same_task_id": true,
-  "same_pod_adopted": false,
-  "new_model_response_after_restart": true,
-  "new_tool_result_after_restart": true,
-  "new_tool_call_id_after_restart": true,
+  "same_pod_adopted": true,
+  "new_model_response_after_restart": false,
+  "new_tool_result_after_restart": false,
+  "new_tool_call_id_after_restart": false,
   "tests_passed": false,
-  "evidence_ok": true,
+  "evidence_ok": false,
   "exactly_one_completed": false,
   "task_completed": false
  },

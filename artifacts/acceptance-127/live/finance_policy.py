@@ -87,21 +87,26 @@ def assess(
     spent: Decimal,
     hourly: Decimal,
     minutes: Decimal = PLANNED_MINUTES,
+    task_spent: Decimal = Decimal(0),
 ) -> BudgetVerdict:
     """Decide whether one window at ``hourly`` fits the authorization and the account.
 
-    ``affordable`` is the tightest of three independent caps: the $2.00 granted for this task, what
-    is left in the series, and what the account actually holds above the (waived) reserve.
+    ``affordable`` is the tightest of three independent caps: what is left of the $2.00 granted for
+    this task (the grant covers every final run, so what already went is subtracted), what is left in
+    the series, and what the account actually holds.
     """
     above = balance - RESERVE_USD
     series_remaining = SERIES_CAP_USD - spent
-    affordable = min(TASK_SPEND_CAP_USD, series_remaining, above)
+    task_remaining = TASK_SPEND_CAP_USD - max(task_spent, Decimal(0))
+    affordable = min(task_remaining, series_remaining, above)
     worst = window_cost(hourly, minutes) * RETRY_FACTOR
     required = max(FLOOR_MINIMUM_USD, worst)
 
     reasons: list[str] = []
     if above <= 0:
         reasons.append("balance_exhausted")
+    if task_remaining <= 0:
+        reasons.append("task_authorization_spent")
     if affordable < required:
         reasons.append("budget_below_working_minimum")
     if worst > PER_TASK_CAP_USD:

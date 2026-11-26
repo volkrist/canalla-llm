@@ -74,9 +74,11 @@ def main() -> int:
     # The cumulative series cap is policy, so the gate reads the recorded spend instead of assuming
     # a fresh series. An unreadable record is a refusal, never a zero.
     spent = None
+    task_spent = Decimal(0)
     try:
         state = json.loads((REPO / "artifacts" / "agent-state.json").read_text(encoding="utf-8"))
         spent = Decimal(str((state.get("money") or {}).get("spent_usd")))
+        task_spent = Decimal(str((state.get("money") or {}).get("task_spend_usd") or "0"))
     except (OSError, ValueError, TypeError, ArithmeticError):
         reasons.append("spent_unreadable")
     report["series_spent_usd"] = str(spent) if spent is not None else None
@@ -166,7 +168,7 @@ def main() -> int:
     if best and spent is not None:
         hourly = Decimal(str(best["price"]))
         verdict = finance_policy.assess(
-            balance, spent, hourly, Decimal(str(args.minutes))
+            balance, spent, hourly, Decimal(str(args.minutes)), task_spent=task_spent
         )
         report["worst_case_with_retry_usd"] = str(verdict.worst_case_usd.quantize(Decimal("0.0001")))
         report["required_above_reserve_usd"] = str(verdict.required_usd)

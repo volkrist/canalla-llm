@@ -89,6 +89,11 @@ class RunPodController:
             clock,
         )
         self.local_lock = asyncio.Lock()
+        # A lease row outlives the process that took it. The first operation of a fresh controller
+        # therefore reclaims it once: after a hard kill the old owner is provably gone, and leaving
+        # the row for its 120 s would fail the first request of the new process (a resumed
+        # generation) with `ComputeBusy`.
+        self._lease_reclaimed = False
         # Shared mode only: the Gateway owns the Pod, so readiness for a generation is the
         # Gateway's own state, supplied by the lifespan. ``None`` means "not shared".
         self.shared_ready: Callable[[], bool] | None = None
@@ -118,6 +123,17 @@ class RunPodController:
                     db.commit()
                 except IntegrityError:
                     db.rollback()
+            if not self._lease_reclaimed:
+                # Exactly once per controller instance (one backend process). A live lease from a
+                # *different* process is not honoured here because this installation runs a single
+                # backend, and a restart is the only way a new instance appears.
+                db.execute(
+                    update(ComputeControl)
+                    .where(ComputeControl.id == 1, ComputeControl.lease_owner.is_not(None))
+                    .values(lease_owner=None, lease_until=None)
+                )
+                db.commit()
+                self._lease_reclaimed = True
 
     @asynccontextmanager
     async def operation(self, wait_seconds: float = 0.0):

@@ -138,6 +138,7 @@ async def collect() -> dict:
 
     money = json.loads((REPO / "artifacts" / "agent-state.json").read_text(encoding="utf-8"))
     spent = Decimal(str((money.get("money") or {}).get("spent_usd") or 0))
+    task_spent = Decimal(str((money.get("money") or {}).get("task_spend_usd") or 0))
     balance_usd = Decimal(report["balance_usd"])
     # The cheapest bookable candidate inside the authorized ceiling decides the required window; a
     # preflight with no candidate still reports the authorization so the shortfall is explicit.
@@ -150,11 +151,15 @@ async def collect() -> dict:
         if candidates
         else finance_policy.MAX_HOURLY_PRICE_USD
     )
-    verdict = finance_policy.assess(balance_usd, spent, hourly)
+    verdict = finance_policy.assess(balance_usd, spent, hourly, task_spent=task_spent)
     report["budget"] = {
         "series_cap_usd": str(CAP_USD),
         "series_spent_usd": str(spent),
         "series_remaining_usd": str(verdict.series_remaining_usd),
+        "task_spent_usd": str(task_spent),
+        "task_remaining_usd": str(
+            finance_policy.TASK_SPEND_CAP_USD - task_spent
+        ),
         "reserve_usd": str(RESERVE_USD),
         "balance_usd": str(balance_usd),
         "above_reserve_usd": str(verdict.above_reserve_usd),

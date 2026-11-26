@@ -48,6 +48,7 @@ def main() -> int:
     state = json.loads((REPO / "artifacts" / "agent-state.json").read_text(encoding="utf-8"))
     money = state.get("money") or {}
     spent = Decimal(str(money.get("spent_usd") or 0))
+    task_spent = Decimal(str(money.get("task_spend_usd") or 0))
     # A fresh read of the account beats a stored preflight: the balance moves every hour on its
     # own (network-volume storage), and a stale number is exactly how a reserve gets crossed.
     finance_path = REPO / "artifacts" / "finance-state.json"
@@ -68,7 +69,7 @@ def main() -> int:
         if candidates
         else finance_policy.MAX_HOURLY_PRICE_USD
     )
-    verdict = finance_policy.assess(balance, spent, hourly)
+    verdict = finance_policy.assess(balance, spent, hourly, task_spent=task_spent)
     affordable = verdict.affordable_usd
     blockers: list[str] = []
     if preflight.get("pods_active"):

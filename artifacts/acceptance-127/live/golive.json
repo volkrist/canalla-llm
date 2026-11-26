@@ -1,20 +1,20 @@
 {
- "planned_minutes": 20.0,
+ "planned_minutes": 18.0,
  "checked_at": null,
- "balance_usd": "8.8794751703",
- "above_reserve_usd": "8.8794751703",
- "series_spent_usd": "3.85",
+ "balance_usd": "8.1827149462",
+ "above_reserve_usd": "8.1827149462",
+ "series_spent_usd": "4.6363425",
  "pods_active": 0,
  "manifest_armed": true,
- "manifest_head": "e71fff26e994fb17cb601805fb5bb5b9a2072be6",
- "head": "e71fff26e994fb17cb601805fb5bb5b9a2072be6",
+ "manifest_head": "e3cf421334869b65d160fee8864aab99374900f0",
+ "head": "e3cf421334869b65d160fee8864aab99374900f0",
  "capacity_source": "manifest candidate (product unreachable)",
  "cheapest_compatible": {
   "gpu": "NVIDIA A100-SXM4-80GB",
   "price": "2.19"
  },
- "worst_case_with_retry_usd": "1.0950",
- "required_above_reserve_usd": "1.0950",
+ "worst_case_with_retry_usd": "0.9855",
+ "required_above_reserve_usd": "1.00",
  "shortfall_usd": "0",
  "reasons": [],
  "verdict": "GO"
