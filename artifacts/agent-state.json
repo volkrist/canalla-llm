@@ -190,9 +190,9 @@
       "8b9e9165 j9v5zewedqfzir A100-SXM4 $2.19 1208 s $0.734867 manual terminate (stall)",
       "80cfced5 j9v5zewedqfzir task id of that same Pod session (level7-live.json)"
     ],
-    "balance_usd": "6.7653008816",
+    "balance_usd": "6.6583564374",
     "reserve_usd": 0.0,
-    "above_reserve_usd": "6.7653008816",
+    "above_reserve_usd": "6.6583564374",
     "storage_per_hour_usd": "0.009722",
     "pods_active": 0,
     "state": "AUTHORIZED_WHOLE_BALANCE",
@@ -202,7 +202,7 @@
     "reserve_note": "reserve waived by the owner for this acceptance (RESERVE_WAIVED_BY_OWNER). The binding limit is the $2.00 task grant: 1.564145 used, 0.435855 left, while one 20-minute A100 window with one retry needs 1.045 at the cheapest bookable card ($2.09). Series 5.3673535 of 7.00.",
     "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.05 days at the current balance",
     "gpu_billed_today_usd": "1.506517",
-    "read_at": "2026-11-26T12:09:00+00:00",
+    "read_at": "2026-11-26T23:36:33+00:00",
     "task_remaining_usd": "0.435855",
     "accounting": "task_gpu_spend = provider /v2/billing/pods total for 2026-11-26 (all three final runs); task_spend adds the measured 0.009722/h storage for the task window. Series spend = the recorded 4.6363425 (01:10Z) plus the provider GPU delta since then.",
     "storage_burn_observed": "three reads: 7.4333732889 at 05:55:46Z, 7.4236510667 at 06:55:20Z, 7.4139288445 at 07:28:59Z; each step is exactly 0.009722 (both volumes), posted per whole hour. No GPU charge after 1.506517 for the day and zero Pods throughout.",
@@ -246,8 +246,8 @@
   "blockers": [
     {
       "kind": "BLOCKED_EXTERNAL",
-      "what": "no bookable 48 GB+ GPU in US-MO-1/US-TX-3 since 09:20Z: the catalogue reports availability NONE for every compatible card, so a repeat of LEVEL 7 and the capability batch cannot start. Money is not the blocker ($6.77 available)",
-      "evidence": "artifacts/acceptance-127/live/wait-then-run.json, preflight-both.json"
+      "what": "no bookable 48GB+ GPU in US-MO-1/US-TX-3: two 120-minute hunts (477 and 575 probes, the last ending 23:35Z) returned NO_CAPACITY and the provider catalogue itself listed 0 available compatible cards in both datacenters at 22:46Z. Money is not the blocker ($6.658 available). A repeat of LEVEL 7 on the shipped binary and the model-driven capability batch therefore remain NOT_TESTED",
+      "evidence": "artifacts/acceptance-127/live/wait-then-run.json, provider-catalog.json, preflight-both.json"
     },
     {
       "kind": "NOT_TESTED",

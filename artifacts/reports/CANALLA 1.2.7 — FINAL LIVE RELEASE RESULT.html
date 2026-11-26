@@ -42,7 +42,7 @@ a { color: #0b62d6; }
 </head>
 <body>
 <h1>CANALLA 1.2.7 — FINAL LIVE RELEASE RESULT</h1>
-<p><strong>Продукт:</strong> Canalla LLM Desktop 1.2.7 <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> <strong>Отчёт составлен:</strong> 26 ноября 2026, 12:45 UTC; состояние сверено в 21:50 UTC <strong>Тип:</strong> фактическая приёмка на настоящей модели, исправление найденного дефекта, пересборка и проверка релизного артефакта</p>
+<p><strong>Продукт:</strong> Canalla LLM Desktop 1.2.7 <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> <strong>Отчёт составлен:</strong> 26 ноября 2026, 12:45 UTC; состояние сверено в 23:40 UTC <strong>Тип:</strong> фактическая приёмка на настоящей модели, исправление найденного дефекта, пересборка и проверка релизного артефакта</p>
 <hr>
 <h2>1. Вердикт</h2>
 <p><strong><code>RELEASE_CANDIDATE_READY</code></strong></p>
@@ -177,7 +177,7 @@ a { color: #0b62d6; }
 <th>Параметр</th>
 <th>Значение</th>
 </tr></thead><tbody>
-<tr><td>Баланс</td><td><strong><code>$6.6778008818</code></strong> (21:35 UTC)</td></tr>
+<tr><td>Баланс</td><td><strong><code>$6.6583564374</code></strong> (23:36 UTC)</td></tr>
 <tr><td>Авторизация</td><td>весь положительный баланс; потолок <code>$2.19/ч</code>; один Pod</td></tr>
 <tr><td>GPU за сутки (по счетам провайдера)</td><td><strong><code>$2.106534</code></strong> на 7 Pod'ах</td></tr>
 <tr><td>Хранение</td><td><code>$0.009722/ч</code> = <code>$0.2333/сутки</code> (два тома по 50 GB, US-TX-3 и US-MO-1)</td></tr>
@@ -202,7 +202,7 @@ a { color: #0b62d6; }
 <ol>
 <li><strong><code>047b51da</code></strong> — задача, созданная ещё запросом предыдущего прогона (запрос ждал готовности модели). Новый harness принял снимок задач до её появления и не увидел её; задача дошла до <code>COMPLETED</code>, но kill не попал. Исправлено: снимок <code>before_ids</code> теперь берётся непосредственно перед каждой отправкой.</li>
 <li><strong><code>3e594a61</code></strong> — kill сработал (2 инструмента, backend убит, Resume принят), но watchdog был запущен с чужим PID: он увидел «runner gone», остановил Pod, и продукт поднял <strong>новый</strong> Pod для продолжения (<code>70985knn2egvdi</code>), что ломает критерий «тот же Pod». Причина — моя ошибка в оркестрации, не продукта. Исправлено: <code>start-live.ps1</code> передаёт watchdog'у PID из объекта процесса.</li>
-<li><strong>Попытка после этого</strong> не началась: <code>US-MO-1</code>/<code>US-TX-3</code> перестали предлагать любую карту ≥48 ГБ (каталог: <code>availability NONE</code> для всех), и это продолжается с 09:20 UTC до 22:46 UTC (две охоты по 120 минут). Провайдерский каталог (не кэш продукта) на 22:46 UTC: проверена 21 карта ≥48 ГБ, доступных в US-MO-1/US-TX-3 — <strong>ноль</strong> (<code>provider-catalog.json</code>).</li>
+<li><strong>Попытка после этого</strong> не началась: <code>US-MO-1</code>/<code>US-TX-3</code> перестали предлагать любую карту ≥48 ГБ (каталог: <code>availability NONE</code> для всех), и это продолжается с 09:20 UTC; две охоты по 120 минут завершились <code>NO_CAPACITY</code> (<strong>477</strong> и <strong>575</strong> проб, последняя в 23:35 UTC). Провайдерский каталог (не кэш продукта) на 22:46 UTC: проверена 21 карта ≥48 ГБ, доступных в US-MO-1/US-TX-3 — <strong>ноль</strong> (<code>provider-catalog.json</code>).</li>
 </ol>
 <p>За это время в harness добавлено и проверено: снимок задач на попытку, повторные чтения через окно рестарта (<code>get_json</code>), защита <code>send()</code>, очистка «зависших» runner'ов перед запуском, перелогин в длинном ожидании ёмкости (иначе 60-минутный JWT делал ожидание слепым), единый <code>start-live.ps1</code>.</p>
 <hr>
@@ -241,7 +241,7 @@ a { color: #0b62d6; }
 <hr>
 <h2>12. Ограничения и что осталось</h2>
 <ol>
-<li><strong>Повтор LEVEL 7 на отгружаемом артефакте.</strong> <code>LEVEL7_LIVE = PASS</code> измерен на <code>c169c0d</code>. Артефакт собран из <code>a5841ce</code>, где единственное отличие — исправление workspace-lock (5 тестов, не затрагивает kill/resume). Повтор не выполнен, потому что с 09:20 UTC провайдер не предлагает ни одной совместимой карты. Как только появится окно: <code>wait_then_run.py</code> → <code>level7_gui.py</code> → <code>verify_chain.py</code>.</li>
+<li><strong>Повтор LEVEL 7 на отгружаемом артефакте.</strong> <code>LEVEL7_LIVE = PASS</code> измерен на <code>c169c0d</code>. Артефакт собран из <code>a5841ce</code>, где единственное отличие — исправление workspace-lock (5 тестов, не затрагивает kill/resume). Повтор не выполнен: с 09:20 UTC провайдер не предлагает ни одной совместимой карты; две 120-минутные охоты (477 и 575 проб) закончились <code>NO_CAPACITY</code>, а каталог провайдера на 22:46 UTC показывал 0 доступных карт ≥48 ГБ в обоих целевых ДЦ. Как только появится окно: <code>wait_then_run.py</code> → <code>level7_gui.py</code> → <code>verify_chain.py</code>.</li>
 <li><strong>Model-driven возможности (§10)</strong> — тот же внешний блокер, один общий Pod.</li>
 <li><strong>Remote CI</strong> — <code>NOT_RUN</code>: токен без scope <code>workflow</code>, ветка не пушилась; локальный эквивалент (22/22) выполнен.</li>
 <li><strong>Authenticode</strong> — <code>WAIVED_BY_OWNER</code>.</li>
