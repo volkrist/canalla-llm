@@ -282,5 +282,13 @@
       "updater-e2e.yml"
     ]
   },
-  "repo_head": "8a1eb38"
+  "repo_head": "8a1eb38",
+  "report": {
+    "title": "CANALLA 1.2.7 — FINAL LIVE RELEASE RESULT",
+    "path": "artifacts/reports/CANALLA 1.2.7 — FINAL LIVE RELEASE RESULT.md",
+    "html": "artifacts/reports/CANALLA 1.2.7 — FINAL LIVE RELEASE RESULT.html",
+    "desktop_copy": true,
+    "verdict": "RELEASE_BLOCKED_AUTHORIZATION",
+    "written_at": "2026-11-26T07:30:00+00:00"
+  }
 }
