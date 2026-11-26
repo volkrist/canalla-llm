@@ -6,10 +6,10 @@
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
   "updated_at": "2026-11-26",
-  "head": "9987689",
-  "head_note": "9987689 carries the final-LIVE authorization, the gate fix and the harness fixes; later commits add only the report and this file",
+  "head": "479b1bd42928e922070294056f6ad427c175e1f1",
+  "head_note": "479b1bd is the fixed product code the installer was rebuilt from. It carries both root-cause fixes, the Gateway-URL rerun trigger and the finance-policy alignment; nothing after it is product code.",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "The final LEVEL 7 LIVE ran on a real A100 and proved the kill, the restart, the same task id, the same Pod and an accepted Resume. It then failed: the desktop replaced the backend about every 50 seconds while compute was live, so the resumed generation was destroyed and no new tool call ever executed. That is a product defect, not a capacity or money problem. No Pod is left running.",
+  "phase": "Both root causes of the 50-second restart loop are found, fixed, tested and committed, and the installer was rebuilt, signed and verified from that code: (1) /health waited on the model (5 s) while the desktop probe allows 400 ms, so every probe failed and the supervisor killed a healthy backend; (2) a dead process's compute lease blocked the resumed generation. The free reproduction now shows one kill -> exactly one restart -> 330 s stable, and offline LEVEL 7 proves new MODEL_RESPONSE, tool_call_id and TOOL_RESULT after resume. The paid LEVEL 7 LIVE is still not proven: the owner's $2.00 task grant is spent (1.564145 of 2.00), leaving 0.435855, below the policy's 1.00 working minimum for a 20-minute A100 window. No Pod is running and none will be started on this grant.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -82,7 +82,7 @@
       "id": "LIVE",
       "name": "Real Qwen, kill, restart, resume",
       "status": "PARTIAL",
-      "evidence": "6598661b Desktop LIVE PASS (21 tool calls, 3 files, pytest passed, evidence_ok, 1 COMPLETED); 2485c5ab killed pid 5720 (gone, dead instant), restarted as pid 6668 with the same pod 3yepn4a202s1y3 and the same task id, resume accepted (RESUMED); 76294f9e resumed with 2 new MODEL_RESPONSE, tests=passed, 1 COMPLETED; no new TOOL_RESULT after a restart yet"
+      "evidence": "6598661b Desktop LIVE PASS (21 tool calls, 3 files, pytest passed, evidence_ok, 1 COMPLETED); 2485c5ab killed pid 5720 (gone), restarted as pid 6668 with the same pod 3yepn4a202s1y3 and the same task id, resume accepted (RESUMED); 76294f9e resumed with 2 new MODEL_RESPONSE, tests=passed, 1 COMPLETED. The final A100 run 80cfced5 / pod j9v5zewedqfzir then proved the kill, the restart (19612 -> 22020), the same task, the same Pod and an accepted GUI Resume, but produced 0 new MODEL_RESPONSE, 0 new TOOL_RESULT and 0 new tool_call_id, and the task ended READY. A new TOOL_RESULT after a restart on the real model is still unproven."
     },
     {
       "id": "LIVE-CAPACITY",
@@ -94,7 +94,7 @@
       "id": "ARTIFACT",
       "name": "Installer at the built commit",
       "status": "PASS",
-      "evidence": "setup.exe sha256 273dd25e… 95 328 406 B, signed with 9B328EFF111D1FB2; verify-artifact 8/8 PASS at 067aeac; candidate gate 22/22 (historical at 644b2bd)"
+      "evidence": "rebuilt from 479b1bd: setup.exe sha256 393d396d… 95 291 567 B, alex-llm.exe ac2231b4…, sidecar 91fcc90d…, updater key 9B328EFF111D1FB2; verify-artifact 8/8 PASS; candidate release gate 22/22 PASS (0 FAIL, 0 BLOCKED)"
     },
     {
       "id": "GATE-ARTIFACT",
@@ -125,6 +125,30 @@
       "name": "One authorized policy instead of three sets of limits",
       "status": "PASS",
       "evidence": "finance_policy.py enforces $2.19/h, $2.00 per task, $7.00 series, $8.50 reserve and one Pod; preflight/arming/gate import it; 7 tests incl. the exact $0.616220339 shortfall; level7_gui applies the preference through PUT /compute/preferences and fails closed; golive now prices the manifest's A100 instead of an unbookable catalogue A40"
+    },
+    {
+      "id": "FIX-HEALTH",
+      "name": "/health is a liveness answer, not a model probe",
+      "status": "PASS",
+      "evidence": "LlamaCppProvider.health() returns a cached _ready and refreshes in the background (READY_TTL_SECONDS=2.0, single-flight, never raises); status() keeps the fresh probe. Root cause of the ~50 s restart loop: the 400 ms desktop probe raced a 5 s model probe, so the supervisor killed a healthy backend. 4 tests in tests/test_127_health_liveness.py; free repro repro-loop.json: one kill, exactly one restart, 330 s stable"
+    },
+    {
+      "id": "BUILD-GATEWAY-ENV",
+      "name": "A cached compile can no longer ship an EXE without the Gateway URL",
+      "status": "PASS",
+      "evidence": "build.rs now emits cargo:rerun-if-env-changed=ALEX_GATEWAY_URL; the 1.2.0 defect (bundled EXE without the bare Gateway URL) cannot recur silently. Verified by a full cargo clean -p alex-llm + npx tauri build of the release binary"
+    },
+    {
+      "id": "REBUILD-SIGNED",
+      "name": "Rebuilt and re-signed the 1.2.7 installer from the fixed code",
+      "status": "PASS",
+      "evidence": "sidecar + staged runtime + npx tauri build + sign-production.ps1 (key id 9B328EFF111D1FB2, password read from Credential Manager, never printed); SHA256SUMS-1.2.7.txt updated; Authenticode WAIVED_BY_OWNER"
+    },
+    {
+      "id": "FINANCE-POLICY-ONCE",
+      "name": "One money policy even in the read-only finance report",
+      "status": "PASS",
+      "evidence": "finance_now.py carried its own RESERVE = 8.50 and priced GPU hours at 1.09 after the owner waived the reserve and authorized 2.19; it now imports RESERVE_USD / MAX_HOURLY_PRICE_USD from finance_policy. Regression test added, 4 tests in tests/test_127_finance_now.py"
     }
   ],
   "money": {
@@ -133,26 +157,31 @@
     "cap_usd": 7.0,
     "per_task_cap_usd": "2.00",
     "max_hourly_price_usd": "2.19",
-    "spent_usd": 4.6363425,
-    "task_spend_usd": "0.7863424926",
-    "task_gpu_spend_usd": "0.775506",
+    "spent_usd": 5.3673535,
+    "task_spend_usd": "1.564145",
+    "task_gpu_spend_usd": "1.506517",
     "sessions": [
       "304b7ebb 7q52wg3bjsb033 A100-SXM4 $2.19 372 s $0.2263 manual",
-      "9fce13bb gq4lzn4dyj4dui A100-PCIe $2.09 946 s $0.549206 idle_timeout"
+      "9fce13bb gq4lzn4dyj4dui A100-PCIe $2.09 946 s $0.549206 idle_timeout",
+      "8b9e9165 j9v5zewedqfzir A100-SXM4 $2.19 1208 s $0.734867 manual terminate (stall)",
+      "80cfced5 j9v5zewedqfzir task id of that same Pod session (level7-live.json)"
     ],
-    "balance_usd": "8.1924371684",
+    "balance_usd": "7.4236510667",
     "reserve_usd": 0.0,
-    "above_reserve_usd": "8.1924371684",
+    "above_reserve_usd": "7.4236510667",
     "storage_per_hour_usd": "0.009722",
     "pods_active": 0,
-    "state": "FAIL_PRODUCT",
-    "required_above_reserve_usd": "1.095",
-    "shortfall_usd": "0",
-    "bookable_candidate": "NVIDIA A100 80GB PCIe $2.09/h and A100-SXM4-80GB $2.19/h, US-MO-1, y92bt25ru8",
-    "reserve_note": "waived by the owner for this acceptance; the balance is now 0.3076 under the old 8.50 line, which is inside the 2.00 authorization (0.7863 was spent)",
+    "state": "BLOCKED_AUTHORIZATION",
+    "required_above_reserve_usd": "1.045",
+    "shortfall_usd": "0.609145",
+    "bookable_candidate": "NVIDIA A100-SXM4-80GB $2.19/h, US-MO-1, y92bt25ru8",
+    "reserve_note": "reserve waived by the owner for this acceptance (RESERVE_WAIVED_BY_OWNER). The binding limit is the $2.00 task grant: 1.564145 used, 0.435855 left, while one 20-minute A100 window with one retry needs 1.045 at the cheapest bookable card ($2.09). Series 5.3673535 of 7.00.",
     "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.05 days at the current balance",
-    "gpu_billed_today_usd": "0.000000",
-    "read_at": "2026-11-26T01:10:37+00:00"
+    "gpu_billed_today_usd": "1.506517",
+    "read_at": "2026-11-26T06:55:20+00:00",
+    "task_remaining_usd": "0.435855",
+    "accounting": "task_gpu_spend = provider /v2/billing/pods total for 2026-11-26 (all three final runs); task_spend adds the measured 0.009722/h storage for the task window. Series spend = the recorded 4.6363425 (01:10Z) plus the provider GPU delta since then.",
+    "storage_burn_observed": "balance 7.4333732889 at 05:55:46Z -> 7.4236510667 at 06:55:20Z with zero Pods: -0.009722 in 59.6 min, i.e. exactly the measured two-volume storage rate and nothing else"
   },
   "production": {
     "installed_version": "1.2.6",
@@ -169,31 +198,25 @@
   },
   "release_artifact": {
     "name": "Canalla LLM_1.2.7_x64-setup.exe",
-    "size": 95328406,
-    "sha256": "273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5",
-    "built_from": "644b2bd37b4a19be8f227cb199f6f3b2e6e69cce",
+    "size": 95291567,
+    "sha256": "393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66",
+    "built_from": "479b1bd42928e922070294056f6ad427c175e1f1",
     "updater_key": "9B328EFF111D1FB2",
     "authenticode": "WAIVED_BY_OWNER",
-    "verify_artifact": "8/8 PASS at 067aeac",
-    "sidecar_sha256": "a2691838f3b7e0f62dc8f10092494610871140b52b7a557b4ba1c4386fa2ac54",
-    "installed_exe_sha256": "132447ef58ed5bb130b8c76fdfc3f1a7c37415b2e3e8d99ad01b09f03315582f",
-    "exe_hash_note": "the build-tree exe is d065ae04…; same size and version, so the release binary was relinked after the bundle. The sidecar and the installer hashes match their records."
+    "verify_artifact": "8/8 PASS",
+    "sidecar_sha256": "91fcc90d8792fa5b7a504e2c79915980f9a5c50b684207cca8f1ddb783078316",
+    "installed_exe_sha256": "ac2231b4f152a258b32d10b42344a95f5da33ef98fda936c2f83d8812f78a706"
   },
   "blockers": [
     {
-      "kind": "FAIL_PRODUCT",
-      "what": "LEVEL 7 LIVE: after a forced kill with compute live, the desktop replaced the backend about every 50 s (10 startups 11:04:59-11:12:29), destroying the resumed generation; the same kill with no Pod restarts exactly once and stays healthy",
-      "evidence": "artifacts/acceptance-127/live/level7-live.json, staging backend.log startup lines, session 9fce13bb"
-    },
-    {
-      "kind": "BLOCKED_EXTERNAL",
-      "what": "US-TX-3 is gpu_unavailable at every ceiling; US-MO-1 does have the authorized A100 at $2.19, so capacity is no longer the binding blocker",
-      "evidence": "artifacts/acceptance-127/live/preflight-both.json"
+      "kind": "BLOCKED_AUTHORIZATION",
+      "what": "LEVEL 7 LIVE: the $2.00 final-run grant is spent (1.564145 used, 0.435855 left) and one 20-minute A100 window with a retry needs 1.045 at the cheapest bookable card ($2.09). The gate refuses (NO-GO, budget_below_working_minimum); no Pod is started on an unaffordable window",
+      "evidence": "artifacts/acceptance-127/live/golive.json, artifacts/finance-state.json"
     },
     {
       "kind": "NOT_TESTED",
-      "what": "LEVEL 7 LIVE: new real tool calls after the backend restart",
-      "evidence": "level7-live.json: kill/restart/same_pod/same_task true, new_tool_call_id_after_restart false"
+      "what": "LEVEL 7 LIVE: new real tool calls after the backend restart (both fixes are in; the run is not affordable)",
+      "evidence": "level7-live.json: new_tool_call_id_after_restart false in the pre-fix run"
     },
     {
       "kind": "NOT_TESTED",
@@ -201,23 +224,28 @@
       "evidence": "offline suites only (48 passed for computer use, security, memory, recovery, provenance)"
     },
     {
+      "kind": "BLOCKED_EXTERNAL",
+      "what": "US-TX-3 has no compatible stock at any ceiling; US-MO-1 does have the authorized A100",
+      "evidence": "artifacts/acceptance-127/live/preflight-both.json"
+    },
+    {
       "kind": "NOT_RUN",
       "what": "remote GitHub CI (token lacks workflow scope; branch never pushed)"
     }
   ],
-  "next_executable_action": "owner funds the account -> make_armed.py until armed=true -> golive.py GO -> watchdog + level7_gui.py (kill on the tool ledger, new tool_call_id required)",
+  "next_executable_action": "owner adds >= 0.66 to the run authorization (or issues a new grant) -> golive.py GO -> watchdog + level7_gui.py (kill on the tool ledger, a new tool_call_id required) -> verify_chain",
   "harness": {
     "status": "READY_FOR_LIVE",
     "evidence": "artifacts/acceptance-127/live/level7-harness-offline.json",
     "kill_trigger": "two executed TOOL_RESULTs with the plan still open",
-    "replay_guard": "new_tool_call_id_after_restart"
+    "replay_guard": "new_tool_call_id_after_restart",
+    "repro": "artifacts/acceptance-127/live/repro-loop.json (one kill, one restart, 330 s stable)"
   },
   "launch_gate": {
     "script": "artifacts/acceptance-127/live/golive.py",
     "verdict": "NO-GO",
     "reasons": [
-      "budget_below_working_minimum",
-      "no_bookable_candidate_in_mo1"
+      "budget_below_working_minimum"
     ],
     "evidence": "artifacts/acceptance-127/live/golive.json"
   },

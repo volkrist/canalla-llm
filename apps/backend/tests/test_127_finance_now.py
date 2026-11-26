@@ -45,3 +45,18 @@ def test_only_rows_of_the_requested_day_are_summed():
 def test_a_missing_records_payload_is_still_a_decimal():
     module = _finance_module()
     assert module.day_total(None, "2026-11-26") == Decimal("0")
+
+
+def test_the_reserve_is_the_authorized_policy_not_a_second_copy():
+    """The report once carried its own ``RESERVE = 8.50`` next to the policy module, so it kept
+    projecting a line the owner had waived and priced GPU hours at an A40 rate. Two limits for one
+    account is a defect, not a default."""
+    import sys
+
+    live = REPO / "artifacts" / "acceptance-127" / "live"
+    sys.path.insert(0, str(live))
+    import finance_policy
+
+    module = _finance_module()
+    assert module.RESERVE == finance_policy.RESERVE_USD
+    assert module.finance_policy.MAX_HOURLY_PRICE_USD == finance_policy.MAX_HOURLY_PRICE_USD

@@ -25,7 +25,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from runpod_api_tools import call, key_or_exit  # noqa: E402
 
-RESERVE = Decimal("8.50")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import finance_policy  # noqa: E402
+
+# The reserve and the ceiling come from the one policy module. A second copy of 8.50 lived here and
+# kept projecting a line the owner had already waived for this acceptance, which is the kind of
+# drift that makes two reports disagree about the same account.
+RESERVE = finance_policy.RESERVE_USD
 OUT = ROOT / "artifacts" / "finance-state.json"
 
 
@@ -103,12 +109,17 @@ def main() -> int:
         gpu_today = day_total(pods_billing.get("records") or [], today)
 
     above = balance - RESERVE
-    hours_to_reserve = (above / storage_per_hour) if storage_per_hour > 0 else None
+    # With the reserve waived this arithmetic answers a different question than it used to: how
+    # long the remaining balance survives the storage bill, not when a reserve line is crossed. A
+    # negative "hours to reserve" read like a breach of a line the owner had already lifted.
+    hours_left = (above / storage_per_hour) if storage_per_hour > 0 else None
+    projection = "hours_to_zero_balance" if RESERVE == 0 else "hours_to_reserve"
 
     report = {
         "read_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "balance_usd": str(balance),
         "reserve_usd": str(RESERVE),
+        "reserve_waived_by_owner": finance_policy.RESERVE_WAIVED_BY_OWNER,
         "above_reserve_usd": str(above),
         "volume_count": volume_count,
         "volumes": [
@@ -127,11 +138,12 @@ def main() -> int:
             "measured_30d_total_usd": str(measured_total),
             "provider_current_spend_per_hr": str(advertised),
         },
-        "hours_to_reserve_at_storage_only": (
-            str(hours_to_reserve.quantize(Decimal("0.01"))) if hours_to_reserve is not None else None
+        "projection": projection,
+        "hours_left_at_storage_only": (
+            str(hours_left.quantize(Decimal("0.01"))) if hours_left is not None else None
         ),
-        "days_to_reserve_at_storage_only": (
-            str((hours_to_reserve / 24).quantize(Decimal("0.01"))) if hours_to_reserve is not None else None
+        "days_left_at_storage_only": (
+            str((hours_left / 24).quantize(Decimal("0.01"))) if hours_left is not None else None
         ),
         "billing": {
             "gpu_today_usd": str(gpu_today.quantize(Decimal("0.000001"))),
@@ -141,7 +153,7 @@ def main() -> int:
         "options": {
             "A_keep_both": {
                 "daily_usd": str((per_volume_day * volume_count).quantize(Decimal("0.0001"))),
-                "hours_to_reserve": (
+                "hours_left": (
                     str(((above / storage_per_hour)).quantize(Decimal("0.01")))
                     if storage_per_hour > 0
                     else None
@@ -150,7 +162,7 @@ def main() -> int:
             },
             "B_keep_one": {
                 "daily_usd": str((per_volume_day * max(volume_count - 1, 1)).quantize(Decimal("0.0001"))),
-                "hours_to_reserve": (
+                "hours_left": (
                     str(((above / (storage_per_hour / 2))).quantize(Decimal("0.01")))
                     if storage_per_hour > 0 and volume_count > 1
                     else None
@@ -164,11 +176,14 @@ def main() -> int:
         },
         "pods_active": len(active),
         "pods": active,
-        # The GPU gate: a run needs a Pod, so the honest ceiling is what fits above the reserve with
-        # headroom for a retry. One clean LEVEL 7 window is ~15-20 min at ~$1.09/h = $0.27-0.36.
-        "max_gpu_hours_above_reserve": (
-            str((above / Decimal("1.09")).quantize(Decimal("0.01"))) if above > 0 else "0"
+        # The GPU gate: a run needs a Pod, so the honest ceiling is what fits at the most expensive
+        # authorized card. Pricing this at an A40 rate understated every window by half.
+        "max_gpu_hours_at_authorized_ceiling": (
+            str((above / finance_policy.MAX_HOURLY_PRICE_USD).quantize(Decimal("0.01")))
+            if above > 0
+            else "0"
         ),
+        "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
     }
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=1))

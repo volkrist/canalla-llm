@@ -1,21 +1,23 @@
 {
- "planned_minutes": 18.0,
+ "planned_minutes": 20.0,
  "checked_at": null,
- "balance_usd": "8.1827149462",
- "above_reserve_usd": "8.1827149462",
- "series_spent_usd": "4.6363425",
+ "balance_usd": "7.4333732889",
+ "above_reserve_usd": "7.4333732889",
+ "series_spent_usd": "5.3673535",
  "pods_active": 0,
- "manifest_armed": true,
- "manifest_head": "e3cf421334869b65d160fee8864aab99374900f0",
- "head": "e3cf421334869b65d160fee8864aab99374900f0",
+ "manifest_armed": false,
+ "manifest_head": "479b1bd42928e922070294056f6ad427c175e1f1",
+ "head": "479b1bd42928e922070294056f6ad427c175e1f1",
  "capacity_source": "manifest candidate (product unreachable)",
  "cheapest_compatible": {
-  "gpu": "NVIDIA A100-SXM4-80GB",
-  "price": "2.19"
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "price": "2.09"
  },
- "worst_case_with_retry_usd": "0.9855",
- "required_above_reserve_usd": "1.00",
+ "worst_case_with_retry_usd": "1.0450",
+ "required_above_reserve_usd": "1.045000000000000000000000000",
  "shortfall_usd": "0",
- "reasons": [],
- "verdict": "GO"
+ "reasons": [
+  "manifest_not_armed:budget_below_working_minimum"
+ ],
+ "verdict": "NO-GO"
 }
