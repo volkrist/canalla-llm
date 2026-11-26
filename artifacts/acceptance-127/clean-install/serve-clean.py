@@ -39,6 +39,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - http.server API
         if self.path == "/run.ps1":
             self._send(200, RUN_PS1.read_bytes(), "text/plain; charset=utf-8")
+        elif self.path == "/clean2.ps1":
+            self._send(200, (HERE / "clean2.ps1").read_bytes(), "text/plain; charset=utf-8")
         elif self.path == "/setup.exe":
             self._send(200, INSTALLER.read_bytes(), "application/octet-stream")
         elif self.path.startswith("/file/"):
@@ -62,6 +64,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps(summary).encode(), "application/json")
         elif self.path == "/recheck-log":
             (HERE / "recheck.log").write_bytes(body)
+            self._send(200, b"ok", "text/plain")
+        elif self.path == "/clean2-log":
+            (HERE / "clean2.log").write_bytes(body)
             self._send(200, b"ok", "text/plain")
         else:
             self._send(404, b"not found", "text/plain")

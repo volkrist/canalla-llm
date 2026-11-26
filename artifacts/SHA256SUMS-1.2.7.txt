@@ -1,7 +1,11 @@
 alex-backend.exe  23628928  sha256:91fcc90d8792fa5b7a504e2c79915980f9a5c50b684207cca8f1ddb783078316
-alex-llm.exe  6046208  sha256:ac2231b4f152a258b32d10b42344a95f5da33ef98fda936c2f83d8812f78a706
+alex-llm.exe (build tree)  6046208  sha256:ac2231b4f152a258b32d10b42344a95f5da33ef98fda936c2f83d8812f78a706
+alex-llm.exe (installed from the installer, measured in the clean VM)  6046208  sha256:5468dd8a885011ff51bb13d7daf1e06063b5600efa55990e882f00542853c9e5
 Canalla LLM_1.2.7_x64-setup.exe  95291567  sha256:393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66
 updater key id  9B328EFF111D1FB2  (minisign .sig next to the installer)
 authenticode  unsigned by owner decision (WAIVED_BY_OWNER, 15 Nov 2026)
 built from  feature/canalla-1.2.7-overnight at 479b1bd42928e922070294056f6ad427c175e1f1
-release gate  candidate 22/22 PASS (0 FAIL, 0 BLOCKED)
+release gate  candidate 22/22 PASS (0 FAIL, 0 BLOCKED); verify-artifact 8/8 PASS
+clean VM  installed, launched (health ok 1.2.7), restarted, uninstalled clean
+notes  the installed EXE is a second build of the same commit (same size/version, different bytes);
+       the sidecar hash is the one the gate verified, and the installed EXE carries the Gateway URL

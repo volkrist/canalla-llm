@@ -1,0 +1,69 @@
+{
+ "schema": 1,
+ "kind": "rebuilt-artifact clean-OS acceptance (uninstall-first variant)",
+ "verdict": "PASS",
+ "machine": {
+  "hypervisor": "VirtualBox 7.x (headless)",
+  "vm": "Canalla-127-Acceptance",
+  "os": "Microsoft Windows 11 Enterprise Evaluation build 26100",
+  "session_user": "canalla",
+  "state_before": "the previous 1.2.7 build (installed exe 132447ef…) was left installed by the earlier hash-recheck step, with its data root and a HKCU Run entry from the earlier session"
+ },
+ "artifact_under_test": {
+  "name": "Canalla LLM_1.2.7_x64-setup.exe",
+  "bytes": 95291567,
+  "sha256": "393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66",
+  "built_from": "479b1bd42928e922070294056f6ad427c175e1f1",
+  "served_to_the_guest": "http://10.0.2.2:8765/setup.exe (bytes and hash above measured independently on the host first)"
+ },
+ "steps": [
+  {
+   "step": "remove the leftover installation",
+   "result": "PASS",
+   "evidence": "uninstall exit 0; program dir gone; uninstall registry entries 0; processes 0; data root preserved; the leftover HKCU Run value was removed"
+  },
+  {
+   "step": "install the rebuilt artifact silently",
+   "result": "PASS",
+   "evidence": "installer exit 0; programme present; installed alex-llm.exe 6 046 208 B sha256 5468dd8a… version 1.2.7; installed sidecar 23 628 928 B sha256 91fcc90d… (the hash the release gate verified); sidecar build stamp source_digest 3c6d5713…, product_version 1.2.7; alex-host-loop.exe and runtime tor present; registry 'Canalla LLM | 1.2.7'; desktop shortcut and one Start Menu link"
+  },
+  {
+   "step": "gateway URL baked into the installed binary",
+   "result": "PASS",
+   "evidence": "the bytes of the installed alex-llm.exe contain https://gateway.12testers.store — the 1.2.0 defect (EXE without the bare Gateway URL) is absent"
+  },
+  {
+   "step": "no autostart invented by the installer",
+   "result": "PASS",
+   "evidence": "after install the only HKCU Run value is OneDrive; the installer neither re-adds the old Canalla run value nor a RunOnce entry"
+  },
+  {
+   "step": "first run",
+   "result": "PASS",
+   "evidence": "/health returned status ok product=alex-llm version=1.2.7 on port 8000; data root present; database present; window title 'Canalla LLM'"
+  },
+  {
+   "step": "close and start again",
+   "result": "PASS",
+   "evidence": "port 8000 not listening after close; second launch /health ok product=alex-llm version=1.2.7; database survived; no leftover alex-llm process"
+  },
+  {
+   "step": "uninstall",
+   "result": "PASS",
+   "evidence": "uninstall exit 0; program dir gone; registry entries 0; data root preserved; leftover processes 0"
+  }
+ ],
+ "limits": {
+  "data_root": "the data root existed before this run (the earlier acceptance kept it, and only the programme was removed), so this run proves install/launch/restart/uninstall of the rebuilt artifact on a clean Windows, not the first-creation of a data root",
+  "fresh_data_root": "the fresh-OS + fresh-data-root path was proved earlier with the previous 1.2.7 build (sha256 273dd25e…) on this same VM; artifacts/acceptance-127/clean-install/clean-install-result.json",
+  "model": "no model runs in this VM; inference is not exercised here",
+  "exe_hash": "the installed alex-llm.exe (5468dd8a…) differs from the build-tree binary (ac2231b4…) at the same 6 046 208 B size: the bundle was produced in one build and the tree binary was relinked in a later build of the same commit. The source link is carried by the sidecar build stamp, and the gateway-URL check above is read from the installed bytes",
+  "automation": "keyboard scan-code injection into the headless VM; the script posted its log to the host over the NAT gateway"
+ },
+ "log": "artifacts/acceptance-127/clean-install/clean2.log",
+ "script": "artifacts/acceptance-127/clean-install/clean2.ps1",
+ "screenshots": [
+  "artifacts/acceptance-127/clean-install/rerun-boot-02.png",
+  "artifacts/acceptance-127/clean-install/rerun-12.png"
+ ]
+}
