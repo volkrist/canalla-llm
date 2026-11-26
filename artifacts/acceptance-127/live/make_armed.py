@@ -12,17 +12,21 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import sys
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-ORIGINAL_BATCH = "d516f71c83f347289452398e0f972f98"
-CAP_USD = Decimal("5.00")
-RESERVE_USD = Decimal("8.50")
-MAX_PODS = 1
-MIN_AFFORDABLE_USD = Decimal("1.00")
+sys.path.insert(0, str(HERE))
+import finance_policy
+
+ORIGINAL_BATCH = finance_policy.ORIGINAL_BATCH
+CAP_USD = finance_policy.SERIES_CAP_USD
+RESERVE_USD = finance_policy.RESERVE_USD
+MAX_PODS = finance_policy.MAX_PODS
+AUTHORIZED_CEILING = str(finance_policy.MAX_HOURLY_PRICE_USD)
 
 
 def sha256(path: Path) -> str:
@@ -57,16 +61,22 @@ def main() -> int:
         balance_note = f"preflight only ({preflight.get('at')})"
     affordable = min(CAP_USD - spent, balance - RESERVE_USD)
 
-    mo1 = preflight["placement_plans"].get("US-MO-1/y92bt25ru8", {}).get("1.20") or {}
+    mo1 = preflight["placement_plans"].get("US-MO-1/y92bt25ru8", {}).get(AUTHORIZED_CEILING) or {}
     candidates = mo1.get("candidates") or []
+    hourly = (
+        min(Decimal(str(row["hourly_rate"])) for row in candidates)
+        if candidates
+        else finance_policy.MAX_HOURLY_PRICE_USD
+    )
+    verdict = finance_policy.assess(balance, spent, hourly)
+    affordable = verdict.affordable_usd
     blockers: list[str] = []
     if preflight.get("pods_active"):
         blockers.append("pod_already_running")
-    if affordable < MIN_AFFORDABLE_USD:
-        blockers.append("budget_below_working_minimum")
+    blockers.extend(verdict.reasons)
     if not candidates:
         blockers.append("no_bookable_candidate_in_mo1")
-    if not (preflight["volumes"].get("y92bt25ru8") or {}).get("datacenter") == "US-MO-1":
+    if (preflight["volumes"].get("y92bt25ru8") or {}).get("datacenter") != "US-MO-1":
         blockers.append("mo1_volume_missing")
 
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -79,14 +89,19 @@ def main() -> int:
         "cumulative_spend_usd": str(spent),
         "new_cap_usd": None,
         "note": (
-            "The owner's $5.00 series cap is carried forward unchanged; this continuation adds no "
-            "budget. The former three-Pod technical limit is lifted by the same instruction, so a "
-            "linked continuation may create the one Pod this window needs."
+            "The owner's $7.00 series cap (26 Nov 2026) is the only cumulative limit; this "
+            "continuation adds no budget of its own, and at most $2.00 of additional GPU spend is "
+            "authorized for this window. The former three-Pod technical limit is lifted by the "
+            "same instruction, so a linked continuation may create the one Pod this window needs."
         ),
         "reserve_usd": str(RESERVE_USD),
         "max_concurrent_pods": MAX_PODS,
         "balance_observed_usd": str(balance),
         "affordable_usd": str(affordable),
+        "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
+        "per_task_cap_usd": str(verdict.per_task_cap_usd),
+        "worst_case_with_retry_usd": str(verdict.worst_case_usd),
+        "required_above_reserve_usd": str(verdict.required_usd),
         "historical_entries_modified": False,
     }
 
@@ -129,6 +144,12 @@ def main() -> int:
             "reserve_usd": str(RESERVE_USD),
             "affordable_usd": str(affordable),
             "max_pods": MAX_PODS,
+            "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
+            "per_task_cap_usd": str(verdict.per_task_cap_usd),
+            "worst_case_with_retry_usd": str(verdict.worst_case_usd),
+            "required_above_reserve_usd": str(verdict.required_usd),
+            "shortfall_usd": str(finance_policy.shortfall_usd(balance, hourly)),
+            "budget_reasons": list(verdict.reasons),
         },
         "watchdog": {
             "path": str(HERE / "watchdog_arm.py"),

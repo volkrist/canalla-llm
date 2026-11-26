@@ -28,10 +28,13 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
-from runpod_api_tools import call, key_or_exit  # noqa: E402
+from runpod_api_tools import call, key_or_exit
 
-RESERVE = Decimal("8.50")
-RETRY_FACTOR = Decimal("1.5")
+sys.path.insert(0, str(HERE))
+import finance_policy
+
+RESERVE = finance_policy.RESERVE_USD
+RETRY_FACTOR = finance_policy.RETRY_FACTOR
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -61,12 +64,22 @@ def main() -> int:
     )
     if status != 200:
         reasons.append(f"balance_unreadable_http_{status}")
-        balance = Decimal("0")
+        balance = Decimal(0)
     else:
         balance = Decimal(str(myself["data"]["myself"]["clientBalance"]))
     above = balance - RESERVE
     report["balance_usd"] = str(balance)
     report["above_reserve_usd"] = str(above)
+
+    # The cumulative series cap is policy, so the gate reads the recorded spend instead of assuming
+    # a fresh series. An unreadable record is a refusal, never a zero.
+    spent = None
+    try:
+        state = json.loads((REPO / "artifacts" / "agent-state.json").read_text(encoding="utf-8"))
+        spent = Decimal(str((state.get("money") or {}).get("spent_usd")))
+    except (OSError, ValueError, TypeError, ArithmeticError):
+        reasons.append("spent_unreadable")
+    report["series_spent_usd"] = str(spent) if spent is not None else None
 
     status, pods_payload = call("/v2/pods", key)
     pods = (pods_payload or {}).get("pods") if isinstance(pods_payload, dict) else None
@@ -137,15 +150,43 @@ def main() -> int:
                     bookable.append({"gpu": row.get("id"), "price": str(price)})
             report["capacity_source"] = report.get("capacity_source") or "catalogue (price only)"
     best = min(bookable, key=lambda r: Decimal(r["price"])) if bookable else None
+    # The catalogue is a price list, not stock: it offers cards that cannot be placed at this
+    # volume. When the product cannot be asked, the preflight's own candidate (recorded in the
+    # manifest, resolved through the product's allocation policy) is the honest price for the
+    # budget decision — otherwise the gate would understate what the window really costs.
+    if best and report.get("capacity_source") != "product /compute/options":
+        candidate = (manifest.get("gpu") or {}).get("candidate") or {}
+        if candidate.get("hourly_rate"):
+            best = {"gpu": candidate.get("gpu"), "price": str(candidate["hourly_rate"])}
+            report["capacity_source"] = "manifest candidate (product unreachable)"
     report["cheapest_compatible"] = best
     if not best:
         reasons.append("no_bookable_compatible_card")
 
-    if best:
-        worst = Decimal(best["price"]) * Decimal(str(args.minutes)) / Decimal(60) * RETRY_FACTOR
-        report["worst_case_with_retry_usd"] = str(worst.quantize(Decimal("0.0001")))
-        if above < worst:
-            reasons.append(f"budget_insufficient:{above:.4f}<{worst:.4f}")
+    if best and spent is not None:
+        hourly = Decimal(str(best["price"]))
+        verdict = finance_policy.assess(
+            balance, spent, hourly, Decimal(str(args.minutes))
+        )
+        report["worst_case_with_retry_usd"] = str(verdict.worst_case_usd.quantize(Decimal("0.0001")))
+        report["required_above_reserve_usd"] = str(verdict.required_usd)
+        report["shortfall_usd"] = str(
+            finance_policy.shortfall_usd(balance, hourly, Decimal(str(args.minutes)))
+        )
+        if above < verdict.required_usd:
+            reasons.append(
+                f"budget_insufficient:{above:.4f}<{verdict.required_usd}"
+                f" shortfall={finance_policy.shortfall_usd(balance, hourly, Decimal(str(args.minutes)))}"
+            )
+        # The ceiling and the per-task/series caps are policy, not price: refuse them by name so a
+        # priced catalogue row can never quietly stand in for an authorized card.
+        if hourly > finance_policy.MAX_HOURLY_PRICE_USD:
+            reasons.append(
+                f"price_above_authorized_ceiling:{hourly}>{finance_policy.MAX_HOURLY_PRICE_USD}"
+            )
+        worst = verdict.worst_case_usd
+        if worst > finance_policy.PER_TASK_CAP_USD:
+            reasons.append(f"window_exceeds_task_cap:{worst}>{finance_policy.PER_TASK_CAP_USD}")
 
     report["reasons"] = reasons
     report["verdict"] = "GO" if not reasons else "NO-GO"

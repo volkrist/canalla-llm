@@ -21,14 +21,18 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "apps" / "backend"))
 sys.path.insert(0, str(REPO / "scripts"))
 
-from app.compute.candidates import Placement, build_plan  # noqa: E402
-from app.compute.runpod_api import RunPodAPI, RunPodError  # noqa: E402
-from app.config import get_settings  # noqa: E402
-from runpod_api_tools import read_provider_secret  # noqa: E402
+from app.compute.candidates import Placement, build_plan
+from app.compute.runpod_api import RunPodAPI, RunPodError
+from app.config import get_settings
+from runpod_api_tools import read_provider_secret
 
-CAP_USD = Decimal("5.00")
-RESERVE_USD = Decimal("8.50")
-WORKING_MINIMUM_USD = Decimal("0.60")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import finance_policy
+
+CAP_USD = finance_policy.SERIES_CAP_USD
+RESERVE_USD = finance_policy.RESERVE_USD
+AUTHORIZED_CEILING = str(finance_policy.MAX_HOURLY_PRICE_USD)
+CEILINGS = ("0.52", "1.20", AUTHORIZED_CEILING, "5.00")
 KNOWN = (
     ("uwgeaie5b0", "US-TX-3"),
     ("y92bt25ru8", "US-MO-1"),
@@ -100,7 +104,7 @@ async def collect() -> dict:
     for volume_id, datacenter in KNOWN:
         placement = Placement(datacenter=datacenter, volume_id=volume_id)
         plans = {}
-        for ceiling in ("0.52", "1.20", "5.00"):
+        for ceiling in CEILINGS:
             plan = build_plan(
                 offers,
                 min_vram_gb=48,
@@ -135,14 +139,34 @@ async def collect() -> dict:
     money = json.loads((REPO / "artifacts" / "agent-state.json").read_text(encoding="utf-8"))
     spent = Decimal(str((money.get("money") or {}).get("spent_usd") or 0))
     balance_usd = Decimal(report["balance_usd"])
+    # The cheapest bookable candidate inside the authorized ceiling decides the required window; a
+    # preflight with no candidate still reports the authorization so the shortfall is explicit.
+    accepted = (
+        (report["placement_plans"].get("US-MO-1/y92bt25ru8") or {}).get(AUTHORIZED_CEILING) or {}
+    )
+    candidates = accepted.get("candidates") or []
+    hourly = (
+        min(Decimal(str(row["hourly_rate"])) for row in candidates)
+        if candidates
+        else finance_policy.MAX_HOURLY_PRICE_USD
+    )
+    verdict = finance_policy.assess(balance_usd, spent, hourly)
     report["budget"] = {
         "series_cap_usd": str(CAP_USD),
         "series_spent_usd": str(spent),
-        "series_remaining_usd": str(CAP_USD - spent),
+        "series_remaining_usd": str(verdict.series_remaining_usd),
         "reserve_usd": str(RESERVE_USD),
         "balance_usd": str(balance_usd),
-        "above_reserve_usd": str(balance_usd - RESERVE_USD),
-        "affordable_usd": str(min(CAP_USD - spent, balance_usd - RESERVE_USD)),
+        "above_reserve_usd": str(verdict.above_reserve_usd),
+        "affordable_usd": str(verdict.affordable_usd),
+        "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
+        "per_task_cap_usd": str(verdict.per_task_cap_usd),
+        "planned_hourly_usd": str(hourly),
+        "worst_case_with_retry_usd": str(verdict.worst_case_usd),
+        "required_above_reserve_usd": str(verdict.required_usd),
+        "shortfall_usd": str(finance_policy.shortfall_usd(balance_usd, hourly)),
+        "verdict": "GO" if verdict.ok else "NO-GO",
+        "reasons": list(verdict.reasons),
     }
     return report
 

@@ -19,6 +19,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import httpx
@@ -30,6 +31,10 @@ HERE = Path(__file__).resolve().parent
 STAGE = Path(__file__).resolve().parents[1] / "staging"
 EMAIL = "staging-owner-127@example.com"
 PASSWORD = "stage-password-127"
+# The owner's authorization of 26 Nov 2026 for the final LEVEL 7 window: at most $2.19/hour and at
+# most $2.00 of session budget. The app's own preference is set to exactly this before a booking.
+AUTHORIZED_MAX_HOURLY = Decimal("2.19")
+AUTHORIZED_SESSION_BUDGET = Decimal("2.00")
 PROMPT = (
     "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл "
     "test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат."
@@ -358,6 +363,42 @@ def run_attached(http: httpx.Client, now, report: dict, task_id: str) -> int:
     return finish_after_kill(http, now, report, task_id)
 
 
+def ensure_authorized_policy(http: httpx.Client) -> dict:
+    """Apply the owner's authorized window through the product's own preferences API.
+
+    The run may book a card up to $2.19/hour, and the product only books inside the user's own
+    ceiling. Leaving an older, lower ceiling in place would make the window fail with ``price_limit``
+    for no reason; raising it beyond the authorization is not allowed. This sets it to exactly the
+    authorized value and refuses to start if the product will not accept it.
+    """
+    current = http.get("/compute/preferences").json()
+    body = {
+        "selection": current.get("selection") or "automatic",
+        "strategy": current.get("strategy") or "balanced",
+        "min_vram_gb": max(48, int(current.get("min_vram_gb") or 48)),
+        "max_hourly_price": str(AUTHORIZED_MAX_HOURLY),
+        "session_budget": str(AUTHORIZED_SESSION_BUDGET),
+        "auto_stop_minutes": current.get("auto_stop_minutes", 10),
+        "gpu_id": current.get("gpu_id"),
+        "auto_connect": bool(current.get("auto_connect")),
+        "auto_search": bool(current.get("auto_search", True)),
+        "search_interval": current.get("search_interval", 30),
+        "allow_community": False,
+        "wait_for_capacity": bool(current.get("wait_for_capacity")),
+        "background_start": False,
+    }
+    updated = http.put("/compute/preferences", json=body).json()
+    if Decimal(str(updated.get("max_hourly_price"))) != AUTHORIZED_MAX_HOURLY:
+        raise SystemExit(f"policy_not_applied: {updated.get('max_hourly_price')!r}")
+    return {
+        "before_max_hourly_price": str(current.get("max_hourly_price")),
+        "after_max_hourly_price": str(updated.get("max_hourly_price")),
+        "session_budget": str(updated.get("session_budget")),
+        "min_vram_gb": updated.get("min_vram_gb"),
+        "allow_community": updated.get("allow_community"),
+    }
+
+
 def main() -> int:
     now = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")  # noqa: E731
     http = api()
@@ -365,6 +406,12 @@ def main() -> int:
     attach = os.environ.get("LEVEL7_TASK_ID", "").strip()
     if attach:
         return run_attached(http, now, report, attach)
+
+    # --- 0a. the app's own money policy is set to the authorized ceiling before any booking ------
+    try:
+        report["policy"] = ensure_authorized_policy(http)
+    except httpx.HTTPError as error:
+        raise SystemExit(f"policy_not_applied: {error}") from None
 
     # --- 0. one opportunistic capacity read (the request path repeats this itself) -------------
     report["capacity"] = {"waited_from": now(), "attempts": []}
