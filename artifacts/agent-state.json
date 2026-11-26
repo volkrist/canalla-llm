@@ -7,7 +7,7 @@
   "base_head": "8428fc7",
   "updated_at": "2026-11-26",
   "head": "479b1bd42928e922070294056f6ad427c175e1f1",
-  "head_note": "479b1bd is the fixed product code the installer was rebuilt from. It carries both root-cause fixes, the Gateway-URL rerun trigger and the finance-policy alignment; nothing after it is product code.",
+  "head_note": "479b1bd is the fixed product code the installer was rebuilt from. It carries both root-cause fixes, the Gateway-URL rerun trigger and the finance-policy alignment; nothing after it is product code. Commits after 479b1bd are artifacts only: 8a1eb38 aligns finance_now with the single money policy; the final report commit follows.",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
   "phase": "Both root causes of the 50-second restart loop are found, fixed, tested and committed, and the installer was rebuilt, signed and verified from that code: (1) /health waited on the model (5 s) while the desktop probe allows 400 ms, so every probe failed and the supervisor killed a healthy backend; (2) a dead process's compute lease blocked the resumed generation. The free reproduction now shows one kill -> exactly one restart -> 330 s stable, and offline LEVEL 7 proves new MODEL_RESPONSE, tool_call_id and TOOL_RESULT after resume. The paid LEVEL 7 LIVE is still not proven: the owner's $2.00 task grant is spent (1.564145 of 2.00), leaving 0.435855, below the policy's 1.00 working minimum for a 20-minute A100 window. No Pod is running and none will be started on this grant.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
@@ -130,7 +130,7 @@
       "id": "FIX-HEALTH",
       "name": "/health is a liveness answer, not a model probe",
       "status": "PASS",
-      "evidence": "LlamaCppProvider.health() returns a cached _ready and refreshes in the background (READY_TTL_SECONDS=2.0, single-flight, never raises); status() keeps the fresh probe. Root cause of the ~50 s restart loop: the 400 ms desktop probe raced a 5 s model probe, so the supervisor killed a healthy backend. 4 tests in tests/test_127_health_liveness.py; free repro repro-loop.json: one kill, exactly one restart, 330 s stable"
+      "evidence": "LlamaCppProvider.health() returns a cached _ready and refreshes in the background (READY_TTL_SECONDS=2.0, single-flight, never raises); status() keeps the fresh probe. Root cause of the ~50 s restart loop: the 400 ms desktop probe raced a 5 s model probe, so the supervisor killed a healthy backend. 4 tests in tests/test_127_health_liveness.py; free repro repro-loop.json: one kill, exactly one restart, 330 s stable; supervisor-trace.json: in the live window the backend stayed up 1098 s (18.3 min) with an active generation, and both watchdog_restart events are real child exits (the harness kill at 04:08:28 and the end of the run at 04:26:52), never a health verdict"
     },
     {
       "id": "BUILD-GATEWAY-ENV",
@@ -273,5 +273,6 @@
       "release-candidate.yml",
       "updater-e2e.yml"
     ]
-  }
+  },
+  "repo_head": "8a1eb38"
 }

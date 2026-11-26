@@ -1,0 +1,167 @@
+{
+ "trace": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\root\\logs\\supervisor.jsonl",
+ "events": 21,
+ "sessions": [
+  {
+   "desktop_pid": "20872",
+   "spawns": 3,
+   "readies": 3,
+   "real_child_exits": 2,
+   "restart_attempt_counters": [
+    0,
+    1
+   ],
+   "restart_at": [
+    "2026-11-26T03:05:16+00:00",
+    "2026-11-26T03:51:06+00:00"
+   ],
+   "longest_uptime_s": 2743.3,
+   "sequence": [
+    {
+     "at": "2026-11-26T03:04:55+00:00",
+     "kind": "ensure_enter",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T03:04:55+00:00",
+     "kind": "ensure_enter",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T03:04:56+00:00",
+     "kind": "spawn",
+     "child_pid": 21952,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T03:05:12+00:00",
+     "kind": "ready",
+     "child_pid": 21952,
+     "ready_in_ms": 16490
+    },
+    {
+     "at": "2026-11-26T03:05:16+00:00",
+     "kind": "watchdog_restart",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T03:05:18+00:00",
+     "kind": "spawn",
+     "child_pid": 15028,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T03:05:22+00:00",
+     "kind": "ready",
+     "child_pid": 15028,
+     "ready_in_ms": 4588
+    },
+    {
+     "at": "2026-11-26T03:51:06+00:00",
+     "kind": "watchdog_restart",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T03:51:07+00:00",
+     "kind": "spawn",
+     "child_pid": 20260,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T03:51:11+00:00",
+     "kind": "ready",
+     "child_pid": 20260,
+     "ready_in_ms": 3957
+    }
+   ]
+  },
+  {
+   "desktop_pid": "23044",
+   "spawns": 3,
+   "readies": 3,
+   "real_child_exits": 2,
+   "restart_attempt_counters": [
+    0,
+    1
+   ],
+   "restart_at": [
+    "2026-11-26T04:08:28+00:00",
+    "2026-11-26T04:26:52+00:00"
+   ],
+   "longest_uptime_s": 1098.3,
+   "sequence": [
+    {
+     "at": "2026-11-26T04:04:24+00:00",
+     "kind": "ensure_enter",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:04:25+00:00",
+     "kind": "ensure_enter",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:04:25+00:00",
+     "kind": "spawn",
+     "child_pid": 22144,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:04:30+00:00",
+     "kind": "ready",
+     "child_pid": 22144,
+     "ready_in_ms": 4312
+    },
+    {
+     "at": "2026-11-26T04:08:28+00:00",
+     "kind": "watchdog_restart",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:08:29+00:00",
+     "kind": "spawn",
+     "child_pid": 22344,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:08:34+00:00",
+     "kind": "ready",
+     "child_pid": 22344,
+     "ready_in_ms": 4684
+    },
+    {
+     "at": "2026-11-26T04:26:52+00:00",
+     "kind": "watchdog_restart",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:26:54+00:00",
+     "kind": "spawn",
+     "child_pid": 10052,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:26:55+00:00",
+     "kind": "ensure_enter",
+     "child_pid": null,
+     "ready_in_ms": null
+    },
+    {
+     "at": "2026-11-26T04:26:57+00:00",
+     "kind": "ready",
+     "child_pid": 10052,
+     "ready_in_ms": 3087
+    }
+   ]
+  }
+ ],
+ "note": "watchdog_restart is emitted only after try_wait() reports a real child exit; a health verdict never writes this event. The restart loop that killed the earlier live run was a probe-timeout path, and the ready->exit gaps below are what it used to shrink to about 50 s."
+}
