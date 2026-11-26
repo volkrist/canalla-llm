@@ -1,28 +1,28 @@
 {
  "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
- "started_at": "2026-11-26T04:04:35.616416",
+ "started_at": "2026-11-26T09:04:58.241037",
  "policy": {
   "before_max_hourly_price": "2.19",
   "after_max_hourly_price": "2.19",
-  "session_budget": "2.00",
+  "session_budget": "6.00",
   "min_vram_gb": 48,
   "allow_community": false
  },
  "capacity": {
-  "waited_from": "2026-11-26T04:04:35.641062",
+  "waited_from": "2026-11-26T09:04:59.551217",
   "attempts": [],
-  "bookable": [
-   {
-    "name": "A100 SXM",
-    "rate": "2.19"
-   }
-  ],
-  "started_at": "2026-11-26T04:04:39.082056"
+  "started_at": "2026-11-26T09:06:31.986876"
  },
  "attempts": [
   {
    "attempt": 1,
-   "at": "2026-11-26T04:04:50.428524",
+   "at": "2026-11-26T09:06:37.100312",
+   "capacity": "ready",
+   "no_task": true
+  },
+  {
+   "attempt": 2,
+   "at": "2026-11-26T09:09:14.181256",
    "capacity": [
     {
      "name": "A100 SXM",
@@ -32,15 +32,10 @@
    "no_task": true
   },
   {
-   "attempt": 2,
-   "at": "2026-11-26T04:07:27.707462",
-   "capacity": [
-    {
-     "name": "A100 SXM",
-     "rate": "2.19"
-    }
-   ],
-   "task": "80cfced5-e5ae-43d0-856c-86139159c484"
+   "attempt": 3,
+   "at": "2026-11-26T09:11:51.758782",
+   "capacity": "ready",
+   "task": "3e594a61-8013-4239-b85d-41ee0e9f7a93"
   }
  ],
  "ledger_before_kill": {
@@ -48,11 +43,11 @@
   "steps_done": 2,
   "steps_total": 0,
   "tool_call_ids": [
-   "1NIOAmkK47USlZ8jfy1SxKVzJzVAGi5w",
-   "Olf5XQL4FVWTdjlHSLNYz8Pj9uBGX02C"
+   "sZNzcn2ep6QReY6Nwr0zWXRzR5AibQKO",
+   "ocHwCqw8FTC0e51oa0yHCRJmIjtEXAqL"
   ]
  },
- "task_id": "80cfced5-e5ae-43d0-856c-86139159c484",
+ "task_id": "3e594a61-8013-4239-b85d-41ee0e9f7a93",
  "before_kill": {
   "status": "INSPECTING",
   "phase": "inspecting",
@@ -66,15 +61,15 @@
   "CHECKPOINT_CREATED": 2,
   "COMPLETED": 0
  },
- "pod_before_kill": "j9v5zewedqfzir",
- "killed_pid": 19612,
+ "pod_before_kill": "6u0pvtpvr2c4gk",
+ "killed_pid": 14940,
  "log_size_before": null,
  "old_pid_gone": true,
  "backend_dead_instant": true,
  "backend_back": true,
- "new_pid": 22020,
+ "new_pid": 20352,
  "different_process": true,
- "pod_after_restart": "j9v5zewedqfzir",
+ "pod_after_restart": "6u0pvtpvr2c4gk",
  "same_pod": true,
  "after_restart_row": {
   "status": "INTERRUPTED",
@@ -82,31 +77,36 @@
   "files_changed": 0,
   "tool_calls_used": 2
  },
- "resume_marker": "2026-11-26T04:08:38.421389",
+ "resume_marker": "2026-11-26T09:14:50.741025",
  "resume_visible": 1,
  "resumed_from_window": true,
  "final": {
-  "id": "80cfced5-e5ae-43d0-856c-86139159c484",
-  "status": "READY",
-  "phase": "ready",
+  "id": "3e594a61-8013-4239-b85d-41ee0e9f7a93",
+  "status": "STOPPED",
+  "phase": "cancelled",
   "files_changed": 0,
-  "tool_calls_used": 2
+  "tool_calls_used": 4
  },
  "verification": {
-  "tests": null,
+  "tests": "passed",
   "evidence_ok": null,
   "evidence_count": 0
  },
  "completed_events": 0,
- "model_responses_total": 2,
- "tool_results_total": 2,
+ "model_responses_total": 7,
+ "tool_results_total": 6,
  "after_resume": {
-  "model_responses": 0,
-  "tool_results": 0,
-  "checkpoints": 0,
+  "model_responses": 5,
+  "tool_results": 4,
+  "checkpoints": 4,
   "completed": 0,
   "verify_passed": 0,
-  "new_tool_call_ids": []
+  "new_tool_call_ids": [
+   "zIEVgjuyvfc0aHK2k6q7mSUe24UTcPap",
+   "nUHiblRrMFBvWsHsVBPU002TRUsEP30i",
+   "l31KzLum18M3IHi3aJLWKhh3wpRrOALb",
+   "FvHUp2HhoBJecJYJigLtYFfrTdbQEgt6"
+  ]
  },
  "same_task": true,
  "mode": "live",
@@ -115,10 +115,10 @@
   "backend_really_restarted": true,
   "same_task_id": true,
   "same_pod_adopted": true,
-  "new_model_response_after_restart": false,
-  "new_tool_result_after_restart": false,
-  "new_tool_call_id_after_restart": false,
-  "tests_passed": false,
+  "new_model_response_after_restart": true,
+  "new_tool_result_after_restart": true,
+  "new_tool_call_id_after_restart": true,
+  "tests_passed": true,
   "evidence_ok": false,
   "exactly_one_completed": false,
   "task_completed": false

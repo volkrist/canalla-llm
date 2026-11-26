@@ -1,16 +1,16 @@
 {
  "schema": 1,
- "armed_at": "2026-11-26T05:57:02+00:00",
- "git_head": "479b1bd42928e922070294056f6ad427c175e1f1",
+ "armed_at": "2026-11-26T08:14:10+00:00",
+ "git_head": "c169c0d76d7a36eae1426bc69aea9a6acb4f19c9",
  "git_branch": "feature/canalla-1.2.7-overnight",
  "scenario": {
   "id": "canalla-127-live-desktop-level7",
   "prompt": "LIVE_GUI_TASK",
   "hashes": {
-   "driver": "ef392e484db25b2db48fd2f27d4f3e38db8b7663a3f728da7f57e69b30b51138",
+   "driver": "e92d45fb871e50d223c8f8c5be09e22f6bc471af04188d3471b9e907f5a9aacc",
    "verifier": "79436257c2cb9085f5380cd6d83ab4cd7b3b867a9fc833f47c16abb6fe773f1b",
    "watchdog": "0d3ff0eed33ce8f3ef458611396a0e907def96beb3314d37a5d35cf7e99f8c2e",
-   "finance": "7b1245ddb0e48b142087958dd185be749ba04c87a8cdb3066c13c2caa7d3e150",
+   "finance": "c498958944829fbc370e0d676d643d18661c87a322bf59f526ca62b3414d80e6",
    "resume": "a61d92f7170a2219e5a66dce648b83e1e79c44554bda0ba689dc7e947d7a8c9f"
   }
  },
@@ -37,29 +37,26 @@
   "selection": "automatic, cheapest compatible inside the user's own ceiling"
  },
  "money": {
-  "balance_source": "finance_now 2026-11-26T05:55:46+00:00; preflight was 7.4333732889",
-  "cap_usd": "7.00",
-  "spent_usd": "5.3673535",
+  "balance_source": "finance_now 2026-11-26T08:13:56+00:00; preflight was 7.4042066223",
+  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
+  "spent_history_usd": "5.3673535",
+  "task_spent_history_usd": "1.564145",
   "reserve_usd": "0.00",
-  "affordable_usd": "0.435855",
+  "affordable_usd": "7.4042066223",
   "max_pods": 1,
   "max_hourly_price_usd": "2.19",
-  "per_task_cap_usd": "2.00",
-  "worst_case_with_retry_usd": "1.045000000000000000000000000",
-  "required_above_reserve_usd": "1.045000000000000000000000000",
+  "window_usd": "0.6966666666666666666666666667",
+  "stop_margin_usd": "0.06966666666666666666666666667",
+  "required_usd": "0.7663333333333333333333333334",
   "shortfall_usd": "0",
-  "budget_reasons": [
-   "budget_below_working_minimum"
-  ]
+  "budget_reasons": []
  },
  "watchdog": {
   "path": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog_arm.py",
   "max_minutes": 50,
   "terminates_only": "pods whose name starts with alex-llm-"
  },
- "preflight_sha256": "86ca0140bcbf56027f1cb540ffab237cf95788f4fb273d60e29df930e5a09fa6",
- "blockers": [
-  "budget_below_working_minimum"
- ],
- "armed": false
+ "preflight_sha256": "ec9eb70dca06cb9ed8ae156d5349423750418855adafd7897dae0a1b76a78fe4",
+ "blockers": [],
+ "armed": true
 }

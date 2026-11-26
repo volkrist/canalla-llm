@@ -23,7 +23,6 @@ sys.path.insert(0, str(HERE))
 import finance_policy
 
 ORIGINAL_BATCH = finance_policy.ORIGINAL_BATCH
-CAP_USD = finance_policy.SERIES_CAP_USD
 RESERVE_USD = finance_policy.RESERVE_USD
 MAX_PODS = finance_policy.MAX_PODS
 AUTHORIZED_CEILING = str(finance_policy.MAX_HOURLY_PRICE_USD)
@@ -60,7 +59,7 @@ def main() -> int:
     else:
         balance = Decimal(str(preflight["balance_usd"]))
         balance_note = f"preflight only ({preflight.get('at')})"
-    affordable = min(CAP_USD - spent, balance - RESERVE_USD)
+    affordable = balance - RESERVE_USD
 
     mo1 = preflight["placement_plans"].get("US-MO-1/y92bt25ru8", {}).get(AUTHORIZED_CEILING) or {}
     candidates = mo1.get("candidates") or []
@@ -69,7 +68,7 @@ def main() -> int:
         if candidates
         else finance_policy.MAX_HOURLY_PRICE_USD
     )
-    verdict = finance_policy.assess(balance, spent, hourly, task_spent=task_spent)
+    verdict = finance_policy.assess(balance, hourly)
     affordable = verdict.affordable_usd
     blockers: list[str] = []
     if preflight.get("pods_active"):
@@ -86,23 +85,24 @@ def main() -> int:
         "kind": "continuation",
         "original_batch_id": ORIGINAL_BATCH,
         "created_at": now,
-        "inherits_cap_usd": str(CAP_USD),
+        "inherits_cap_usd": None,
         "cumulative_spend_usd": str(spent),
         "new_cap_usd": None,
         "note": (
-            "The owner's $7.00 series cap (26 Nov 2026) is the only cumulative limit; this "
-            "continuation adds no budget of its own, and at most $2.00 of additional GPU spend is "
-            "authorized for this window. The former three-Pod technical limit is lifted by the "
-            "same instruction, so a linked continuation may create the one Pod this window needs."
+            "Owner decision of 26 Nov 2026 (final): the $7.00 series, the $2.00 task grant, the "
+            "$8.50 reserve and the $1.00 floor are cancelled. The only cumulative limit is the "
+            "real available RunPod balance; historical spend stays in this ledger as history and "
+            "is never a live refusal. One Pod, $2.19/hour ceiling."
         ),
         "reserve_usd": str(RESERVE_USD),
         "max_concurrent_pods": MAX_PODS,
         "balance_observed_usd": str(balance),
         "affordable_usd": str(affordable),
         "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
-        "per_task_cap_usd": str(verdict.per_task_cap_usd),
-        "worst_case_with_retry_usd": str(verdict.worst_case_usd),
-        "required_above_reserve_usd": str(verdict.required_usd),
+        "window_usd": str(verdict.window_usd),
+        "stop_margin_usd": str(verdict.stop_margin_usd),
+        "required_usd": str(verdict.required_usd),
+        "shortfall_usd": str(finance_policy.shortfall_usd(balance, hourly)),
         "historical_entries_modified": False,
     }
 
@@ -140,15 +140,16 @@ def main() -> int:
         },
         "money": {
             "balance_source": balance_note,
-            "cap_usd": str(CAP_USD),
-            "spent_usd": str(spent),
+            "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
+            "spent_history_usd": str(spent),
+            "task_spent_history_usd": str(task_spent),
             "reserve_usd": str(RESERVE_USD),
             "affordable_usd": str(affordable),
             "max_pods": MAX_PODS,
             "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
-            "per_task_cap_usd": str(verdict.per_task_cap_usd),
-            "worst_case_with_retry_usd": str(verdict.worst_case_usd),
-            "required_above_reserve_usd": str(verdict.required_usd),
+            "window_usd": str(verdict.window_usd),
+            "stop_margin_usd": str(verdict.stop_margin_usd),
+            "required_usd": str(verdict.required_usd),
             "shortfall_usd": str(finance_policy.shortfall_usd(balance, hourly)),
             "budget_reasons": list(verdict.reasons),
         },

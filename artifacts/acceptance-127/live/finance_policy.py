@@ -1,22 +1,21 @@
-"""One financial policy for every component of the paid acceptance.
+"""The one financial policy every paid acceptance component obeys.
 
-Before this module existed, ``preflight-both.py`` used a $0.60 working minimum, ``make_armed.py``
-used $1.00 and ``golive.py`` had its own retry factor. Three different answers to "is this run
-affordable" is the shape of a defect, so the numbers live here once and the scripts import them.
+Owner decision of 26 Nov 2026 (final completion): **every artificial limit is cancelled** — the
+$8.50 reserve, the $2.00 per-task grant, the $5.00/$7.00 series caps, the "previous grant left"
+check and the $1.00 working floor. The only cumulative limit is the money that is really on the
+RunPod account. Historical spend stays in the ledger as history; it is never a reason to refuse a
+window while the account can still pay for one.
 
-The limits encode the owner's authorization of 26 Nov 2026 for the final LEVEL 7 window:
+What remains is technical, not budgetary:
 
-* at most **$2.19/hour** and an A100 80GB (or anything cheaper) — H100 at $4.39 is not authorized;
-* at most **$2.00** taken from the existing balance for this task;
-* at most **$7.00** cumulative in the original series, historical spend included;
-* exactly **one** Pod.
+* at most **$2.19/hour**, with the A100 PCIe at $2.09 preferred when it is bookable;
+* exactly **one** Pod;
+* the balance must cover the planned window **and** a bounded stop margin, so a run can always be
+  stopped safely instead of leaving a Pod the account can no longer pay for;
+* no top-up, no credit, no negative balance, no new Network Volume.
 
-That instruction also **waived the former $8.50 reserve** for this final acceptance
-(`RESERVE_WAIVED_BY_OWNER`). The waiver is scoped: the $2.00 task cap and the real balance remain
-hard, so a window can never spend more than it was granted or more than the account holds.
-
-Raising a limit here is a money decision and needs the owner. Lowering one to make a gate pass is
-forbidden — the working minimum is ``max($1.00, retried window)``, so a pricier card raises it.
+``spent`` is therefore reported, never subtracted. A cheaper card lowers the requirement; a
+pricier one above the ceiling is refused by name, not rounded into a budget failure.
 """
 
 from __future__ import annotations
@@ -26,23 +25,20 @@ from decimal import Decimal
 
 ORIGINAL_BATCH = "d516f71c83f347289452398e0f972f98"
 
+# No reserve line: the whole available balance is usable.
 RESERVE_USD = Decimal("0.00")
-# Owner decision of 26 Nov 2026 for the final LEVEL 7 acceptance: the former $8.50 reserve does not
-# apply to this task. The $2.00 task cap is what bounds the exposure now, and the balance is still
-# read and enforced, so the waiver cannot turn into an unbounded spend.
 RESERVE_WAIVED_BY_OWNER = True
-TASK_SPEND_CAP_USD = Decimal("2.00")
-SERIES_CAP_USD = Decimal("7.00")
-PER_TASK_CAP_USD = Decimal("2.00")
+
 MAX_HOURLY_PRICE_USD = Decimal("2.19")
 MAX_PODS = 1
 
-RETRY_FACTOR = Decimal("1.5")
+# How long one acceptance window is planned to take (model load, task, kill, resume, pytest). This
+# is an estimate used to ask "does the balance cover this operation", never a hard stop.
 PLANNED_MINUTES = Decimal(20)
 
-# The floor is a safety margin, not a product cap: below it a window has no room for model load,
-# a stop that bills a little longer, or one retry after an infrastructure failure.
-FLOOR_MINIMUM_USD = Decimal("1.00")
+# Time that must remain affordable to finish a generation and terminate the Pod after the window.
+# Two minutes of GPU is the measured worst case for a clean stop plus the provider's settle time.
+STOP_MARGIN_SECONDS = Decimal(120)
 
 MIN_VRAM_GB = 48
 TARGET_MODEL = "orcarouter-qwen38-27b-q5km"
@@ -53,30 +49,39 @@ def window_cost(hourly: Decimal, minutes: Decimal = PLANNED_MINUTES) -> Decimal:
     return hourly * minutes / Decimal(60)
 
 
+def stop_margin(hourly: Decimal) -> Decimal:
+    """What must stay affordable to stop safely after the window."""
+    return hourly * STOP_MARGIN_SECONDS / Decimal(3600)
+
+
 def required_usd(hourly: Decimal, minutes: Decimal = PLANNED_MINUTES) -> Decimal:
-    """What must sit above the reserve before a window may start (retry included)."""
-    return max(FLOOR_MINIMUM_USD, window_cost(hourly, minutes) * RETRY_FACTOR)
+    """The balance one window needs: the planned cost plus the stop margin."""
+    return window_cost(hourly, minutes) + stop_margin(hourly)
 
 
 @dataclass(frozen=True)
 class BudgetVerdict:
-    affordable_usd: Decimal
-    above_reserve_usd: Decimal
-    series_remaining_usd: Decimal
-    worst_case_usd: Decimal
+    balance_usd: Decimal
+    hourly_usd: Decimal
+    window_usd: Decimal
+    stop_margin_usd: Decimal
     required_usd: Decimal
-    per_task_cap_usd: Decimal
     ok: bool
     reasons: tuple[str, ...]
 
+    @property
+    def affordable_usd(self) -> Decimal:
+        """The money that may be spent: the real balance, never a smaller artificial cap."""
+        return self.balance_usd
+
     def as_dict(self) -> dict:
         return {
-            "affordable_usd": str(self.affordable_usd),
-            "above_reserve_usd": str(self.above_reserve_usd),
-            "series_remaining_usd": str(self.series_remaining_usd),
-            "worst_case_usd": str(self.worst_case_usd),
+            "balance_usd": str(self.balance_usd),
+            "hourly_usd": str(self.hourly_usd),
+            "window_usd": str(self.window_usd),
+            "stop_margin_usd": str(self.stop_margin_usd),
             "required_usd": str(self.required_usd),
-            "per_task_cap_usd": str(self.per_task_cap_usd),
+            "affordable_usd": str(self.affordable_usd),
             "ok": self.ok,
             "reasons": list(self.reasons),
         }
@@ -84,52 +89,34 @@ class BudgetVerdict:
 
 def assess(
     balance: Decimal,
-    spent: Decimal,
     hourly: Decimal,
     minutes: Decimal = PLANNED_MINUTES,
-    task_spent: Decimal = Decimal(0),
 ) -> BudgetVerdict:
-    """Decide whether one window at ``hourly`` fits the authorization and the account.
+    """Decide whether one window at ``hourly`` is payable from the real balance.
 
-    ``affordable`` is the tightest of three independent caps: what is left of the $2.00 granted for
-    this task (the grant covers every final run, so what already went is subtracted), what is left in
-    the series, and what the account actually holds.
+    There is no spend history in this decision on purpose: the owner cancelled the former grants,
+    and a series total from yesterday cannot make today's paid window unaffordable.
     """
-    above = balance - RESERVE_USD
-    series_remaining = SERIES_CAP_USD - spent
-    task_remaining = TASK_SPEND_CAP_USD - max(task_spent, Decimal(0))
-    affordable = min(task_remaining, series_remaining, above)
-    worst = window_cost(hourly, minutes) * RETRY_FACTOR
-    required = max(FLOOR_MINIMUM_USD, worst)
-
+    required = required_usd(hourly, minutes)
     reasons: list[str] = []
-    if above <= 0:
+    if balance <= 0:
         reasons.append("balance_exhausted")
-    if task_remaining <= 0:
-        reasons.append("task_authorization_spent")
-    if affordable < required:
-        reasons.append("budget_below_working_minimum")
-    if worst > PER_TASK_CAP_USD:
-        reasons.append("window_exceeds_task_cap")
-    if spent + worst > SERIES_CAP_USD:
-        reasons.append("window_exceeds_series_cap")
+    elif balance < required:
+        reasons.append("balance_insufficient")
     if hourly > MAX_HOURLY_PRICE_USD:
         reasons.append("price_above_authorized_ceiling")
 
     return BudgetVerdict(
-        affordable_usd=affordable,
-        above_reserve_usd=above,
-        series_remaining_usd=series_remaining,
-        worst_case_usd=worst,
+        balance_usd=balance,
+        hourly_usd=hourly,
+        window_usd=window_cost(hourly, minutes),
+        stop_margin_usd=stop_margin(hourly),
         required_usd=required,
-        per_task_cap_usd=PER_TASK_CAP_USD,
         ok=not reasons,
         reasons=tuple(reasons),
     )
 
 
 def shortfall_usd(balance: Decimal, hourly: Decimal, minutes: Decimal = PLANNED_MINUTES) -> Decimal:
-    """How much more the account needs above the reserve for this window (0 when it fits)."""
-    needed = required_usd(hourly, minutes)
-    above = balance - RESERVE_USD
-    return max(Decimal(0), needed - above)
+    """How much more the account needs for this window (0 when it already fits)."""
+    return max(Decimal(0), required_usd(hourly, minutes) - balance)

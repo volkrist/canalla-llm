@@ -1,0 +1,83 @@
+{
+ "task_id": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
+ "status": "COMPLETED",
+ "phase": "completed",
+ "files_changed": 2,
+ "tool_calls_used": 4,
+ "resume_boundary": "2026-11-26T08:23:49.613486",
+ "resumed_events": 3,
+ "events_total": 48,
+ "events_after_resume": {
+  "model_responses": 5,
+  "tool_results": 3,
+  "checkpoints": 4,
+  "verify_passed": 1,
+  "completed": 1
+ },
+ "before_resume": {
+  "model_responses": 2,
+  "tool_results": 2,
+  "checkpoints": 2
+ },
+ "verification": {
+  "tests": "passed",
+  "evidence_ok": true,
+  "evidence": [
+   {
+    "kind": "file_exists",
+    "target": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\ledger.py",
+    "ok": true,
+    "observed": "exists=True size=1807"
+   },
+   {
+    "kind": "file_exists",
+    "target": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\test_ledger.py",
+    "ok": true,
+    "observed": "exists=True size=1025"
+   },
+   {
+    "kind": "command",
+    "target": "-m pytest -q",
+    "ok": true,
+    "observed": "exit 0"
+   }
+  ]
+ },
+ "completed_events": 1,
+ "workspace_files": [
+  "__pycache__\\ledger.cpython-312.pyc",
+  "__pycache__\\test_ledger.cpython-312-pytest-9.1.1.pyc",
+  "ledger.py",
+  "test_ledger.py"
+ ],
+ "backend_logs": [
+  "backend.log",
+  "backend.log.1",
+  "backend.log.2",
+  "backend.log.3"
+ ],
+ "tool_sequence": [
+  "list_directory",
+  "write_file",
+  "write_file",
+  "run_python",
+  "git_status",
+  "verify_result"
+ ],
+ "models_seen": [
+  "orcarouter-qwen38-27b-q5km"
+ ],
+ "checks": {
+  "real_model_responses": true,
+  "model_worked_before_kill": true,
+  "resumed_after_restart": true,
+  "new_model_response_after_restart": true,
+  "new_tool_result_after_restart": true,
+  "tests_passed": true,
+  "evidence_ok": true,
+  "exactly_one_completed": true,
+  "task_completed": true,
+  "workspace_has_project": true
+ },
+ "verdict": "PASS"
+}

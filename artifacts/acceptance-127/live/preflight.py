@@ -31,9 +31,11 @@ from app.compute.runpod_api import RunPodAPI  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from runpod_api_tools import read_provider_secret  # noqa: E402
 
-CAP_USD = Decimal("5.00")
-RESERVE_USD = Decimal("8.50")
-WORKING_MINIMUM_USD = Decimal("0.60")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import finance_policy  # noqa: E402
+
+# The only money limit is the real balance (owner, 26 Nov 2026 final). No series cap, no reserve
+# line and no working floor live in this script: they all come from the one policy module.
 
 
 def ledger() -> dict:
@@ -118,23 +120,29 @@ async def collect() -> dict:
     money = ledger()
     spent = Decimal(str(money.get("spent_usd") or 0))
     balance_usd = Decimal(report["balance_usd"])
+    cheapest = (report.get("cheapest_compatible") or [{}])[0]
+    hourly = Decimal(str(cheapest.get("price_per_hour") or finance_policy.MAX_HOURLY_PRICE_USD))
+    verdict = finance_policy.assess(balance_usd, hourly)
     report["budget"] = {
-        "series_cap_usd": str(CAP_USD),
-        "series_spent_usd": str(spent),
-        "series_remaining_usd": str(CAP_USD - spent),
-        "reserve_usd": str(RESERVE_USD),
+        "authorization": "owner 26 Nov 2026 (final): the whole positive RunPod balance",
         "balance_usd": str(balance_usd),
-        "above_reserve_usd": str(balance_usd - RESERVE_USD),
-        "affordable_usd": str(min(CAP_USD - spent, balance_usd - RESERVE_USD)),
+        "planned_hourly_usd": str(hourly),
+        "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
+        "window_usd": str(verdict.window_usd),
+        "stop_margin_usd": str(verdict.stop_margin_usd),
+        "required_usd": str(verdict.required_usd),
+        "affordable_usd": str(verdict.affordable_usd),
+        "shortfall_usd": str(finance_policy.shortfall_usd(balance_usd, hourly)),
+        "historical_spend_usd": str(spent),
+        "verdict": "GO" if verdict.ok else "NO-GO",
+        "reasons": list(verdict.reasons),
     }
-    affordable = Decimal(report["budget"]["affordable_usd"])
     blockers = []
     if not report["credential_present"]:
         blockers.append("credential_missing")
     if report["pods_active"]:
         blockers.append("pod_already_running")
-    if affordable < WORKING_MINIMUM_USD:
-        blockers.append("budget_below_working_minimum")
+    blockers.extend(verdict.reasons)
     report["blockers"] = blockers
     report["verdict"] = "READY_FOR_ONE_POD" if not blockers else "DO_NOT_CREATE_POD"
     return report

@@ -1,14 +1,17 @@
 """The one financial policy the paid acceptance must obey.
 
-These tests pin the owner's authorization of 26 Nov 2026 — $2.19/hour, $2.00 from the existing
-balance, a $7.00 series and one Pod, with the former $8.50 reserve waived for this acceptance — and,
-more importantly, the direction of the safety margin: the task cap and the real balance both bind,
-a pricier card raises the required budget, and a shortage is never silently rounded down.
+Owner decision of 26 Nov 2026 (final): every artificial limit is cancelled — the $8.50 reserve, the
+$2.00 per-task grant, the $5.00/$7.00 series caps, the "previous grant left" check and the $1.00
+working floor. The only cumulative limit is the real positive balance on the RunPod account, and
+one window must also be stoppable, hence the stop margin. These tests pin that direction: the
+balance is the cap, history is not a veto, a pricier card raises the requirement, and the price
+ceiling is refused by name.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -28,88 +31,84 @@ def _policy():
     return module
 
 
-def test_the_authorization_is_pinned():
+def test_the_final_authorization_is_pinned():
     policy = _policy()
     assert policy.MAX_HOURLY_PRICE_USD == Decimal("2.19")
-    assert policy.PER_TASK_CAP_USD == Decimal("2.00")
-    assert policy.TASK_SPEND_CAP_USD == Decimal("2.00")
-    assert policy.SERIES_CAP_USD == Decimal("7.00")
     assert policy.MAX_PODS == 1
-    # The owner cancelled the old reserve for this acceptance; the flag makes that explicit rather
-    # than leaving a silent zero.
-    assert policy.RESERVE_WAIVED_BY_OWNER is True
     assert policy.RESERVE_USD == Decimal("0.00")
+    assert policy.RESERVE_WAIVED_BY_OWNER is True
+    assert policy.STOP_MARGIN_SECONDS > 0
 
 
-def test_the_working_minimum_never_drops_below_the_floor():
+def test_the_old_caps_are_gone_not_merely_zeroed():
     policy = _policy()
-    assert policy.required_usd(Decimal("0.59")) == Decimal("1.00")
-    # $2.19/h for 20 minutes, retried once, is 1.095 — above the floor, so the floor does not hide it.
-    assert policy.required_usd(Decimal("2.19")) == Decimal("1.095")
+    for retired in (
+        "SERIES_CAP_USD",
+        "PER_TASK_CAP_USD",
+        "TASK_SPEND_CAP_USD",
+        "RETRY_FACTOR",
+        "FLOOR_MINIMUM_USD",
+    ):
+        assert not hasattr(policy, retired), f"{retired} is still an active limit"
 
 
-def test_the_measured_balance_now_covers_the_window():
+def test_the_real_balance_is_the_only_cap():
     policy = _policy()
-    verdict = policy.assess(balance=Decimal("8.978779661"), spent=Decimal("3.85"), hourly=Decimal("2.19"))
+    verdict = policy.assess(Decimal("7.40"), Decimal("2.09"))
     assert verdict.ok, verdict.reasons
-    assert verdict.affordable_usd == Decimal("2.00")
-    assert verdict.required_usd == Decimal("1.095")
-    assert policy.shortfall_usd(Decimal("8.978779661"), Decimal("2.19")) == Decimal("0")
+    # Seven dollars, not the old two-dollar grant.
+    assert verdict.affordable_usd == Decimal("7.40")
 
 
-def test_the_task_cap_binds_even_with_a_large_balance():
+def test_a_window_needs_its_cost_plus_a_stop_margin():
     policy = _policy()
-    verdict = policy.assess(balance=Decimal("50.00"), spent=Decimal("3.85"), hourly=Decimal("2.19"))
-    assert verdict.ok, verdict.reasons
-    # Two dollars, not the forty-six the account holds.
-    assert verdict.affordable_usd == Decimal("2.00")
+    assert policy.window_cost(Decimal("2.19")) == Decimal("0.73")
+    assert policy.stop_margin(Decimal("2.19")) == Decimal("0.073")
+    assert policy.required_usd(Decimal("2.19")) == Decimal("0.803")
+
+
+def test_a_balance_below_the_requirement_is_refused_with_the_shortfall():
+    policy = _policy()
+    verdict = policy.assess(Decimal("0.10"), Decimal("2.19"))
+    assert not verdict.ok
+    assert "balance_insufficient" in verdict.reasons
+    assert policy.shortfall_usd(Decimal("0.10"), Decimal("2.19")) == Decimal("0.703")
 
 
 def test_an_unauthorized_price_is_refused_even_with_money():
     policy = _policy()
-    verdict = policy.assess(balance=Decimal("50.00"), spent=Decimal("3.85"), hourly=Decimal("4.39"))
+    verdict = policy.assess(Decimal("50.00"), Decimal("4.39"))
     assert not verdict.ok
     assert "price_above_authorized_ceiling" in verdict.reasons
-    assert "window_exceeds_task_cap" in verdict.reasons
-
-
-def test_the_series_cap_binds_when_the_balance_is_large():
-    policy = _policy()
-    verdict = policy.assess(balance=Decimal("50.00"), spent=Decimal("6.50"), hourly=Decimal("2.19"))
-    assert not verdict.ok
-    assert "window_exceeds_series_cap" in verdict.reasons
-    assert "budget_below_working_minimum" in verdict.reasons
+    # The refusal names the price, not a fabricated budget floor.
+    assert "balance_insufficient" not in verdict.reasons
 
 
 def test_an_empty_balance_is_refused():
     policy = _policy()
-    verdict = policy.assess(balance=Decimal("0"), spent=Decimal("3.85"), hourly=Decimal("2.19"))
+    verdict = policy.assess(Decimal("0"), Decimal("2.19"))
     assert not verdict.ok
     assert "balance_exhausted" in verdict.reasons
 
 
-def test_the_task_grant_covers_every_final_run_together():
+def test_history_is_not_a_parameter_of_the_decision():
     policy = _policy()
-    # $0.7863 was already spent on the first final run, so only $1.2137 of the $2.00 is left.
-    verdict = policy.assess(
-        balance=Decimal("8.1827149462"),
-        spent=Decimal("4.6363425"),
-        hourly=Decimal("2.19"),
-        task_spent=Decimal("0.7863424926"),
-    )
+    parameters = set(inspect.signature(policy.assess).parameters)
+    # A spend argument would turn the ledger back into an active limit.
+    assert parameters == {"balance", "hourly", "minutes"}
+
+
+def test_no_artificial_floor_hides_a_payable_window():
+    policy = _policy()
+    # 0.85 covers a 20-minute window plus the stop margin at the ceiling; the old $1.00 floor would
+    # have refused it although the account can pay.
+    verdict = policy.assess(Decimal("0.85"), Decimal("2.19"))
     assert verdict.ok, verdict.reasons
-    assert verdict.affordable_usd == Decimal("1.2136575074")
-    assert verdict.required_usd == Decimal("1.095")
 
 
-def test_a_spent_task_grant_refuses_another_window():
+def test_a_longer_window_needs_more_money():
     policy = _policy()
-    verdict = policy.assess(
-        balance=Decimal("20"),
-        spent=Decimal("4.0"),
-        hourly=Decimal("2.19"),
-        task_spent=Decimal("1.50"),
-    )
-    assert not verdict.ok
-    assert verdict.affordable_usd == Decimal("0.50")
-    assert "budget_below_working_minimum" in verdict.reasons
+    short = policy.required_usd(Decimal("2.19"), Decimal(20))
+    long = policy.required_usd(Decimal("2.19"), Decimal(40))
+    assert long > short
+    assert long == Decimal("1.533")

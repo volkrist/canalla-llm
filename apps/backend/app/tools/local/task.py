@@ -1863,35 +1863,43 @@ def _git_snapshot(root: str | None) -> dict:
 
 
 def recover_interrupted():
-    from sqlalchemy import update
+    from sqlalchemy import select, update
 
     from ...database import SessionLocal
     from ..models import LocalTask
 
+    abandoned = (
+        LocalTask.finished_at.is_(None),
+        LocalTask.status.in_(
+            [
+                item
+                for item in machine.ACTIVE
+                if item
+                not in {
+                    machine.PAUSED,
+                    machine.WAITING_CONFIRMATION,
+                    machine.WAITING_DEVICE,
+                    machine.WAITING_LLM,
+                    machine.WAITING_WORKSPACE,
+                    machine.CONFLICT,
+                }
+            ]
+        ),
+    )
     with SessionLocal() as db:
+        # The process that drove these tasks is gone, so their workspace reservation is dead too.
+        # Keeping it stranded every later task behind an INTERRUPTED owner that nothing can drive:
+        # the queue says "waiting" and no code path could ever promote it (observed on 26 Nov 2026,
+        # when an interrupted task from the previous session blocked the whole LEVEL 7 run).
+        interrupted_ids = list(db.scalars(select(LocalTask.id).where(*abandoned)).all())
         db.execute(
             update(LocalTask)
-            .where(
-                LocalTask.finished_at.is_(None),
-                LocalTask.status.in_(
-                    [
-                        item
-                        for item in machine.ACTIVE
-                        if item
-                        not in {
-                            machine.PAUSED,
-                            machine.WAITING_CONFIRMATION,
-                            machine.WAITING_DEVICE,
-                            machine.WAITING_LLM,
-                            machine.WAITING_WORKSPACE,
-                            machine.CONFLICT,
-                        }
-                    ]
-                ),
-            )
+            .where(*abandoned)
             .values(status=machine.INTERRUPTED, current_phase=machine.INTERRUPTED)
         )
         db.commit()
+        for task_id in interrupted_ids:
+            release(db, task_id)
         reconcile_locks(db)
         leftovers = []
         leftover_agents = []

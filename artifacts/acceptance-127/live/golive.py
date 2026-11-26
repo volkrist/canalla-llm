@@ -7,9 +7,9 @@ of these holds at the same moment:
 * no Pod is running (one Pod at a time, and a leftover must be resolved first);
 * the ARMED manifest is armed, was written for the current HEAD and its hashes still match the
   files it names (a stale manifest is not permission);
-* a compatible card is bookable inside the user's own policy right now;
-* the worst case of the planned window, times 1.5 for one retry, still fits above the $8.50
-  reserve — the reserve is never planned to be touched.
+* a compatible card is bookable inside the $2.19/hour ceiling right now;
+* the real balance covers the planned window plus a bounded stop margin. The owner's final
+  authorization cancelled every artificial cap, so historical spend cannot refuse a window.
 
     python artifacts/acceptance-127/live/golive.py [--minutes 20]
 """
@@ -34,7 +34,6 @@ sys.path.insert(0, str(HERE))
 import finance_policy
 
 RESERVE = finance_policy.RESERVE_USD
-RETRY_FACTOR = finance_policy.RETRY_FACTOR
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -71,8 +70,8 @@ def main() -> int:
     report["balance_usd"] = str(balance)
     report["above_reserve_usd"] = str(above)
 
-    # The cumulative series cap is policy, so the gate reads the recorded spend instead of assuming
-    # a fresh series. An unreadable record is a refusal, never a zero.
+    # Historical spend is reported for the ledger only. The owner cancelled every spend-based
+    # limit, so this number can never make a payable window fail.
     spent = None
     task_spent = Decimal(0)
     try:
@@ -80,8 +79,10 @@ def main() -> int:
         spent = Decimal(str((state.get("money") or {}).get("spent_usd")))
         task_spent = Decimal(str((state.get("money") or {}).get("task_spend_usd") or "0"))
     except (OSError, ValueError, TypeError, ArithmeticError):
-        reasons.append("spent_unreadable")
-    report["series_spent_usd"] = str(spent) if spent is not None else None
+        # A missing ledger is not a money verdict: the balance above is what pays.
+        report["ledger"] = "unreadable"
+    report["historical_spent_usd"] = str(spent) if spent is not None else None
+    report["historical_task_spent_usd"] = str(task_spent)
 
     status, pods_payload = call("/v2/pods", key)
     pods = (pods_payload or {}).get("pods") if isinstance(pods_payload, dict) else None
@@ -165,30 +166,19 @@ def main() -> int:
     if not best:
         reasons.append("no_bookable_compatible_card")
 
-    if best and spent is not None:
+    if best:
         hourly = Decimal(str(best["price"]))
-        verdict = finance_policy.assess(
-            balance, spent, hourly, Decimal(str(args.minutes)), task_spent=task_spent
-        )
-        report["worst_case_with_retry_usd"] = str(verdict.worst_case_usd.quantize(Decimal("0.0001")))
-        report["required_above_reserve_usd"] = str(verdict.required_usd)
+        verdict = finance_policy.assess(balance, hourly, Decimal(str(args.minutes)))
+        report["budget"] = verdict.as_dict()
         report["shortfall_usd"] = str(
             finance_policy.shortfall_usd(balance, hourly, Decimal(str(args.minutes)))
         )
-        if above < verdict.required_usd:
-            reasons.append(
-                f"budget_insufficient:{above:.4f}<{verdict.required_usd}"
-                f" shortfall={finance_policy.shortfall_usd(balance, hourly, Decimal(str(args.minutes)))}"
-            )
-        # The ceiling and the per-task/series caps are policy, not price: refuse them by name so a
-        # priced catalogue row can never quietly stand in for an authorized card.
-        if hourly > finance_policy.MAX_HOURLY_PRICE_USD:
-            reasons.append(
-                f"price_above_authorized_ceiling:{hourly}>{finance_policy.MAX_HOURLY_PRICE_USD}"
-            )
-        worst = verdict.worst_case_usd
-        if worst > finance_policy.PER_TASK_CAP_USD:
-            reasons.append(f"window_exceeds_task_cap:{worst}>{finance_policy.PER_TASK_CAP_USD}")
+        # The verdict is the whole money decision: the real balance against the planned cost plus
+        # a stop margin, and the authorized price ceiling. Nothing about yesterday's spend.
+        for reason in verdict.reasons:
+            reasons.append(reason)
+        if verdict.reasons and report["shortfall_usd"] != "0":
+            reasons.append(f"shortfall_usd:{report['shortfall_usd']}")
 
     report["reasons"] = reasons
     report["verdict"] = "GO" if not reasons else "NO-GO"

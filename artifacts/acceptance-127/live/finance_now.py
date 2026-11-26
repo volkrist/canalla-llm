@@ -4,7 +4,7 @@ Nothing here creates, stops or deletes anything. It answers four questions and n
 
 * what is the balance right now;
 * what does storage actually cost per hour (measured, not guessed);
-* how long until the $8.50 reserve is reached at that rate;
+* how long the remaining balance survives at that rate;
 * are there any Pods.
 
 The rate is derived from ``GET /v2/billing/network-volumes`` (30 days, per volume per day) and
@@ -28,7 +28,9 @@ from runpod_api_tools import call, key_or_exit  # noqa: E402
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import finance_policy  # noqa: E402
 
-# The reserve and the ceiling come from the one policy module. A second copy of 8.50 lived here and
+# The reserve and the ceiling come from the one policy module. The owner's final authorization
+# cancelled the reserve entirely, so RESERVE_USD is zero and the projection is time to a zero
+# balance; a second copy of the old 8.50 lived here once and made the report contradict the gate.
 # kept projecting a line the owner had already waived for this acceptance, which is the kind of
 # drift that makes two reports disagree about the same account.
 RESERVE = finance_policy.RESERVE_USD
@@ -109,9 +111,9 @@ def main() -> int:
         gpu_today = day_total(pods_billing.get("records") or [], today)
 
     above = balance - RESERVE
-    # With the reserve waived this arithmetic answers a different question than it used to: how
-    # long the remaining balance survives the storage bill, not when a reserve line is crossed. A
-    # negative "hours to reserve" read like a breach of a line the owner had already lifted.
+    # With no reserve this arithmetic answers the question that still matters: how long the
+    # remaining balance survives the storage bill. A "negative hours to reserve" used to read like
+    # a breach of a line the owner had already lifted.
     hours_left = (above / storage_per_hour) if storage_per_hour > 0 else None
     projection = "hours_to_zero_balance" if RESERVE == 0 else "hours_to_reserve"
 
@@ -120,6 +122,7 @@ def main() -> int:
         "balance_usd": str(balance),
         "reserve_usd": str(RESERVE),
         "reserve_waived_by_owner": finance_policy.RESERVE_WAIVED_BY_OWNER,
+        "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
         "above_reserve_usd": str(above),
         "volume_count": volume_count,
         "volumes": [

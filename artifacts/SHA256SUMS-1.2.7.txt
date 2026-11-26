@@ -1,11 +1,8 @@
-alex-backend.exe  23628928  sha256:91fcc90d8792fa5b7a504e2c79915980f9a5c50b684207cca8f1ddb783078316
-alex-llm.exe (build tree)  6046208  sha256:ac2231b4f152a258b32d10b42344a95f5da33ef98fda936c2f83d8812f78a706
-alex-llm.exe (installed from the installer, measured in the clean VM)  6046208  sha256:5468dd8a885011ff51bb13d7daf1e06063b5600efa55990e882f00542853c9e5
-Canalla LLM_1.2.7_x64-setup.exe  95291567  sha256:393d396d7daa2c28601bb20a0637c18b03fc396c368288b04f96d98840c3fa66
+alex-backend.exe  23629169  sha256:6314b3b0447f346cb0eebbca0f46ba020e38e673cffe955ef84f8349746bfd81
+alex-llm.exe (build tree)  6046208  sha256:e70a9f2112823bb9ca855a0ea8ad60e66f3cab1fc5013cb8b6399879e0ff2054
+Canalla LLM_1.2.7_x64-setup.exe  95301072  sha256:e7cbb9ee427556f3bb0e1a353e1b014712acbfd0f769170705b1ec9e92d4503e
 updater key id  9B328EFF111D1FB2  (minisign .sig next to the installer)
 authenticode  unsigned by owner decision (WAIVED_BY_OWNER, 15 Nov 2026)
-built from  feature/canalla-1.2.7-overnight at 479b1bd42928e922070294056f6ad427c175e1f1
-release gate  candidate 22/22 PASS (0 FAIL, 0 BLOCKED); verify-artifact 8/8 PASS
-clean VM  installed, launched (health ok 1.2.7), restarted, uninstalled clean
-notes  the installed EXE is a second build of the same commit (same size/version, different bytes);
-       the sidecar hash is the one the gate verified, and the installed EXE carries the Gateway URL
+built from  feature/canalla-1.2.7-overnight at the commit carrying the workspace-lock reclaim fix
+sidecar stamp  product_version 1.2.7, source_digest a527c701e42eb367aadfa39ed31a7dd804d595945bb15ec905f426624fbf8d78
+notes  the installed EXE is produced from this same commit; the sidecar hash is the verified one

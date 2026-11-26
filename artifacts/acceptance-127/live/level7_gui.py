@@ -31,10 +31,12 @@ HERE = Path(__file__).resolve().parent
 STAGE = Path(__file__).resolve().parents[1] / "staging"
 EMAIL = "staging-owner-127@example.com"
 PASSWORD = "stage-password-127"
-# The owner's authorization of 26 Nov 2026 for the final LEVEL 7 window: at most $2.19/hour and at
-# most $2.00 of session budget. The app's own preference is set to exactly this before a booking.
+# The owner's final authorization of 26 Nov 2026: at most $2.19/hour, one Pod, and the real
+# balance is the only cumulative limit. The app's session budget is a product preference, not an
+# acceptance cap: it is set high enough that a 40-minute window cannot be stopped mid-generation,
+# and still well below the balance read by the gate.
 AUTHORIZED_MAX_HOURLY = Decimal("2.19")
-AUTHORIZED_SESSION_BUDGET = Decimal("2.00")
+AUTHORIZED_SESSION_BUDGET = Decimal("6.00")
 PROMPT = (
     "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл "
     "test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат."
@@ -99,8 +101,26 @@ def pid_alive(pid: int) -> bool:
     return str(pid) in out
 
 
+def get_json(http: httpx.Client, path: str, *, params: dict | None = None, tries: int = 20, pause: float = 3.0):
+    """A read that tolerates the backend being replaced under it.
+
+    The harness itself kills the owned backend mid-run, and the product's own watchdog may restart
+    it too. A single unguarded GET in that window used to abort the whole proof with ConnectError
+    (26 Nov 2026, mid-kill), losing a paid attempt. Reads therefore retry; a real refusal still
+    surfaces once the bounded attempts are spent.
+    """
+    last: Exception | None = None
+    for _ in range(tries):
+        try:
+            return http.get(path, params=params).json()
+        except (httpx.HTTPError, ValueError) as error:
+            last = error
+            time.sleep(pause)
+    raise SystemExit(f"api_unavailable:{path}:{type(last).__name__}:{last}")
+
+
 def pod_id(http: httpx.Client) -> str | None:
-    return ((http.get("/compute/status").json().get("session") or {}).get("pod_id")) or None
+    return ((get_json(http, "/compute/status").get("session") or {}).get("pod_id")) or None
 
 
 def bookable(http: httpx.Client) -> list[dict]:
@@ -217,7 +237,7 @@ def finish_after_kill(http: httpx.Client, now, report: dict, task_id: str) -> in
     fresh = api()
     report["pod_after_restart"] = pod_id(fresh)
     report["same_pod"] = report["pod_after_restart"] == report["pod_before_kill"]
-    row = fresh.get(f"/tasks/{task_id}").json()
+    row = get_json(fresh, f"/tasks/{task_id}")
     report["after_restart_row"] = {
         k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used")
     }
@@ -368,7 +388,7 @@ def run_attached(http: httpx.Client, now, report: dict, task_id: str) -> int:
             browser.close()
             print(json.dumps(report, ensure_ascii=False, indent=1, default=str)[:2000])
             return 1
-        pre = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json().get("events") or []
+        pre = get_json(http, f"/tasks/{task_id}", params={"include_events": "true"}).get("events") or []
         report["events_before_kill"] = {
             kind: sum(1 for e in pre if e["kind"] == kind)
             for kind in ("MODEL_RESPONSE", "TOOL_RESULT", "CHECKPOINT_CREATED", "COMPLETED")
@@ -445,14 +465,13 @@ def main() -> int:
         time.sleep(15)
     report["capacity"]["started_at"] = now()
 
-    before_ids = {row["id"] for row in http.get("/tasks", params={"limit": 30}).json()}
-
     # --- 1. a real task from the real window ---------------------------------------------------
     # Capacity in this account appears in short windows, and a request that arrives outside one
     # ends as a capacity conclusion without creating a task. Each retry below is a *new* user
     # request driven through the real window — never an automatic loop inside the product.
     attempts: list[dict] = []
     report["attempts"] = attempts
+
     with sync_playwright() as play:
         browser = play.chromium.connect_over_cdp(CDP)
         page = page_of(browser)
@@ -471,12 +490,21 @@ def main() -> int:
                 attempts.append({"attempt": attempt, "at": now(), "skipped": "no_capacity"})
                 continue
             attempts.append({"attempt": attempt, "at": now(), "capacity": free or "ready"})
-            send(page, PROMPT)
+            # The snapshot belongs to *this* send. Taken once before the loop, it raced a request
+            # still in flight from an earlier run: that task was created after the snapshot and
+            # was silently ignored, while it ran to completion and burned a paid Pod. Taken here,
+            # any task that appears after this send is adopted and driven through the same proof.
+            before_ids = {row["id"] for row in get_json(http, "/tasks", params={"limit": 30})}
+            try:
+                send(page, PROMPT)
+            except Exception as error:  # noqa: BLE001 - a busy composer is an attempt, not a crash
+                attempts[-1]["send_error"] = f"{type(error).__name__}: {error}"[:160]
+                continue
             deadline = time.time() + 150
             while time.time() < deadline:
                 click_allow(page)
                 task = next(
-                    (r for r in http.get("/tasks", params={"limit": 15}).json() if r["id"] not in before_ids),
+                    (r for r in get_json(http, "/tasks", params={"limit": 15}) if r["id"] not in before_ids),
                     None,
                 )
                 if task:
@@ -498,7 +526,7 @@ def main() -> int:
             deadline = time.time() + 780
             while time.time() < deadline:
                 click_allow(page)
-                detail = http.get(f"/tasks/{task['id']}", params={"include_events": "true"}).json()
+                detail = get_json(http, f"/tasks/{task['id']}", params={"include_events": "true"})
                 task = {k: v for k, v in detail.items() if k != "events"}
                 executed = [
                     e for e in (detail.get("events") or [])
@@ -533,7 +561,7 @@ def main() -> int:
         # healthy start look like a capacity conclusion. Wait (bounded) for the agent to actually
         # work or to end, and only then judge the attempt.
         deadline = time.time() + 180
-        task = http.get(f"/tasks/{task_id}").json()
+        task = get_json(http, f"/tasks/{task_id}")
         while time.time() < deadline:
             if (
                 int(task.get("tool_calls_used") or 0) >= 1
@@ -542,7 +570,7 @@ def main() -> int:
             ):
                 break
             page.wait_for_timeout(3000)
-            task = http.get(f"/tasks/{task_id}").json()
+            task = get_json(http, f"/tasks/{task_id}")
         report["before_kill"] = {
             k: task.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used", "last_error")
         }
@@ -564,7 +592,7 @@ def main() -> int:
                               "error": task.get("last_error")}, indent=1))
             return 2
 
-        pre = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json().get("events") or []
+        pre = get_json(http, f"/tasks/{task_id}", params={"include_events": "true"}).get("events") or []
         report["events_before_kill"] = {
             kind: sum(1 for e in pre if e["kind"] == kind)
             for kind in ("MODEL_RESPONSE", "TOOL_RESULT", "CHECKPOINT_CREATED", "COMPLETED")
@@ -613,7 +641,7 @@ def main() -> int:
     http = api()
     report["pod_after_restart"] = pod_id(http)
     report["same_pod"] = report["pod_after_restart"] == report["pod_before_kill"]
-    row = http.get(f"/tasks/{task_id}").json()
+    row = get_json(http, f"/tasks/{task_id}")
     report["after_restart_row"] = {
         k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used")
     }

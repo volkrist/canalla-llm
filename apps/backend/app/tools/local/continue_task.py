@@ -64,6 +64,13 @@ def sweep_stalled(threshold_seconds: int = STALL_SECONDS) -> list[str]:
             append_event(db, row.id, "INTERRUPTED", {"reason": "stalled"})
             stalled.append(row.id)
         db.commit()
+        # Nothing is driving these tasks any more, so their workspace reservation is dead as well.
+        # Leaving it behind let a queued task wait behind an INTERRUPTED owner forever, because
+        # promotion only ever ran on release and an interrupted task was never released.
+        from .locks import release
+
+        for task_id in stalled:
+            release(db, task_id)
     return stalled
 
 

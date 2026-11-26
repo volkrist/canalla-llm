@@ -29,7 +29,7 @@ from runpod_api_tools import read_provider_secret
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import finance_policy
 
-CAP_USD = finance_policy.SERIES_CAP_USD
+CAP_USD = None  # no artificial series cap: the real balance is the only limit
 RESERVE_USD = finance_policy.RESERVE_USD
 AUTHORIZED_CEILING = str(finance_policy.MAX_HOURLY_PRICE_USD)
 CEILINGS = ("0.52", "1.20", AUTHORIZED_CEILING, "5.00")
@@ -151,25 +151,22 @@ async def collect() -> dict:
         if candidates
         else finance_policy.MAX_HOURLY_PRICE_USD
     )
-    verdict = finance_policy.assess(balance_usd, spent, hourly, task_spent=task_spent)
+    # Historical spend is ledger information. The owner's final authorization cancelled the task
+    # and series caps, so it is reported and never used as a verdict.
+    verdict = finance_policy.assess(balance_usd, hourly)
     report["budget"] = {
-        "series_cap_usd": str(CAP_USD),
-        "series_spent_usd": str(spent),
-        "series_remaining_usd": str(verdict.series_remaining_usd),
-        "task_spent_usd": str(task_spent),
-        "task_remaining_usd": str(
-            finance_policy.TASK_SPEND_CAP_USD - task_spent
-        ),
-        "reserve_usd": str(RESERVE_USD),
+        "authorization": "owner 26 Nov 2026 (final): the whole positive RunPod balance",
         "balance_usd": str(balance_usd),
-        "above_reserve_usd": str(verdict.above_reserve_usd),
-        "affordable_usd": str(verdict.affordable_usd),
-        "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
-        "per_task_cap_usd": str(verdict.per_task_cap_usd),
         "planned_hourly_usd": str(hourly),
-        "worst_case_with_retry_usd": str(verdict.worst_case_usd),
-        "required_above_reserve_usd": str(verdict.required_usd),
+        "max_hourly_price_usd": str(finance_policy.MAX_HOURLY_PRICE_USD),
+        "max_pods": finance_policy.MAX_PODS,
+        "window_usd": str(verdict.window_usd),
+        "stop_margin_usd": str(verdict.stop_margin_usd),
+        "required_usd": str(verdict.required_usd),
+        "affordable_usd": str(verdict.affordable_usd),
         "shortfall_usd": str(finance_policy.shortfall_usd(balance_usd, hourly)),
+        "historical_spend_usd": str(spent),
+        "historical_task_spend_usd": str(task_spent),
         "verdict": "GO" if verdict.ok else "NO-GO",
         "reasons": list(verdict.reasons),
     }

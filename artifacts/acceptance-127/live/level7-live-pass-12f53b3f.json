@@ -1,0 +1,126 @@
+{
+ "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
+ "started_at": "2026-11-26T08:17:10.574731",
+ "policy": {
+  "before_max_hourly_price": "2.19",
+  "after_max_hourly_price": "2.19",
+  "session_budget": "6.00",
+  "min_vram_gb": 48,
+  "allow_community": false
+ },
+ "capacity": {
+  "waited_from": "2026-11-26T08:17:10.594926",
+  "attempts": [],
+  "bookable": [
+   {
+    "name": "A100 PCIe",
+    "rate": "2.09"
+   }
+  ],
+  "started_at": "2026-11-26T08:17:14.902339"
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "at": "2026-11-26T08:17:29.819099",
+   "capacity": [
+    {
+     "name": "A100 PCIe",
+     "rate": "2.09"
+    }
+   ],
+   "no_task": true
+  },
+  {
+   "attempt": 2,
+   "at": "2026-11-26T08:20:10.993894",
+   "capacity": "ready",
+   "task": "12f53b3f-9930-4203-9a41-0ec2887ae9ff"
+  }
+ ],
+ "ledger_before_kill": {
+  "executed_tool_results": 2,
+  "steps_done": 2,
+  "steps_total": 0,
+  "tool_call_ids": [
+   "1zmz0tSKz2fAEaUoYiACzwHertzCIeAi",
+   "sOduejLJWHH9YN0chB47AxeIAkPd2qSh"
+  ]
+ },
+ "task_id": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
+ "before_kill": {
+  "status": "EXECUTING",
+  "phase": "executing",
+  "files_changed": 1,
+  "tool_calls_used": 2,
+  "last_error": null
+ },
+ "events_before_kill": {
+  "MODEL_RESPONSE": 2,
+  "TOOL_RESULT": 2,
+  "CHECKPOINT_CREATED": 2,
+  "COMPLETED": 0
+ },
+ "pod_before_kill": "6vqfkqphx62iks",
+ "killed_pid": 8240,
+ "log_size_before": null,
+ "old_pid_gone": true,
+ "backend_dead_instant": true,
+ "backend_back": true,
+ "new_pid": 15264,
+ "different_process": true,
+ "pod_after_restart": "6vqfkqphx62iks",
+ "same_pod": true,
+ "after_restart_row": {
+  "status": "INTERRUPTED",
+  "phase": "interrupted",
+  "files_changed": 1,
+  "tool_calls_used": 2
+ },
+ "resume_marker": "2026-11-26T08:23:34.815588",
+ "resume_visible": 1,
+ "resumed_from_window": true,
+ "final": {
+  "id": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
+  "status": "COMPLETED",
+  "phase": "completed",
+  "files_changed": 2,
+  "tool_calls_used": 4
+ },
+ "verification": {
+  "tests": "passed",
+  "evidence_ok": true,
+  "evidence_count": 3
+ },
+ "completed_events": 1,
+ "model_responses_total": 7,
+ "tool_results_total": 5,
+ "after_resume": {
+  "model_responses": 5,
+  "tool_results": 3,
+  "checkpoints": 4,
+  "completed": 1,
+  "verify_passed": 1,
+  "new_tool_call_ids": [
+   "WdxKzqbWD9IsXBimkxficDFfTnzlyEu8",
+   "2U6qtA8lKB59pkkI5nqQUM8MoekaXuP3",
+   "d9HkICCzbGhp8T9VdlUOpl9fYQSVo7Ir"
+  ]
+ },
+ "same_task": true,
+ "mode": "live",
+ "checks": {
+  "backend_process_killed": true,
+  "backend_really_restarted": true,
+  "same_task_id": true,
+  "same_pod_adopted": true,
+  "new_model_response_after_restart": true,
+  "new_tool_result_after_restart": true,
+  "new_tool_call_id_after_restart": true,
+  "tests_passed": true,
+  "evidence_ok": true,
+  "exactly_one_completed": true,
+  "task_completed": true
+ },
+ "verdict": "PASS"
+}
