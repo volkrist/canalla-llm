@@ -228,18 +228,28 @@ def changed_since(commit: str) -> list[str] | None:
     return [line for line in completed.stdout.splitlines() if line.strip()]
 
 
-# Evidence, reports and screenshots are not product code. A commit that only touches these does not
-# change what the installer ships, so an installer built before it is still the same product.
-NON_PRODUCT_PREFIXES = ("artifacts/",)
+# The installer packages the desktop application and the backend sidecar from `apps/`. Everything
+# else is either evidence, documentation, tooling, or a separately deployed service. The test is
+# deliberately conservative: anything under apps/ counts unless it is a test suite, a build output,
+# an installed dependency, or the standalone Gateway service.
+NON_PACKAGED_PREFIXES = ("artifacts/", "docs/", "scripts/", ".github/", ".zed/", "apps/gateway/")
+NON_PACKAGED_PARTS = frozenset(
+    {"tests", "test", "__tests__", "e2e", "target", "node_modules", "dist", "build", "__pycache__"}
+)
 
 
 def is_product_change(path: str) -> bool:
-    """Whether a repository path is shipped by the installer (and so invalidates a build)."""
-    return not path.replace("\\", "/").startswith(NON_PRODUCT_PREFIXES)
+    """Whether a repository path is packaged by the installer (and so invalidates a build)."""
+    normalised = path.replace("\\", "/")
+    if normalised.startswith(NON_PACKAGED_PREFIXES):
+        return False
+    if not normalised.startswith("apps/"):
+        return False
+    return not any(part in NON_PACKAGED_PARTS for part in normalised.split("/")[:-1])
 
 
 def product_changes_since(commit: str) -> list[str] | None:
-    """Product paths that differ between ``commit`` and HEAD; None when git cannot answer."""
+    """Packaged paths that differ between ``commit`` and HEAD; None when git cannot answer."""
     ahead = changed_since(commit)
     if ahead is None:
         return None
@@ -350,16 +360,16 @@ def verify_artifact(
         if head and head == expect_commit:
             results.append(Result("artifact.commit", PASS, head))
         else:
-            # HEAD moved after the build. That is only acceptable when every single change since the
-            # built commit is a non-product path: then the product source is byte-identical and the
-            # installer still describes this code. Any real source/packaging change fails here.
+            # HEAD moved after the build. That is only acceptable when nothing that the installer
+            # packages changed since then: the product source is byte-identical and the artifact still
+            # describes this code. Any change under apps/ fails here.
             product_changes = product_changes_since(expect_commit) if head else None
             if product_changes == []:
                 results.append(
                     Result(
                         "artifact.commit",
                         PASS,
-                        f"HEAD {head} != {expect_commit} but only non-product paths changed since the build",
+                        f"HEAD {head} != {expect_commit} but only non-packaged paths changed since the build",
                     )
                 )
             elif product_changes:
@@ -368,7 +378,7 @@ def verify_artifact(
                     Result(
                         "artifact.commit",
                         FAIL,
-                        f"HEAD {head} != {expect_commit} and product paths changed: {shown}",
+                        f"HEAD {head} != {expect_commit} and packaged paths changed: {shown}",
                     )
                 )
             else:

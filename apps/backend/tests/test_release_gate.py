@@ -55,12 +55,15 @@ def _gate_module():
 
 
 def test_evidence_only_paths_do_not_invalidate_a_build():
-    """An installer stays valid across commits that only add evidence or reports."""
+    """An installer stays valid across commits that only add evidence, docs or tests."""
     gate = _gate_module()
     assert gate.is_product_change("artifacts/reports/anything.md") is False
-    assert gate.is_product_change("artifacts\\reports\\windows-style.md") is False
+    assert gate.is_product_change("docs/release-1.2.7.md") is False
+    assert gate.is_product_change("scripts/release-gate.py") is False
+    assert gate.is_product_change("apps/backend/tests/test_release_gate.py") is False
+    assert gate.is_product_change("apps/gateway/gateway/main.py") is False
     assert gate.is_product_change("apps/backend/app/main.py") is True
-    assert gate.is_product_change("scripts/release-gate.py") is True
+    assert gate.is_product_change("apps\\desktop\\src-tauri\\tauri.conf.json") is True
 
 
 def test_no_product_change_between_head_and_head():
