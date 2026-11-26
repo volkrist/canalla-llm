@@ -41,9 +41,18 @@ def test_llamacpp_transport_without_network(monkeypatch):
             llm_api_key="backend-only-test-key",
         )
     )
-    assert asyncio.run(provider.health()) is True
+    # `status()` is the fresh probe; `health()` is the cached signal `/health` serves without
+    # awaiting the model (a slow upstream must never make liveness slow).
+    assert asyncio.run(provider.status()) == "ready"
+
+    async def cached_health():
+        assert await provider.health() is False  # the first answer is the cache
+        await asyncio.sleep(0.1)
+        return await provider.health()
+
+    assert asyncio.run(cached_health()) is True
     assert asyncio.run(provider.chat([{"role": "user", "content": "hello"}])) == "Привет"
-    assert len(calls) == 2
+    assert len(calls) == 3
 
 
 def test_llamacpp_plan_tools_disables_thinking_and_keeps_tools(monkeypatch):

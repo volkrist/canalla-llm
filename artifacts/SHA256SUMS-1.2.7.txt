@@ -1,7 +1,7 @@
-alex-backend.exe  23627923  sha256:a2691838f3b7e0f62dc8f10092494610871140b52b7a557b4ba1c4386fa2ac54
-alex-llm.exe  6038528  sha256:d065ae043f54e4d2ad7fbb144273adc4e8aa44cb2a221769e4f004cfbb38e276
-Canalla LLM_1.2.7_x64-setup.exe  95328406  sha256:273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5
+alex-backend.exe  23628928  sha256:91fcc90d8792fa5b7a504e2c79915980f9a5c50b684207cca8f1ddb783078316
+alex-llm.exe  6046208  sha256:15ea3aed2ce6f5f194412a25523b3c53160381fb75f470c2174c558cbdf72825
+Canalla LLM_1.2.7_x64-setup.exe  95302791  sha256:5d72133cbf58c3d3f5ed71387f699f659b0652aa720160cee46dc6bedda7d4a8
 updater key id  9B328EFF111D1FB2  (minisign .sig next to the installer)
 authenticode  unsigned by owner decision (WAIVED_BY_OWNER, 15 Nov 2026)
-built from  feature/canalla-1.2.7-overnight at 644b2bd37b4a19be8f227cb199f6f3b2e6e69cce
-release gate  22/22 PASS (candidate, 2026-11-25, after the compute-lease, empty-answer and files-changed fixes)
+built from  feature/canalla-1.2.7-overnight at 7956b44df45d7fa8dc1f49ef75615ac3608307a0
+release gate  verify-artifact 8/8 PASS (production key); candidate gate 22/22 PASS at 644b2bd
