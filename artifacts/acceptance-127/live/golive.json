@@ -6,7 +6,7 @@
  "pods_active": 0,
  "manifest_armed": false,
  "manifest_head": "6be00e5f536612d0d4352e2d3d24b17e05fe4d94",
- "head": "6be00e5f536612d0d4352e2d3d24b17e05fe4d94",
+ "head": "f449bc1c46af01aff3a476aee943a7c18cc7c4a5",
  "capacity_source": "product unavailable: ConnectError",
  "cheapest_compatible": {
   "gpu": "NVIDIA A40",
@@ -14,7 +14,8 @@
  },
  "worst_case_with_retry_usd": "0.2950",
  "reasons": [
-  "manifest_not_armed:budget_below_working_minimum,no_bookable_candidate_in_mo1"
+  "manifest_not_armed:budget_below_working_minimum,no_bookable_candidate_in_mo1",
+  "manifest_for_another_commit"
  ],
  "verdict": "NO-GO"
 }

@@ -1,0 +1,69 @@
+{
+ "verdict": "PASS",
+ "environment": {
+  "kind": "VirtualBox VM (disposable)",
+  "vm": "Canalla-127-Acceptance",
+  "os": "Microsoft Windows 11 Enterprise Evaluation build 26100",
+  "reason_previous_state": "the VM existed but had never installed Windows: the Windows ISO was not attached to a drive, so the earlier in-guest clean install was done on the HOST and is not a clean-OS proof",
+  "this_run": "Windows installed fresh in the VM; no Canalla programme, no data root, no registry entry before the installer ran"
+ },
+ "before_install": {
+  "program_dir_exists": false,
+  "legacy_dir_exists": false,
+  "data_root_exists": false,
+  "registry_entries": 0
+ },
+ "installer": {
+  "bytes": 95328406,
+  "sha256": "273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5",
+  "sha256_verified_inside_the_vm": true,
+  "exit_code": 0
+ },
+ "installed": {
+  "program_dir": "C:\\Users\\canalla\\AppData\\Local\\Programs\\Canalla LLM",
+  "exe_version": "1.2.7",
+  "exe_bytes": 6038528,
+  "exe_sha256": "132447ef58ed5bb130b8c76fdfc3f1a7c37415b2e3e8d99ad01b09f03315582f",
+  "sidecar_bytes": 23627923,
+  "sidecar_sha256": "a2691838f3b7e0f62dc8f10092494610871140b52b7a557b4ba1c4386fa2ac54",
+  "host_loop_present": true,
+  "tor_present": true,
+  "registry": "Canalla LLM | 1.2.7 | C:\\Users\\canalla\\AppData\\Local\\Programs\\Canalla LLM",
+  "desktop_shortcut": true,
+  "start_menu_links": 1
+ },
+ "first_run": {
+  "health": "ok product=alex-llm version=1.2.7",
+  "data_root_created": true,
+  "database_created": true,
+  "database_bytes": 4096,
+  "window_title": "Canalla LLM",
+  "onboarding": "owner created from the real onboarding form (Clean Owner / clean@example.com)",
+  "workspace_reached": true,
+  "workspace_ui": "chips AI/COMPUTER/WEB/TOR/MEMORY, Disconnected badge, RunPod-not-configured banner, composer, AI policy line (US-TX-3, VRAM >= 48 GB, <= $0.52/h)"
+ },
+ "restart": {
+  "port_released_on_close": true,
+  "second_run_health": "ok product=alex-llm version=1.2.7",
+  "database_survived": true,
+  "no_leftover_processes": true
+ },
+ "uninstall": {
+  "exit_code": 0,
+  "program_dir_gone": true,
+  "registry_entries_after": 0,
+  "data_root_preserved": true,
+  "leftover_processes_after": 0
+ },
+ "hashes_note": "the installed alex-llm.exe has the same size as apps/desktop/src-tauri/target/release/alex-llm.exe (6038528) and reports 1.2.7, but a different byte hash (132447ef vs d065ae04): the release binary was relinked after the bundle was built. The shipped sidecar matches the recorded hash exactly. The installer itself matches the recorded SHA-256 and its updater signature verifies.",
+ "evidence": [
+  "artifacts/acceptance-127/clean-install/clean-accept.log",
+  "artifacts/acceptance-127/clean-install/recheck.log",
+  "artifacts/acceptance-127/clean-install/vm-workspace.png",
+  "artifacts/acceptance-127/clean-install/vm-boot-13.png"
+ ],
+ "honest_limits": [
+  "chat inference was not exercised in the VM: there is no model and no Gateway enrollment there; the composer and workspace are proven, an answer is not",
+  "the VM disk is kept powered off for reproducibility; it is not part of the product"
+ ]
+}

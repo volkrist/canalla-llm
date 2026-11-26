@@ -211,6 +211,41 @@ def git_head() -> str:
         return ""
 
 
+def changed_since(commit: str) -> list[str] | None:
+    """Paths that differ between ``commit`` and HEAD, or None when that cannot be answered."""
+    try:
+        completed = subprocess.run(
+            ["git", "-c", "core.quotePath=false", "diff", "--name-only", f"{commit}..HEAD"],
+            cwd=str(REPO),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=True,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    return [line for line in completed.stdout.splitlines() if line.strip()]
+
+
+# Evidence, reports and screenshots are not product code. A commit that only touches these does not
+# change what the installer ships, so an installer built before it is still the same product.
+NON_PRODUCT_PREFIXES = ("artifacts/",)
+
+
+def is_product_change(path: str) -> bool:
+    """Whether a repository path is shipped by the installer (and so invalidates a build)."""
+    return not path.replace("\\", "/").startswith(NON_PRODUCT_PREFIXES)
+
+
+def product_changes_since(commit: str) -> list[str] | None:
+    """Product paths that differ between ``commit`` and HEAD; None when git cannot answer."""
+    ahead = changed_since(commit)
+    if ahead is None:
+        return None
+    return [path for path in ahead if is_product_change(path)]
+
+
 def verify_artifact(
     installer: Path,
     *,
@@ -315,7 +350,29 @@ def verify_artifact(
         if head and head == expect_commit:
             results.append(Result("artifact.commit", PASS, head))
         else:
-            results.append(Result("artifact.commit", FAIL, f"HEAD {head or 'unknown'} != {expect_commit}"))
+            # HEAD moved after the build. That is only acceptable when every single change since the
+            # built commit is a non-product path: then the product source is byte-identical and the
+            # installer still describes this code. Any real source/packaging change fails here.
+            product_changes = product_changes_since(expect_commit) if head else None
+            if product_changes == []:
+                results.append(
+                    Result(
+                        "artifact.commit",
+                        PASS,
+                        f"HEAD {head} != {expect_commit} but only non-product paths changed since the build",
+                    )
+                )
+            elif product_changes:
+                shown = ", ".join(sorted(product_changes)[:5])
+                results.append(
+                    Result(
+                        "artifact.commit",
+                        FAIL,
+                        f"HEAD {head} != {expect_commit} and product paths changed: {shown}",
+                    )
+                )
+            else:
+                results.append(Result("artifact.commit", FAIL, f"HEAD {head or 'unknown'} != {expect_commit}"))
     else:
         results.append(Result("artifact.commit", SKIP, f"HEAD {head or 'unknown'} (no --expect-commit)"))
     return results

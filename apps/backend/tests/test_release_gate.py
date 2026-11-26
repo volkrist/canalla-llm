@@ -42,3 +42,28 @@ def test_a_missing_installer_is_a_hard_failure():
     output = result.stdout + result.stderr
     assert result.returncode == 1, output
     assert "installer not found" in output
+
+
+def _gate_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("release_gate_under_test", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_evidence_only_paths_do_not_invalidate_a_build():
+    """An installer stays valid across commits that only add evidence or reports."""
+    gate = _gate_module()
+    assert gate.is_product_change("artifacts/reports/anything.md") is False
+    assert gate.is_product_change("artifacts\\reports\\windows-style.md") is False
+    assert gate.is_product_change("apps/backend/app/main.py") is True
+    assert gate.is_product_change("scripts/release-gate.py") is True
+
+
+def test_no_product_change_between_head_and_head():
+    gate = _gate_module()
+    assert gate.product_changes_since("HEAD") == []
+    assert gate.product_changes_since("definitely-not-a-sha") is None
