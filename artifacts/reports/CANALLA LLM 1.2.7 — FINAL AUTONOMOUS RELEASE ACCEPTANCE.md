@@ -12,8 +12,8 @@
 | Поле | Значение |
 |---|---|
 | HEAD на входе сессии | `f449bc1` |
-| HEAD на выходе | `b851bac` |
-| Коммиты за сессию | `92aeca5`, `067aeac`, `b851bac` |
+| HEAD на выходе | `f3046ed` (отчёт написан на `b851bac`; последующие коммиты — только отчёт, документация и checkpoint) |
+| Коммиты за сессию | `92aeca5`, `067aeac`, `b851bac`, `f3838f9`, `f3046ed` |
 | Кодовый HEAD установщика | `644b2bd37b4a19be8f227cb199f6f3b2e6e69cce` |
 | Установщик | `Canalla LLM_1.2.7_x64-setup.exe`, 95 328 406 байт |
 | SHA-256 установщика | `273dd25ec07d9900388bc6bf04c9ffc986222c6035eecb40ebb94c7c280d99c5` |
@@ -251,11 +251,16 @@ Offline-прогон **не выдаётся** за LIVE. Платный про�
 ## 10. Git
 
 ```
+f3046ed Point the checkpoint at the final commit
+f3838f9 Record the final release acceptance
 b851bac Record the clean install and the measured money state
 067aeac Judge the artifact by packaged paths only
 92aeca5 Prove the clean install and harden the artifact gate
 f449bc1 Add the final release readiness report
 ```
+
+Коммит, содержащий эту редакцию отчёта, идёт следующим за списком и меняет только отчёт
+(и его HTML-копию).
 
 ---
 
