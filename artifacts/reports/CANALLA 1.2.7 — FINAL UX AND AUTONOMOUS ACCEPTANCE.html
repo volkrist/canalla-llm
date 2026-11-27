@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA 1.2.7 — FINAL UX AND AUTONOMOUS ACCEPTANCE</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA 1.2.7 — FINAL UX AND AUTONOMOUS ACCEPTANCE</h1>
+<h2>Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM Desktop (внутренний id <code>alex-llm</code>)</td></tr>
+<tr><td>Версия</td><td><strong>1.2.7</strong> (release candidate)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на момент отчёта</td><td><code>334121eac115a4439e2a7e3ca4b52d9345cdceb5</code> (+ коммит этого отчёта)</td></tr>
+<tr><td>Продуктовый код установщика</td><td><code>75e6987</code> (<code>fc5168f</code> — backend разрешений, <code>ebf287c</code> — диалог и настройки)</td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, 95 313 307 B, SHA-256 <code>7ece3315d2b5d4e92442ce46b7c967ad9ae166af6904f0434b663dd6dee0bb2c</code></td></tr>
+<tr><td>Состояние</td><td><strong>RC готов для публикации по техническим критериям</strong>; публикация и установка поверх 1.2.6 в это поручение не входили</td></tr>
+<tr><td>Дата</td><td>2026-11-28</td></tr>
+<tr><td>Окружение</td><td>Windows 11 Pro 26100 (хост), VirtualBox 7 / Windows 11 Enterprise Evaluation 26100 (чистая VM)</td></tr>
+<tr><td>Платные ресурсы</td><td><strong>0 Pod, $0.00 нового расхода</strong></td></tr>
+</tbody></table>
+<h2>Резюме</h2>
+<p>Пользовательский дефект «нажимаю *Разрешить один раз* и ничего не происходит» закрыт в двух слоях. В интерфейсе решение теперь отображается из <strong>ответа сервера</strong>, а не из следующего опроса: панель закрывается в момент ответа, строка помечается «Разрешено. Продолжаю…», повторный клик идемпотентен. В backend разрешение стало <strong>сущностью со сроком и областью действия</strong>: правило (user + рабочее пространство + точный инструмент + целевой хост) можно перечислить и отозвать, одобренный payload выдаётся задаче ровно один раз, а задача, «припаркованная» на подтверждении, сама продолжается, если живой запрос до неё не дошёл.</p>
+<p>Добавлен раздел <strong>Настройки → Автономность и разрешения</strong>: три реально сохраняемых режима (<code>спрашивать каждый раз</code> / <code>запоминать</code> / <code>доверенное пространство</code>), список правил с отзывом и блок запуска GPU («автоматически разрешать в пределах моих настроек», цена, бюджет сессии, автоостановка, только существующие тома).</p>
+<p>Всё проверено бесплатно и воспроизводимо: backend <strong>1306 passed / 4 skipped</strong>, gateway <strong>262</strong>, Rust <strong>137</strong>, Vitest <strong>334</strong>, Playwright <strong>28</strong>, <code>ruff</code> и <code>prettier</code> чисто; пересобранный установщик прошёл <code>verify-artifact</code> <strong>8/8</strong> и release gate <strong>22/22 (0 FAIL, 0 BLOCKED)</strong>; чистая Windows 11 установила его и запустила (<strong>первый запуск PASS</strong>), реальное окно Tauri показало новый раздел настроек и сохранило режимы через настоящий API.</p>
+<p>Два честных ограничения не выданы за PASS:</p>
+<ol>
+<li><strong>LEVEL 7 LIVE</strong> остаётся историческим PASS на <code>c169c0d</code> и <strong>не покрывает изменённый бинарник</strong>. Платного прогона в этой сессии не было: изменение — UI/разрешения, оно доказано бесплатно, а последние проверки ёмкости в US-MO-1/US-TX-3 давали <code>NO_CAPACITY</code>.</li>
+<li>В чистой VM шаг «закрыть и запустить снова» <strong>после принудительного kill</strong> остался <code>NOT_PROVEN</code>: harness не увидел <code>/health</code> в своём окне, лог гостя обрывается на инициализации Alembic. Причина не доказана и не выдана за успех. Контр-доказательства: packaged backend после force-kill поднимается за <strong>4 с</strong> (<code>relaunch-diag.ps1</code>), а поддерживаемый путь перезапуска установленного приложения проверяет <code>always-ready.mjs</code>, который входит в gate (<strong>PASS</strong>).</li>
+</ol>
+<h2>Что было поручено</h2>
+<ol>
+<li>Исправить кнопку «Разрешить один раз»: найти первопричину, а не закрыть панель косметически.</li>
+<li>Реализовать постоянные разрешения с галочкой «Запомнить мой выбор» и область действия (пользователь, доверенное рабочее пространство, тип действия, существенные параметры).</li>
+<li>Добавить <strong>Настройки → Автономность и разрешения</strong> с тремя режимами, управлением правилами и отдельным разрешением на автозапуск GPU в пределах настроек пользователя.</li>
+<li>Проверить автономное продолжение задач во всех состояниях, очередь и workspace-lock.</li>
+<li>Убрать зависания и лишние Pod'ы, дать понятные статусы ожидания.</li>
+<li>Покрыть поведение автотестами, включая настоящий GUI.</li>
+<li>Пересобрать установщик, выполнить verify-artifact, release gate, проверку в чистой VM и read-only проверку production 1.2.6.</li>
+<li>Не повторять уже закрытую разработку, не выдавать offline за LIVE, не трогать production.</li>
+</ol>
+<h2>Что сделано (требование → результат → доказательство)</h2>
+<table><thead><tr>
+<th>№</th>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>1</td><td>Клик «Разрешить один раз» действительно разрешает</td><td>Панель закрывается из ответа POST; строка показывает «Разрешено. Продолжаю…»; задача обновляется опросом 2.5 с</td><td><code>e2e/permissions.spec.ts</code> (2 сценария в реальном браузере, включая худший случай: список прогонов продолжает отдавать <code>waiting_confirmation</code>)</td></tr>
+<tr><td>2</td><td>Повторный клик идемпотентен</td><td>Второй allow → <code>200 {"already":true}</code>, deny→allow по-прежнему <code>409</code>; в UI защита <code>busy</code></td><td><code>tests/test_093_confirmation.py</code>, <code>tests/test_tools_core.py</code>, <code>apps/desktop/src/lib/permissions.test.tsx</code></td></tr>
+<tr><td>3</td><td>Понятная ошибка вместо «HTTP 409»</td><td><code>Api</code> достаёт типизированный <code>detail.code</code>; диалог показывает русский текст или код</td><td><code>src/lib/api.ts</code>, <code>ToolActivity.confirmFailure</code>, Vitest на контракт</td></tr>
+<tr><td>4</td><td>«Запомнить мой выбор» не расширяет разрешение сам по себе</td><td>Галочка действует только вместе с allow; правило = (пользователь, нормализованное workspace, точный инструмент, хост); <code>CRITICAL</code> не предлагает галочку</td><td><code>permissions.py</code>, <code>test_127_permissions.py</code> (19 тестов: область, чужое workspace, чужой хост, CRITICAL, отзыв)</td></tr>
+<tr><td>5</td><td>Разрешение переживает restart и отзывается</td><td>Правила в таблице <code>tool_permissions</code> (миграция <code>0018</code>), отзыв фиксируется <code>revoked_at</code>, список включает отозванные</td><td><code>app/tools/models.py</code>, <code>alembic/versions/0018_tool_permissions.py</code>, <code>GET/DELETE /tools/permissions</code></td></tr>
+<tr><td>6</td><td>Задача продолжается после разрешения</td><td>Если живой ход не потребил approval за 3 с, задача → <code>READY + auto_continue</code>, payload выдаётся ей один раз (15 мин), queue monitor доводит работу</td><td><code>routes.resume_if_unconsumed</code> + таймер вне пути ответа; <code>test_a_parked_task_is_resumed_after_the_click</code>, <code>test_the_resume_leaves_a_live_task_alone</code></td></tr>
+<tr><td>7</td><td>Призрачные диалоги не остаются</td><td><code>expire_stale</code> закрывает просроченные одобрения до чтения списка</td><td><code>confirmation.expire_stale</code>, тест на истечение и на неприкосновенность approved</td></tr>
+<tr><td>8</td><td>Три режима автономности</td><td><code>autonomy_mode</code> в <code>tool_preferences</code>; <code>ask</code> немедленно перестаёт применять правила, <code>remember</code> — по умолчанию, <code>trusted</code> дополнительно включает <code>computer_mode=trusted</code></td><td><code>policy.py</code>, <code>executor.py</code> (создание и повторная проверка), <code>test_ask_mode_keeps_the_rule_but_never_applies_it</code>, <code>test_switching_back_to_remember_applies_the_kept_rule</code></td></tr>
+<tr><td>9</td><td>Настройки → Автономность и разрешения</td><td>Раздел с режимами, списком правил, отзывом одного/всех, блоком GPU и read-only списком томов</td><td><code>PermissionsSettings.tsx</code>, <code>e2e/settings-permissions.spec.ts</code>, реальное окно: <code>permissions_gui.py</code></td></tr>
+<tr><td>10</td><td>Автозапуск GPU в пределах настроек</td><td><code>ComputePreferences.auto_start</code>; пропускает клик, но пишет тот же аудит <code>last_confirmed_*</code>; цена ≤ $2.19/ч, один Pod, только существующие тома</td><td><code>compute/schemas.py</code>, <code>controller.py</code>, <code>test_auto_start_skips_the_click_inside_the_users_own_settings</code></td></tr>
+<tr><td>11</td><td>Сохранение после перезапуска</td><td>Режим и правила читаются из БД при каждом открытии; проверено закрытием/открытием раздела и повторным чтением API</td><td><code>e2e/settings-permissions.spec.ts</code>, <code>permissions_gui.py</code> (<code>remember → ask → remember</code> подтверждён <code>GET /tools/preferences</code>)</td></tr>
+<tr><td>12</td><td>Очередь и workspace-lock</td><td>Регрессии не выявлено; ранее исправленный reclaim покрыт существующими тестами, полный backend suite зелёный</td><td>backend 1306 passed / 4 skipped</td></tr>
+<tr><td>13</td><td>Пересборка и приёмка артефакта</td><td>Sidecar и установщик пересобраны из <code>75e6987</code>, подписаны production ключом апдейтера</td><td><code>verify-artifact</code> 8/8, gate 22/22</td></tr>
+<tr><td>14</td><td>Production не тронута</td><td>Read-only проверка: те же 2/54/120, integrity ok, fk 0, alembic 0016, установленный exe <code>21B50E46…</code>, запись <code>Canalla LLM 1.2.6</code></td><td>команды в разделе «Воспроизведение»</td></tr>
+</tbody></table>
+<h2>Артефакт: факты и хеши</h2>
+<table><thead><tr>
+<th>Объект</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.7_x64-setup.exe</code></td><td>95 313 307 B</td><td><code>7ece3315d2b5d4e92442ce46b7c967ad9ae166af6904f0434b663dd6dee0bb2c</code></td></tr>
+<tr><td>Обновление <code>.sig</code></td><td>424 B</td><td>minisign, ключ <code>9B328EFF111D1FB2</code>, <code>Ed25519 over BLAKE2b-512</code></td></tr>
+<tr><td><code>alex-backend.exe</code> (sidecar)</td><td>23 641 398 B</td><td><code>bfa25f00c218f4959b14c898f2baf2a50d6b127bd8ec659267b162684a5d08ba</code></td></tr>
+<tr><td>Sidecar stamp</td><td>—</td><td><code>source_digest=9199732ae50acb68218d1f54918214864646464cfd21250e7adfe449f7e74c78</code>, 168 файлов</td></tr>
+<tr><td><code>alex-llm.exe</code> (до упаковки)</td><td>—</td><td><code>71467131c7de4f706e831ce2e80bc56f9a31513017b577657c4888a18167c24c</code></td></tr>
+<tr><td><code>alex-llm.exe</code> (установленный в VM)</td><td>6 050 304 B</td><td><code>f58c2cde141ed9ea31d6d6fd4a9bf6f7a14b70702563ad36317b0e0862d0ec93</code>, версия 1.2.7</td></tr>
+<tr><td>Gateway URL в бинарнике</td><td>—</td><td><code>https://gateway.12testers.store</code> (проверено в установленном файле)</td></tr>
+<tr><td>Authenticode</td><td>—</td><td><code>WAIVED_BY_OWNER</code> (сознательное решение владельца, не блокер)</td></tr>
+</tbody></table>
+<h2>Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><code>pytest</code> backend (весь <code>apps/backend/tests</code>)</td><td><strong>1306 passed, 4 skipped</strong>, 11:42</td></tr>
+<tr><td><code>pytest</code> gateway</td><td><strong>262 passed</strong>, 1:06</td></tr>
+<tr><td><code>cargo test</code></td><td><strong>137 passed</strong> (40 + 81 + 16), 2 ignored</td></tr>
+<tr><td><code>vitest run</code></td><td><strong>334 passed</strong> в 30 файлах</td></tr>
+<tr><td><code>playwright test</code> (полный набор)</td><td><strong>28 passed</strong>, 4.2 мин</td></tr>
+<tr><td><code>ruff check</code> + <code>ruff format --check</code> (backend incl. alembic)</td><td>чисто, 272 файла отформатированы</td></tr>
+<tr><td><code>prettier --check</code>, <code>tsc --noEmit</code>, <code>vite build</code></td><td>чисто / чисто / собрано</td></tr>
+<tr><td><code>release-gate.py verify-artifact --expect-commit 75e6987</code></td><td><strong>8/8 PASS</strong>, 0 FAIL, 0 BLOCKED</td></tr>
+<tr><td><code>release-gate.py candidate --expect-commit 75e6987</code></td><td><strong>22/22 PASS</strong>, 0 FAIL, 0 BLOCKED (включая <code>rust.check</code>, <code>rust.test</code>, <code>sidecar.stamp</code>, <code>artifact.*</code>)</td></tr>
+<tr><td>Чистая VM: скачивание и хеш</td><td>95 313 307 B, sha256 совпал с хостом</td></tr>
+<tr><td>Чистая VM: установка</td><td>exit 0, запись <code>Canalla LLM 1.2.7</code>, ярлык на рабочем столе, 1 ссылка в меню «Пуск», sidecar и host-loop на месте, tor на месте</td></tr>
+<tr><td>Чистая VM: первый запуск</td><td><code>/health</code> = <code>ok</code>, <code>product=alex-llm</code>, <code>version=1.2.7</code>, окно <code>Canalla LLM</code>, БД создана, реальная миграция <code>0017 → 0018</code> с проверенной pre-upgrade копией</td></tr>
+<tr><td>Чистая VM: удаление</td><td>exit 0, каталог программы удалён, 0 записей в реестре, 0 процессов, data root сохранён</td></tr>
+<tr><td>Чистая VM: перезапуск после force-kill</td><td><strong>NOT_PROVEN</strong> (см. ниже)</td></tr>
+<tr><td>Реальное окно: раздел настроек</td><td>режим <code>remember → ask → remember</code> подтверждён API; GPU <code>auto_start False → True</code> подтверждён API; том <code>uwgeaie5b0 · US-TX-3</code> прочитан из политики развёртывания</td></tr>
+<tr><td>Production read-only</td><td>2 users / 54 chats / 120 messages, <code>integrity_check=ok</code>, <code>foreign_key_check=0</code>, alembic <code>0016</code>, exe <code>21B50E46…</code>, запись <code>Canalla LLM 1.2.6</code></td></tr>
+<tr><td>Процессы после работы</td><td>0 <code>alex-llm</code> / <code>alex-backend</code> / <code>alex-host-loop</code> / <code>tor</code>; staging остановлен; VM выключена</td></tr>
+</tbody></table>
+<h3>Честный статус шага «перезапуск в чистой VM»</h3>
+<p>Наблюдалось: <code>PORT_8000_AFTER_CLOSE False</code>, второй процесс запустился (<code>APP_PID_2 7808</code>), БД сохранилась, но <code>/health</code> не ответил в пределах окна harness. Собственный <code>backend.log</code> гостя заканчивается сразу после <code>startup</code> второго процесса и инициализации плагинов Alembic — второй backend не дошёл до <code>migration_ok</code>, пока harness его не остановил. Отличие от нормального закрытия — принудительный kill, после которого Windows не убивает дочерний sidecar, если Job Object не был назначен. Причина не доказана. Шаг помечен <code>NOT_PROVEN</code>, а не PASS.</p>
+<p>Контр-доказательства (отдельные, не заменяют результат VM):</p>
+<ul>
+<li><code>relaunch-diag.ps1</code>: packaged <code>alex-backend.exe</code> с изолированным data root — <code>/health</code> за 5 с, force-kill, повторный старт — <code>/health</code> за <strong>4 с</strong>, <code>migration_ok</code> за 0.5 с. Замка после force-kill нет.</li>
+<li><code>apps/desktop/e2e/always-ready.mjs</code> (входит в release gate): установленное приложение запускается и <strong>перезапускается</strong> штатно, Computer и Tor зелёные без кнопок — PASS.</li>
+</ul>
+<h2>Деньги и инфраструктура</h2>
+<ul>
+<li>В этой сессии <strong>не создавалось ни одного Pod</strong>; баланс RunPod не перечитывался, потому что платных операций не было. Последний зафиксированный замер: <strong>$6.6583564374</strong> (2026-11-26 23:36:33Z), резерв отменён владельцем, искусственные лимиты <code>$2 / $5 / $7 / $8.50</code> не являются действующими ограничениями.</li>
+<li>Историческая серия <code>d516f71c83f347289452398e0f972f98</code>: суммарно израсходовано <strong>$5.3673535</strong>, из них GPU за 26.11 — <strong>$1.506517</strong>. Хранение: <strong>$0.009722/ч</strong> за два тома (<code>uwgeaie5b0</code> US-TX-3, <code>y92bt25ru8</code> US-MO-1).</li>
+<li>Активных Pod: <strong>0</strong>. Новых томов не создавалось, существующие не удалялись.</li>
+<li>Стоимость этой сессии: <strong>$0.00</strong>.</li>
+<li>Внешний блокер прошлых сессий не изменился: ёмкость ≥48 ГБ в US-MO-1/US-TX-3 в последних двух охотах (477 и 575 проб) давала <code>NO_CAPACITY</code>; поэтому model-driven проверки на новом бинарнике остаются неповторёнными.</li>
+</ul>
+<h2>Целостность production</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Установленная версия</td><td>1.2.6</td></tr>
+<tr><td>Установленный <code>alex-llm.exe</code></td><td><code>21b50e462156b9f109303623e4c67225d4e44daad981d8f439a83d16c8cafaf1</code></td></tr>
+<tr><td>Пользователи / чаты / сообщения</td><td>2 / 54 / 120</td></tr>
+<tr><td><code>PRAGMA integrity_check</code></td><td><code>ok</code></td></tr>
+<tr><td>Нарушения внешних ключей</td><td>0</td></tr>
+<tr><td>Alembic</td><td><code>0016</code></td></tr>
+<tr><td>База (байт)</td><td>5 939 200</td></tr>
+<tr><td>Изменения</td><td>нет (проверка read-only, приложение не запускалось)</td></tr>
+</tbody></table>
+<h2>Честные уровни зрелости</h2>
+<table><thead><tr>
+<th>Область</th>
+<th>Статус</th>
+<th>Комментарий</th>
+</tr></thead><tbody>
+<tr><td>Диалог подтверждения (клик → закрытие → продолжение)</td><td><strong>PASS</strong></td><td>браузерные сценарии + реальное окно</td></tr>
+<tr><td>Постоянные разрешения и отзыв</td><td><strong>PASS</strong></td><td>19 backend-тестов + реальный API из окна</td></tr>
+<tr><td>Три режима автономности</td><td><strong>PASS</strong></td><td>сохраняются, читаются executor'ом и повторной проверкой</td></tr>
+<tr><td>Автозапуск GPU в пределах настроек</td><td><strong>PASS</strong></td><td>тест controller'а + реальный PUT из окна</td></tr>
+<tr><td>Установщик и release gate</td><td><strong>PASS</strong></td><td>8/8 и 22/22 на <code>75e6987</code></td></tr>
+<tr><td>Чистая установка Windows 11</td><td><strong>PASS</strong></td><td>установка, первый запуск, удаление</td></tr>
+<tr><td>Перезапуск в чистой VM после force-kill</td><td><strong>NOT_PROVEN</strong></td><td>причина не доказана; контр-доказательства выше</td></tr>
+<tr><td>LEVEL 7 LIVE на текущем бинарнике</td><td><strong>NOT_RUN</strong> (исторический PASS на <code>c169c0d</code>)</td><td>нет платного прогона в этой сессии</td></tr>
+<tr><td>Model-driven Research / Computer Use / Repair / Memory</td><td><strong>NOT_TESTED</strong></td><td>внешний блокер ёмкости</td></tr>
+<tr><td>Remote CI</td><td><strong>NOT_RUN</strong></td><td>у токена нет scope <code>workflow</code></td></tr>
+<tr><td>Authenticode</td><td><strong>WAIVED_BY_OWNER</strong></td><td>не блокер по решению владельца</td></tr>
+</tbody></table>
+<h2>Исправленные дефекты</h2>
+<ol>
+<li><strong>Панель не закрывалась после разрешения.</strong> <code>ToolActivity.confirm</code> отправлял POST и не менял состояние; панель ждала следующего чтения списка прогонов. Теперь решение берётся из ответа, отвеченная строка скрывается сразу, показывается «Разрешено. Продолжаю…», а открытые диалоги опрашиваются каждые 2.5 с.</li>
+<li><strong>Повторный клик выглядел ошибкой.</strong> Backend отвечал <code>409 confirmation_already_used</code>; теперь отвеченный allow идемпотентен (<code>200 already:true</code>), deny→allow остаётся отказом.</li>
+<li><strong>Призрачные диалоги.</strong> Просроченные <code>waiting_confirmation</code> не истекали; добавлен <code>expire_stale</code>, вызываемый перед чтением списка, с очисткой <code>ComputeControl.confirmation_run_id</code>.</li>
+<li><strong>«Нажал — ничего не произошло» после обрыва хода.</strong> Одобрение записывалось, но потребителя не было; теперь припаркованная задача поднимается в <code>READY + auto_continue</code> вне пути ответа, а ответ не ждёт трёх секунд (иначе клиент решил бы, что клик не сработал).</li>
+<li><strong>Нет постоянных разрешений.</strong> Добавлены правила с областью действия, включая хост для внешних действий, и их отзыв.</li>
+<li><strong>Нет режимов и настроек разрешений.</strong> Добавлен раздел с тремя режимами и блоком GPU.</li>
+<li><strong>Нет разрешения на автозапуск GPU.</strong> <code>auto_start</code> пишет тот же аудит, что и клик, и не расширяет денежную политику.</li>
+<li><strong>Типизированные отказы терялись в UI.</strong> <code>Api</code> теперь достаёт <code>detail.code</code>, диалог показывает причину, а не «Ошибка запроса (409)».</li>
+</ol>
+<p>Побочно исправлено в тестах: 12 проверок, прибивавших голову миграций к <code>0017</code>, обновлены на <code>0018</code>; <code>alembic check</code> подтверждает соответствие моделей и миграции (nullable у <code>created_at</code>).</p>
+<h2>Git</h2>
+<pre><code>73c08a3  Close the capacity hunts and refresh the money state
+fc5168f  Add revocable workspace-scoped tool permissions
+ebf287c  Close the approval dialog on the answer it got
+75e6987  Format the permission code with ruff          &lt;-- продукт, из которого собран установщик
+9e4a094  Record the permission acceptance evidence
+334121e  Record the permission slice in the agent state
++ этот отчёт</code></pre>
+<p>Тег не ставился, публикация не выполнялась, force-push и destructive reset не применялись.</p>
+<h2>Что осталось и почему</h2>
+<ol>
+<li><strong>Повторить LEVEL 7 LIVE на этом бинарнике</strong>, когда появится ёмкость ≥48 ГБ в US-MO-1 или US-TX-3. Это единственная причина, по которой <code>RELEASE_CANDIDATE_READY</code> нельзя расширить до «LIVE на текущем артефакте». Деньги не блокер: $6.658 на счету (последний замер), резерв отменён.</li>
+<li><strong>Доказать или устранить VM-перезапуск после force-kill.</strong> Нужен либо Job Object, который гарантированно назначен (и это видно в <code>supervisor.jsonl</code>), либо graceful-close сценарий в harness. Сейчас шаг <code>NOT_PROVEN</code>; поддерживаемый путь перезапуска покрыт gate.</li>
+<li><strong>Автоматические model-driven проверки Research / Computer Use / Repair / Memory</strong> — тот же внешний блокер ёмкости.</li>
+<li><strong>Remote CI</strong> — <code>NOT_RUN</code>: у токена нет scope <code>workflow</code>.</li>
+<li><strong>Authenticode</strong> — <code>WAIVED_BY_OWNER</code>.</li>
+<li><strong>Публикация 1.2.7 и установка поверх production 1.2.6</strong> — в поручение не входили.</li>
+</ol>
+<h2>Воспроизведение</h2>
+<pre><code># backend / gateway / rust / frontend
+cd apps/backend; .venv\Scripts\python.exe -m pytest tests -q
+cd apps/gateway; ..\backend\.venv\Scripts\python.exe -m pytest tests -q
+cd apps/desktop/src-tauri; cargo test
+cd apps/desktop; npx vitest run; npx playwright test
+
+# артефакт
+python scripts/release-gate.py verify-artifact --installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe&quot; --expect-commit 75e6987
+python scripts/release-gate.py candidate --installer &quot;...&quot; --expect-commit 75e6987
+
+# реальное окно (изолированный data root, dev backend, CDP 9243)
+powershell -File artifacts/acceptance-127/staging/launch-stage.ps1
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/permissions_gui.py
+
+# перезапуск packaged backend после force-kill
+powershell -File artifacts/acceptance-127/clean-install/relaunch-diag.ps1
+
+# чистая VM (гость скачивает скрипт и установщик с 10.0.2.2:8765)
+# host:
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/clean-install/serve-clean.py
+# guest:  powershell -ep bypass -c &quot;iwr http://10.0.2.2:8765/clean2.ps1 -OutFile $env:TEMP/c2.ps1; &amp; $env:TEMP/c2.ps1&quot;
+
+# production read-only
+apps/backend/.venv/Scripts/python.exe -c &quot;import sqlite3,pathlib; p=pathlib.Path.home()/&#x27;AppData/Local/Alex LLM/data/alex.db&#x27;; c=sqlite3.connect(&#x27;file:&#x27;+p.as_posix()+&#x27;?mode=ro&#x27;,uri=True); print(c.execute(&#x27;pragma integrity_check&#x27;).fetchone(), c.execute(&#x27;select version_num from alembic_version&#x27;).fetchone())&quot;</code></pre>
+<h2>Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Содержимое</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/release-gate-1.2.7-75e6987.txt</code></td><td>финальный gate 22/22</td></tr>
+<tr><td><code>artifacts/release-gate-1.2.7-ebf287c.txt</code></td><td>промежуточный FAIL по <code>ruff.format</code> (честная история)</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean2.log</code></td><td>полный лог чистой VM</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean2-result.json</code></td><td>вердикт по шагам, включая <code>NOT_PROVEN</code></td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/{fresh-desktop,installing,running,after-done}.png</code></td><td>экраны VM</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/relaunch-diag.ps1</code></td><td>контр-доказательство перезапуска backend</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/permissions-gui-result.png</code></td><td>новый раздел в реальном окне</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/permissions-gui-result.json</code></td><td>шаги и ответы API</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/permissions_gui.py</code></td><td>воспроизводимый GUI-сценарий</td></tr>
+<tr><td><code>apps/backend/tests/test_127_permissions.py</code></td><td>19 тестов модели разрешений</td></tr>
+<tr><td><code>apps/desktop/e2e/{permissions,settings-permissions}.spec.ts</code></td><td>3 браузерных сценария</td></tr>
+<tr><td><code>docs/permissions.md</code></td><td>описание модели, режимов и API</td></tr>
+<tr><td><code>artifacts/agent-state.json</code></td><td>состояние сессии (34 шага)</td></tr>
+</tbody></table>
+<h2>Правило отчётности</h2>
+<p>Этот отчёт создан без запроса подтверждения, по правилу проекта: <code>Отчёт &lt;product&gt; &lt;version&gt; — &lt;subject&gt;.md</code> и самодостаточный <code>.html</code> на рабочем столе, идентичные копии в <code>artifacts/reports/</code>, коммит вместе с evidence. Все статусы — наблюдаемые; <code>BLOCKED</code>, <code>NOT_PROVEN</code>, <code>NOT_RUN</code> и <code>NOT_TESTED</code> не повышены до PASS. Секретов в отчёте нет: только публичные хеши, id ключа и пути.</p>
+</body>
+</html>
