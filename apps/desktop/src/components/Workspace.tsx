@@ -484,6 +484,7 @@ export default function Workspace({
           runs={chat.toolRuns}
           state={chat.webState}
           error={chat.webError}
+          onRefresh={chat.refreshTools}
         />
       </main>
       {browser && (

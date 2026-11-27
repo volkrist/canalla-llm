@@ -24,6 +24,18 @@ export default function BrowserPanel({
   const [reply, setReply] = useState("");
   const [image, setImage] = useState("");
   const [error, setError] = useState("");
+  async function refreshRuns() {
+    if (!chatId) return;
+    try {
+      setRuns(
+        await api.json<ToolRun[]>(
+          "/tools/runs?chat_id=" + encodeURIComponent(chatId),
+        ),
+      );
+    } catch {
+      // The open dialog keeps its last state; the next poll retries.
+    }
+  }
   useEffect(
     () => () => {
       controller.current?.abort();
@@ -213,6 +225,7 @@ export default function BrowserPanel({
         api={api}
         runs={runs}
         state={busy ? "browser_working" : ""}
+        onRefresh={refreshRuns}
       />
       {reply && <pre>{reply}</pre>}
       {image && (

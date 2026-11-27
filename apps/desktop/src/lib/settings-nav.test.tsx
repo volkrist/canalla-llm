@@ -1,6 +1,6 @@
-// Settings navigation: the 14 sections are grouped instead of one flat grid, and every
-// section stays reachable exactly once. A section that silently disappears from the
-// navigation is a product regression, so it is pinned here.
+// Settings navigation: the sections are grouped instead of one flat grid, and every section
+// stays reachable exactly once. A section that silently disappears from the navigation is a
+// product regression, so it is pinned here.
 
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,6 +19,7 @@ const EXPECTED = [
   "Canalla Cloud",
   "Computer",
   "Web / Tor",
+  "Автономность и разрешения",
   "Резервные копии",
   "Данные",
   "Дополнительно",

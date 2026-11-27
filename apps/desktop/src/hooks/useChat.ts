@@ -578,6 +578,42 @@ export function useChat(api: Api, onExpired: () => void) {
       }
     },
     stop: () => streamRef.current?.controller.abort(),
+    /** Re-read the tool runs and the task after an approval was answered in the panel. */
+    refreshTools: async () => {
+      const id = selectedRef.current;
+      if (!id) return;
+      try {
+        const runs = await api.json<ToolRun[]>(
+          "/tools/runs?chat_id=" + encodeURIComponent(id),
+        );
+        if (!active.current || selectedRef.current !== id) return;
+        setToolRuns(runs);
+      } catch {
+        // A transient read keeps the last snapshot; the next poll retries.
+        return;
+      }
+      try {
+        const listed = await api.json<AutonomousTask[]>(
+          "/tasks?chat_id=" + encodeURIComponent(id),
+        );
+        if (!active.current || selectedRef.current !== id) return;
+        const current =
+          listed.find(
+            (item) => !["COMPLETED", "FAILED", "STOPPED"].includes(item.status),
+          ) || listed[0];
+        if (current) {
+          setTask(current);
+          // The answer of a task parked on this approval is written by the backend monitor, not
+          // by a live stream. Without this watch the user approves the action and sees nothing
+          // arrive until the chat is reopened.
+          if (awaitsLateAnswer(current.status) && !streamRef.current) {
+            setRecovering(current.id);
+          }
+        }
+      } catch {
+        // Same: the run list already landed, the task snapshot may follow later.
+      }
+    },
     pauseTask: async () => {
       if (!task) return;
       try {

@@ -13,6 +13,7 @@ import type { DeviceStatus } from "../lib/host";
 import { useBusy } from "../lib/busy";
 import UpdatesPanel from "./UpdatesPanel";
 import WebToolsSettings from "./WebToolsSettings";
+import PermissionsSettings from "./PermissionsSettings";
 import ProviderSecretPanel from "./ProviderSecretPanel";
 import AlexCloudPanel from "./AlexCloudPanel";
 import BackupPanel from "./BackupPanel";
@@ -35,7 +36,13 @@ export const SETTINGS_GROUPS = [
   { title: "Личное", tabs: ["Пользователи", "Проекты", "Память"] },
   {
     title: "AI и инструменты",
-    tabs: ["AI / Compute", "Canalla Cloud", "Computer", "Web / Tor"],
+    tabs: [
+      "AI / Compute",
+      "Canalla Cloud",
+      "Computer",
+      "Web / Tor",
+      "Автономность и разрешения",
+    ],
   },
   { title: "Данные", tabs: ["Резервные копии", "Данные"] },
   { title: "Система", tabs: ["Дополнительно", "Обновления", "О программе"] },
@@ -202,6 +209,12 @@ export default function SettingsDialog({
           {section === "О программе" && <p>Canalla LLM {version}</p>}
           {section === "Web / Tor" &&
             (api ? <WebToolsSettings api={api} /> : <p>Войдите в аккаунт.</p>)}
+          {section === "Автономность и разрешения" &&
+            (api ? (
+              <PermissionsSettings api={api} />
+            ) : (
+              <p>Войдите в аккаунт.</p>
+            ))}
           {section === "Canalla Cloud" && <AlexCloudPanel />}
           {section === "Резервные копии" && <BackupPanel />}
           {section === "Computer" && (

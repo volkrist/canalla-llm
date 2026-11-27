@@ -1,5 +1,13 @@
-import { useState } from "react";
-import type { Api } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { ApiError, type Api } from "../lib/api";
+import {
+  confirmPayload,
+  decisionOf,
+  rememberNotice,
+  splitPending,
+  type ConfirmResponse,
+  type Decision,
+} from "../lib/permissions";
 import {
   familyOf,
   isPendingConfirmation,
@@ -31,6 +39,24 @@ const EXPLAIN_LABELS: Record<(typeof EXPLAIN_KEYS)[number], string> = {
   risk_level: "Уровень риска",
   elevation_required: "Требуется UAC/admin",
 };
+
+const DECIDED_LABELS: Record<"approved" | "stopped", string> = {
+  approved: "Разрешено. Продолжаю…",
+  stopped: "Отменено.",
+};
+
+/** A backend refusal has to read like a refusal, not like "HTTP 409". */
+function confirmFailure(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return error instanceof Error ? error.message : "Подтверждение не принято";
+  }
+  const known = toolErrors[error.message];
+  if (known) return known;
+  if (/^[a-z0-9_]+$/.test(error.message)) {
+    return `Разрешение не принято: ${error.message.replaceAll("_", " ")}.`;
+  }
+  return error.message;
+}
 
 function formatCost(run: ToolRun) {
   if (run.cost_actual != null)
@@ -94,18 +120,24 @@ function RunDetails({
   error,
   hideError = false,
   onConfirm,
+  remember,
+  onRemember,
 }: {
   run: ToolRun;
   busy: string | null;
   error?: string;
   hideError?: boolean;
   onConfirm: (id: string, allow: boolean) => void;
+  remember?: boolean;
+  onRemember?: (id: string, value: boolean) => void;
 }) {
   const risk = run.risk_level || run.input_summary.risk_level || "";
-  const allowLabel =
-    risk === "CRITICAL"
-      ? "Я понимаю риск — разрешить один раз"
-      : "Разрешить один раз";
+  const critical = risk === "CRITICAL";
+  const waiting = run.status === "waiting_confirmation";
+  const allowLabel = critical
+    ? "Я понимаю риск — разрешить один раз"
+    : "Разрешить один раз";
+  const pendingClick = busy === run.id;
   return (
     <div>
       <p>
@@ -114,10 +146,9 @@ function RunDetails({
         {run.origin === "server_policy" ? " · политика сервера" : ""}
         {networkLabel(run) ? ` · ${networkLabel(run)}` : ""}
       </p>
-      {run.status !== "waiting_confirmation" &&
-        run.input_summary.action_detail && (
-          <p>{run.input_summary.action_detail}</p>
-        )}
+      {!waiting && run.input_summary.action_detail && (
+        <p>{run.input_summary.action_detail}</p>
+      )}
       {!hideError && run.error_code && run.error_code !== error && (
         <p>{toolErrors[run.error_code] || "Операция не выполнена"}</p>
       )}
@@ -126,10 +157,11 @@ function RunDetails({
           Остановка у провайдера не подтверждена. Проверьте TinyFish.
         </p>
       )}
-      {run.status === "waiting_confirmation" && (
+      {waiting && (
         <div
           role="alertdialog"
           aria-label="Подтвердить внешнее действие"
+          aria-busy={pendingClick}
           className="tool-confirm"
         >
           <ConfirmationCopy run={run} />
@@ -162,20 +194,39 @@ function RunDetails({
           )}
           {networkLabel(run) && <p>{networkLabel(run)}</p>}
           <p>
-            Провайдер: {run.provider}. Разрешение относится только к этому
-            точному payload. Если команда, путь или аргументы изменятся, нужно
-            новое подтверждение.
+            Провайдер: {run.provider}. Это разрешение действует один раз и
+            только для этого точного payload. Если команда, путь или аргументы
+            изменятся, Canalla спросит снова.
           </p>
+          {!critical && (
+            <p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!!remember}
+                  disabled={pendingClick}
+                  onChange={(event) =>
+                    onRemember?.(run.id, event.target.checked)
+                  }
+                />{" "}
+                Запомнить мой выбор для этого рабочего пространства
+              </label>
+            </p>
+          )}
           <button
             type="button"
-            disabled={busy === run.id}
+            disabled={pendingClick}
             onClick={() => onConfirm(run.id, true)}
           >
-            {allowLabel}
+            {pendingClick
+              ? "Отправляю разрешение…"
+              : remember && !critical
+                ? "Разрешить и запомнить здесь"
+                : allowLabel}
           </button>
           <button
             type="button"
-            disabled={busy === run.id}
+            disabled={pendingClick}
             onClick={() => onConfirm(run.id, false)}
           >
             Отмена
@@ -186,6 +237,14 @@ function RunDetails({
   );
 }
 
+function DecidedNote({ run, decided }: { run: ToolRun; decided: string }) {
+  return (
+    <p role="status" className="tool-decided">
+      <strong>{run.tool_name}:</strong> {decided}
+    </p>
+  );
+}
+
 function CollapsedFamily({
   family,
   runs,
@@ -193,6 +252,8 @@ function CollapsedFamily({
   error,
   hidden,
   onConfirm,
+  remember,
+  onRemember,
 }: {
   family: "web" | "tor" | "computer";
   runs: ToolRun[];
@@ -200,6 +261,8 @@ function CollapsedFamily({
   error?: string;
   hidden?: Set<string>;
   onConfirm: (id: string, allow: boolean) => void;
+  remember: Record<string, boolean>;
+  onRemember: (id: string, value: boolean) => void;
 }) {
   if (!runs.length) return null;
   return (
@@ -213,6 +276,8 @@ function CollapsedFamily({
           error={error}
           hideError={hidden?.has(run.id)}
           onConfirm={onConfirm}
+          remember={!!remember[run.id]}
+          onRemember={onRemember}
         />
       ))}
     </details>
@@ -224,29 +289,65 @@ export default function ToolActivity({
   runs,
   state,
   error,
+  onRefresh,
 }: {
   api: Api;
   runs: ToolRun[];
   state: string;
   error?: string;
+  /** Re-read the runs and the task after an answer, and while a dialog is open. */
+  onRefresh?: () => Promise<void> | void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState("");
+  const [notice, setNotice] = useState("");
+  const [remember, setRemember] = useState<Record<string, boolean>>({});
+  // Answered locally until the backend list catches up. This is what makes the dialog close on
+  // the click itself: the panel never waits for a poll to acknowledge a decision it already got.
+  const [decided, setDecided] = useState<Record<string, Decision>>({});
+
+  const refresh = useRef(onRefresh);
+  refresh.current = onRefresh;
+
   async function confirm(id: string, allow: boolean) {
+    if (busy) return; // one decision at a time; a double click is not a second action
     setBusy(id);
     setFailure("");
+    setNotice("");
+    const rememberIt = allow && !!remember[id];
     try {
-      await api.json("/tools/runs/" + id + "/confirm", {
-        method: "POST",
-        body: JSON.stringify({ allow }),
-      });
+      const result = await api.json<ConfirmResponse>(
+        "/tools/runs/" + id + "/confirm",
+        {
+          method: "POST",
+          body: JSON.stringify(confirmPayload(allow, rememberIt)),
+        },
+      );
+      setDecided((previous) => ({ ...previous, [id]: decisionOf(result) }));
+      const saved = rememberNotice(allow, rememberIt, result);
+      if (saved) setNotice(saved);
+      await refresh.current?.();
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "Подтверждение не принято");
+      setFailure(confirmFailure(e));
     } finally {
       setBusy(null);
     }
   }
+
   const pending = runs.filter(isPendingConfirmation);
+  const { open, answered } = splitPending(pending, decided);
+
+  // While a dialog is on screen (or its answer is still landing) ask again, so the task status
+  // and the run list follow the approval without a manual reload.
+  const poll = open.length > 0 || busy !== null;
+  useEffect(() => {
+    if (!poll || !refresh.current) return;
+    const timer = window.setInterval(() => {
+      void refresh.current?.();
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [poll]);
+
   const rest = runs.filter((run) => !isPendingConfirmation(run));
   // One message per error code: a run's own detail and the global banner must never render the
   // same sentence twice (Playwright strict mode caught the duplicate, and so would a reader).
@@ -277,13 +378,24 @@ export default function ToolActivity({
             `Инструмент не выполнен: ${bannerError}. Ответ может быть без web-источников.`}
         </p>
       )}
-      {pending.map((run) => (
+      {open.map((run) => (
         <RunDetails
           key={run.id}
           run={run}
           busy={busy}
           error={error}
           onConfirm={confirm}
+          remember={!!remember[run.id]}
+          onRemember={(id, value) =>
+            setRemember((previous) => ({ ...previous, [id]: value }))
+          }
+        />
+      ))}
+      {answered.map((run) => (
+        <DecidedNote
+          key={run.id}
+          run={run}
+          decided={DECIDED_LABELS[decided[run.id]]}
         />
       ))}
       <CollapsedFamily
@@ -293,6 +405,10 @@ export default function ToolActivity({
         error={error}
         hidden={hidden}
         onConfirm={confirm}
+        remember={remember}
+        onRemember={(id, value) =>
+          setRemember((previous) => ({ ...previous, [id]: value }))
+        }
       />
       <CollapsedFamily
         family="tor"
@@ -301,6 +417,10 @@ export default function ToolActivity({
         error={error}
         hidden={hidden}
         onConfirm={confirm}
+        remember={remember}
+        onRemember={(id, value) =>
+          setRemember((previous) => ({ ...previous, [id]: value }))
+        }
       />
       <CollapsedFamily
         family="computer"
@@ -309,6 +429,10 @@ export default function ToolActivity({
         error={error}
         hidden={hidden}
         onConfirm={confirm}
+        remember={remember}
+        onRemember={(id, value) =>
+          setRemember((previous) => ({ ...previous, [id]: value }))
+        }
       />
       {other.map((run) => (
         <RunDetails
@@ -318,8 +442,13 @@ export default function ToolActivity({
           error={error}
           hideError={hidden.has(run.id)}
           onConfirm={confirm}
+          remember={!!remember[run.id]}
+          onRemember={(id, value) =>
+            setRemember((previous) => ({ ...previous, [id]: value }))
+          }
         />
       ))}
+      {notice && <p role="status">{notice}</p>}
       {failure && <p role="alert">{failure}</p>}
     </section>
   );
