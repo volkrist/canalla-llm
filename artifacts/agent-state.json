@@ -5,11 +5,11 @@
   "branch": "feature/canalla-1.2.7-overnight",
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
-  "updated_at": "2026-11-26",
-  "head": "7632e9389541e3393a630a0d02d24d1e7ed98aad",
-  "head_note": "479b1bd is the fixed product code the installer was rebuilt from. It carries both root-cause fixes, the Gateway-URL rerun trigger and the finance-policy alignment; nothing after it is product code. Commits after 479b1bd are artifacts only: 8a1eb38 aligns finance_now with the single money policy; the final report commit follows.",
+  "updated_at": "2026-11-28",
+  "head": "9e4a09497eff0e8e14f1b9c0ba8d21c27e76e381",
+  "head_note": "75e6987 is the product code the current installer was built from and the commit the release gate verified (its parent fc5168f adds the permission backend, ebf287c the dialog and settings UI). 9e4a094 is evidence and documentation only.",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "LEVEL 7 LIVE is PASS on the real model (task 12f53b3f: kill, restart, same Pod, same task, GUI Resume, new tool calls and tool results after the restart, real pytest, independent verifier, one COMPLETED). The workspace-lock deadlock the run exposed is fixed, tested and shipped in a rebuilt, signed installer that passed verify-artifact 8/8, the 22/22 release gate and the clean-VM cycle. What remains is a repeat of LEVEL 7 and the model-driven capability batch on the final binary: US-MO-1/US-TX-3 have shown no bookable 48 GB+ card since 09:20Z, so the paid runs are externally blocked on stock, not on money.",
+  "phase": "The permission slice is closed end to end: the dialog answers from the response it got, a saved choice is a revocable rule bound to user + workspace + tool (+ target host), a parked task resumes when no live turn consumed the approval, and Settings has «Автономность и разрешения» with the three modes and GPU auto-start. Backend 1306 passed / 4 skipped, gateway 262, Rust 137, Vitest 334, Playwright 28, ruff and prettier clean; the rebuilt installer (75e6987, sha256 7ece3315…) passed verify-artifact 8/8 and the candidate gate 22/22 (0 FAIL, 0 BLOCKED). The clean-VM cycle for that artifact proves install, first run, gateway URL, sidecar hash and uninstall; its force-kill relaunch step is NOT_PROVEN (see clean2-result.json) while the packaged backend restarts in 4 s after a force-kill and the installed-app relaunch harness passes in the gate. No paid GPU run was needed or made in this session.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -173,6 +173,48 @@
       "name": "The shipped installer installs, runs and uninstalls on the clean VM",
       "status": "PASS",
       "evidence": "clean2-result.json: clean guest, install exit 0, installed sidecar 6314b3b0…, Gateway URL in the installed bytes, /health ok 1.2.7, restart keeps the database, uninstall leaves 0 registry entries and 0 processes, data root preserved"
+    },
+    {
+      "id": "FIX-APPROVAL-DIALOG",
+      "name": "«Разрешить один раз» really answers and the panel closes",
+      "status": "PASS",
+      "evidence": "ToolActivity marked the decision from the POST response and hid the answered row immediately, so the panel no longer waits for a poll. The confirm route is idempotent for an answered allow (200 already:true) instead of 409, and the API surfaces the typed code instead of 'Ошибка запроса (409)'. e2e/permissions.spec.ts: 2 real-browser flows pass, including the worst case where the run list keeps reporting waiting_confirmation."
+    },
+    {
+      "id": "PERMISSIONS-MODEL",
+      "name": "A saved choice is a scoped, revocable rule — not a blanket yes",
+      "status": "PASS",
+      "evidence": "permissions.py + migration 0018: rule = (user, normalised workspace, exact tool, target host); CRITICAL, other workspace, other tool and another host never inherit it; revoke keeps the row and applies immediately. A parked task is resumed (READY + auto_continue) when no live turn consumed the approval in 3 s, and the exact payload is granted to it once for 15 min. 19 tests in tests/test_127_permissions.py."
+    },
+    {
+      "id": "AUTONOMY-MODES",
+      "name": "Three persisted modes and GPU auto-start in Settings",
+      "status": "PASS",
+      "evidence": "autonomy_mode ask/remember/trusted in tool_preferences is read by the executor and its revalidation (ask ignores saved rules immediately); trusted moves computer_mode; ComputePreferences.auto_start skips the click but records the same last_confirmed_* audit as a click. Settings → «Автономность и разрешения» lists rules, revokes one or all, edits the price/session/auto-stop bounds and shows the deployment's volumes read-only. e2e/settings-permissions.spec.ts passes."
+    },
+    {
+      "id": "TESTS-FREE-2",
+      "name": "Every free suite on the final tree",
+      "status": "PASS",
+      "evidence": "backend 1306 passed, 4 skipped (12 migration-head pins updated to 0018, the T4L end-to-end and two confirmation contract tests updated); gateway 262; Rust 137 passed, 2 ignored; Vitest 334; Playwright 28 (incl. the 3 new); ruff check and ruff format --check clean; prettier clean; tsc clean; vite build ok"
+    },
+    {
+      "id": "GATE-3",
+      "name": "The rebuilt installer against the final product code",
+      "status": "PASS",
+      "evidence": "sidecar bfa25f00… source_digest 9199732a…; setup.exe 95313307 B sha256 7ece3315…; updater key 9B328EFF111D1FB2; verify-artifact 8/8; candidate gate 22/22 with 0 FAIL and 0 BLOCKED (cargo present), log artifacts/release-gate-1.2.7-75e6987.txt"
+    },
+    {
+      "id": "CLEAN-VM-3",
+      "name": "The final artifact on the clean Windows 11 VM",
+      "status": "PASS_WITH_ONE_UNPROVEN_STEP",
+      "evidence": "install exit 0, installed exe f58c2cde… v1.2.7, installed sidecar bfa25f00… (same as the build), Gateway URL in the installed bytes, registry + shortcut + Start Menu, first-run /health ok 1.2.7 with the real 0017 -> 0018 migration and a pre-upgrade backup, uninstall exit 0 with 0 registry entries and 0 leftover processes and the data root preserved. The force-kill relaunch step saw no /health inside the harness window and is NOT_PROVEN (clean2-result.json); the counter-evidence is relaunch-diag.ps1 (packaged backend healthy in 4 s after a force-kill) and always-ready.mjs in the gate."
+    },
+    {
+      "id": "GUI-PERMISSIONS",
+      "name": "The new settings section in the real Tauri window",
+      "status": "PASS",
+      "evidence": "permissions_gui.py over CDP on the shipped bundle (staged binary 71467131…): the section renders, remember -> ask -> remember each read back from GET /tools/preferences, GPU auto_start False -> True read back from GET /compute/preferences, the volume note comes from the deployment policy; screenshot permissions-gui-result.png, result JSON alongside"
     }
   ],
   "money": {
@@ -215,7 +257,8 @@
       "started_at": "2026-11-26T08:17:30+00:00",
       "stopped_at": "2026-11-26T08:25:20+00:00",
       "billed_seconds_approx": 470
-    }
+    },
+    "no_paid_run_this_session": "no Pod was created and no RunPod API read was needed: this session closed free UI/UX work only. The values above are the last recorded read (2026-11-26T23:36:33Z) and are not a new measurement."
   },
   "production": {
     "installed_version": "1.2.6",
@@ -228,35 +271,40 @@
     "integrity": "ok",
     "foreign_key_violations": 0,
     "alembic": "0016",
-    "touched": false
+    "touched": false,
+    "verified_at": "2026-11-28"
   },
   "release_artifact": {
     "name": "Canalla LLM_1.2.7_x64-setup.exe",
-    "size": 95309216,
-    "sha256": "43c0545961398f8d92c10d9d419627a7951dd8ee9302b8b81d4c579f312bd289",
-    "built_from": "a5841ce",
+    "size": 95313307,
+    "sha256": "7ece3315d2b5d4e92442ce46b7c967ad9ae166af6904f0434b663dd6dee0bb2c",
+    "built_from": "75e6987",
     "updater_key": "9B328EFF111D1FB2",
     "authenticode": "WAIVED_BY_OWNER",
     "verify_artifact": "8/8 PASS",
-    "release_gate": "22/22 PASS at f51e9bb (artifacts/release-gate-1.2.7-f51e9bb.txt)",
-    "sidecar_sha256": "6314b3b0447f346cb0eebbca0f46ba020e38e673cffe955ef84f8349746bfd81",
-    "installed_exe_sha256": "7a301fb68ff6919f79eaaeab4ef274beb8289e7a0481b900a91982b31675478f",
-    "clean_vm": "PASS (artifacts/acceptance-127/clean-install/clean2-result.json)"
+    "release_gate": "22/22 PASS at 75e6987 (artifacts/release-gate-1.2.7-75e6987.txt)",
+    "sidecar_sha256": "bfa25f00c218f4959b14c898f2baf2a50d6b127bd8ec659267b162684a5d08ba",
+    "sidecar_source_digest": "9199732ae50acb68218d1f54918214864646464cfd21250e7adfe449f7e74c78",
+    "installed_exe_sha256": "f58c2cde141ed9ea31d6d6fd4a9bf6f7a14b70702563ad36317b0e0862d0ec93",
+    "clean_vm": "install/first run/uninstall PASS; force-kill relaunch NOT_PROVEN (clean2-result.json)",
+    "published": false,
+    "installed_over_production": false
   },
   "blockers": [
     {
       "kind": "BLOCKED_EXTERNAL",
-      "what": "no bookable 48GB+ GPU in US-MO-1/US-TX-3: two 120-minute hunts (477 and 575 probes, the last ending 23:35Z) returned NO_CAPACITY and the provider catalogue itself listed 0 available compatible cards in both datacenters at 22:46Z. Money is not the blocker ($6.658 available). A repeat of LEVEL 7 on the shipped binary and the model-driven capability batch therefore remain NOT_TESTED",
-      "evidence": "artifacts/acceptance-127/live/wait-then-run.json, provider-catalog.json, preflight-both.json"
+      "what": "model-driven capabilities and a repeat of LEVEL 7 on the final binary are still not re-run: no paid run was made in this session (this change set is UI/permissions, proven free) and the last two capacity hunts in US-MO-1/US-TX-3 returned NO_CAPACITY. LEVEL 7 LIVE remains the PASS recorded on c169c0d and does not cover the changed binary by itself.",
+      "evidence": "artifacts/acceptance-127/live/wait-then-run.json, provider-catalog.json"
     },
     {
-      "kind": "NOT_TESTED",
-      "what": "model-driven Computer Use / Web Research / Autonomous Repair / Security / Memory",
-      "evidence": "capabilities_gui.py is ready; artifacts/acceptance-127/live/capabilities-live.json is absent"
+      "kind": "NOT_PROVEN",
+      "what": "the clean-VM force-kill relaunch step: no /health inside the harness window; the guest backend log stops after the Alembic plugin setup. Cause not proven, not upgraded to PASS.",
+      "evidence": "artifacts/acceptance-127/clean-install/clean2-result.json, clean2.log, diag.ps1"
     },
     {
       "kind": "NOT_RUN",
-      "what": "remote GitHub CI (token lacks workflow scope; branch never pushed)"
+      "what": "remote CI: the repository token has no workflow scope",
+      "evidence": "no workflow run exists for these commits"
     }
   ],
   "next_executable_action": "a bookable compatible card -> wait_then_run.py starts level7_gui.py -> verify_chain; then the same Pod runs capabilities_gui.py; then stop the Pod and confirm GET /v2/pods == []",
