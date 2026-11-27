@@ -1,0 +1,26 @@
+{
+ "kind": "real-window permissions settings acceptance",
+ "window": "shipped frontend bundle in the Tauri shell (staging, isolated data root)",
+ "backend": {
+  "status": "ok",
+  "provider": "llamacpp",
+  "llm_ready": false,
+  "product": "alex-llm",
+  "version": "1.2.7",
+  "runtime_protocol_version": 1,
+  "instance": "34461e3f880c26ccf3b1a0982e0902f2"
+ },
+ "steps": [
+  "session ready",
+  "settings section rendered",
+  "mode remember persisted (remember)",
+  "mode ask persisted after the click",
+  "mode remember restored",
+  "gpu auto_start False -> True",
+  "volume note: Одновременно разрешён один Pod. Разрешённые тома (только существующие, новые не создаются): uwgeaie5b0 · US-TX-3.",
+  "rules listed: 0"
+ ],
+ "screenshot": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-gui-result.png",
+ "rules": [],
+ "verdict": "PASS"
+}
