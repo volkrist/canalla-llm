@@ -30,6 +30,13 @@ class WebSettings(BaseModel):
     tor_enabled: bool = True
     tor_browser_mode: Literal["off", "auto", "on"] = "auto"
     computer_mode: Literal["off", "ask", "trusted"] = "ask"
+    # How a required confirmation is answered (1.2.7).
+    #   ask      — every sensitive action asks, saved rules are kept but not applied;
+    #   remember — a saved rule answers the same tool in the same workspace (default);
+    #   trusted  — rules as in ``remember``, and ordinary in-workspace computer actions run
+    #              without a click (``computer_mode`` is moved to ``trusted`` by the panel).
+    # CRITICAL actions and anything outside the trusted roots still always ask.
+    autonomy_mode: Literal["ask", "remember", "trusted"] = "remember"
     workspace_roots: list[str] = Field(default_factory=list, max_length=8)
     device_display_name: str = Field(default="", max_length=80)
     auto_commit: bool = False

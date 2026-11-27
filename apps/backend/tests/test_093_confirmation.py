@@ -123,9 +123,12 @@ def test_same_payload_allowed_once(setup):
             route = f"/tools/runs/{value['id']}/confirm"
             first = client.post(route, headers=headers, json={"allow": True})
             assert first.status_code == 200
+            # A second click on a decision that is already made is the same decision, not an
+            # error: it reports success and must not approve or execute anything twice. The
+            # exactly-once invariant lives in consume_if_valid, not in the HTTP status.
             replay = client.post(route, headers=headers, json={"allow": True})
-            assert replay.status_code == 409
-            assert "confirmation_already_used" in str(replay.json())
+            assert replay.status_code == 200
+            assert replay.json().get("already") is True
 
     context.emit = confirm
     result = _run(registry, context, {"path": "a.txt", "amount": "1.00", "recipient": "bob", "note": "hi"})

@@ -25,6 +25,32 @@ class ToolPreferences(Base):
     values: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
+class ToolPermission(Base):
+    """One revocable rule: this user may run this tool inside this workspace without a dialog.
+
+    Scope is deliberately narrow. A rule names an exact workspace and an exact tool; a different
+    workspace, a different tool, a CRITICAL action or an action whose significant payload changed
+    never inherits it. Revoking sets ``revoked_at`` instead of deleting the row, so "this was
+    allowed once" stays auditable.
+    """
+
+    __tablename__ = "tool_permissions"
+    __table_args__ = (
+        Index("ix_tool_permissions_owner", "user_id", "workspace"),
+        Index("ix_tool_permissions_tool", "user_id", "tool_name"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    workspace: Mapped[str] = mapped_column(String(500), default="")
+    tool_name: Mapped[str] = mapped_column(String(80))
+    capability: Mapped[str] = mapped_column(String(40), default="")
+    constraints: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    uses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ToolRun(Base):
     __tablename__ = "tool_runs"
     __table_args__ = (

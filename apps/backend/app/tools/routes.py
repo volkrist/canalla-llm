@@ -1,6 +1,8 @@
 import asyncio
+import logging
 import re
 import socket
+import threading
 from datetime import timedelta
 from typing import Any, cast
 
@@ -30,6 +32,10 @@ from .policy import ToolLimits, WebSettings, preferences
 from .tor.browser import browser_status
 
 router = APIRouter(tags=["tools"])
+logger = logging.getLogger(__name__)
+
+# The window a live chat turn has to consume an approval before a parked task is resumed instead.
+RESUME_DELAY_SECONDS = 3.0
 
 
 def _device(
@@ -360,6 +366,11 @@ def runs(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
+    from .confirmation import expire_stale
+
+    # A dialog that outlived its TTL is a ghost: nothing can drive it and it would stay in front of
+    # every later visit. Expire before reading, so the list is what can still be answered.
+    expire_stale(db, user_id=user.id)
     query = select(ToolRun).where(ToolRun.user_id == user.id)
     if chat_id:
         query = query.where(ToolRun.chat_id == chat_id)
@@ -378,6 +389,9 @@ class Confirmation(BaseModel):
     model_config = ConfigDict(extra="forbid")
     allow: bool
     digest: str | None = Field(default=None, max_length=64)
+    # "Remember my choice" from the dialog. It never widens the scope by itself: the rule is bound
+    # to this user, this run's own workspace and this exact tool, and CRITICAL actions ignore it.
+    remember: bool = False
 
 
 def _confirm_error(error: ToolError):
@@ -385,20 +399,170 @@ def _confirm_error(error: ToolError):
     raise HTTPException(status, detail={"code": error.code, "message": error.code}) from error
 
 
-@router.post("/tools/runs/{key}/confirm")
-def confirm(key: str, body: Confirmation, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    from .confirmation import confirm_allow, confirm_deny
+def resume_if_unconsumed(key: str, user_id: str) -> None:
+    """After a click, let a parked task continue when no live turn took the approval.
 
+    A live chat turn consumes the approval inside ``wait_confirmation`` within a quarter second.
+    If the row is still approved a few seconds later, the request that created it is gone (reload,
+    reconnect, backend restart) and nothing would ever execute it — the exact "I clicked allow and
+    nothing happens" case. The task is promoted to READY with auto-continue and the approved
+    payload is granted to it once, so the retry does not ask the same question again.
+    """
+    from ..database import SessionLocal
+    from ..tools.local import machine
+    from ..tools.local.journal import append_event
+    from ..tools.models import LocalTask
+    from .confirmation import supersede
+    from .permissions import grant_for_task
+
+    with SessionLocal() as session:
+        row = session.get(ToolRun, key)
+        if row is None or row.user_id != user_id or row.status != "approved":
+            return
+        task = session.get(LocalTask, row.task_id) if row.task_id else None
+        # A live turn consumes the approval and drives the tool itself. Only a task that is *parked*
+        # on this confirmation needs the resume, and touching anything else would race that turn.
+        if task is None or task.status != machine.WAITING_CONFIRMATION or task.stop_requested:
+            return
+        grant_for_task(session, task, tool_name=row.tool_name, digest_value=row.input_digest)
+        supersede(session, row, reason="task_resume")
+        facts = dict(task.facts or {})
+        facts["auto_continue"] = True
+        facts["task_continuation"] = True
+        task.facts = facts
+        if machine.can_transition(task.status, machine.RECOVERING):
+            machine.transition(task, machine.RECOVERING)
+        machine.transition(task, machine.READY)
+        task.updated_at = now()
+        append_event(session, task.id, "RESUMED", {"reason": "confirmation_approved"})
+        session.commit()
+
+
+def _schedule_resume(key: str, user_id: str) -> None:
+    """Run the resume off the request path.
+
+    It must not hold the confirm response open: the answer is already committed, and a client
+    (or a test) that waits three more seconds for its 200 would look like the click did nothing.
+    """
+
+    def run() -> None:
+        try:
+            resume_if_unconsumed(key, user_id)
+        except Exception:  # noqa: BLE001 - a resume failure is retried by the next click/monitor
+            logger.warning("confirmation_resume_failed", exc_info=True)
+
+    timer = threading.Timer(RESUME_DELAY_SECONDS, run)
+    timer.daemon = True
+    timer.start()
+
+
+@router.post("/tools/runs/{key}/confirm")
+def confirm(
+    key: str,
+    body: Confirmation,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    from .confirmation import confirm_allow, confirm_deny
+    from .models import LocalTask
+    from .permissions import grant_for_task, remember, scope_host, task_workspace
+
+    remembered = None
     try:
         if body.allow:
-            confirm_allow(db, run_id=key, user_id=user.id, digest_value=body.digest)
+            row = confirm_allow(db, run_id=key, user_id=user.id, digest_value=body.digest)
+            task = db.get(LocalTask, row.task_id) if row.task_id else None
+            workspace = task_workspace(task)
+            if body.remember and workspace and row.risk_level != "CRITICAL":
+                host = scope_host(dict(row.input_summary or {}))
+                rule = remember(
+                    db,
+                    user_id=user.id,
+                    workspace=workspace,
+                    tool_name=row.tool_name,
+                    capability=(row.result_metadata or {}).get("capability", ""),
+                    constraints={"host": host} if host else {},
+                )
+                remembered = rule.id if rule is not None else None
+            # A resumed retry of this exact payload is already answered.
+            grant_for_task(db, task, tool_name=row.tool_name, digest_value=row.input_digest)
+            _schedule_resume(key, user.id)
         else:
             confirm_deny(db, run_id=key, user_id=user.id)
     except ToolError as error:
         db.rollback()
+        # A second click on a decision that is already made is not an error: the click did what it
+        # says. Reporting 409 here made a double submit look like a failure.
+        if error.code == "confirmation_already_used":
+            existing = db.get(ToolRun, key)
+            if existing is not None and existing.user_id == user.id and existing.status in {
+                "approved",
+                "consumed",
+            }:
+                return {"status": "approved", "already": True, "remembered": None}
         _confirm_error(error)
     db.commit()
-    return {"status": "approved" if body.allow else "stopped"}
+    return {
+        "status": "approved" if body.allow else "stopped",
+        "already": False,
+        "remembered": remembered,
+    }
+
+
+class PermissionOut(BaseModel):
+    id: str
+    tool_name: str
+    workspace: str
+    capability: str
+    constraints: dict
+    created_at: Any = None
+    last_used_at: Any = None
+    uses: int = 0
+    revoked: bool = False
+
+
+def _permission_out(row) -> dict:
+    return {
+        "id": row.id,
+        "tool_name": row.tool_name,
+        "workspace": row.workspace,
+        "capability": row.capability,
+        "constraints": row.constraints or {},
+        "created_at": row.created_at,
+        "last_used_at": row.last_used_at,
+        "uses": int(row.uses or 0),
+        "revoked": row.revoked_at is not None,
+    }
+
+
+@router.get("/tools/permissions")
+def permissions(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Everything the user has saved, including revoked rows, so the state is honest."""
+    from .models import ToolPermission
+
+    rows = db.scalars(
+        select(ToolPermission)
+        .where(ToolPermission.user_id == user.id)
+        .order_by(ToolPermission.created_at.desc())
+        .limit(200)
+    ).all()
+    return [_permission_out(row) for row in rows]
+
+
+@router.delete("/tools/permissions/{key}")
+def revoke_permission(key: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from .permissions import revoke
+
+    if not revoke(db, user_id=user.id, rule_id=key):
+        raise HTTPException(404, "Правило не найдено")
+    return {"revoked": True}
+
+
+@router.delete("/tools/permissions")
+def revoke_every_permission(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from .permissions import revoke_all
+
+    return {"revoked": revoke_all(db, user_id=user.id)}
 
 
 @router.post("/tools/devices/{key}/forget")

@@ -195,7 +195,14 @@ def test_exact_one_time_confirmation(setup, client, allow):
         if value["status"] == "waiting_confirmation":
             route = f"/tools/runs/{value['id']}/confirm"
             assert client.post(route, headers=headers, json={"allow": allow}).status_code == 200
-            assert client.post(route, headers=headers, json={"allow": True}).status_code == 409
+            replay = client.post(route, headers=headers, json={"allow": True})
+            if allow:
+                # Idempotent: the click did what it says, and nothing runs twice.
+                assert replay.status_code == 200
+                assert replay.json().get("already") is True
+            else:
+                # Denying is final for this run; a later allow is a real conflict.
+                assert replay.status_code == 409
 
     context.emit = confirm
     if allow:

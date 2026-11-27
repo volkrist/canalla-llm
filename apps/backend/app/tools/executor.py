@@ -415,6 +415,52 @@ class ToolExecutor:
                 args=args,
                 scratch=_task_scratch(context),
             )
+            payload_digest_value = digest(args.model_dump(mode="json"), definition.name)
+            authorized_by = ""
+            if decision == "confirmation_required":
+                # A saved rule or the approval of this exact payload for this task may answer the
+                # question without a click. Both only downgrade "ask" to "allowed"; the policy
+                # above already refused anything that is disabled or out of scope.
+                from .permissions import (
+                    active_rule,
+                    consume_for_task,
+                    rule_allows,
+                    touch,
+                    workspace_of,
+                )
+
+                workspace = workspace_of(context)
+                # "Спрашивать каждый раз" keeps the saved rules on record but never applies them:
+                # switching the mode is itself an immediate, reversible revocation.
+                rules_apply = getattr(prefs, "autonomy_mode", "remember") != "ask"
+                rule = (
+                    active_rule(
+                        db,
+                        user_id=user.id,
+                        workspace=workspace,
+                        tool_name=definition.name,
+                    )
+                    if workspace and rules_apply
+                    else None
+                )
+                if rule_allows(
+                    rule, definition, workspace, payload=args.model_dump(mode="json")
+                ):
+                    decision = "allowed"
+                    authorized_by = "rule"
+                    touch(db, rule)
+                elif context.task_id:
+                    from .models import LocalTask
+
+                    task = db.get(LocalTask, context.task_id)
+                    if consume_for_task(
+                        db,
+                        task,
+                        tool_name=definition.name,
+                        digest_value=payload_digest_value,
+                    ):
+                        decision = "allowed"
+                        authorized_by = "grant"
             reservation = 0
             if definition.cost_class == "paid":
                 reservation = prefs.agent_run_budget
@@ -464,9 +510,12 @@ class ToolExecutor:
                         else {}
                     ),
                 },
-                input_digest=digest(args.model_dump(mode="json"), definition.name),
+                input_digest=payload_digest_value,
                 status="waiting_confirmation" if decision == "confirmation_required" else "planning",
-                result_metadata=self._run_metadata(definition, args, context, reservation),
+                result_metadata={
+                    **self._run_metadata(definition, args, context, reservation),
+                    **({"authorized_by": authorized_by} if authorized_by else {}),
+                },
                 task_id=getattr(context, "task_id", None),
             )
             db.add(row)
@@ -779,6 +828,29 @@ class ToolExecutor:
                         metadata = dict(row.result_metadata or {})
                         metadata["host_args"] = canonical
                         row.result_metadata = metadata
+                    # The authorization may have been a saved rule or this task's one-time
+                    # grant rather than a click, so "confirmed_at is empty" is not by itself a
+                    # refusal. Re-prove the same basis: a rule must still exist and still cover
+                    # this tool and workspace; a grant was already bound to this exact payload.
+                    basis = str((row.result_metadata or {}).get("authorized_by") or "")
+                    authorized = basis == "grant"
+                    if basis == "rule":
+                        from .permissions import active_rule, rule_allows, workspace_of
+
+                        workspace = workspace_of(context)
+                        authorized = rule_allows(
+                            active_rule(
+                                db,
+                                user_id=context.user_id,
+                                workspace=workspace,
+                                tool_name=definition.name,
+                            )
+                            if workspace and getattr(fresh, "autonomy_mode", "remember") != "ask"
+                            else None,
+                            definition,
+                            workspace,
+                            payload=execution_payload,
+                        )
                     if (
                         self.policy.validate(
                             definition,
@@ -789,7 +861,7 @@ class ToolExecutor:
                             tor_mode=getattr(context, "tor_mode", "off"),
                             network_route=getattr(context, "network_route", "") or "",
                             explicit=context.explicit,
-                            confirmed=row.confirmed_at is not None,
+                            confirmed=row.confirmed_at is not None or authorized,
                             args=args,
                             scratch=_task_scratch(context),
                         )

@@ -42,6 +42,11 @@ class ComputePreferences(BaseModel):
     # A *separate*, explicit permission to create a paid Pod while the app is closed. Waiting alone
     # never implies it, and it is off by default.
     background_start: bool = False
+    # "Автоматически разрешать запуск GPU в пределах моих настроек": when on, a chat request that
+    # needs the model does not ask for a click. It is bounded by *this same* policy — the card must
+    # fit ``max_hourly_price``, one Pod at a time, only the configured Network Volumes — and it
+    # never authorises a top-up, a new volume or a delete. Off by default: money is a user choice.
+    auto_start: bool = False
 
     def enforce(self, settings: Settings):
         if self.min_vram_gb < settings.runpod_min_vram_gb:

@@ -6,7 +6,7 @@ import json
 import secrets
 from datetime import timedelta
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from ..models import now
 from .contracts import ToolError
@@ -166,3 +166,56 @@ def consume_if_valid(db, *, run_id: str, user_id: str, expected_digest: str) -> 
         raise ToolError("confirmation_already_used")
     db.refresh(row)
     return row
+
+
+def expire_stale(db, *, user_id: str | None = None, older_than=TTL) -> list[str]:
+    """Stop approvals nobody answered in time.
+
+    A ``waiting_confirmation`` row that outlived its TTL is not a question any more: nothing will
+    drive it, and leaving it pending put a ghost dialog in front of every later visit and could
+    pin the shared compute session open. Expiring is recorded, idempotent and never touches an
+    approved or consumed row.
+    """
+    cutoff = now() - older_than
+    query = select(ToolRun).where(ToolRun.status == STATUS_PENDING)
+    if user_id:
+        query = query.where(ToolRun.user_id == user_id)
+    expired: list[str] = []
+    for row in db.scalars(query).all():
+        started = row.started_at
+        if started is None:
+            continue
+        if started.tzinfo is None:
+            started = started.replace(tzinfo=now().tzinfo)
+        if started >= cutoff:
+            continue
+        envelope = envelope_of(row)
+        envelope["consumption_state"] = CONSUMED
+        row.status = "stopped"
+        row.error_code = "confirmation_expired"
+        row.finished_at = now()
+        row.result_metadata = {**(row.result_metadata or {}), "confirmation": envelope}
+        expired.append(row.id)
+    if expired:
+        from ..compute.models import ComputeControl
+
+        control = db.get(ComputeControl, 1)
+        if control is not None and control.confirmation_run_id in expired:
+            # The next request asks again from a clean state instead of waiting on a dead row.
+            control.confirmation_run_id = None
+        db.commit()
+    return expired
+
+
+def supersede(db, row: ToolRun, *, reason: str) -> None:
+    """Close an approval that a resumed task consumes through its own grant."""
+    envelope = envelope_of(row)
+    envelope["consumption_state"] = CONSUMED
+    row.status = STATUS_CONSUMED
+    row.finished_at = row.finished_at or now()
+    row.result_metadata = {
+        **(row.result_metadata or {}),
+        "confirmation": envelope,
+        "consumed_by": reason,
+    }
+    db.commit()

@@ -114,7 +114,7 @@ def test_pending_migration_is_preceded_by_a_verified_backup(tmp_path, template_d
 
     code, output = run_to_completion(root)
 
-    assert sqlite_revision(root / "data" / "alex.db") == "0017", output[-500:]
+    assert sqlite_revision(root / "data" / "alex.db") == "0018", output[-500:]
     assert counts(root) == before, "no user data may be lost by the migration"
     backups = [row for row in BackupService(root).list_backups() if row["kind"] == "pre_upgrade"]
     assert len(backups) == 1
@@ -126,7 +126,7 @@ def test_pending_migration_is_preceded_by_a_verified_backup(tmp_path, template_d
 
     record = migration_record(root)
     assert record["result"] == "ok"
-    assert (record["from"], record["to"]) == ("0014", "0017")
+    assert (record["from"], record["to"]) == ("0014", "0018")
     assert record["backup"] == backups[0]["id"]
     assert record["app_version"] == VERSION
 
@@ -145,7 +145,7 @@ def test_migration_is_refused_when_the_backup_cannot_be_created(tmp_path, templa
     assert counts(root) == before
     record = migration_record(root)
     assert record["result"] == "blocked_no_backup"
-    assert (record["from"], record["to"]) == ("0014", "0017")
+    assert (record["from"], record["to"]) == ("0014", "0018")
 
 
 def test_a_failed_migration_keeps_the_database_and_the_backup(tmp_path, template_database):
@@ -182,7 +182,7 @@ def test_fresh_install_migrates_without_a_backup(tmp_path, template_database):
 
     run_to_completion(root)
 
-    assert sqlite_revision(root / "data" / "alex.db") == "0017"
+    assert sqlite_revision(root / "data" / "alex.db") == "0018"
     assert BackupService(root).list_backups() == []
     record = migration_record(root)
     assert record["result"] == "ok" and record["from"] is None
@@ -193,7 +193,7 @@ def test_a_current_install_migrates_without_creating_another_backup(tmp_path, te
 
     run_to_completion(root)
 
-    assert sqlite_revision(root / "data" / "alex.db") == "0017"
+    assert sqlite_revision(root / "data" / "alex.db") == "0018"
     assert BackupService(root).list_backups() == []
     assert not (root / "runtime" / "migration.json").exists()
 
@@ -278,7 +278,7 @@ def test_backup_of_an_unmigrated_database_is_accepted(tmp_path, template_databas
 def test_a_database_from_a_newer_build_is_refused_not_migrated(tmp_path, template_database):
     """A rollback after a 1.2.7 migration must fail loudly, not crash with `CommandError`.
 
-    The 1.2.6 sidecar meeting an 0017 database used to treat the newer revision as pending work,
+    The 1.2.6 sidecar meeting a database newer than this build used to treat the newer revision as pending work,
     run `upgrade head` and die with a bare `CommandError` (found by the 1.2.7 release acceptance).
     The database is untouched, no pointless pre-upgrade backup is written, and the entry point
     exits with a typed code that says exactly what happened.
@@ -302,4 +302,4 @@ def test_a_database_from_a_newer_build_is_refused_not_migrated(tmp_path, templat
     )
     record = migration_record(root)
     assert record["result"] == "refused_database_ahead"
-    assert (record["from"], record["to"]) == ("9999_from_the_future", "0017")
+    assert (record["from"], record["to"]) == ("9999_from_the_future", "0018")

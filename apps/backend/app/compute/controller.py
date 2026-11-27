@@ -1597,7 +1597,7 @@ class RunPodController:
                 control.confirmation_run_id = None
                 db.commit()
                 already = True
-            if not already and not confirm and chat_id:
+            if not already and not confirm and chat_id and not prefs.auto_start:
                 row = request_start_confirmation(
                     db, user=user, chat_id=chat_id, task_id=task_id, gpu=gpu, hourly=hourly
                 )
@@ -1611,7 +1611,9 @@ class RunPodController:
                         tool=self._public_confirm(row),
                         prompt=money_prompt(gpu.name or gpu.id, hourly),
                     )
-            if not already and confirm:
+            if not already and (confirm or prefs.auto_start):
+                # ``auto_start`` is the user's own standing permission; it is recorded exactly like
+                # a click so the audit shows what was spent and against which card and price.
                 control.last_confirmed_gpu = gpu.id
                 control.last_confirmed_hourly = hourly
                 control.last_confirmed_at = self.clock()
