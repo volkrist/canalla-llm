@@ -443,9 +443,7 @@ class ToolExecutor:
                     if workspace and rules_apply
                     else None
                 )
-                if rule_allows(
-                    rule, definition, workspace, payload=args.model_dump(mode="json")
-                ):
+                if rule_allows(rule, definition, workspace, payload=args.model_dump(mode="json")):
                     decision = "allowed"
                     authorized_by = "rule"
                     touch(db, rule)

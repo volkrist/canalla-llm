@@ -155,9 +155,7 @@ def test_a_saved_rule_skips_the_dialog_and_runs_once(scope):
             seen.append(value["id"])
 
     context.emit = no_dialog
-    result = asyncio.run(
-        ToolExecutor(registry).execute("test_sensitive", {"path": "notes.txt"}, context)
-    )
+    result = asyncio.run(ToolExecutor(registry).execute("test_sensitive", {"path": "notes.txt"}, context))
     assert provider.called == 1
     assert not seen, "a saved rule must not open a dialog"
     assert result.sources
@@ -311,9 +309,7 @@ def test_an_ephemeral_grant_is_used_exactly_once(scope):
         assert consume_for_task(db, task, tool_name="test_sensitive", digest_value=digest) is True
         assert consume_for_task(db, task, tool_name="test_sensitive", digest_value=digest) is False
         grant_for_task(db, task, tool_name="test_sensitive", digest_value=digest)
-        assert (
-            consume_for_task(db, task, tool_name="test_sensitive", digest_value="changed") is False
-        )
+        assert consume_for_task(db, task, tool_name="test_sensitive", digest_value="changed") is False
 
 
 def test_an_expired_grant_is_not_honoured(scope):
@@ -449,9 +445,7 @@ def test_auto_start_skips_the_click_inside_the_users_own_settings(client, auth, 
     async def fake_start(*_args, **_kwargs):
         return None
 
-    monkeypatch.setattr(
-        "app.compute.runpod_api.RunPodAPI.configured", property(lambda self: True)
-    )
+    monkeypatch.setattr("app.compute.runpod_api.RunPodAPI.configured", property(lambda self: True))
     monkeypatch.setattr(controller, "_search", fake_search)
     monkeypatch.setattr(controller.api, "list_pods", no_pods)
     monkeypatch.setattr(controller, "_start_compute_locked", fake_start)
@@ -466,9 +460,10 @@ def test_auto_start_skips_the_click_inside_the_users_own_settings(client, auth, 
         control = control_row(db)
         assert control.last_confirmed_at is not None
         assert abs(float(control.last_confirmed_hourly) - 2.09) < 1e-9
-        assert db.scalar(
-            __import__("sqlalchemy").select(ToolRun).where(ToolRun.tool_name == "compute.start")
-        ) is None
+        assert (
+            db.scalar(__import__("sqlalchemy").select(ToolRun).where(ToolRun.tool_name == "compute.start"))
+            is None
+        )
 
 
 def test_a_rule_saved_for_one_site_does_not_cover_another(scope):
@@ -539,17 +534,12 @@ def test_ask_mode_keeps_the_rule_but_never_applies_it(scope):
 
     context.emit = answer
     with pytest.raises(Exception):
-        asyncio.run(
-            ToolExecutor(registry).execute("test_sensitive", {"path": "notes.txt"}, context)
-        )
+        asyncio.run(ToolExecutor(registry).execute("test_sensitive", {"path": "notes.txt"}, context))
     assert asked, "ask mode must still ask even though a rule exists"
     assert provider.called == 0
     with SessionLocal() as db:
         # The rule is kept on record, so switching back restores it without re-approving.
-        assert (
-            active_rule(db, user_id=user_id, workspace=WORKSPACE, tool_name="test_sensitive")
-            is not None
-        )
+        assert active_rule(db, user_id=user_id, workspace=WORKSPACE, tool_name="test_sensitive") is not None
 
 
 def test_switching_back_to_remember_applies_the_kept_rule(client, auth, scope):

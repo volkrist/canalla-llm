@@ -495,10 +495,15 @@ def confirm(
         # says. Reporting 409 here made a double submit look like a failure.
         if error.code == "confirmation_already_used":
             existing = db.get(ToolRun, key)
-            if existing is not None and existing.user_id == user.id and existing.status in {
-                "approved",
-                "consumed",
-            }:
+            if (
+                existing is not None
+                and existing.user_id == user.id
+                and existing.status
+                in {
+                    "approved",
+                    "consumed",
+                }
+            ):
                 return {"status": "approved", "already": True, "remembered": None}
         _confirm_error(error)
     db.commit()

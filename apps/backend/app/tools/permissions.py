@@ -140,9 +140,7 @@ def revoke(db, *, user_id: str, rule_id: str) -> bool:
 
 def revoke_all(db, *, user_id: str) -> int:
     rows = db.scalars(
-        select(ToolPermission).where(
-            ToolPermission.user_id == user_id, ToolPermission.revoked_at.is_(None)
-        )
+        select(ToolPermission).where(ToolPermission.user_id == user_id, ToolPermission.revoked_at.is_(None))
     ).all()
     for row in rows:
         row.revoked_at = now()
