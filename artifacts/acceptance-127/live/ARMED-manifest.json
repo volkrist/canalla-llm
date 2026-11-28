@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "armed_at": "2026-11-26T12:09:06+00:00",
- "git_head": "7632e9389541e3393a630a0d02d24d1e7ed98aad",
+ "armed_at": "2026-11-28T11:12:07+00:00",
+ "git_head": "e40c3737b8d9bb3e9d110f8318837bb6107a2fbf",
  "git_branch": "feature/canalla-1.2.7-overnight",
  "scenario": {
   "id": "canalla-127-live-desktop-level7",
@@ -28,12 +28,12 @@
   "selection": "automatic, cheapest compatible inside the user's own ceiling"
  },
  "money": {
-  "balance_source": "finance_now 2026-11-26T12:09:00+00:00; preflight was 6.7653008816",
+  "balance_source": "finance_now 2026-11-28T11:12:01+00:00; preflight was 6.3278008826",
   "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
   "spent_history_usd": "5.3673535",
   "task_spent_history_usd": "1.564145",
   "reserve_usd": "0.00",
-  "affordable_usd": "6.7653008816",
+  "affordable_usd": "6.3083564382",
   "max_pods": 1,
   "max_hourly_price_usd": "2.19",
   "window_usd": "0.73",
@@ -47,7 +47,7 @@
   "max_minutes": 50,
   "terminates_only": "pods whose name starts with alex-llm-"
  },
- "preflight_sha256": "4439379ad1023a826bc971a7b8c9a3b8a87d1e8ad653fe24a614e5e467c63826",
+ "preflight_sha256": "2eb63632d933643f43d873dbc8c84adf84dfdae423b74ded8cacccf9dfd8a368",
  "blockers": [
   "no_bookable_candidate_in_mo1"
  ],

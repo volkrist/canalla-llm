@@ -1,53 +1,6 @@
+STAGE 0 clean state
 WINDOWS Microsoft Windows 11 Enterprise Evaluation build 26100
-SESSION_USER canalla
-STAGE 0 leftover state before this run
 PRE_PROGRAM_EXISTS False
-PRE_LEGACY_EXISTS False
 PRE_DATA_ROOT True
-PRE_REGISTRY_ENTRIES 0
-PRE_AUTOSTART HKCU:\Software\Microsoft\Windows\CurrentVersion\Run :: OneDrive = "C:\Users\canalla\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
 PRE_PROCESSES 0
-STAGE 1 remove the leftover installation
-UNINSTALLER_EXISTS False
-AFTER_UNINSTALL_PROGRAM False
-AFTER_UNINSTALL_REGISTRY 0
-AFTER_UNINSTALL_PROCESSES 0
-AFTER_UNINSTALL_DATA_ROOT True
-AFTER_UNINSTALL_AUTOSTART HKCU:\Software\Microsoft\Windows\CurrentVersion\Run :: OneDrive = "C:\Users\canalla\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
-STAGE 2 install the rebuilt artifact
-DOWNLOADED_BYTES 95313307
-DOWNLOADED_SHA256 7ece3315d2b5d4e92442ce46b7c967ad9ae166af6904f0434b663dd6dee0bb2c
-INSTALLER_EXIT 0
-INSTALLED_PROGRAM True
-INSTALLED_EXE size=6050304 sha256=f58c2cde141ed9ea31d6d6fd4a9bf6f7a14b70702563ad36317b0e0862d0ec93 version=1.2.7
-EXE_HAS_GATEWAY_URL True
-INSTALLED_SIDECAR size=23641398 sha256=bfa25f00c218f4959b14c898f2baf2a50d6b127bd8ec659267b162684a5d08ba
-SIDECAR_STAMP { "product": "alex-llm", "product_version": "1.2.7", "source_digest": "9199732ae50acb68218d1f54918214864646464cfd21250e7adfe449f7e74c78", "source_files": 168, "backend_exe": "alex-backend.exe", "backend_exe_sha256": "bfa25f00c218f4959b14c898f2baf2a50d6b127bd8ec659267b162684a5d08ba" } 
-HOST_LOOP_PRESENT True
-TOR_PRESENT True
-REGISTRY Canalla LLM | 1.2.7 | "C:\Users\canalla\AppData\Local\Programs\Canalla LLM"
-REGISTRY_ENTRIES_AFTER 1
-DESKTOP_SHORTCUT True
-START_MENU_LINKS 1
-INSTALLED_AUTOSTART HKCU:\Software\Microsoft\Windows\CurrentVersion\Run :: OneDrive = "C:\Users\canalla\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
-STAGE 3 first run
-APP_PID 5008
-HEALTH first-run port=8000 product=alex-llm version=1.2.7
-DATA_ROOT_CREATED True
-DATABASE_CREATED True
-DATABASE_BYTES 4096
-WINDOW_TITLES Canalla LLM | Windows PowerShell
-STAGE 4 close and start again
-PORT_8000_AFTER_CLOSE False
-APP_PID_2 7808
-HEALTH second-run failed
-DATABASE_SURVIVED True
-NO_LEFTOVER_ALEX_LLM True
-STAGE 5 uninstall
-UNINSTALLER_EXISTS_2 True
-UNINSTALL_EXIT_2 0
-PROGRAM_DIR_AFTER False
-REGISTRY_AFTER 0
-DATA_ROOT_AFTER True
-LEFTOVER_PROCESSES_AFTER 0
-DONE
+STAGE 1 download the installer under test

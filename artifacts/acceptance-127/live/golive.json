@@ -1,26 +1,26 @@
 {
  "planned_minutes": 20.0,
  "checked_at": null,
- "balance_usd": "6.7653008816",
- "above_reserve_usd": "6.7653008816",
+ "balance_usd": "6.3180786604",
+ "above_reserve_usd": "6.3180786604",
  "historical_spent_usd": "5.3673535",
  "historical_task_spent_usd": "1.564145",
  "pods_active": 0,
  "manifest_armed": false,
- "manifest_head": "7632e9389541e3393a630a0d02d24d1e7ed98aad",
- "head": "7632e9389541e3393a630a0d02d24d1e7ed98aad",
+ "manifest_head": "e40c3737b8d9bb3e9d110f8318837bb6107a2fbf",
+ "head": "e40c3737b8d9bb3e9d110f8318837bb6107a2fbf",
  "capacity_source": "catalogue (price only)",
  "cheapest_compatible": {
   "gpu": "NVIDIA A40",
   "price": "0.59"
  },
  "budget": {
-  "balance_usd": "6.7653008816",
+  "balance_usd": "6.3180786604",
   "hourly_usd": "0.59",
   "window_usd": "0.1966666666666666666666666667",
   "stop_margin_usd": "0.01966666666666666666666666667",
   "required_usd": "0.2163333333333333333333333334",
-  "affordable_usd": "6.7653008816",
+  "affordable_usd": "6.3180786604",
   "ok": true,
   "reasons": []
  },

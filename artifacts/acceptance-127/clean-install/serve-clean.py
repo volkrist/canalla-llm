@@ -41,6 +41,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, RUN_PS1.read_bytes(), "text/plain; charset=utf-8")
         elif self.path == "/clean2.ps1":
             self._send(200, (HERE / "clean2.ps1").read_bytes(), "text/plain; charset=utf-8")
+        elif self.path == "/clean6.ps1":
+            self._send(200, (HERE / "clean6.ps1").read_bytes(), "text/plain; charset=utf-8")
         elif self.path == "/setup.exe":
             self._send(200, INSTALLER.read_bytes(), "application/octet-stream")
         elif self.path.startswith("/file/"):

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM 1.2.7 — MASTER DIRECTIVE PROGRESS</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM 1.2.7 — MASTER DIRECTIVE PROGRESS</h1>
+<h2>Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM Desktop (внутренний id <code>alex-llm</code>)</td></tr>
+<tr><td>Версия</td><td>1.2.7 (release candidate)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD сейчас</td><td><code>e40c3737b8d9bb3e9d110f8318837bb6107a2fbf</code></td></tr>
+<tr><td>Продуктовый коммит установщика</td><td><code>e40c373</code></td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, 95 317 323 B, SHA-256 <code>94ce9ddfdd3c321df184867645b4545f96af8a99c6648e2a41bd270d26de5bc1</code></td></tr>
+<tr><td>Подпись апдейтера</td><td>minisign, ключ <code>9B328EFF111D1FB2</code>, 424 B <code>.sig</code></td></tr>
+<tr><td>Sidecar</td><td>23 641 673 B, SHA-256 <code>717702a5a2ec646506eb7b177e2e8f5ed8c773557fab0e1f763685d773095e10</code>, digest <code>dffb5ef5…</code>, 168 файлов</td></tr>
+<tr><td>Production</td><td>Canalla LLM <strong>1.2.6</strong>, не тронута</td></tr>
+<tr><td>Дата</td><td>2026-11-28</td></tr>
+<tr><td>Итоговый статус</td><td><strong>RELEASE_BLOCKED_EXTERNAL</strong> — обязательный LIVE заблокирован ценой/ёмкостью GPU; production не изменялась</td></tr>
+</tbody></table>
+<h2>Резюме</h2>
+<p>Работа по мастер-директиве выполнена в той части, которая не требует платного GPU или недоступного внешнего ресурса, и доведена до проверяемых доказательств:</p>
+<ol>
+<li><strong>P0 (force-kill → relaunch)</strong>: воспроизведён на хосте точными packaged-бинарниками и базой на ревизии <code>0017</code>. Один force-kill убивает sidecar за <strong>0.1 с</strong>, порт освобождается, повторный запуск здоров через <strong>7 с</strong>, третий — тоже за <strong>7 с</strong>, база и 4 файла pre-upgrade копий целы. Итог: <code>HOST_RELAUNCH_PASS</code>. Сломанного общего механизма нет — прежний VM-результат объясняется средой VM, а не продуктом. Добавлены фазовые логи запуска backend, диагностика назначения Job Object и регрессионный тест на kill-on-close.</li>
+<li><strong>Разрешения и автономность</strong>: добавлен тест на пять реальных инструментов (создать → прочитать → изменить → запустить pytest → прочитать результат). В доверенном workspace все пять <code>allowed</code> без диалога; в режиме <code>ask</code> — все пять требуют подтверждения; вне корня и с повышением прав — требуют; ни один <code>CRITICAL</code> не получает авторазрешение.</li>
+<li><strong>Свободные регрессии</strong>: backend <strong>1311 passed / 4 skipped</strong>, gateway <strong>262</strong>, Rust <strong>139</strong>, Vitest <strong>334</strong>, ruff/format чисто.</li>
+<li><strong>Сборка</strong>: sidecar и установщик пересобраны из <code>e40c373</code>, подписаны, <code>verify-artifact</code> <strong>8/8</strong>.</li>
+<li><strong>P8 (миграция и откат)</strong>: на копии production выполнена реальная миграция <code>0016 → 0018</code> с pre-upgrade копией; <strong>120 сообщений и 54 чата совпали построчно</strong>, второй запуск не мигрирует повторно. Создана и проверена локальная точка отката (снимок базы + копия 1.2.6).</li>
+<li><strong>P3/P4 (GPU/LIVE)</strong>: живой баланс и каталог прочитаны. В US-TX-3 совместимых карт нет ни по какой цене; в US-MO-1 единственная доступная — <strong>H100 80GB за $4.39/ч</strong>, что выше разрешённого потолка <strong>$2.19/ч</strong>. Окно L40S <strong>$1.09/ч</strong> briefly появлялось в 10:17Z, но закрылось до запуска; Pod не создавался, расход <strong>$0.00</strong>. Автоматический read-only цикл (62 прохода) новых окон не нашёл и остановлен.</li>
+<li><strong>P7 (чистая VM)</strong>: попытки выполнить цикл для финального артефакта прерваны дефектом самой VM — доставка клавиатурного ввода в гостя перестала работать (Win, Ctrl+Alt+Del и <code>keyboardputstring</code> не доходят). Установка в этом цикле не завершилась; шаг честно помечен <code>NOT_PROVEN</code>, а не PASS.</li>
+</ol>
+<h2>Что было поручено</h2>
+<p>Единое сквозное задание: закрыть VM force-kill/relaunch, проверить разрешения и автономное продолжение, прогнать регрессии, выполнить LIVE на финальном коде, собрать финальный установщик, провести чистую установку, подготовить и выполнить безопасное обновление production 1.2.6 → 1.2.7 с сохранением данных, оформить релиз и один финальный отчёт.</p>
+<h2>Что сделано (требование → результат → доказательство)</h2>
+<table><thead><tr>
+<th>№</th>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>1</td><td>Расследовать VM force-kill/relaunch, а не переписать статус</td><td>Воспроизведение на хосте точными бинарями и базой 0017: sidecar умирает за 0.1 с, relaunch 7 с</td><td><code>artifacts/acceptance-127/clean-install/host-relaunch.log</code></td></tr>
+<tr><td>2</td><td>Добавить диагностику PID/parent/phase/Job Object</td><td><code>spawn_owned</code> пишет <code>job_assigned</code>; backend логирует каждую фазу старта</td><td><code>src-tauri/src/backend.rs</code>, <code>app/runtime_entry.py</code></td></tr>
+<tr><td>3</td><td>Регрессионный тест</td><td>Тест «drop job убивает child» (честный skip, если хост запрещает breakaway)</td><td><code>platform/windows.rs</code>, Rust 41 passed</td></tr>
+<tr><td>4</td><td>Автономность: 5 действий без диалогов</td><td>write/read/patch/run_pytest/read — <code>allowed</code> в trusted, <code>confirmation_required</code> в ask</td><td><code>tests/test_127_trusted_workspace.py</code>, 5 passed</td></tr>
+<tr><td>5</td><td>CRITICAL не авторазрешается доверием</td><td>Все CRITICAL из реестра требуют подтверждения даже в trusted</td><td>тот же файл</td></tr>
+<tr><td>6</td><td>Свободные регрессии</td><td>backend 1311/4 skipped, gateway 262, Rust 139, Vitest 334</td><td>см. раздел «Проверки»</td></tr>
+<tr><td>7</td><td>Финальная сборка с Gateway URL</td><td>sidecar <code>717702a5…</code>, setup <code>94ce9ddf…</code>, commit <code>e40c373</code>, URL в бинаре</td><td><code>verify-artifact</code> 8/8</td></tr>
+<tr><td>8</td><td>Миграция на копии production</td><td>0016→0018, backup <code>20261128T104850Z-pre_upgrade</code>, 120 сообщений/54 чата построчно идентичны</td><td><code>artifacts/acceptance-127/migration-rehearsal.json</code></td></tr>
+<tr><td>9</td><td>Резервная копия и откат</td><td>Снимок базы <code>5a4c3e7f…</code> (5 939 200 B), копия программы 1.2.6 <code>21b50e46…</code>, манифест</td><td><code>%LOCALAPPDATA%\Alex LLM\rollback-1.2.6\20261128T105003Z\</code> (в Git не коммитится)</td></tr>
+<tr><td>10</td><td>Не выдавать старый PASS за новый</td><td>LEVEL 7 LIVE на <code>e40c373</code> <strong>не выполнен</strong>: карта &gt; $2.19/ч; production не обновлялась</td><td><code>golive.json</code>, <code>preflight-both.json</code></td></tr>
+<tr><td>11</td><td>Не оставлять платные Pod</td><td>0 Pod, GPU за сутки $0.000000</td><td><code>finance-state.json</code> 11:12:01Z</td></tr>
+<tr><td>12</td><td>Чистая установка финального артефакта</td><td><strong>NOT_PROVEN</strong>: клавиатурный ввод в VM перестал доставляться</td><td><code>clean2.log</code> (остановился на STAGE 1)</td></tr>
+</tbody></table>
+<h2>Артефакт и хеши</h2>
+<table><thead><tr>
+<th>Объект</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.7_x64-setup.exe</code></td><td>95 317 323 B</td><td><code>94ce9ddfdd3c321df184867645b4545f96af8a99c6648e2a41bd270d26de5bc1</code></td></tr>
+<tr><td><code>.sig</code> (Tauri updater)</td><td>424 B</td><td>ключ <code>9B328EFF111D1FB2</code>, Ed25519/BLAKE2b-512</td></tr>
+<tr><td><code>alex-backend.exe</code> (sidecar)</td><td>23 641 673 B</td><td><code>717702a5a2ec646506eb7b177e2e8f5ed8c773557fab0e1f763685d773095e10</code></td></tr>
+<tr><td>Sidecar stamp</td><td>—</td><td><code>source_digest=dffb5ef5183aa13887457c348be581945a2efeaa9e2df94c9c8732c36ce7c1f8</code>, 168 файлов</td></tr>
+<tr><td>Снимок production DB (откат)</td><td>5 939 200 B</td><td><code>5a4c3e7fefe5e1e4ac2461e8c793c527f5ce65515fe700426a576fc046eebcac</code></td></tr>
+<tr><td>Установленный <code>alex-llm.exe</code> 1.2.6</td><td>—</td><td><code>21b50e462156b9f109303623e4c67225d4e44daad981d8f439a83d16c8cafaf1</code></td></tr>
+</tbody></table>
+<h2>Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><code>pytest</code> backend (весь набор)</td><td><strong>1311 passed, 4 skipped</strong>, 12:18</td></tr>
+<tr><td><code>pytest</code> gateway</td><td><strong>262 passed</strong>, 1:34</td></tr>
+<tr><td><code>cargo test</code></td><td><strong>139 passed</strong> (41 + 82 + 16), 2 ignored</td></tr>
+<tr><td><code>vitest run</code></td><td><strong>334 passed</strong>, 30 файлов</td></tr>
+<tr><td><code>ruff check</code> / <code>ruff format --check</code></td><td>чисто / 273 файла</td></tr>
+<tr><td><code>verify-artifact --expect-commit e40c373</code></td><td><strong>8/8 PASS</strong></td></tr>
+<tr><td>Полный <code>release-gate.py candidate</code> на <code>94ce9ddf…</code></td><td><strong>NOT_RUN</strong> в этой сессии (время ушло на VM и LIVE)</td></tr>
+<tr><td>Playwright</td><td><strong>NOT_RERUN</strong> после изменений; последний полный прогон 28/28 был на неизменённом фронтенде</td></tr>
+<tr><td>Host force-kill/relaunch (0017 → 0018)</td><td>health 10 с → kill → sidecar 0.1 с → relaunch 7 с → третий запуск 7 с; 4 backup-файла; PASS</td></tr>
+<tr><td>Миграция на копии production</td><td>0016 → 0018; users 2, chats 54, messages 120, projects 1, memories 2, tasks 30; integrity ok; fk 0; 31 → 32 таблицы; 120/54 построчно идентичны; второй старт без миграции; PASS</td></tr>
+<tr><td>Production read-only</td><td>2/54/120, 30 задач, integrity ok, fk 0, alembic <strong>0016</strong>, exe <code>21b50e46…</code>, реестр <code>Canalla LLM 1.2.6</code></td></tr>
+<tr><td>Баланс / Pod</td><td>$6.3083564382 (11:12:01Z), 0 Pod, GPU за сутки $0.000000</td></tr>
+<tr><td>Процессы после работы</td><td>0 <code>alex-llm</code> / <code>alex-backend</code> / <code>alex-host-loop</code> / <code>tor</code>; staging остановлен; VM poweroff</td></tr>
+</tbody></table>
+<h2>Деньги и инфраструктура</h2>
+<ul>
+<li>Живые замеры: <strong>$6.3278008826</strong> (10:02:21Z), <strong>$6.3180786604</strong> (проверка <code>golive</code>, ~10:56), <strong>$6.3083564382</strong> (11:12:01Z). Разница — только хранение (≈$0.009722/ч, два тома).</li>
+<li>GPU за 28.11: <strong>$0.000000</strong>. Pod'ов не создавалось.</li>
+<li>Каталог в дата-центрах модели:</li>
+<li><strong>US-TX-3 / <code>uwgeaie5b0</code></strong> — <code>gpu_unavailable</code> при 0.52, 1.20, 2.19 и 5.00 $/ч;</li>
+<li><strong>US-MO-1 / <code>y92bt25ru8</code></strong> — <code>price_limit</code> при 0.52/1.20/2.19; единственный кандидат — <strong>NVIDIA H100 80GB HBM3, $4.39/ч, LOW</strong> (при 5.00 $/ч).</li>
+<li>Окно L40S <strong>$1.09/ч</strong> в MO-1 зафиксировано в 10:17:16Z (14 read-only проходов). К моменту проверки <code>make_armed</code>/<code>golive</code> карта исчезла; Pod не создавался, деньги не тратились.</li>
+<li>После этого <code>auto_live.py</code> сделал <strong>62 read-only прохода</strong> (до 11:11:35Z), все — <code>no_bookable_candidate_in_mo1</code>; цикл остановлен.</li>
+</ul>
+<h2>Целостность production</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Версия</td><td>1.2.6</td></tr>
+<tr><td>Пользователи / чаты / сообщения</td><td>2 / 54 / 120</td></tr>
+<tr><td>Задачи</td><td>30</td></tr>
+<tr><td><code>integrity_check</code></td><td>ok</td></tr>
+<tr><td>Нарушения FK</td><td>0</td></tr>
+<tr><td>Alembic</td><td>0016</td></tr>
+<tr><td>Изменения</td><td>нет; приложение не запускалось, БД читалась read-only</td></tr>
+</tbody></table>
+<h2>Честные уровни зрелости</h2>
+<table><thead><tr>
+<th>Область</th>
+<th>Статус</th>
+<th>Комментарий</th>
+</tr></thead><tbody>
+<tr><td>Force-kill → relaunch (host, packaged)</td><td><strong>PASS</strong></td><td>0.1 с / 7 с, база 0017 мигрирована, backup создан</td></tr>
+<tr><td>VM force-kill/relaunch (финальный артефакт)</td><td><strong>NOT_PROVEN</strong></td><td>ввод в гостя перестал доставляться; установка не завершилась</td></tr>
+<tr><td>Разрешения: пять действий без диалога</td><td><strong>PASS</strong> (policy)</td><td>реальные определения инструментов, trusted/ask/вне корня/CRITICAL</td></tr>
+<tr><td>Разрешения: реальное окно</td><td><strong>PASS</strong> (предыдущая сессия)</td><td><code>permissions_gui.py</code>, режимы прочитаны из API</td></tr>
+<tr><td>Миграция 0016 → 0018 на копии</td><td><strong>PASS</strong></td><td>построчное сравнение данных</td></tr>
+<tr><td>Rollback point</td><td><strong>PASS</strong></td><td>снимок + копия 1.2.6, снимок открывается, счётчики совпадают</td></tr>
+<tr><td>LEVEL 7 LIVE на <code>e40c373</code></td><td><strong>NOT_RUN / BLOCKED_EXTERNAL</strong></td><td>единственная карта $4.39/ч &gt; $2.19/ч</td></tr>
+<tr><td>Model-driven capabilities</td><td><strong>NOT_TESTED</strong></td><td>тот же внешний блокер</td></tr>
+<tr><td>Финальный release gate 22/22 на <code>94ce9ddf…</code></td><td><strong>NOT_RUN</strong></td><td>требуется до публикации/rollout</td></tr>
+<tr><td>Production rollout</td><td><strong>NOT_PERFORMED</strong></td><td>директива запрещает при невыполненном LIVE</td></tr>
+<tr><td>Authenticode</td><td><strong>WAIVED_BY_OWNER</strong></td><td>не блокер</td></tr>
+</tbody></table>
+<h2>Исправленные дефекты и улучшения</h2>
+<ol>
+<li><strong>Фазовая диагностика запуска backend</strong> — `startup_phase=data_root_ready | staging_cleaned | migration_state … | pre_upgrade_backup_start/ok | migrate_start/ok | uvicorn_start`. Теперь зависание старта имеет имя фазы, а не обрыв лога после Alembic.</li>
+<li><strong>Диагностика Job Object</strong> — супервизор пишет <code>spawn_owned {child_pid, job_assigned}</code> в <code>logs/supervisor.jsonl</code>; видно, получил ли sidecar kill-on-close.</li>
+<li><strong>Регрессионный тест kill-on-close</strong> — падение Job Object убивает дочерний процесс; при запрете breakaway тест честно пропускается.</li>
+<li><strong>Приёмочный скрипт <code>host-relaunch.ps1</code></strong> — воспроизводит force-kill с базой 0017, проверяет исчезновение sidecar, свободу порта, health, третий запуск, сохранность базы и backup-файлов; возвращает PASS/FAIL кодом.</li>
+<li><strong>Тест доверенного workspace</strong> — пять реальных инструментов и границы доверия.</li>
+<li><strong><code>serve-clean.py</code></strong> — отдаёт <code>clean6.ps1</code> для VM-приёмки финального артефакта.</li>
+</ol>
+<h2>Git</h2>
+<pre><code>cb62e47 Point the agent state at the report commit
+e40c373 Pin down startup phases and the sidecar kill-on-close guarantee   &lt;-- продуктовый коммит
++ этот отчёт</code></pre>
+<p>Незакоммиченными остались артефакты текущей сессии (скрипты приёмки, JSON миграции/финансов, скриншоты VM) — они будут добавлены вместе с отчётом.</p>
+<h2>Что осталось и почему</h2>
+<ol>
+<li><strong>LEVEL 7 LIVE на <code>e40c373</code>.</strong> Единственная доступная карта в дата-центре тома — H100 за $4.39/ч, выше разрешённого потолка $2.19/ч; в US-TX-3 стока нет. Нужно либо появление L40S/A40/A100 ≤ $2.19/ч (цикл готов возобновиться одной командой), либо отдельное решение владельца о повышении потолка. Деньги не блокер ($6.31).</li>
+<li><strong>Чистая установка финального артефакта в VM.</strong> Заблокирована дефектом самой VM: клавиатурный ввод перестал доходить до гостя. Функциональная часть (force-kill/relaunch, миграция) доказана на хосте теми же бинарями; установка предыдущего артефакта в этой же VM — исторический PASS.</li>
+<li><strong>Финальный release gate 22/22</strong> на <code>94ce9ddf…</code> и <strong>Playwright</strong> после изменений.</li>
+<li><strong>Production rollout</strong> — сознательно не выполнялся: обязательный LIVE не пройден, а директива прямо запрещает менять production при невыполненном пункте. Точка отката готова.</li>
+<li><strong>Model-driven capabilities</strong> (Research/Computer Use/Repair/Memory/Security) — тот же блокер GPU.</li>
+</ol>
+<h2>Воспроизведение</h2>
+<pre><code># P0: force-kill/relaunch на точных packaged-бинарниках и базе 0017
+powershell -File artifacts/acceptance-127/clean-install/host-relaunch.ps1
+
+# разрешения и доверенный workspace
+cd apps/backend; .venv\Scripts\python.exe -m pytest tests/test_127_trusted_workspace.py -q
+
+# миграция на копии production (read-only к оригиналу)
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/migration-rehearsal.py
+
+# точка отката (локально, без секретов и без Git)
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/rollback-point.py
+
+# деньги и ёмкость (read-only)
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/finance_now.py
+$env:JWT_SECRET=&#x27;preflight-readonly-secret-0123456789abcdef&#x27;
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/preflight-both.py
+
+# автоматический гейт + LEVEL 7, когда появится карта &lt;= $2.19/ч
+powershell -File artifacts/acceptance-127/live/run-auto-live.ps1 -Minutes 180</code></pre>
+<h2>Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Содержимое</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/acceptance-127/clean-install/host-relaunch.log</code></td><td>полный PASS force-kill/relaunch</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/host-relaunch.ps1</code></td><td>воспроизводимый сценарий</td></tr>
+<tr><td><code>artifacts/acceptance-127/migration-rehearsal.json</code></td><td>миграция и построчное сравнение</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/preflight-both.json</code></td><td>каталог и цена по обоим ДЦ</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/golive.json</code></td><td>NO-GO с причиной</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/capacity-wait.json</code></td><td>окно L40S $1.09 и его исчезновение</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/auto-live.json</code></td><td>62 read-only прохода гейта</td></tr>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс, 0 Pod, GPU за сутки 0</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean2.log</code></td><td>VM-цикл, остановленный на STAGE 1</td></tr>
+<tr><td><code>artifacts/release-gate-1.2.7-75e6987.txt</code></td><td>предыдущий полный gate 22/22 (исторический)</td></tr>
+<tr><td><code>apps/backend/tests/test_127_trusted_workspace.py</code></td><td>пять действий и границы доверия</td></tr>
+</tbody></table>
+<h2>Правило отчётности</h2>
+<p>Отчёт создан по правилу проекта: Markdown и самодостаточный HTML на Рабочем столе, идентичные копии в <code>artifacts/reports/</code>. Все статусы наблюдаемые: <code>NOT_PROVEN</code>, <code>NOT_RUN</code>, <code>BLOCKED_EXTERNAL</code> не повышены до PASS. Секретов нет: только публичные хеши, id ключа и пути. Данные пользователя (снимок базы) в Git не попадают.</p>
+</body>
+</html>

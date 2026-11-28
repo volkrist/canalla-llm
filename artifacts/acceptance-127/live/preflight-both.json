@@ -1,7 +1,7 @@
 {
- "at": "2026-11-26T12:09:01.570160+00:00",
+ "at": "2026-11-28T10:02:35.440445+00:00",
  "credential_present": true,
- "balance_usd": "6.7653008816",
+ "balance_usd": "6.3278008826",
  "current_spend_per_hr": "0.01",
  "pods": [],
  "pods_active": [],
@@ -109,7 +109,8 @@
    "vram_gb": 48,
    "secure_price": "0.59",
    "bookable_in": {
-    "EU-SE-1": "LOW"
+    "CA-MTL-1": "LOW",
+    "EU-SE-1": "MEDIUM"
    }
   },
   {
@@ -124,7 +125,9 @@
    "gpu": "NVIDIA L40",
    "vram_gb": 48,
    "secure_price": "0.82",
-   "bookable_in": {}
+   "bookable_in": {
+    "EUR-IS-2": "LOW"
+   }
   },
   {
    "gpu": "NVIDIA RTX PRO 5000 Blackwell",
@@ -136,32 +139,48 @@
    "gpu": "NVIDIA L40S",
    "vram_gb": 48,
    "secure_price": "1.09",
-   "bookable_in": {}
+   "bookable_in": {
+    "EU-NL-1": "LOW",
+    "EUR-IS-2": "LOW",
+    "OC-AU-1": "LOW"
+   }
   },
   {
    "gpu": "NVIDIA RTX 6000 Ada Generation",
    "vram_gb": 48,
    "secure_price": "1.09",
-   "bookable_in": {}
+   "bookable_in": {
+    "US-WA-1": "LOW"
+   }
   },
   {
    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb",
    "vram_gb": 48,
    "secure_price": "1.39",
-   "bookable_in": {}
+   "bookable_in": {
+    "EUR-IS-2": "LOW",
+    "US-PA-1": "LOW"
+   }
   },
   {
    "gpu": "NVIDIA A100 80GB PCIe",
    "vram_gb": 80,
    "secure_price": "2.09",
-   "bookable_in": {}
+   "bookable_in": {
+    "CA-MTL-3": "LOW",
+    "EU-RO-1": "LOW",
+    "US-KS-2": "LOW"
+   }
   },
   {
    "gpu": "NVIDIA A100-SXM4-80GB",
    "vram_gb": 80,
    "secure_price": "2.19",
    "bookable_in": {
-    "US-MD-1": "LOW"
+    "EUR-IS-1": "LOW",
+    "US-KS-2": "LOW",
+    "US-MD-1": "MEDIUM",
+    "US-WA-1": "LOW"
    }
   },
   {
@@ -169,10 +188,20 @@
    "vram_gb": 96,
    "secure_price": "2.69",
    "bookable_in": {
+    "CA-MTL-3": "LOW",
     "EU-CZ-1": "LOW",
     "EU-NL-1": "LOW",
     "EU-RO-1": "LOW",
+    "EUR-IS-1": "MEDIUM",
+    "EUR-IS-2": "LOW",
+    "US-CO-1": "LOW",
     "US-KS-2": "LOW",
+    "US-MD-1": "LOW",
+    "US-MO-2": "LOW",
+    "US-NC-1": "LOW",
+    "US-NC-2": "LOW",
+    "US-NC-3": "LOW",
+    "US-NE-1": "LOW",
     "US-PA-1": "LOW"
    }
   },
@@ -181,7 +210,9 @@
    "vram_gb": 96,
    "secure_price": "2.79",
    "bookable_in": {
-    "EU-CZ-1": "LOW"
+    "EU-CZ-1": "LOW",
+    "EU-RO-1": "LOW",
+    "EUR-IS-1": "LOW"
    }
   },
   {
@@ -207,7 +238,7 @@
    "vram_gb": 80,
    "secure_price": "4.39",
    "bookable_in": {
-    "AP-IN-1": "LOW",
+    "AP-IN-1": "MEDIUM",
     "AP-JP-1": "LOW",
     "CA-MTL-1": "LOW",
     "EU-FR-1": "LOW",
@@ -241,26 +272,33 @@
    "vram_gb": 180,
    "secure_price": "8.99",
    "bookable_in": {
-    "US-CA-2": "LOW"
+    "EU-RO-1": "LOW",
+    "US-CA-2": "LOW",
+    "US-NC-2": "LOW",
+    "US-NE-1": "LOW"
    }
   },
   {
    "gpu": "NVIDIA B300 SXM6 AC",
    "vram_gb": 288,
    "secure_price": "10.49",
-   "bookable_in": {}
+   "bookable_in": {
+    "EU-NL-1": "LOW",
+    "EUR-IS-1": "LOW",
+    "US-WA-2": "LOW"
+   }
   }
  ],
  "budget": {
   "authorization": "owner 26 Nov 2026 (final): the whole positive RunPod balance",
-  "balance_usd": "6.7653008816",
+  "balance_usd": "6.3278008826",
   "planned_hourly_usd": "2.19",
   "max_hourly_price_usd": "2.19",
   "max_pods": 1,
   "window_usd": "0.73",
   "stop_margin_usd": "0.073",
   "required_usd": "0.803",
-  "affordable_usd": "6.7653008816",
+  "affordable_usd": "6.3278008826",
   "shortfall_usd": "0",
   "historical_spend_usd": "5.3673535",
   "historical_task_spend_usd": "1.564145",
