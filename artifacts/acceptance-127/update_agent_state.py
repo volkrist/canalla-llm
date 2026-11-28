@@ -99,6 +99,16 @@ NEW = [
         "task chain PASS - task A one dialog per remembered tool, task B none, revocation asks again, "
         "trusted workspace 12 tool calls with 0 dialogs.",
     },
+    {
+        "id": "ROLLBACK-POINT-2",
+        "name": "A fresh, restore-tested rollback point",
+        "status": "PASS",
+        "evidence": "Production bytes had changed since 10:50Z (content identical: 2 users, 54 chats, 120 "
+        "messages, 30 tasks, 1 project, 2 memories). New point 20261128T153124Z: alex.db sha256 "
+        "5ebc948e… created through SQLite's online backup API, verified counts, 1.2.6 program copy "
+        "21b50e46…; rollback-restore-check.json copies it elsewhere, opens it and gets the same counts, "
+        "integrity ok, fk 0, alembic 0016.",
+    },
 ]
 
 

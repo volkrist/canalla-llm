@@ -1,0 +1,13 @@
+{
+ "restored_from": "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM\\rollback-1.2.6\\20261128T153124Z\\data\\alex.db",
+ "restored_to": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-rollback-restore\\alex.db",
+ "bytes": 5939200,
+ "users": 2,
+ "chats": 54,
+ "messages": 120,
+ "tasks": 30,
+ "integrity": "ok",
+ "foreign_key_violations": 0,
+ "alembic": "0016",
+ "verdict": "PASS"
+}

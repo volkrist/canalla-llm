@@ -643,3 +643,20 @@ dbus-run-session -- bash -c 'echo -n canalla-test | gnome-keyring-daemon --unloc
 - **The LIVE acceptance is one command, guarded by a phrase.** 
   `artifacts/acceptance-127/live-qwen/live_acceptance.py --live --confirm "I AUTHORIZE ONE PAID POD"`.
   It refuses without preflight READY, without an empty Pod list and without a feasible budget.
+- **A run the window did not create still reaches it.** `useChat` re-reads `/tools/runs` every 5 s
+  while a chat is open (visible window, no live stream, unchanged payload skipped). Without it a
+  task resumed by the backend after an approval parked on a new action with nothing to click — the
+  `WAITING_CONFIRMATION` that never ends. Regression: `e2e/permissions.spec.ts` "a run the backend
+  creates later still reaches the open chat".
+- **One device, one host executor.** The window's own Computer service already executes host jobs.
+  Starting `alex-host-loop.exe` on the *same* device credential makes two loops claim one job; the
+  second claim honestly reports `host_result_unknown` and the real result is dropped. Harnesses use
+  the window's service; the headless loop is only for a windowless E2E.
+- **Permission acceptance is two harnesses, both on the native host (no VM).**
+  `artifacts/acceptance-127/live/permissions_e2e_host.py` covers allow-once, the honest "no
+  workspace, no rule" answer and cancel on an explicit run;
+  `artifacts/acceptance-127/live/permissions_task_e2e.py` drives real tasks with the deterministic
+  staging model: remember once per tool, autonomy into the next task, revocation asking again, and a
+  trusted workspace finishing twelve tool calls with no dialogs. Both need
+  `artifacts/acceptance-127/staging/refresh-stage.ps1` and the detached fake model
+  (`staging/start_fake_detached.py`).

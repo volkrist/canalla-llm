@@ -33,6 +33,17 @@ database, but no live turn was left to consume it. Both were user-visible defect
 The response never waits for step 6: the schedule runs on a timer thread, because a client that
 waited three extra seconds for its `200` would conclude the click did nothing.
 
+Step 6 is also why the window re-reads the run list on its own: a task resumed by the backend
+creates its next run with no stream of this window's making. `useChat` asks `/tools/runs` every
+five seconds while a chat is open (visible window, no live stream, unchanged payload skipped), so a
+new confirmation appears without a reload. Bounded and cheap on purpose: the request is local, the
+result is compare-before-set, and a backend that is restarting is not an error worth a banner.
+
+A run that belongs to no task has no workspace to bind a rule to. The dialog still offers
+"Разрешить и запомнить здесь", and the answer is the honest one: the decision holds for this exact
+payload, the response carries `remembered: null`, and the panel says «Правило не сохранено: у
+действия нет рабочего пространства» instead of promising a rule that does not exist.
+
 ## What a saved rule covers
 
 A rule is a row in `tool_permissions` (migration `0018`), bound to:
