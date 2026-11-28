@@ -266,10 +266,19 @@ def main() -> int:
     from .backup.archive import cleanup_staging
     from .backup.restore import cleanup_restore_leftovers
 
+    # Every phase boundary is logged with its own name. A startup that blocks used to leave a log
+    # that ended after "startup" with no way to tell whether the database lock, the backup, the
+    # migration or uvicorn was the phase it never left (the 2026-11-28 clean-VM relaunch).
+    logging_status("startup_phase=data_root_ready")
     cleanup_staging(layout["root"])
     cleanup_restore_leftovers(layout["root"])
+    logging_status("startup_phase=staging_cleaned")
 
     state = migration_state(layout["db"])
+    logging_status(
+        "startup_phase=migration_state current=%s head=%s pending=%s ahead=%s fresh=%s"
+        % (state["current"], state["head"], state["pending"], state["ahead"], state["fresh"])
+    )
     backup: dict | None = None
     if state["ahead"]:
         # The database was written by a newer build. Alembic cannot move it backwards, and
@@ -291,6 +300,7 @@ def main() -> int:
         )
         return DATABASE_AHEAD_EXIT_FAILED
     if state["pending"]:
+        logging_status("startup_phase=pre_upgrade_backup_start")
         backup = pre_upgrade_backup(layout, state)
         if backup is None:
             # Fail closed: without a verified backup there is no destructive migration.
@@ -306,10 +316,13 @@ def main() -> int:
             )
             sys.stderr.write("ALEX_RUNTIME_ERROR pre_upgrade_backup_failed\n")
             return PRE_UPGRADE_BACKUP_EXIT_FAILED
+        logging_status("startup_phase=pre_upgrade_backup_ok")
 
     try:
+        logging_status("startup_phase=migrate_start")
         migrate()
         logging_status("migration_ok")
+        logging_status("startup_phase=migrate_ok")
     except Exception as error:
         logging_status(f"migration_failed {type(error).__name__}")
         write_migration_record(
@@ -341,6 +354,7 @@ def main() -> int:
 
     from app.main import app as fastapi_app
 
+    logging_status("startup_phase=uvicorn_start port=%s" % port)
     uvicorn.run(fastapi_app, host=host, port=port, workers=1, factory=False, log_config=None)
     return 0
 

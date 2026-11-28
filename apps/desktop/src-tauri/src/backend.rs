@@ -587,6 +587,17 @@ fn spawn_owned(port: u16, instance: &str, secret: &str) -> Result<Live, String> 
     };
     let job = crate::platform::own_child(&child);
     let pid = child.id();
+    // Whether the child really received the kill-on-close Job Object is the difference between a
+    // force-killed desktop that takes its sidecar with it and one that leaves it behind. Recorded
+    // at spawn time, because a forced kill never reaches the stop path that used to log it.
+    crate::diag::event(
+        "spawn_owned",
+        serde_json::json!({
+            "child_pid": pid,
+            "port": port,
+            "job_assigned": job.is_some(),
+        }),
+    );
     write_lock(&root, pid, port, instance, true);
     Ok(Live {
         child: Some(child),

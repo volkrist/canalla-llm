@@ -1,0 +1,65 @@
+STAGE_EXE_SHA256 71467131c7de4f706e831ce2e80bc56f9a31513017b577657c4888a18167c24c
+STAGE_SIDECAR_SHA256 717702a5a2ec646506eb7b177e2e8f5ed8c773557fab0e1f763685d773095e10
+DB_AT_START exists=True bytes=487424
+PHASE1 first launch (backup + 0017 -> 0018 migration)
+APP1_PID 17388
+HEALTH1_SECONDS 10
+LOCK1 {"instance":"3a1533602fdeb2d30dcabbd63b4cd288","owned":true,"pid":17052,"port":8000}
+BACKEND_BEFORE_KILL count=1 pids=17052 parents=17388
+PHASE2 force-kill the desktop only
+SIDECAR_GONE_AFTER_SECONDS 0.1
+PORT_AFTER_KILL_LISTENING False
+PHASE3 relaunch
+APP2_PID 16216
+HEALTH2_SECONDS 7
+LOCK2 {"instance":"5c420aaedf2264d76f4f29d73e30ec91","owned":true,"pid":10464,"port":8000}
+BACKEND_AFTER_RELAUNCH count=1 pids=10464
+PHASE4 third launch after another force-kill
+APP3_PID 14564
+HEALTH3_SECONDS 7
+LEFTOVER_BACKENDS 0
+DB_AT_END exists=True bytes=487424
+BACKUP_FILES 4
+--- supervisor.jsonl ---
+{"kind":"ensure_enter","mono_ms":0,"origin":"ensure","pid":17388,"seq":0,"utc_ms":1795860040976}
+{"kind":"ensure_enter","mono_ms":616,"origin":"ensure","pid":17388,"seq":1,"utc_ms":1795860041592}
+{"child_pid":17052,"instance":"3a1533602fdeb2d30dcabbd63b4cd288","kind":"spawn","mode":"Packaged","mono_ms":1335,"pid":17388,"port":8000,"restarts":0,"seq":2,"utc_ms":1795860042312}
+{"child_pid":17052,"elapsed_ms":7335,"kind":"ready","mono_ms":8672,"pid":17388,"port":8000,"probes":13,"seq":3,"utc_ms":1795860049648}
+{"kind":"ensure_enter","mono_ms":0,"origin":"ensure","pid":16216,"seq":0,"utc_ms":1795860053881}
+{"kind":"ensure_enter","mono_ms":611,"origin":"ensure","pid":16216,"seq":1,"utc_ms":1795860054493}
+{"child_pid":10464,"instance":"5c420aaedf2264d76f4f29d73e30ec91","kind":"spawn","mode":"Packaged","mono_ms":1189,"pid":16216,"port":8000,"restarts":0,"seq":2,"utc_ms":1795860055071}
+{"child_pid":10464,"elapsed_ms":4987,"kind":"ready","mono_ms":6177,"pid":16216,"port":8000,"probes":9,"seq":3,"utc_ms":1795860060059}
+{"kind":"ensure_enter","mono_ms":0,"origin":"ensure","pid":14564,"seq":0,"utc_ms":1795860061519}
+{"kind":"ensure_enter","mono_ms":621,"origin":"ensure","pid":14564,"seq":1,"utc_ms":1795860062141}
+{"child_pid":15256,"instance":"5b73698a43dda8f57835982e7b1036f5","kind":"spawn","mode":"Packaged","mono_ms":1154,"pid":14564,"port":8000,"restarts":0,"seq":2,"utc_ms":1795860062674}
+{"child_pid":15256,"elapsed_ms":5251,"kind":"ready","mono_ms":6406,"pid":14564,"port":8000,"probes":9,"seq":3,"utc_ms":1795860067925}
+--- backend.log phase markers ---
+2026-11-28 19:00:43,841 INFO alex.runtime startup_phase=data_root_ready
+2026-11-28 19:00:43,841 INFO alex.runtime startup_phase=staging_cleaned
+2026-11-28 19:00:44,862 INFO alex.runtime startup_phase=migration_state current=0017 head=0018 pending=True ahead=False fresh=False
+2026-11-28 19:00:44,862 INFO alex.runtime startup_phase=pre_upgrade_backup_start
+2026-11-28 19:00:44,946 INFO app.backup.archive backup_created id=20261128T100044Z-pre_upgrade kind=pre_upgrade files=2 bytes=487671 revision=0017
+2026-11-28 19:00:44,946 INFO alex.runtime pre_upgrade_backup_ok id=20261128T100044Z-pre_upgrade files=2 bytes=487671 revision=0017
+2026-11-28 19:00:44,946 INFO alex.runtime startup_phase=pre_upgrade_backup_ok
+2026-11-28 19:00:44,946 INFO alex.runtime startup_phase=migrate_start
+2026-11-28 19:00:45,643 INFO alex.runtime migration_ok
+2026-11-28 19:00:45,643 INFO alex.runtime startup_phase=migrate_ok
+2026-11-28 19:00:48,346 INFO alex.runtime startup_phase=uvicorn_start port=8000
+2026-11-28 19:00:49,247 INFO uvicorn.error Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+2026-11-28 19:00:55,558 INFO alex.runtime startup_phase=data_root_ready
+2026-11-28 19:00:55,558 INFO alex.runtime startup_phase=staging_cleaned
+2026-11-28 19:00:56,231 INFO alex.runtime startup_phase=migration_state current=0018 head=0018 pending=False ahead=False fresh=False
+2026-11-28 19:00:56,233 INFO alex.runtime startup_phase=migrate_start
+2026-11-28 19:00:56,828 INFO alex.runtime migration_ok
+2026-11-28 19:00:56,830 INFO alex.runtime startup_phase=migrate_ok
+2026-11-28 19:00:58,510 INFO alex.runtime startup_phase=uvicorn_start port=8000
+2026-11-28 19:00:59,642 INFO uvicorn.error Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+2026-11-28 19:01:03,142 INFO alex.runtime startup_phase=data_root_ready
+2026-11-28 19:01:03,144 INFO alex.runtime startup_phase=staging_cleaned
+2026-11-28 19:01:03,828 INFO alex.runtime startup_phase=migration_state current=0018 head=0018 pending=False ahead=False fresh=False
+2026-11-28 19:01:03,830 INFO alex.runtime startup_phase=migrate_start
+2026-11-28 19:01:04,402 INFO alex.runtime migration_ok
+2026-11-28 19:01:04,402 INFO alex.runtime startup_phase=migrate_ok
+2026-11-28 19:01:05,977 INFO alex.runtime startup_phase=uvicorn_start port=8000
+2026-11-28 19:01:07,069 INFO uvicorn.error Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+HOST_RELAUNCH_PASS
