@@ -8,6 +8,7 @@ param([switch]$Stop, [switch]$Live)
 # product's own allocator. One Pod at a time, the user's own money policy, background monitor on
 # so the startup deadline and the idle stop are live.
 $stage = Join-Path $env:TEMP 'canalla-127-stage'
+$repo = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $exe = Join-Path $stage 'alex-llm.exe'
 $fake = Join-Path $stage 'fake'
 $logs = Join-Path $stage 'logs'
@@ -16,6 +17,14 @@ function Stop-Stage {
   Get-Process -Name 'alex-llm' -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force }
   Get-Process -Name 'alex-backend' -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force }
   Get-Process -Name 'alex-host-loop' -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force }
+  # The dev-owned backend runs as `python -m app.runtime_entry`, so a name filter for the packaged
+  # binary never matches it. A leftover one keeps port 8000 and the next window adopts it as an
+  # external backend — which is exactly how a `-Live` relaunch once kept talking to the static
+  # staging model. The command line is the only stable identifier; production is packaged, never
+  # python.
+  Get-CimInstance Win32_Process -Filter "Name = 'python.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -match 'app\.runtime_entry' } |
+    ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force } catch { } }
 }
 
 if ($Stop) {
@@ -35,7 +44,7 @@ $env:ALEX_DEVICE_DIR = Join-Path $stage 'device'
 $env:ALEX_DEVICE_CREDENTIAL_TARGET = 'Canalla LLM/staging/127'
 $env:ALEX_RUNTIME_MODE = 'dev_owned'
 $env:ALEX_AI_MODE = 'direct'
-$env:ALEX_BACKEND_PYTHON = (Resolve-Path 'apps\backend\.venv\Scripts\python.exe').Path
+$env:ALEX_BACKEND_PYTHON = (Resolve-Path (Join-Path $repo 'apps\backend\.venv\Scripts\python.exe')).Path
 $env:LLM_PROVIDER = 'llamacpp'
 $env:ALEX_WORKSPACE_ROOTS = (Join-Path $stage 'workspace')
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9243'

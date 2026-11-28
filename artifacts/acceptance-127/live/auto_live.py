@@ -125,6 +125,7 @@ def main() -> int:
                 capture_output=True,
                 text=True,
                 timeout=180,
+                cwd=str(REPO),
             )
             log(f"stage relaunch rc={launched.returncode} {launched.stdout.strip()[:120]}")
             if not wait_health(120):

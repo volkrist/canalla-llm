@@ -1,0 +1,14 @@
+{
+ "kind": "native-host permission chain in the real Tauri window",
+ "window": "shipped frontend bundle, staging data root, real device host",
+ "chat": "3b7ab302-d70d-4255-a628-b07195fa3a5f",
+ "steps": [
+  "chat 3b7ab302-d70d-4255-a628-b07195fa3a5f",
+  "device online",
+  "chat selected in the window",
+  "allow once: dialog closed, tool completed, file written",
+  "remember without a workspace: tool ran, no rule, honest notice",
+  "third call: asked again (no unscoped rule), cancel wrote nothing"
+ ],
+ "verdict": "PASS"
+}

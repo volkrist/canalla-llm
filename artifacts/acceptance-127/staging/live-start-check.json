@@ -1,0 +1,42 @@
+﻿{
+    "kind":  "live staging start without a Pod",
+    "started":  "2026-11-28T22:58:40.3683898+09:00",
+    "port_free_before":  true,
+    "launch":  "launched mode=live",
+    "health_wait_seconds":  7.6,
+    "health":  {
+                   "status":  "ok",
+                   "provider":  "llamacpp",
+                   "llm_ready":  false,
+                   "product":  "alex-llm",
+                   "version":  "1.2.7",
+                   "runtime_protocol_version":  1,
+                   "instance":  "05d74e751c9930a1d10e0866cbd29751"
+               },
+    "healthy":  true,
+    "processes":  [
+                      "alex-llm.exe pid=14808 ppid=9988 path=C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\alex-llm.exe",
+                      "python.exe pid=3120 ppid=14808 path=C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\apps\\backend\\.venv\\Scripts\\python.exe",
+                      "python.exe pid=1608 ppid=3120 path=C:\\Users\\Volkr\\AppData\\Local\\Programs\\Python\\Python312\\python.exe"
+                  ],
+    "port8000_pid":  1608,
+    "startup_phases":  [
+                           "2026-11-28 22:58:51,257 INFO alex.runtime startup_phase=data_root_ready",
+                           "2026-11-28 22:58:51,257 INFO alex.runtime startup_phase=staging_cleaned",
+                           "2026-11-28 22:58:52,252 INFO alex.runtime startup_phase=migration_state current=0018 head=0018 pending=False ahead=False fresh=False",
+                           "2026-11-28 22:58:52,253 INFO alex.runtime startup_phase=migrate_start",
+                           "2026-11-28 22:58:52,982 INFO alex.runtime migration_ok",
+                           "2026-11-28 22:58:52,982 INFO alex.runtime startup_phase=migrate_ok",
+                           "2026-11-28 22:58:54,645 INFO alex.runtime startup_phase=uvicorn_start port=8000",
+                           "2026-11-28 22:58:54,693 INFO uvicorn.error Started server process [1608]",
+                           "2026-11-28 22:58:54,693 INFO uvicorn.error Waiting for application startup.",
+                           "2026-11-28 22:58:55,296 INFO uvicorn.error Application startup complete.",
+                           "2026-11-28 22:58:55,298 INFO uvicorn.error Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)",
+                           "2026-11-28 22:58:56,396 INFO uvicorn.error 127.0.0.1:52403 - \"WebSocket /ws/presence?[redacted]\" [accepted]",
+                           "2026-11-28 22:58:56,397 INFO uvicorn.error connection open",
+                           "2026-11-28 22:58:56,588 ERROR asyncio Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)",
+                           "Traceback (most recent call last):",
+                           "ConnectionResetError: [WinError 10054] Удаленный хост принудительно разорвал существующее подключение"
+                       ],
+    "verdict":  "PASS"
+}

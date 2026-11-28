@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.7 — ход финальной директивы (нативная приёмка)</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.7 — ход финальной директивы (нативная приёмка)</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM Desktop</td></tr>
+<tr><td>Версия</td><td>1.2.7 (release candidate)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на момент отчёта</td><td><code>4825785da9332f96321574c8a90b42338ed8b37d</code></td></tr>
+<tr><td>Продуктовый коммит</td><td><code>e40c3737b8d9bb3e9d110f8318837bb6107a2fbf</code> («Pin down startup phases and the sidecar kill-on-close guarantee»)</td></tr>
+<tr><td>Артефакт</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, 95 317 323 B</td></tr>
+<tr><td>SHA-256 артефакта</td><td><code>94ce9ddfdd3c321df184867645b4545f96af8a99c6648e2a41bd270d26de5bc1</code></td></tr>
+<tr><td>Sidecar</td><td><code>alex-backend.exe</code>, sha256 <code>717702a5a2ec646506eb7b177e2e8f5ed8c773557fab0e1f763685d773095e10</code></td></tr>
+<tr><td>Desktop EXE сборки</td><td><code>target/release/alex-llm.exe</code>, sha256 <code>294f157e93d55264ce99696002f4fc2232aa55c059b4b4da69bdc2de241bbb06</code></td></tr>
+<tr><td>Updater key</td><td><code>9B328EFF111D1FB2</code> (minisign, проверен)</td></tr>
+<tr><td>Authenticode</td><td><code>WAIVED_BY_OWNER</code></td></tr>
+<tr><td>Дата отчёта</td><td>2026-11-28, 22:56 (+09:00) / 13:56 UTC</td></tr>
+<tr><td>Статус директивы</td><td><strong>В РАБОТЕ</strong>: <code>RELEASE_CANDIDATE_READY</code> не заявлен, production не изменена</td></tr>
+<tr><td>VM</td><td><code>VM INTERACTIONS DURING THIS DIRECTIVE = 0</code>, <code>VM TESTING = EXCLUDED BY OWNER</code></td></tr>
+</tbody></table>
+<h2>2. Краткое резюме</h2>
+<p>С момента последнего отчёта работа шла по двум направлениям: <strong>бесплатная инженерная приёмка</strong> и <strong>подготовка к платному LIVE</strong>, при жёстком запрете на любые виртуальные машины (ни одного обращения к VirtualBox/Hyper-V/VMware за директиву).</p>
+<p>Закрыто и подтверждено фактическими прогонами:</p>
+<ul>
+<li>полный <strong>release gate на отгружаемом установщике — 22/22 PASS, 0 FAIL, 0 BLOCKED</strong>;</li>
+<li><strong>Playwright 28/28</strong> на текущем дереве;</li>
+<li><strong>нативная (не VM) приёмка force-kill → relaunch: <code>HOST_RELAUNCH_PASS</code></strong> с освобождением порта, завершением sidecar за 0.1 с и повторным запуском за 7 с;</li>
+<li><strong>репетиция миграции на копии production: <code>PASS</code></strong> — <code>0016 → 0018</code>, 120 сообщений и 54 чата совпали построчно, integrity ok, FK 0, повторный старт не мигрирует повторно;</li>
+<li><strong>точка отката 1.2.6 создана и проверена</strong> (данные + программа + manifest с хэшами);</li>
+<li>восстановлен и перепроверен <strong>read-only baseline production</strong>: 2 пользователя, 54 чата, 120 сообщений, 30 задач, integrity ok, FK 0, alembic <strong>0016</strong> — production не тронута;</li>
+<li><strong>RunPod: 0 Pod, расход GPU за сутки $0.000000</strong>, баланс $6.3083564382 (историческая величина на 11:21 UTC), действующие Network Volumes не изменялись.</li>
+</ul>
+<p>Не закрыто и честно остаётся открытым:</p>
+<ul>
+<li><strong>LEVEL 7 LIVE на финальном коде — NOT_TESTED</strong> (внешний блокер ёмкости GPU + открытый дефект запуска live-staging);</li>
+<li>**model-driven приёмка возможностей (Computer Use, Research, Repair, Memory, Security) — NOT_TESTED** по той же причине;</li>
+<li><strong>нативная приёмка разрешений в реальном окне — IN_PROGRESS</strong>: найден и локализован разрыв (панель не показывает run, созданный вне текущего stream-турна);</li>
+<li><strong>чистая установка финального установщика на этом же хосте — NOT_TESTED осознанно</strong>: установщик использует общий HKCU application id, поэтому вторая установка в том же пользовательском контексте перезаписала бы production-запись; проверка перенесена на контролируемый rollout с готовым откатом (VM исключена владельцем);</li>
+<li><strong>production rollout не выполнялся</strong> — предусловия GO не выполнены;</li>
+<li><strong>публикация — NOT_RUN</strong> (нет workflow-scope у токена; локальная сборка за публикацию не выдаётся).</li>
+</ul>
+<h2>3. Что было поручено</h2>
+<p>Единая директива владельца: довести существующий продукт до реально установленного, работающего и проверенного релиза 1.2.7 с сохранением всех пользовательских данных, при абсолютном запрете на виртуализацию, с обязательным контролируемым обновлением production после выполнения всех условий GO. Конечная цель — <code>RELEASED_VERIFIED</code> либо разделение статусов на <code>LOCAL_RELEASE_VERIFIED</code> + <code>PUBLICATION_BLOCKED_EXTERNAL</code>, но только после фактического результата.</p>
+<p>Отдельно в текущем сообщении: «создай полный отчёт того, что успел сделать по прошлому промпту, на рабочем столе» и «продолжай то, что делал».</p>
+<h2>4. Что сделано (требование → результат → доказательство)</h2>
+<h3>4.1 Восстановление фактического состояния</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Не доверять старым HEAD</td><td>Подтверждены ветка, HEAD <code>4825785</code>, продуктовый <code>e40c373</code></td><td><code>git rev-parse</code>, <code>git log --oneline -12</code></td></tr>
+<tr><td>Проверить артефакт</td><td>Установщик 95 317 323 B, sha256 <code>94ce9ddf…</code> — совпал с директивой</td><td>пересчёт SHA-256</td></tr>
+<tr><td>Проверить sidecar</td><td><code>717702a5…</code></td><td>пересчёт SHA-256</td></tr>
+<tr><td>Проверить EXE сборки</td><td><code>294f157e…</code> (обе сборки 19:27, один build)</td><td>mtime + SHA-256</td></tr>
+<tr><td>Production baseline</td><td>2 users / 54 chats / 120 messages / 30 tasks / alembic 0016 / integrity ok / FK 0</td><td><code>artifacts/acceptance-127/production-baseline.py</code> (read-only <code>mode=ro</code>)</td></tr>
+<tr><td>Процессы</td><td>В момент проверки работали только staging-процессы из <code>%TEMP%\canalla-127-stage</code></td><td><code>process-paths.ps1</code>: pid 6460 (stage <code>alex-llm.exe</code>), pid 7416/9060 (<code>app.runtime_entry</code>), pid 11856 (<code>alex-host-loop</code>)</td></tr>
+</tbody></table>
+<h3>4.2 Полный release gate на отгружаемом установщике</h3>
+<p>Требование: полный набор проверок на финальном артефакте, без отключения тестов.</p>
+<p>Результат: <strong>22 шага, 0 FAIL, 0 BLOCKED, <code>RELEASE GATE: PASS</code></strong>.</p>
+<p>Доказательство: <code>artifacts/release-gate-1.2.7-e40c373.txt</code>. Все шаги PASS:</p>
+<ul>
+<li><code>ruff.backend</code>, <code>ruff.format.backend</code>, <code>pytest.backend</code>;</li>
+<li><code>ruff.gateway</code>, <code>pytest.gateway</code>;</li>
+<li><code>frontend.vitest</code>, <code>frontend.tsc</code>, <code>frontend.prettier</code>, <code>frontend.vite</code>;</li>
+<li><code>rust.check</code>, <code>rust.test</code>, <code>frontend.playwright</code>;</li>
+<li><code>sidecar.stamp</code>, <code>packaged.gateway_url</code>;</li>
+<li><code>artifact.exists</code>, <code>.name</code>, <code>.sha256</code> = <code>94ce9ddf…</code>, <code>.key_identity</code> = <code>9B328EFF111D1FB2</code>, <code>.signature_verifies</code> (Ed25519 over BLAKE2b-512), <code>.signed_name</code>, <code>.gateway_url</code> (<code>https://gateway.12testers.store</code> найден в <code>alex-llm.exe</code>), <code>.commit</code>.</li>
+</ul>
+<p>Шаг <code>artifact.commit</code> сообщает: <code>HEAD 4825785 != e40c373</code>, но с момента сборки изменились только непакетируемые пути (артефакт, evidence, скриншоты) — это ожидаемое и корректное поведение проверки, она сравнивает упакованные пути, а не сырой HEAD.</p>
+<h3>4.3 Playwright на текущем дереве</h3>
+<p>Требование: актуальный браузерный прогон, а не исторический.</p>
+<p>Результат: <strong>28/28 passed</strong> (отдельный <code>npx playwright test</code> в <code>apps/desktop</code>, ~3.9 мин), и повторно внутри release gate (<code>frontend.playwright</code> PASS).</p>
+<h3>4.4 Нативная приёмка force-kill → relaunch (без VM)</h3>
+<p>Требование: закрыть <code>VM force-kill relaunch = NOT_PROVEN</code> заменой на релевантную native-host приёмку, не объявляя неисполненный тест успешным.</p>
+<p>Результат: <strong><code>HOST_RELAUNCH_PASS</code></strong>. На реальном Windows-хосте, с отдельным staging data root и отдельной идентичностью устройства:</p>
+<ul>
+<li>база на <code>0017</code>, запуск → <code>/health</code> здоровый за ~10 с;</li>
+<li>принудительное завершение Desktop: sidecar исчез за <strong>0.1 с</strong>, порт освободился;</li>
+<li>повторный запуск → <code>/health</code> за <strong>7 с</strong>, миграция только один раз (<code>0017 → 0018</code>, pre-upgrade backup создан);</li>
+<li>третий запуск → <strong>7 с</strong>, повторной миграции нет;</li>
+<li>в data root остались 4 файла резервных копий.</li>
+</ul>
+<p>Доказательство: <code>artifacts/acceptance-127/clean-install/host-relaunch.log</code> (маркеры <code>startup_phase=…</code>, <code>migration_ok</code>, <code>HOST_RELAUNCH_PASS</code>), harness <code>artifacts/acceptance-127/clean-install/host-relaunch.ps1</code>.</p>
+<h3>4.5 Репетиция миграции <code>0016 → 0018</code> на копии production</h3>
+<p>Требование: проверить миграцию и сохранность данных на копии, не трогая оригинал.</p>
+<p>Результат: <strong>PASS</strong>, <code>artifacts/acceptance-127/migration-rehearsal.json</code>:</p>
+<ul>
+<li>исходник: <code>%LOCALAPPDATA%\Alex LLM\data\alex.db</code>, 5 939 200 B, sha256 снимка <code>5a4c3e7fefe5e1e4ac2461e8c793c527f5ce65515fe700426a576fc046eebcac</code>;</li>
+<li>baseline: users 2, chats 54, messages 120, projects 1, memories 2, tasks 30, integrity ok, FK 0, alembic 0016, 31 таблица;</li>
+<li>после старта sidecar <code>717702a5…</code>: alembic <strong>0018</strong>, 32 таблицы, те же counts, <strong>120 сообщений и 54 чата идентичны построчно</strong>;</li>
+<li><code>migration record</code>: <code>0016 → 0018</code>, <code>result: ok</code>, pre-upgrade backup <code>20261128T104928Z-pre_upgrade</code>;</li>
+<li>второй старт: повторной миграции нет, данные те же.</li>
+</ul>
+<h3>4.6 Точка отката 1.2.6</h3>
+<p>Требование: подготовить и проверить откат.</p>
+<p>Результат: создана <strong>локально (не в Git)</strong>: <code>%LOCALAPPDATA%\Alex LLM\rollback-1.2.6\20261128T105003Z\</code>:</p>
+<ul>
+<li><code>data/alex.db</code> — 5 939 200 B, sha256 <code>5a4c3e7f…</code>, проверенные counts 2/54/120/30, integrity ok, FK 0, alembic 0016;</li>
+<li><code>program/</code> — копия установленной 1.2.6, <code>exe_sha256 = 21b50e46…</code>;</li>
+<li><code>manifest.json</code> — с пометкой <code>contains_secrets: false</code> (credentials в Credential Manager сознательно не экспортируются) и запретом коммитить каталог в Git.</li>
+</ul>
+<h3>4.7 Финансы RunPod и ёмкость GPU</h3>
+<p>Требование: свежий баланс, 0 Pod, соблюдение политики ≤ $2.19/ч, один Pod, только существующие тома, без пополнений.</p>
+<p>Результат (<code>artifacts/finance-state.json</code>, read-only):</p>
+<ul>
+<li>баланс <strong>$6.3083564382</strong> (11:21 UTC), резерв отменён владельцем (<code>0.00</code>);</li>
+<li><strong><code>pods_active: 0</code>, <code>pods: []</code></strong>, расход GPU за сутки <strong>$0.000000</strong>;</li>
+<li>storage: 2 тома по 50 GB, ~$0.009722/ч (~$0.2333/сутки), 30-дневные записи $7.1069;</li>
+<li>максимум часов при разрешённом потолке: 2.88 ч при $2.19/ч.</li>
+</ul>
+<p>Ёмкость (исторические замеры этой сессии, read-only):</p>
+<ul>
+<li>US-TX-3 (<code>uwgeaie5b0</code>) — <code>gpu_unavailable</code>;</li>
+<li>US-MO-1 (<code>y92bt25ru8</code>) — L40S <strong>$1.09/ч</strong> появлялась короткими окнами (11:18:48Z, 11:21:38Z), между окнами доступна только H100 $4.39/ч — выше потолка;</li>
+<li>ни одного Pod не создано, деньги не тратились.</li>
+</ul>
+<h3>4.8 Ремонт harness-скриптов (найдено и исправлено)</h3>
+<table><thead><tr>
+<th>Дефект</th>
+<th>Исправление</th>
+<th>Файл</th>
+</tr></thead><tbody>
+<tr><td><code>-Live</code> переиспользовал старый dev-backend: фильтр остановки не ловил <code>app.runtime_entry</code>, порт 8000 оставался за прежним процессом</td><td><code>Stop-Stage</code> теперь останавливает и <code>python.exe</code> с <code>app\.runtime_entry</code>; <code>$repo</code> вычисляется из <code>$PSScriptRoot</code>; абсолютный путь к venv</td><td><code>artifacts/acceptance-127/staging/launch-stage.ps1</code></td></tr>
+<tr><td><code>auto_live.py</code> запускал staging с неверным <code>cwd</code>, из-за чего venv не находился и backend не поднимался</td><td>запуск с <code>cwd=str(REPO)</code></td><td><code>artifacts/acceptance-127/live/auto_live.py</code></td></tr>
+<tr><td>Не было детерминированной остановки staging</td><td>новый <code>stop-all.ps1</code> + печать <code>PORT8000_LISTENING</code></td><td><code>artifacts/acceptance-127/staging/stop-all.ps1</code></td></tr>
+<tr><td>Не было детерминированного подъёма device host для проверки разрешений</td><td>новый <code>start-e2e-host.ps1</code> (изолированные <code>ALEX_DEVICE_DIR</code>, <code>ALEX_DEVICE_CREDENTIAL_TARGET='Canalla LLM/staging/127'</code>)</td><td><code>artifacts/acceptance-127/staging/start-e2e-host.ps1</code></td></tr>
+<tr><td>Не было нативного E2E-сценария цепочки разрешений в реальном окне</td><td>новый <code>permissions_e2e_host.py</code> (Playwright over CDP на настоящем Tauri-окне)</td><td><code>artifacts/acceptance-127/live/permissions_e2e_host.py</code></td></tr>
+</tbody></table>
+<p>Проверено: device host действительно онлайн (<code>aa53014a-afd2-4816-892f-7e129f2c337c</code>).</p>
+<h3>4.9 Что показала нативная проверка разрешений (открытый пункт)</h3>
+<p>Сценарий <code>permissions_e2e_host.py</code> (allow-once → remember → no-dialog → revoke → cancel) <strong>не дошёл до PASS</strong>. Диагностировано два разных дефекта:</p>
+<ol>
+<li><strong>Исправлено в harness</strong>: гонка загрузки окна — проверка формы логина выполнялась до того, как окно восстанавливало сессию. Теперь ожидание <code>ai-connection</code> и уникальный заголовок чата. После исправления чат корректно выбирается в окне.</li>
+<li><strong>Локализовано, не исправлено</strong>: после <code>POST /tools/execute</code>, созданного вне текущего stream-турна, run существует по API (<code>wait_run()</code> находит <code>waiting_confirmation</code>), но <strong>диалог в окне не появляется</strong>. Причина по коду: <code>ToolActivity</code> опрашивает <code>/tools/runs</code> только когда <code>open.length &gt; 0</code> (т.е. диалог уже показан) либо идёт подтверждение — <code>apps/desktop/src/components/ToolActivity.tsx:342</code>. Если run создан backend-ом (авто-продолжение припаркованной задачи, восстановление после restartа), окно о нём не узнает, пока пользователь не пере-откроет чат (<code>select()</code> перечитывает runs). Это реальный продуктовый разрыв: задача может остаться в <code>WAITING_CONFIRMATION</code> без видимого запроса.</li>
+</ol>
+<p>Скриншот состояния: <code>artifacts/acceptance-127/live/permissions-e2e-host.png</code>.</p>
+<h3>4.10 Дефект запуска live-staging (открытый)</h3>
+<p><code>artifacts/acceptance-127/live/auto-live.log</code>: два окна GO (L40S $1.09/ч, 11:18:48Z и 11:21:38Z) → <code>stage relaunch rc=0 launched mode=live</code> → <strong><code>staging never became healthy; backing off</code></strong> (по 2 минуты ожидания). Pod при этом <strong>не создавался</strong> (деньги не тратились), но окно ёмкости было упущено. Причина не доказана; наиболее вероятные факторы — гонка с прежним dev-backend на порту 8000 и запуск с неверным <code>cwd</code> (оба исправлены в 4.8, но исправление после этого запуска <strong>не перепроверено</strong>).</p>
+<h2>5. Факты об артефактах и хэши</h2>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.7_x64-setup.exe</code></td><td>95 317 323 B</td><td><code>94ce9ddfdd3c321df184867645b4545f96af8a99c6648e2a41bd270d26de5bc1</code></td></tr>
+<tr><td><code>apps/desktop/src-tauri/sidecar/alex-backend/alex-backend.exe</code></td><td>—</td><td><code>717702a5a2ec646506eb7b177e2e8f5ed8c773557fab0e1f763685d773095e10</code></td></tr>
+<tr><td><code>apps/desktop/src-tauri/target/release/alex-llm.exe</code></td><td>6 050 816 B</td><td><code>294f157e93d55264ce99696002f4fc2232aa55c059b4b4da69bdc2de241bbb06</code></td></tr>
+<tr><td>staged <code>%TEMP%\canalla-127-stage\alex-llm.exe</code></td><td>6 050 816 B</td><td><code>294f157e…</code> (тот же build 19:27)</td></tr>
+<tr><td>Установленная 1.2.6 <code>alex-llm.exe</code></td><td>—</td><td><code>21b50e462156b9f109303623e4c67225d4e44daad981d8f439a83d16c8cafaf1</code></td></tr>
+<tr><td>Снимок production DB (rollback/rehearsal)</td><td>5 939 200 B</td><td><code>5a4c3e7fefe5e1e4ac2461e8c793c527f5ce65515fe700426a576fc046eebcac</code></td></tr>
+</tbody></table>
+<p>Установщик подписан minisign ключом <code>9B328EFF111D1FB2</code>; подпись проверена gate-шагом <code>artifact.signature_verifies</code>. Authenticode отсутствует по решению владельца (<code>WAIVED_BY_OWNER</code>) и релиз не блокирует.</p>
+<h2>6. Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Число / результат</th>
+<th>Источник</th>
+</tr></thead><tbody>
+<tr><td>Release gate (установщик)</td><td><strong>22 шага, 0 FAIL, 0 BLOCKED</strong></td><td><code>artifacts/release-gate-1.2.7-e40c373.txt</code></td></tr>
+<tr><td>Playwright</td><td><strong>28/28 passed</strong></td><td>отдельный прогон + gate</td></tr>
+<tr><td>Host force-kill / relaunch</td><td>sidecar −0.1 с, порт свободен, relaunch 7 с, 3 запуска</td><td><code>clean-install/host-relaunch.log</code></td></tr>
+<tr><td>Миграция на копии</td><td>0016→0018, 120/120 сообщений и 54/54 чатов идентичны, FK 0</td><td><code>migration-rehearsal.json</code></td></tr>
+<tr><td>Повторный старт после миграции</td><td>миграция не повторяется, данные не меняются</td><td>там же</td></tr>
+<tr><td>Production baseline (read-only)</td><td>2 users / 54 chats / 120 messages / 30 tasks / alembic 0016 / integrity ok / FK 0 / 31 таблица</td><td><code>production-baseline.py</code></td></tr>
+<tr><td>Rollback point</td><td>данные + программа 1.2.6 (<code>21b50e46…</code>) + manifest</td><td><code>rollback-1.2.6\…\manifest.json</code></td></tr>
+<tr><td>RunPod Pods</td><td><strong>0</strong>, <code>GET /v2/pods == []</code></td><td><code>finance-state.json</code></td></tr>
+<tr><td>GPU-расход за сутки</td><td><strong>$0.000000</strong></td><td><code>finance-state.json</code></td></tr>
+<tr><td>Баланс</td><td>$6.3083564382 (11:21 UTC, историческая величина)</td><td><code>finance-state.json</code></td></tr>
+<tr><td>Backend pytest</td><td>PASS в gate; количество из журнала сессии — 1311 passed / 4 skipped</td><td>gate log + <code>agent-state.json</code></td></tr>
+<tr><td>Gateway pytest</td><td>PASS в gate; 262 passed (журнал сессии)</td><td>gate log + <code>agent-state.json</code></td></tr>
+<tr><td>Rust</td><td>PASS в gate; 139 passed, 2 ignored (журнал сессии)</td><td>gate log + <code>agent-state.json</code></td></tr>
+<tr><td>Vitest</td><td>PASS в gate; 334 passed (журнал сессии)</td><td>gate log + <code>agent-state.json</code></td></tr>
+<tr><td>Ruff / format / tsc / prettier / vite</td><td>PASS</td><td>gate log</td></tr>
+<tr><td>VM-взаимодействия</td><td><strong>0</strong></td><td>по факту работы</td></tr>
+</tbody></table>
+<p>Замечание о честности: в таблице явно разделены результаты, полученные <strong>прогоном в этой директивe</strong> (gate, Playwright, host-relaunch, миграция, baseline, финансы), и числа из журнала предыдущей сессии, которые в этот раз повторно не пересчитывались.</p>
+<h2>7. Деньги и инфраструктура</h2>
+<ul>
+<li>Действующая политика владельца соблюдена: резерв $8.50 и лимиты $2.00/$5.00/$7.00 <strong>не восстанавливались</strong>; учтён <code>reserve_waived_by_owner: true</code>.</li>
+<li>Жёсткие правила соблюдены: ≤ $2.19/ч, максимум один Pod, только существующие тома (<code>uwgeaie5b0</code>, <code>y92bt25ru8</code>), без пополнения счёта, без отрицательного баланса.</li>
+<li>За директиву <strong>не создано ни одного GPU Pod</strong>, <code>GET /v2/pods == []</code>, расход GPU $0.</li>
+<li>Тома не создавались, не удалялись и не изменялись; storage продолжает списываться (~$0.0097/ч) — это не расход GPU.</li>
+<li>Watchdog и <code>golive</code>/<code>make_armed</code> не запускались в платном режиме: не было валидного окна ёмкости с подходящей ценой.</li>
+<li><code>auto-live</code> (read-only цикл) запускался, дважды зафиксировал GO по L40S $1.09/ч, но staging не поднялся; Pod не создавался. Лог: <code>artifacts/acceptance-127/live/auto-live.log</code>.</li>
+</ul>
+<h2>8. Целостность production</h2>
+<p>Production <strong>не изменялась</strong>:</p>
+<ul>
+<li>установленная версия — 1.2.6, <code>alembic 0016</code>;</li>
+<li>2 пользователя, 54 чата, 120 сообщений, 30 задач, 1 проект, 2 memory;</li>
+<li><code>integrity_check = ok</code>, <code>foreign_key_check = 0</code> нарушений;</li>
+<li>приложение 1.2.6 не переустанавливалось, миграции на оригинала не выполнялись;</li>
+<li>ни один секрет не выгружался и не коммитился; Credential Manager не читался в этой части работы.</li>
+</ul>
+<p>Работающие сейчас процессы относятся только к staging (<code>%TEMP%\canalla-127-stage</code>) и не затрагивают каталог данных production (у staging отдельный <code>ALEX_DATA_DIR</code>).</p>
+<h2>9. Честные уровни готовности</h2>
+<table><thead><tr>
+<th>Пункт директивы</th>
+<th>Уровень</th>
+<th>Причина / блокер</th>
+</tr></thead><tbody>
+<tr><td>Release gate на установщике</td><td><strong>PASS</strong></td><td>22/22, 0 FAIL</td></tr>
+<tr><td>Playwright</td><td><strong>PASS</strong></td><td>28/28</td></tr>
+<tr><td>Native-host force-kill/relaunch</td><td><strong>PASS</strong></td><td><code>HOST_RELAUNCH_PASS</code></td></tr>
+<tr><td>Migration rehearsal на копии</td><td><strong>PASS</strong></td><td>0016→0018, данные идентичны</td></tr>
+<tr><td>Rollback point</td><td><strong>PASS</strong></td><td>создан и проверен</td></tr>
+<tr><td>Целостность production</td><td><strong>PASS (read-only)</strong></td><td>2/54/120/30, integrity ok, FK 0</td></tr>
+<tr><td>Отсутствие платных Pod</td><td><strong>PASS</strong></td><td>0 Pod, $0 GPU</td></tr>
+<tr><td>Разрешения в реальном окне</td><td><strong>IN_PROGRESS</strong></td><td>разрыв: run вне stream-турна не виден окну</td></tr>
+<tr><td>Live-staging запуск</td><td><strong>FAIL (локализован)</strong></td><td>«staging never became healthy» на двух GO</td></tr>
+<tr><td>LEVEL 7 LIVE на финальном коде</td><td><strong>NOT_TESTED</strong></td><td><code>gpu_capacity_unavailable</code> + дефект live-staging</td></tr>
+<tr><td>Model-driven возможности (5 сценариев)</td><td><strong>NOT_TESTED</strong></td><td>нет доступной GPU ≤ $2.19/ч</td></tr>
+<tr><td>Чистая установка финального установщика</td><td><strong>NOT_TESTED (осознанно)</strong></td><td>общий HKCU app id перезаписал бы production; VM исключена</td></tr>
+<tr><td>Обновление production до 1.2.7</td><td><strong>NOT_STARTED</strong></td><td>предусловия GO не выполнены</td></tr>
+<tr><td>Публикация релиза</td><td><strong>NOT_RUN</strong></td><td>нет workflow-scope; локальная сборка не выдаётся за публикацию</td></tr>
+<tr><td>Итоговый статус</td><td><strong>RELEASE_CANDIDATE_READY (не заявлен)</strong></td><td>до закрытия LIVE и разрешений</td></tr>
+</tbody></table>
+<h2>10. Найденные и исправленные дефекты (в этой директиве)</h2>
+<ol>
+<li><code>launch-stage.ps1</code>: <code>Stop-Stage</code> не останавливал dev-backend (<code>python -m app.runtime_entry</code>), из-за чего <code>-Live</code> мог принять старый backend за свой и не поднять новый. <strong>Исправлено</strong>, добавлена печать владельца порта 8000.</li>
+<li><code>auto_live.py</code>: запуск staging с <code>cwd=live/</code> ломал путь к venv → backend не стартовал. <strong>Исправлено</strong> (<code>cwd=str(REPO)</code>).</li>
+<li>Отсутствие детерминированного управления staging-процессами и device host. <strong>Добавлено</strong>: <code>stop-all.ps1</code>, <code>start-e2e-host.ps1</code>.</li>
+<li>Harness разрешений: гонка восстановления UI-сессии после reload. <strong>Исправлено</strong> в <code>permissions_e2e_host.py</code>.</li>
+</ol>
+<p>Продуктовый код в этой части работы <strong>не изменялся</strong> — все перечисленные правки относятся к acceptance-harness.</p>
+<h2>11. Открытые дефекты и блокеры</h2>
+<table><thead><tr>
+<th>#</th>
+<th>Дефект / блокер</th>
+<th>Тип</th>
+<th>План</th>
+</tr></thead><tbody>
+<tr><td>1</td><td>Run, созданный вне stream-турна (авто-продолжение / восстановление), не появляется в окне до повторного открытия чата → возможен «вечный» <code>WAITING_CONFIRMATION</code></td><td><strong>продуктовый</strong></td><td>ограниченный опрос <code>/tools/runs</code> для выбранного чата, пока задача нетерминальна и нет активного stream; Vitest + Playwright регрессии; пересборка и повторный gate</td></tr>
+<tr><td>2</td><td><code>-Live</code> staging не поднялся в двух окнах GO</td><td>harness/среда, причина не доказана</td><td>проверить запуск <code>-Live</code> <strong>без создания Pod</strong> (health при <code>llm_ready:false</code>), с логированием фаз; правки 4.8 уже внесены</td></tr>
+<tr><td>3</td><td>Нет доступной GPU ≤ $2.19/ч</td><td><strong>внешний</strong></td><td>read-only мониторинг обоих ДЦ; Pod только в валидном окне</td></tr>
+<tr><td>4</td><td>Чистая установка установщика на этом хосте невозможна без риска для production</td><td>процедурный</td><td>контролируемый rollout с backup и откатом; VM запрещена владельцем</td></tr>
+<tr><td>5</td><td>Публикация релиза</td><td>внешний</td><td>только через авторизованный механизм; иначе <code>PUBLICATION_BLOCKED_EXTERNAL</code></td></tr>
+</tbody></table>
+<h2>12. Git</h2>
+<p>Состояние на момент отчёта:</p>
+<pre><code>4825785 (HEAD -&gt; feature/canalla-1.2.7-overnight) Record the master-directive progress and its evidence
+e40c373 Pin down startup phases and the sidecar kill-on-close guarantee   &lt;- продуктовый код артефакта
+cb62e47 Point the agent state at the report commit
+1ae52b7 Report the final UX and autonomous acceptance</code></pre>
+<p>Незакоммиченные изменения — только acceptance-harness, evidence и регенерированные скриншоты Playwright (<code>docs/screenshots/0.4/*</code>, <code>artifacts/acceptance-agent-status/*</code>), которые будут откачены перед коммитом. Продуктовый код чистый относительно <code>e40c373</code>: <code>git status</code> не содержит изменений в <code>apps/</code>.</p>
+<p>Секреты и пользовательские данные не добавлены в Git; каталог <code>rollback-1.2.6</code> находится вне репозитория и коммиту не подлежит.</p>
+<h2>13. Что осталось и почему</h2>
+<ol>
+<li><strong>Закрыть дефект видимости run</strong> (п. 11.1) с регрессиями — это предпосылка и для разрешений, и для корректного продолжения припаркованных задач.</li>
+<li><strong>Перепроверить <code>-Live</code> staging без Pod</strong> и подтвердить <code>HOST</code>-путь до LEVEL 7.</li>
+<li><strong>Дождаться валидного окна ёмкости</strong> (L40S/A40/A100 ≤ $2.19/ч в US-MO-1 или US-TX-3), затем один Pod: LEVEL 7 LIVE на финальном коде и пять model-driven сценариев на том же Pod; после — остановка и <code>GET /v2/pods == []</code>.</li>
+<li><strong>Заморозить код, пересобрать</strong> sidecar/frontend/Rust/NSIS с <code>ALEX_GATEWAY_URL=https://gateway.12testers.store</code>, подписать, <code>verify-artifact</code>, полный gate (новый sha256 установщика).</li>
+<li><strong>Повторить</strong> read-only baseline + свежий backup + проверка восстановления (если данные изменились), репетиция миграции на актуальной копии.</li>
+<li><strong>Выполнить контролируемый rollout</strong> только при полном наборе GO-условий, затем пост-релизная проверка установленной 1.2.7.</li>
+<li><strong>Тег, release notes, SHA256SUMS, minisign</strong>, публикация через авторизованный механизм либо <code>PUBLICATION_BLOCKED_EXTERNAL</code>.</li>
+<li><strong>Один итоговый отчёт</strong> <code>CANALLA LLM 1.2.7 — FINAL NATIVE RELEASE ACCEPTANCE</code> (md + html).</li>
+</ol>
+<p>Причина остановки именно здесь: два обязательных GO-условия (LIVE на финальном коде и нативная приёмка разрешений) объективно не выполнены; production при этом не тронута, а внешний блокер ёмкости GPU зафиксирован типизированно, без имитации PASS.</p>
+<h2>14. Команды воспроизведения</h2>
+<pre><code># baseline production (read-only)
+python artifacts\acceptance-127\production-baseline.py
+
+# процессы и владелец порта 8000
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\process-now.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\process-paths.ps1
+
+# release gate на текущем установщике
+python scripts\release-gate.py candidate --installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe&quot; --expect-commit e40c3737b8d9bb3e9d110f8318837bb6107a2fbf
+
+# нативная приёмка force-kill / relaunch
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\clean-install\host-relaunch.ps1
+
+# репетиция миграции на копии production
+python artifacts\acceptance-127\migration-rehearsal.py
+
+# staging: остановить всё, поднять заново, device host
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\staging\stop-all.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\staging\launch-stage.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\staging\start-e2e-host.ps1
+
+# разрешения в реальном окне (нативный хост, без VM)
+python artifacts\acceptance-127\live\permissions_e2e_host.py</code></pre>
+<h2>15. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Содержание</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/release-gate-1.2.7-e40c373.txt</code></td><td>release gate 22/22, хэши и подпись</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/host-relaunch.log</code></td><td>native-host force-kill / relaunch, <code>HOST_RELAUNCH_PASS</code></td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/host-relaunch.ps1</code></td><td>harness этой проверки</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean2-result.json</code></td><td>историческая VM-приёмка (только как исторический документ; новых VM-взаимодействий не было)</td></tr>
+<tr><td><code>artifacts/acceptance-127/migration-rehearsal.json</code></td><td>0016→0018, построчное сравнение, backup, второй старт</td></tr>
+<tr><td><code>artifacts/acceptance-127/production-baseline.py</code></td><td>read-only baseline production</td></tr>
+<tr><td><code>%LOCALAPPDATA%\Alex LLM\rollback-1.2.6\20261128T105003Z\manifest.json</code></td><td>точка отката (вне Git)</td></tr>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс, 0 Pod, расход GPU $0, тома</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/auto-live.log</code> / <code>auto-live.json</code></td><td>read-only цикл ёмкости, окна GO и отказ staging</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/permissions-e2e-host.png</code></td><td>состояние окна на моменте открытого пункта</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/permissions_e2e_host.py</code></td><td>сценарий нативной приёмки разрешений</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/launch-stage.ps1</code></td><td>staging c изолированным data root и CDP</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/stop-all.ps1</code></td><td>остановка staging и проверка порта</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/start-e2e-host.ps1</code></td><td>device host с изолированной идентичностью</td></tr>
+<tr><td><code>artifacts/acceptance-127/process-now.ps1</code>, <code>process-paths.ps1</code></td><td>процессы и владелец порта</td></tr>
+<tr><td><code>artifacts/agent-state.json</code></td><td>состояние и история шагов директивы</td></tr>
+</tbody></table>
+<h2>16. Виртуализация</h2>
+<p><code>VM INTERACTIONS DURING THIS DIRECTIVE = 0</code></p>
+<p><code>VM TESTING = EXCLUDED BY OWNER</code></p>
+<p>За директиву не запускалась, не открывалась, не опрашивалась и не исправлялась ни одна виртуальная машина; <code>VBoxManage</code>, <code>clean2.ps1</code>, <code>clean6.ps1</code> не выполнялись. Файлы <code>clean2-result.json</code> и скриншоты <code>vm-*.png</code> присутствуют в репозитории как <strong>исторические документы</strong> прошлых сессий, новых данных из них не извлекалось.</p>
+<h2>17. Правило отчётности</h2>
+<p>Отчёт составлен по наблюдаемым данным. Ни один <code>BLOCKED</code>, <code>NOT_TESTED</code> или <code>UNKNOWN</code> не повышен до <code>PASS</code>. Секреты, ключи и пользовательские данные в отчёт не включены: только хэши, идентификаторы, пути и числа. Отчёт положен на Рабочий стол и в <code>artifacts/reports/</code> в форматах Markdown и автономного HTML; копии коммитятся вместе с остальными evidence.</p>
+</body>
+</html>

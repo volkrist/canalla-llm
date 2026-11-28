@@ -47,6 +47,8 @@ export function useChat(api: Api, onExpired: () => void) {
   // The task id whose answer is produced by the backend queue monitor (after WAITING_LLM).
   // A stream is not open at that point, so this poll is what brings the late answer in.
   const [recovering, setRecovering] = useState<string | null>(null);
+  // Serialised runs of the last poll, so a slow tick that finds the same list does not re-render.
+  const lastRuns = useRef("");
   useEffect(() => {
     let live = true;
     const refresh = () =>
@@ -526,6 +528,39 @@ export function useChat(api: Api, onExpired: () => void) {
     }, 2000);
     return () => window.clearInterval(timer);
   }, [api, selected, task, webMode]);
+
+  useEffect(() => {
+    // A tool run can be created while no stream is open for this window: the backend resumes a
+    // parked task after an approval, recovery reconciles an interrupted one, and the device host
+    // may pick work up on its own. The panel can only show that confirmation if the window
+    // re-reads the list, so it does — every 5 s, only for the open chat, never next to a live
+    // stream (which already carries the runs it creates) and never for a hidden window. Without
+    // this, a resumed task that parks on a new action waits in WAITING_CONFIRMATION unseen.
+    if (!selected) return;
+    const id = selected;
+    lastRuns.current = "";
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || streamRef.current) return;
+      void api
+        .json<ToolRun[]>("/tools/runs?chat_id=" + encodeURIComponent(id))
+        .then((runs) => {
+          if (
+            !active.current ||
+            selectedRef.current !== id ||
+            streamRef.current
+          )
+            return;
+          const digest = JSON.stringify(runs);
+          if (digest === lastRuns.current) return;
+          lastRuns.current = digest;
+          setToolRuns(runs);
+        })
+        .catch(() => {
+          // A backend that is restarting is not an error worth a banner; the next tick is the point.
+        });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [api, selected]);
 
   return {
     chats,

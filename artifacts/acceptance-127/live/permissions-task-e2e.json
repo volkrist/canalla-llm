@@ -1,0 +1,137 @@
+{
+ "kind": "task-scoped permissions in the real Tauri window",
+ "tasks": [
+  {
+   "name": "A",
+   "chat": "59e29d37-de1b-40e9-b8aa-398b6a69b5dc",
+   "status": "COMPLETED",
+   "dialogs": [
+    {
+     "tool": "create_directory",
+     "action": "allow+remember"
+    },
+    {
+     "tool": "write_file",
+     "action": "allow+remember"
+    },
+    {
+     "tool": "run_python",
+     "action": "allow-once"
+    },
+    {
+     "tool": "run_python",
+     "action": "allow-once"
+    },
+    {
+     "tool": "verify_result",
+     "action": "allow-once"
+    },
+    {
+     "tool": "git_status",
+     "action": "allow-once"
+    },
+    {
+     "tool": "git_diff",
+     "action": "allow-once"
+    }
+   ],
+   "rules": [
+    "write_file",
+    "create_directory"
+   ]
+  },
+  {
+   "name": "B",
+   "chat": "dc2c83e2-7548-414f-8a20-ae6bb1c5d703",
+   "status": "COMPLETED",
+   "dialogs": [
+    {
+     "tool": "run_python",
+     "action": "allow-once"
+    },
+    {
+     "tool": "run_python",
+     "action": "allow-once"
+    },
+    {
+     "tool": "verify_result",
+     "action": "allow-once"
+    },
+    {
+     "tool": "git_status",
+     "action": "allow-once"
+    },
+    {
+     "tool": "git_diff",
+     "action": "allow-once"
+    }
+   ]
+  },
+  {
+   "name": "C",
+   "chat": "0cb65339-ee57-47e7-8b14-e40cf3a02473",
+   "status": "COMPLETED",
+   "dialogs": [
+    {
+     "tool": "create_directory",
+     "action": "allow-once"
+    },
+    {
+     "tool": "create_directory",
+     "action": "allow-once"
+    },
+    {
+     "tool": "create_directory",
+     "action": "allow-once"
+    },
+    {
+     "tool": "write_file",
+     "action": "allow-once"
+    },
+    {
+     "tool": "write_file",
+     "action": "allow-once"
+    },
+    {
+     "tool": "write_file",
+     "action": "allow-once"
+    },
+    {
+     "tool": "write_file",
+     "action": "allow-once"
+    },
+    {
+     "tool": "run_python",
+     "action": "allow-once"
+    },
+    {
+     "tool": "run_python",
+     "action": "allow-once"
+    },
+    {
+     "tool": "verify_result",
+     "action": "allow-once"
+    },
+    {
+     "tool": "git_status",
+     "action": "allow-once"
+    },
+    {
+     "tool": "git_diff",
+     "action": "allow-once"
+    }
+   ]
+  },
+  {
+   "name": "D",
+   "chat": "cb06704c-42a4-474e-baeb-47ce39b19736",
+   "status": "COMPLETED",
+   "dialogs": []
+  }
+ ],
+ "verdict": "PASS",
+ "remembered": [
+  "create_directory",
+  "write_file"
+ ]
+}

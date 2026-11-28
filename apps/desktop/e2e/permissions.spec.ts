@@ -102,6 +102,47 @@ test("allow once closes the dialog immediately and continues the task", async ({
   expect(listCalls).toBeGreaterThan(1);
 });
 
+test("a run the backend creates later still reaches the open chat", async ({
+  page,
+}) => {
+  // A parked task resumed by the backend (or a turn recovered after a restart) creates its run
+  // with no stream of its own. Before the bounded re-read the window never learned about it, so
+  // the task waited in WAITING_CONFIRMATION with no dialog on screen.
+  let armed = false;
+  await page.route(
+    (url) => url.pathname === "/tools/runs",
+    (route) => route.fulfill({ json: armed ? [pendingRun] : [] }),
+  );
+  await page.route(
+    (url) => url.pathname === "/tools/runs/run-permission-1/confirm",
+    (route) =>
+      route.fulfill({
+        json: { status: "approved", already: false, remembered: null },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === "/tasks",
+    (route) => route.fulfill({ json: [] }),
+  );
+
+  await page.goto("/");
+  await register(page, `perm-late-${Date.now()}@example.com`);
+  await page
+    .getByRole("textbox", { name: "Сообщение", exact: true })
+    .fill("Привет");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Stop generation", exact: true }),
+  ).toBeHidden({ timeout: 20000 });
+
+  armed = true;
+  const dialog = page.getByRole("alertdialog", {
+    name: "Подтвердить внешнее действие",
+  });
+  await expect(dialog).toBeVisible({ timeout: 20000 });
+  await expect(dialog).toContainText("Разрешить один раз");
+});
+
 test("cancel is a different answer and saves no rule", async ({ page }) => {
   const bodies: unknown[] = [];
   await page.route(
