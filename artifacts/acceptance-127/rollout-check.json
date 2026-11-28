@@ -1,0 +1,85 @@
+﻿{
+    "kind":  "controlled 1.2.6 -\u003e 1.2.7 rollout",
+    "mode":  "check",
+    "at":  "2026-11-29T00:33:26.3475514+09:00",
+    "checks":  [
+                   {
+                       "name":  "installer.exists",
+                       "ok":  true,
+                       "detail":  "95329374 bytes"
+                   },
+                   {
+                       "name":  "installer.sha256",
+                       "ok":  true,
+                       "detail":  "42716e4c4b30f0d39f2aecace2749883f0b9399aa5298d786199873d1c476f52"
+                   },
+                   {
+                       "name":  "rollback.point",
+                       "ok":  true,
+                       "detail":  "20261128T153124Z sha256 5ebc948e4f61e4646e880c50c21b89b6a8412559c627b9c4e608333b8660ec56"
+                   },
+                   {
+                       "name":  "rollback.program",
+                       "ok":  true,
+                       "detail":  "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM\\rollback-1.2.6\\20261128T153124Z\\program"
+                   },
+                   {
+                       "name":  "product.installed",
+                       "ok":  true,
+                       "detail":  "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM"
+                   },
+                   {
+                       "name":  "production.integrity",
+                       "ok":  true,
+                       "detail":  "ok"
+                   },
+                   {
+                       "name":  "production.foreign_keys",
+                       "ok":  true,
+                       "detail":  "0"
+                   },
+                   {
+                       "name":  "production.alembic",
+                       "ok":  true,
+                       "detail":  "0016"
+                   },
+                   {
+                       "name":  "disk.free_gb",
+                       "ok":  true,
+                       "detail":  "44,2"
+                   },
+                   {
+                       "name":  "runpod.no_active_pod",
+                       "ok":  true,
+                       "detail":  "0"
+                   },
+                   {
+                       "name":  "live.binary_matches_artifact",
+                       "ok":  false,
+                       "detail":  "stage= artifact=cd86b0e3c8b956714da51fd479d2ddb37b0b17028b8bf52db6086c0d51e277a3"
+                   },
+                   {
+                       "name":  "live.level7",
+                       "ok":  false,
+                       "detail":  "verdict=FAIL fresh=False"
+                   },
+                   {
+                       "name":  "live.capabilities",
+                       "ok":  false,
+                       "detail":  "missing"
+                   }
+               ],
+    "production_counts":  {
+                              "users":  2,
+                              "chats":  54,
+                              "messages":  120,
+                              "projects":  1,
+                              "memories":  2
+                          },
+    "production_alembic":  "0016",
+    "running_production":  [
+
+                           ],
+    "balance_usd":  "6.2694675494",
+    "verdict":  "BLOCKED"
+}

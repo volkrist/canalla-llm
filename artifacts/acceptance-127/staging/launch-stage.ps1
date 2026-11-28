@@ -57,6 +57,12 @@ $env:CORS_ORIGINS = '["https://tauri.localhost","tauri://localhost"]'
 
 if ($Live) {
   Remove-Item Env:LLM_BASE_URL -ErrorAction SilentlyContinue
+  # The paid acceptance is only valid for the binary it actually ran. Record which one the stage
+  # launched, so a rollout can refuse a LIVE result that belongs to another build.
+  $liveHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
+  [ordered]@{ exe_sha256 = $liveHash; at = (Get-Date).ToString('o'); mode = 'live' } |
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stage 'live-binary.json') -Encoding UTF8
+  Write-Output ('live_binary_sha256=' + $liveHash)
   $env:LLM_CONNECTION_MODE = 'runpod'
   $env:LLM_MODEL = 'orcarouter-qwen38-27b-q5km'
   # The Pod's own gateway key the product generates per installation. Staging only, never a real
