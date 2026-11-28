@@ -6,10 +6,10 @@
   "base_branch": "feature/canalla-1.2.7-autonomous-agent",
   "base_head": "8428fc7",
   "updated_at": "2026-11-28",
-  "head": "4825785da9332f96321574c8a90b42338ed8b37d",
+  "head": "279145f0b3232c261d219c6c8ad2aa4f9bde3422",
   "head_note": "75e6987 is the product code the current installer was built from and the commit the release gate verified (fc5168f backend permissions, ebf287c dialog and settings UI). 9e4a094, 334121e and 1ae52b7 are evidence, state and the final report only.",
   "goal": "Finish 1.2.7 acceptance: the real desktop window, the LEVEL 7 negatives, a real-model LIVE and a current installer",
-  "phase": "The permission slice is proven in the real window, not only in the browser: a run created by the backend now surfaces in the open chat (bounded re-read), allow-once/remember/cancel behave as documented, a task-scoped remember survives into the next task, revocation asks again, and a trusted workspace completes twelve tool calls with no dialogs. The shipped installer (94ce9ddf…) passed the 22-step gate; the native-host force-kill relaunch, the 0016->0018 rehearsal on a copy and a verified rollback point are done. Remaining before a release claim: LEVEL 7 LIVE and the model-driven capability scenarios on the final code (external blocker: no GPU <= $2.19/h), then a rebuild/sign/gate of the artifact that includes the new frontend, and only then the controlled production upgrade.",
+  "phase": "The permission slice is proven in the real window, not only in the browser: a run created by the backend now surfaces in the open chat (bounded re-read), allow-once/remember/cancel behave as documented, a task-scoped remember survives into the next task, revocation asks again, and a trusted workspace completes twelve tool calls with no dialogs. The rebuilt installer for 279145f (sha256 42716e4c…) is signed and passed the 22-step gate, and both permission harnesses pass on its own staged binary. The native-host force-kill relaunch, the 0016->0018 rehearsal on a copy and a verified rollback point are done. Remaining before a release claim: LEVEL 7 LIVE and the model-driven capability scenarios on the final code (external blocker: no GPU <= $2.19/h), then the controlled production upgrade with the 1.2.6 backup kept.",
   "state_machine": "DISCOVER -> BASELINE -> IMPLEMENT -> TEST -> VERIFY -> COMMIT -> NEXT",
   "steps": [
     {
@@ -269,6 +269,18 @@
       "name": "One device must have one host executor",
       "status": "PASS",
       "evidence": "host_result_unknown came from running alex-host-loop.exe next to the window's own Computer service on the same device credential; stopping the extra loop made every task complete. Harness fault, not a product defect; documented so the next run does not repeat it."
+    },
+    {
+      "id": "GATE-5",
+      "name": "The rebuilt installer, gated and signed",
+      "status": "PASS",
+      "evidence": "Built from 279145f with ALEX_GATEWAY_URL baked in; signer key 9B328EFF111D1FB2; verify-artifact 8/8; full candidate gate 22 steps, 0 FAIL, 0 BLOCKED on sha256 42716e4c… (artifacts/release-gate-1.2.7-279145f.txt). The gate must be launched with the backend venv interpreter; the system Python 3.14 has neither ruff nor a compatible FastAPI."
+    },
+    {
+      "id": "PERMISSIONS-FINAL-BINARY",
+      "name": "Both permission harnesses on the artifact's own binary",
+      "status": "PASS",
+      "evidence": "Staged alex-llm.exe cd86b0e3… (the 279145f build): explicit-run chain PASS, and the task chain PASS - task A one dialog per remembered tool, task B none, revocation asks again, trusted workspace 12 tool calls with 0 dialogs."
     }
   ],
   "money": {

@@ -24,4 +24,6 @@ while ((Get-Date) -lt $deadline) {
 if (-not $health) { throw 'STAGING_UNHEALTHY' }
 'HEALTH version={0} instance={1}' -f $health.version, $health.instance
 
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'start-e2e-host.ps1')
+# No separate host loop here on purpose: the staged window's own Computer service is the device's
+# executor. A second alex-host-loop.exe on the same device credential claims the same job twice,
+# and the second claim correctly reports host_result_unknown. One device, one executor.

@@ -3,7 +3,7 @@
  "tasks": [
   {
    "name": "A",
-   "chat": "59e29d37-de1b-40e9-b8aa-398b6a69b5dc",
+   "chat": "59074db4-e266-44df-86b1-c72ee42effd8",
    "status": "COMPLETED",
    "dialogs": [
     {
@@ -42,7 +42,7 @@
   },
   {
    "name": "B",
-   "chat": "dc2c83e2-7548-414f-8a20-ae6bb1c5d703",
+   "chat": "e92fcf4e-7e15-4c44-8b3b-5571690a44f0",
    "status": "COMPLETED",
    "dialogs": [
     {
@@ -69,7 +69,7 @@
   },
   {
    "name": "C",
-   "chat": "0cb65339-ee57-47e7-8b14-e40cf3a02473",
+   "chat": "5fa58d0a-1eea-41b6-ace5-07cf9738b19f",
    "status": "COMPLETED",
    "dialogs": [
     {
@@ -124,7 +124,7 @@
   },
   {
    "name": "D",
-   "chat": "cb06704c-42a4-474e-baeb-47ce39b19736",
+   "chat": "bb490d55-745a-46b9-af8b-c1f61b624d57",
    "status": "COMPLETED",
    "dialogs": []
   }

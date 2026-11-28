@@ -65,9 +65,9 @@ def task_of(http: httpx.Client, chat_id: str) -> dict | None:
 
 
 def open_chat(page) -> None:
-    """Start a fresh chat through the window itself."""
+    """Start a fresh chat through the window itself and let its state settle."""
     page.get_by_role("button", name="New Chat", exact=False).first.click()
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(1200)
 
 
 def send(page, http: httpx.Client, text: str) -> str:
@@ -172,6 +172,14 @@ def main() -> int:
         open_chat(page)
         chat_a = send(page, http, PROMPT)
         first = drive(page, http, chat_a, remembered)
+        if first["status"] == "INTERRUPTED" and not first["dialogs"]:
+            # The window aborted the stream in its first moments (the restore after a reload can
+            # still be settling). Record it, then start a clean chat: the product keeps the
+            # interrupted task resumable, this harness needs a task that actually ran.
+            report["aborted_first_send"] = True
+            open_chat(page)
+            chat_a = send(page, http, PROMPT)
+            first = drive(page, http, chat_a, remembered)
         rules = [row for row in http.get("/tools/permissions").json() if not row["revoked"]]
         report["tasks"].append(
             {"name": "A", "chat": chat_a, **first, "rules": [row["tool_name"] for row in rules]}

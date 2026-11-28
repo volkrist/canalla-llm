@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "armed_at": "2026-11-28T11:45:35+00:00",
- "git_head": "4825785da9332f96321574c8a90b42338ed8b37d",
+ "armed_at": "2026-11-28T15:29:33+00:00",
+ "git_head": "279145f0b3232c261d219c6c8ad2aa4f9bde3422",
  "git_branch": "feature/canalla-1.2.7-overnight",
  "scenario": {
   "id": "canalla-127-live-desktop-level7",
@@ -28,12 +28,12 @@
   "selection": "automatic, cheapest compatible inside the user's own ceiling"
  },
  "money": {
-  "balance_source": "finance_now 2026-11-28T11:21:20+00:00; preflight was 6.3083564382",
+  "balance_source": "finance_now 2026-11-28T13:59:05+00:00; preflight was 6.3083564382",
   "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
   "spent_history_usd": "5.3673535",
   "task_spent_history_usd": "1.564145",
   "reserve_usd": "0.00",
-  "affordable_usd": "6.3083564382",
+  "affordable_usd": "6.2889119938",
   "max_pods": 1,
   "max_hourly_price_usd": "2.19",
   "window_usd": "0.73",

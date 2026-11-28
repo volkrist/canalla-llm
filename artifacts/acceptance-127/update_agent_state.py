@@ -82,6 +82,23 @@ NEW = [
         "Computer service on the same device credential; stopping the extra loop made every task complete. "
         "Harness fault, not a product defect; documented so the next run does not repeat it.",
     },
+    {
+        "id": "GATE-5",
+        "name": "The rebuilt installer, gated and signed",
+        "status": "PASS",
+        "evidence": "Built from 279145f with ALEX_GATEWAY_URL baked in; signer key 9B328EFF111D1FB2; "
+        "verify-artifact 8/8; full candidate gate 22 steps, 0 FAIL, 0 BLOCKED on sha256 42716e4c… "
+        "(artifacts/release-gate-1.2.7-279145f.txt). The gate must be launched with the backend venv "
+        "interpreter; the system Python 3.14 has neither ruff nor a compatible FastAPI.",
+    },
+    {
+        "id": "PERMISSIONS-FINAL-BINARY",
+        "name": "Both permission harnesses on the artifact's own binary",
+        "status": "PASS",
+        "evidence": "Staged alex-llm.exe cd86b0e3… (the 279145f build): explicit-run chain PASS, and the "
+        "task chain PASS - task A one dialog per remembered tool, task B none, revocation asks again, "
+        "trusted workspace 12 tool calls with 0 dialogs.",
+    },
 ]
 
 
@@ -100,12 +117,12 @@ def main() -> int:
         "The permission slice is proven in the real window, not only in the browser: a run created by the "
         "backend now surfaces in the open chat (bounded re-read), allow-once/remember/cancel behave as "
         "documented, a task-scoped remember survives into the next task, revocation asks again, and a "
-        "trusted workspace completes twelve tool calls with no dialogs. The shipped installer (94ce9ddf…) "
-        "passed the 22-step gate; the native-host force-kill relaunch, the 0016->0018 rehearsal on a copy and "
-        "a verified rollback point are done. Remaining before a release claim: LEVEL 7 LIVE and the "
-        "model-driven capability scenarios on the final code (external blocker: no GPU <= $2.19/h), then a "
-        "rebuild/sign/gate of the artifact that includes the new frontend, and only then the controlled "
-        "production upgrade."
+        "trusted workspace completes twelve tool calls with no dialogs. The rebuilt installer for 279145f "
+        "(sha256 42716e4c…) is signed and passed the 22-step gate, and both permission harnesses pass on "
+        "its own staged binary. The native-host force-kill relaunch, the 0016->0018 rehearsal on a copy "
+        "and a verified rollback point are done. Remaining before a release claim: LEVEL 7 LIVE and the "
+        "model-driven capability scenarios on the final code (external blocker: no GPU <= $2.19/h), then "
+        "the controlled production upgrade with the 1.2.6 backup kept."
     )
     STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("steps", len(state["steps"]), "head", head[:12])
