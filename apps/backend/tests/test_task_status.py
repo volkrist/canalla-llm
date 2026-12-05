@@ -300,7 +300,8 @@ def test_the_tasks_route_publishes_the_authoritative_phase(client, auth):
     assert payload["completed_count"] == 1
     assert payload["remaining_count"] == 1
     assert payload["last_progress_at"]
-    assert payload["budgets"]["tools_max"] > 0
+    # A task without an owner-set limit reports null, never a made-up denominator.
+    assert payload["budgets"]["tools_max"] is None
     assert "web" in payload
 
 

@@ -106,6 +106,14 @@ def greet(name: str) -> str:
 """
 
 TASK_RE = re.compile(r"taskdesk|создай приложение|create an application", re.I)
+LONG_RE = re.compile(r"long_task|long task", re.I)
+LONG_FILES = 45
+LONG_UNIT = '''"""Unit {index} of the long-run scenario."""
+
+
+def value_{index}() -> int:
+    return {index}
+'''
 
 
 def transcript(request: dict) -> str:
@@ -169,6 +177,9 @@ def history(request: dict) -> tuple[set[str], set[str], bool, bool, bool, str]:
 
 def next_action(request: dict) -> tuple[str, dict] | None:
     root = WORKSPACE or Path(".")
+    text = transcript(request)
+    if LONG_RE.search(text):
+        return long_action(request)
     base = root / "taskdesk"
     created, written, ran_pytest, slept, verified, outputs = history(request)
     files = {
@@ -229,6 +240,41 @@ FINAL = (
 )
 
 
+def long_action(request: dict) -> tuple[str, dict] | None:
+    """A long but finite task: one directory, 45 files, one verification.
+
+    It exists to prove the product no longer stops at 40 tool calls or 20 files. It is a
+    regression driver, not a claim of model-driven autonomy.
+    """
+    root = WORKSPACE or Path(".")
+    base = root / "longtask"
+    created, written, _ran, _slept, verified, _outputs = history(request)
+    if _norm(base) not in created:
+        return "create_directory", {"path": str(base)}
+    for index in range(LONG_FILES):
+        target = base / f"unit_{index:02d}.py"
+        if _norm(target) not in written:
+            return "write_file", {
+                "path": str(target),
+                "content": LONG_UNIT.format(index=index),
+            }
+    if not verified:
+        return (
+            "verify_result",
+            {
+                "checks": [
+                    {"kind": "file_exists", "target": str(base / "unit_00.py")},
+                    {"kind": "file_exists", "target": str(base / f"unit_{LONG_FILES - 1:02d}.py")},
+                ],
+                "purpose": "verify the long run produced the files it claims",
+            },
+        )
+    return None
+
+
+LONG_FINAL = "Длинная задача завершена: все файлы записаны и проверены."
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -277,17 +323,22 @@ class Handler(BaseHTTPRequestHandler):
 
         text = transcript(request)
         wants_project = bool(TASK_RE.search(text))
+        wants_long = bool(LONG_RE.search(text))
 
         if request.get("stream"):
-            self._sse(DEMO if not wants_project else FINAL)
+            self._sse(DEMO if not (wants_project or wants_long) else (LONG_FINAL if wants_long else FINAL))
             return
 
-        step = next_action(request) if wants_project else None
-        if not wants_project:
+        step = next_action(request) if (wants_project or wants_long) else None
+        if not (wants_project or wants_long):
             message = {"role": "assistant", "content": DEMO, "tool_calls": []}
             finish = "stop"
         elif step is None:
-            message = {"role": "assistant", "content": FINAL, "tool_calls": []}
+            message = {
+                "role": "assistant",
+                "content": LONG_FINAL if wants_long else FINAL,
+                "tool_calls": [],
+            }
             finish = "stop"
         else:
             tool, arguments = step

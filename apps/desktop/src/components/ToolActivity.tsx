@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, type Api } from "../lib/api";
 import {
+  categoryLabel,
+  categoryNotice,
   confirmPayload,
   decisionOf,
   rememberNotice,
+  REMEMBERABLE_CATEGORIES,
   splitPending,
   type ConfirmResponse,
   type Decision,
@@ -122,6 +125,8 @@ function RunDetails({
   onConfirm,
   remember,
   onRemember,
+  rememberCategory,
+  onRememberCategory,
 }: {
   run: ToolRun;
   busy: string | null;
@@ -130,6 +135,8 @@ function RunDetails({
   onConfirm: (id: string, allow: boolean) => void;
   remember?: boolean;
   onRemember?: (id: string, value: boolean) => void;
+  rememberCategory?: boolean;
+  onRememberCategory?: (id: string, value: boolean) => void;
 }) {
   const risk = run.risk_level || run.input_summary.risk_level || "";
   const critical = risk === "CRITICAL";
@@ -213,6 +220,30 @@ function RunDetails({
               </label>
             </p>
           )}
+          {!critical &&
+            run.category &&
+            REMEMBERABLE_CATEGORIES.has(run.category) && (
+              <p>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!rememberCategory}
+                    disabled={pendingClick}
+                    onChange={(event) =>
+                      onRememberCategory?.(run.id, event.target.checked)
+                    }
+                  />{" "}
+                  Разрешить все действия категории «
+                  {categoryLabel(run.category)}» в этом рабочем пространстве
+                </label>
+                <span className="field-help">
+                  {" "}
+                  Действует только здесь и только для обычных обратимых
+                  действий. Необратимые операции, учётные данные и повышение
+                  прав всегда спросят отдельно.
+                </span>
+              </p>
+            )}
           <button
             type="button"
             disabled={pendingClick}
@@ -220,9 +251,11 @@ function RunDetails({
           >
             {pendingClick
               ? "Отправляю разрешение…"
-              : remember && !critical
-                ? "Разрешить и запомнить здесь"
-                : allowLabel}
+              : rememberCategory && !critical
+                ? "Разрешить категорию здесь"
+                : remember && !critical
+                  ? "Разрешить и запомнить здесь"
+                  : allowLabel}
           </button>
           <button
             type="button"
@@ -254,6 +287,8 @@ function CollapsedFamily({
   onConfirm,
   remember,
   onRemember,
+  rememberCategory,
+  onRememberCategory,
 }: {
   family: "web" | "tor" | "computer";
   runs: ToolRun[];
@@ -263,6 +298,8 @@ function CollapsedFamily({
   onConfirm: (id: string, allow: boolean) => void;
   remember: Record<string, boolean>;
   onRemember: (id: string, value: boolean) => void;
+  rememberCategory: Record<string, boolean>;
+  onRememberCategory: (id: string, value: boolean) => void;
 }) {
   if (!runs.length) return null;
   return (
@@ -278,6 +315,8 @@ function CollapsedFamily({
           onConfirm={onConfirm}
           remember={!!remember[run.id]}
           onRemember={onRemember}
+          rememberCategory={!!rememberCategory[run.id]}
+          onRememberCategory={onRememberCategory}
         />
       ))}
     </details>
@@ -305,6 +344,9 @@ export default function ToolActivity({
   // Answered locally until the backend list catches up. This is what makes the dialog close on
   // the click itself: the panel never waits for a poll to acknowledge a decision it already got.
   const [decided, setDecided] = useState<Record<string, Decision>>({});
+  const [rememberCategory, setRememberCategory] = useState<
+    Record<string, boolean>
+  >({});
 
   const refresh = useRef(onRefresh);
   refresh.current = onRefresh;
@@ -315,16 +357,19 @@ export default function ToolActivity({
     setFailure("");
     setNotice("");
     const rememberIt = allow && !!remember[id];
+    const categoryIt = allow && !!rememberCategory[id];
     try {
       const result = await api.json<ConfirmResponse>(
         "/tools/runs/" + id + "/confirm",
         {
           method: "POST",
-          body: JSON.stringify(confirmPayload(allow, rememberIt)),
+          body: JSON.stringify(confirmPayload(allow, rememberIt, categoryIt)),
         },
       );
       setDecided((previous) => ({ ...previous, [id]: decisionOf(result) }));
-      const saved = rememberNotice(allow, rememberIt, result);
+      const saved =
+        categoryNotice(allow, categoryIt, result) ||
+        rememberNotice(allow, rememberIt, result);
       if (saved) setNotice(saved);
       await refresh.current?.();
     } catch (e) {
@@ -389,6 +434,10 @@ export default function ToolActivity({
           onRemember={(id, value) =>
             setRemember((previous) => ({ ...previous, [id]: value }))
           }
+          rememberCategory={!!rememberCategory[run.id]}
+          onRememberCategory={(id, value) =>
+            setRememberCategory((previous) => ({ ...previous, [id]: value }))
+          }
         />
       ))}
       {answered.map((run) => (
@@ -409,6 +458,10 @@ export default function ToolActivity({
         onRemember={(id, value) =>
           setRemember((previous) => ({ ...previous, [id]: value }))
         }
+        rememberCategory={rememberCategory}
+        onRememberCategory={(id, value) =>
+          setRememberCategory((previous) => ({ ...previous, [id]: value }))
+        }
       />
       <CollapsedFamily
         family="tor"
@@ -420,6 +473,10 @@ export default function ToolActivity({
         remember={remember}
         onRemember={(id, value) =>
           setRemember((previous) => ({ ...previous, [id]: value }))
+        }
+        rememberCategory={rememberCategory}
+        onRememberCategory={(id, value) =>
+          setRememberCategory((previous) => ({ ...previous, [id]: value }))
         }
       />
       <CollapsedFamily
@@ -433,6 +490,10 @@ export default function ToolActivity({
         onRemember={(id, value) =>
           setRemember((previous) => ({ ...previous, [id]: value }))
         }
+        rememberCategory={rememberCategory}
+        onRememberCategory={(id, value) =>
+          setRememberCategory((previous) => ({ ...previous, [id]: value }))
+        }
       />
       {other.map((run) => (
         <RunDetails
@@ -445,6 +506,10 @@ export default function ToolActivity({
           remember={!!remember[run.id]}
           onRemember={(id, value) =>
             setRemember((previous) => ({ ...previous, [id]: value }))
+          }
+          rememberCategory={!!rememberCategory[run.id]}
+          onRememberCategory={(id, value) =>
+            setRememberCategory((previous) => ({ ...previous, [id]: value }))
           }
         />
       ))}

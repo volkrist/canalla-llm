@@ -3,11 +3,11 @@
  "source": "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM\\data\\alex.db",
  "source_counts": {
   "users": 2,
-  "chats": 54,
-  "messages": 120,
+  "chats": 56,
+  "messages": 135,
   "projects": 1,
   "memories": 2,
-  "tasks": 30,
+  "tasks": 31,
   "integrity": "ok",
   "foreign_key_violations": 0,
   "alembic": "0016",
@@ -16,19 +16,19 @@
  "copy": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-migration-rehearsal\\root\\data\\alex.db",
  "sidecar": {
   "path": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\apps\\desktop\\src-tauri\\sidecar\\alex-backend\\alex-backend.exe",
-  "sha256": "717702a5a2ec646506eb7b177e2e8f5ed8c773557fab0e1f763685d773095e10"
+  "sha256": "7ecb4ae9f47a3015734f8881654ac2e3e1d7b7913b11924466c73a74a96a2263"
  },
- "snapshot_sha256": "5a4c3e7fefe5e1e4ac2461e8c793c527f5ce65515fe700426a576fc046eebcac",
+ "snapshot_sha256": "dd3bc853dffaffdd49e15151b20654c41d4cfeb8b0273ecf5ae008bcd14587ba",
  "steps": [
-  "baseline {'users': 2, 'chats': 54, 'messages': 120, 'projects': 1, 'memories': 2, 'tasks': 30, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0016', 'tables': 31}",
-  "snapshot sha256 5a4c3e7fefe5e1e4ac2461e8c793c527f5ce65515fe700426a576fc046eebcac bytes 5939200",
+  "baseline {'users': 2, 'chats': 56, 'messages': 135, 'projects': 1, 'memories': 2, 'tasks': 31, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0016', 'tables': 31}",
+  "snapshot sha256 dd3bc853dffaffdd49e15151b20654c41d4cfeb8b0273ecf5ae008bcd14587ba bytes 8245248",
   "first start health {'status': 'ok', 'provider': 'llamacpp', 'llm_ready': False, 'product': 'alex-llm', 'version': '1.2.7', 'runtime_protocol_version': 1, 'instance': None}",
-  "after {'users': 2, 'chats': 54, 'messages': 120, 'projects': 1, 'memories': 2, 'tasks': 30, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0018', 'tables': 32}",
-  "messages compared row by row: 120 identical, chats: 54 identical",
+  "after {'users': 2, 'chats': 56, 'messages': 135, 'projects': 1, 'memories': 2, 'tasks': 31, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0019', 'tables': 32}",
+  "messages compared row by row: 135 identical, chats: 56 identical",
   "second start health {'status': 'ok', 'provider': 'llamacpp', 'llm_ready': False, 'product': 'alex-llm', 'version': '1.2.7', 'runtime_protocol_version': 1, 'instance': None}",
-  "after second start {'users': 2, 'chats': 54, 'messages': 120, 'projects': 1, 'memories': 2, 'tasks': 30, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0018', 'tables': 32}",
-  "migration record {'app_version': '1.2.7', 'at': '2026-11-28T10:49:29.148746+00:00', 'backup': '20261128T104928Z-pre_upgrade', 'from': '0016', 'result': 'ok', 'to': '0018'}",
-  "pre-upgrade backups {'backups\\\\20261128T104928Z-pre_upgrade\\\\manifest.json': '5e40be7e59b5107da05ede42580333853326b04a32121740443997237ab70e04'}"
+  "after second start {'users': 2, 'chats': 56, 'messages': 135, 'projects': 1, 'memories': 2, 'tasks': 31, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0019', 'tables': 32}",
+  "migration record {'app_version': '1.2.7', 'at': '2026-12-05T13:02:09.837628+00:00', 'backup': '20261205T130209Z-pre_upgrade', 'from': '0016', 'result': 'ok', 'to': '0019'}",
+  "pre-upgrade backups {'backups\\\\20261205T130209Z-pre_upgrade\\\\manifest.json': '57867cd9ebdeb6f3ad53bb108ec1bab712cf456e86e130df1f5c94c406ef2f42'}"
  ],
  "verdict": "PASS"
 }

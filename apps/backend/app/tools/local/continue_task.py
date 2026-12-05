@@ -130,6 +130,8 @@ async def continue_task(task_id: str, orchestrator, provider, *, host_online=Tru
             generation_id=row.generation_id,
             original=row.original_user_request,
             budget=row.tool_budget,
+            seconds=row.runtime_budget,
+            files=row.file_change_budget,
             computer_mode=getattr(settings, "computer_mode", "trusted") or "trusted",
             settings=settings,
             device_id=device_id,
@@ -140,11 +142,23 @@ async def continue_task(task_id: str, orchestrator, provider, *, host_online=Tru
         events.append((event, value))
         await _emit(event, value)
 
+    # A resumed task keeps the owner's own limits: None means no fixed limit, so the resumed turn
+    # must not invent 40 calls either. That old `min(budget, 40)` is exactly why a resumed long
+    # task stopped again on the first tool.
+    UNBOUNDED = 10**9
+    calls = snapshot.budget if snapshot.budget is not None else UNBOUNDED
+    seconds = snapshot.seconds if snapshot.seconds is not None else UNBOUNDED
+    files = snapshot.files if snapshot.files is not None else UNBOUNDED
     context = ExecutionContext(
         snapshot.user_id,
         snapshot.chat_id,
         snapshot.generation_id,
-        ToolLimits(max_calls=min(snapshot.budget or 24, 40), hard_max_calls=40),
+        ToolLimits(
+            max_calls=calls,
+            hard_max_calls=calls,
+            max_seconds=seconds,
+            max_files_changed=files,
+        ),
         capture,
         mode="off",
         computer_mode=snapshot.computer_mode,

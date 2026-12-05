@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Api } from "../lib/api";
 import {
   eventLabel,
@@ -116,15 +116,29 @@ function SecurityDetails({ task }: { task: AutonomousTask }) {
 
 function budgetsLine(task: AutonomousTask) {
   const budgets = task.budgets;
-  const tools = budgets
-    ? `${budgets.tools_used} / ${budgets.tools_max} инструментов`
-    : `${task.tool_calls_used} / ${task.tool_budget} инструментов`;
-  const files = budgets
-    ? `${budgets.files_changed} / ${budgets.files_max} файлов`
-    : `${task.files_changed} / ${task.file_change_budget} файлов`;
-  const seconds = budgets
-    ? `${clock(budgets.seconds_used)} / ${clock(budgets.seconds_max)}`
-    : `${clock(task.elapsed_runtime)} / ${clock(task.runtime_budget)}`;
+  // null means "no fixed limit": say exactly that, never invent a denominator.
+  const used = (
+    value: number | null | undefined,
+    max: number | null | undefined,
+    unit: string,
+  ) =>
+    max == null
+      ? `${value ?? 0} ${unit} · без лимита`
+      : `${value ?? 0} / ${max} ${unit}`;
+  const tools = used(
+    budgets?.tools_used ?? task.tool_calls_used,
+    budgets ? budgets.tools_max : task.tool_budget,
+    "инструментов",
+  );
+  const files = used(
+    budgets?.files_changed ?? task.files_changed,
+    budgets ? budgets.files_max : task.file_change_budget,
+    "файлов",
+  );
+  const secondsMax = budgets ? budgets.seconds_max : task.runtime_budget;
+  const seconds = `${clock(budgets?.seconds_used ?? task.elapsed_runtime)}${
+    secondsMax == null ? " · без лимита" : ` / ${clock(secondsMax)}`
+  }`;
   return `${tools} · ${files} · ${seconds}`;
 }
 
@@ -136,31 +150,66 @@ interface TimelineEvent {
 }
 
 function Timeline({ events }: { events: TimelineEvent[] }) {
+  const list = useRef<HTMLOListElement>(null);
+  // Auto-scroll only while the reader is at the bottom. A user inspecting older events keeps
+  // their position; the button is how they return to the newest one.
+  const [pinned, setPinned] = useState(true);
+  useEffect(() => {
+    const element = list.current;
+    if (element && pinned) element.scrollTop = element.scrollHeight;
+  }, [events, pinned]);
   if (!events.length) return null;
   return (
-    <ol className="task-timeline">
-      {events.map((item) => {
-        const detail =
-          item.payload.summary ||
-          item.payload.tool ||
-          item.payload.path ||
-          item.payload.code ||
-          "";
-        return (
-          <li key={item.id}>
-            <time dateTime={item.created_at}>
-              {new Date(item.created_at).toLocaleTimeString("ru-RU", {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-              })}
-            </time>{" "}
-            {eventLabel(item.kind)}
-            {detail ? ` · ${detail}` : ""}
-          </li>
-        );
-      })}
-    </ol>
+    <div className="task-timeline-wrap">
+      <ol
+        className="task-timeline"
+        ref={list}
+        tabIndex={0}
+        aria-label="История событий задачи"
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          setPinned(
+            element.scrollHeight - element.scrollTop - element.clientHeight <
+              24,
+          );
+        }}
+      >
+        {events.map((item) => {
+          const detail =
+            item.payload.summary ||
+            item.payload.tool ||
+            item.payload.path ||
+            item.payload.code ||
+            "";
+          return (
+            <li key={item.id}>
+              <time dateTime={item.created_at}>
+                {new Date(item.created_at).toLocaleTimeString("ru-RU", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                })}
+              </time>{" "}
+              {eventLabel(item.kind)}
+              {detail ? ` · ${detail}` : ""}
+            </li>
+          );
+        })}
+      </ol>
+      {!pinned && (
+        <button
+          type="button"
+          className="task-timeline-jump"
+          onClick={() => {
+            const element = list.current;
+            if (element) element.scrollTop = element.scrollHeight;
+            setPinned(true);
+          }}
+        >
+          К последнему событию
+        </button>
+      )}
+    </div>
   );
 }
 

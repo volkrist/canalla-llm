@@ -84,6 +84,11 @@ def public_run(row):
     }
     payload["state"] = job_state(row)
     payload["result_metadata"] = metadata
+    # The category the dialog offers to remember ("commands", "python", …). Derived here so a run
+    # shown to the user can be described without a second lookup.
+    from .permissions import category_of_name
+
+    payload["category"] = category_of_name(row.tool_name, "", row.risk_level)
     return payload
 
 
@@ -422,9 +427,8 @@ class ToolExecutor:
                 # question without a click. Both only downgrade "ask" to "allowed"; the policy
                 # above already refused anything that is disabled or out of scope.
                 from .permissions import (
-                    active_rule,
                     consume_for_task,
-                    rule_allows,
+                    covering_rule,
                     touch,
                     workspace_of,
                 )
@@ -434,16 +438,17 @@ class ToolExecutor:
                 # switching the mode is itself an immediate, reversible revocation.
                 rules_apply = getattr(prefs, "autonomy_mode", "remember") != "ask"
                 rule = (
-                    active_rule(
+                    covering_rule(
                         db,
                         user_id=user.id,
                         workspace=workspace,
-                        tool_name=definition.name,
+                        definition=definition,
+                        payload=args.model_dump(mode="json"),
                     )
                     if workspace and rules_apply
                     else None
                 )
-                if rule_allows(rule, definition, workspace, payload=args.model_dump(mode="json")):
+                if rule is not None:
                     decision = "allowed"
                     authorized_by = "rule"
                     touch(db, rule)
@@ -833,21 +838,20 @@ class ToolExecutor:
                     basis = str((row.result_metadata or {}).get("authorized_by") or "")
                     authorized = basis == "grant"
                     if basis == "rule":
-                        from .permissions import active_rule, rule_allows, workspace_of
+                        from .permissions import covering_rule, workspace_of
 
                         workspace = workspace_of(context)
-                        authorized = rule_allows(
-                            active_rule(
+                        authorized = (
+                            covering_rule(
                                 db,
                                 user_id=context.user_id,
                                 workspace=workspace,
-                                tool_name=definition.name,
+                                definition=definition,
+                                payload=execution_payload,
                             )
+                            is not None
                             if workspace and getattr(fresh, "autonomy_mode", "remember") != "ask"
-                            else None,
-                            definition,
-                            workspace,
-                            payload=execution_payload,
+                            else False
                         )
                     if (
                         self.policy.validate(

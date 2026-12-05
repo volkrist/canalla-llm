@@ -23,12 +23,129 @@ from sqlalchemy import select
 
 from ..models import now
 from .contracts import RiskLevel
+from .local.paths import inside_trusted
 from .models import ToolPermission
 
 # Approval of one exact payload survives the request that asked for it. Fifteen minutes covers a
 # backend restart, a Resume and a slow model; after that the same question is asked again.
 EPHEMERAL_TTL = timedelta(minutes=15)
 EPHEMERAL_KEY = "approved_tools"
+
+READ_TOOLS = {
+    "read_file",
+    "list_directory",
+    "hash_file",
+    "search_files",
+    "search_code",
+    "read_document",
+    "list_documents",
+    "stat_path",
+}
+WRITE_TOOLS = {
+    "write_file",
+    "append_file",
+    "create_directory",
+    "patch_file",
+    "copy_file",
+    "move_file",
+    "delete_file",
+    "delete_directory",
+}
+
+# Categories the owner may allow ahead of time. One approval per category and workspace is what
+# makes a long build run without a click per command. Categories that describe an irreversible
+# action, a credential or a system-privilege change are deliberately absent: those always ask,
+# even when the whole workspace is trusted.
+AUTO_CATEGORIES = {
+    "read",
+    "write",
+    "python",
+    "command",
+    "test",
+    "git",
+    "install",
+    "browser",
+    "network",
+    "gui",
+    "security",
+    "gpu",
+}
+CATEGORY_LABELS = {
+    "read": "чтение файлов",
+    "write": "запись файлов",
+    "python": "запуск Python",
+    "command": "обычные команды",
+    "test": "запуск тестов",
+    "git": "Git-операции",
+    "install": "установка зависимостей",
+    "browser": "браузерные действия",
+    "network": "сетевые запросы",
+    "gui": "управление окнами",
+    "security": "инструменты анализа безопасности",
+    "gpu": "управление GPU",
+}
+
+
+def category_of_name(name: str, capability: str = "", risk_level: str = "") -> str:
+    """The action category a tool belongs to, as the owner sees it in the dialog.
+
+    Derived from the name first, so a run row (which stores the name, not the definition) can be
+    classified too. `capability` and `risk_level` are the fallbacks.
+    """
+    name = str(name or "")
+    risk_text = str(getattr(risk_level, "value", risk_level) or "").upper()
+    if name in READ_TOOLS:
+        return "read"
+    if name in WRITE_TOOLS:
+        return "write"
+    if name == "verify_result":
+        return "test"
+    if name.startswith("git_"):
+        return "git"
+    if name.startswith(("install_", "package_", "dependency_")):
+        return "install"
+    if name.startswith(("browser_",)):
+        return "browser"
+    if name.startswith(("web_", "tor_")):
+        return "network"
+    if name.startswith(("computer_", "gui_")) or name in {"screenshot", "click", "type_text"}:
+        return "gui"
+    if name.startswith(("security_", "scan_")):
+        return "security"
+    if name in {"run_python"}:
+        return "python"
+    if name in {"run_tests", "pytest"} or "test" in name:
+        return "test"
+    if name in {"run_process", "run_command", "powershell", "start_process", "kill_process"}:
+        return "command"
+    if name.startswith(("compute_", "gpu_")):
+        return "gpu"
+    capability = str(capability or "")
+    if capability == "local_fs":
+        return "read" if risk_text == "READ" else "write"
+    if capability == "local_process":
+        return "command"
+    if capability == "local_git":
+        return "git"
+    if capability == "local_install":
+        return "install"
+    if capability in {"local_gui", "security_active"}:
+        return "gui"
+    if capability in {"browser", "agent"}:
+        return "browser"
+    if capability in {"search", "fetch", "tor_search", "tor_fetch", "tor_browser"}:
+        return "network"
+    if capability in {"local_registry", "local_service", "local_system", "local_credential"}:
+        return "system"
+    return "other"
+
+
+def category_of(definition) -> str:
+    return category_of_name(
+        getattr(definition, "name", ""),
+        getattr(definition, "capability", ""),
+        getattr(definition, "risk_level", ""),
+    )
 
 
 def normalize_workspace(path: str | None) -> str:
@@ -102,11 +219,58 @@ def active_rule(db, *, user_id: str, workspace: str, tool_name: str):
     )
 
 
-def remember(db, *, user_id: str, workspace: str, tool_name: str, capability: str = "", constraints=None):
-    """Create or refresh the rule. One row per (user, workspace, tool): the latest choice wins."""
+def active_category_rule(db, *, user_id: str, workspace: str, category: str):
+    return db.scalar(
+        select(ToolPermission)
+        .where(
+            ToolPermission.user_id == user_id,
+            ToolPermission.workspace == workspace,
+            ToolPermission.kind == "category",
+            ToolPermission.capability == category,
+            ToolPermission.revoked_at.is_(None),
+        )
+        .order_by(ToolPermission.created_at.desc())
+        .limit(1)
+    )
+
+
+def covering_rule(db, *, user_id: str, workspace: str, definition, payload=None):
+    """The rule that already answers this call, exact tool first, then its category.
+
+    Returning the rule rather than a boolean keeps the revalidation honest: the executor records
+    *which* rule allowed the call and later re-proves the same one still exists.
+    """
+    if not workspace:
+        return None
+    rule = active_rule(db, user_id=user_id, workspace=workspace, tool_name=definition.name)
+    if rule_allows(rule, definition, workspace, payload=payload):
+        return rule
+    category = category_of(definition)
+    if category not in AUTO_CATEGORIES:
+        return None
+    rule = active_category_rule(db, user_id=user_id, workspace=workspace, category=category)
+    if category_rule_allows(rule, definition, workspace, payload=payload):
+        return rule
+    return None
+
+
+def remember(
+    db,
+    *,
+    user_id: str,
+    workspace: str,
+    tool_name: str,
+    capability: str = "",
+    constraints=None,
+    kind: str = "tool",
+):
+    """Create or refresh the rule. One row per (user, workspace, tool) — or per category."""
     if not workspace or not tool_name:
         return None
-    row = active_rule(db, user_id=user_id, workspace=workspace, tool_name=tool_name)
+    if kind == "category":
+        row = active_category_rule(db, user_id=user_id, workspace=workspace, category=capability)
+    else:
+        row = active_rule(db, user_id=user_id, workspace=workspace, tool_name=tool_name)
     if row is not None:
         row.constraints = dict(constraints or {})
         row.capability = capability
@@ -118,6 +282,7 @@ def remember(db, *, user_id: str, workspace: str, tool_name: str, capability: st
         workspace=workspace,
         tool_name=tool_name,
         capability=capability,
+        kind=kind,
         constraints=dict(constraints or {}),
         last_used_at=now(),
     )
@@ -153,14 +318,46 @@ def rule_allows(rule, definition, workspace: str, payload: dict | None = None) -
     """Whether an active rule covers this exact call. Never for an irreversible action."""
     if rule is None or rule.revoked_at is not None:
         return False
+    if getattr(rule, "kind", "tool") == "category":
+        return category_rule_allows(rule, definition, workspace, payload=payload)
     if not workspace or rule.workspace != workspace:
         return False
     if rule.tool_name != definition.name:
         return False
     if definition.risk_level == RiskLevel.CRITICAL:
         return False
+    # A per-action "remember" is the owner's explicit choice for this one tool, so a SENSITIVE
+    # action may keep its own rule. A *category* rule is broad trust and never covers SENSITIVE
+    # or CRITICAL actions (see `category_rule_allows`).
     # A rule saved for one site never covers another one. A call that names no host at all (for
     # example a browser click inside the user's own session) keeps the tool-and-workspace scope.
+    stored = str((rule.constraints or {}).get("host") or "")
+    incoming = scope_host(payload)
+    if stored and incoming and stored != incoming:
+        return False
+    return True
+
+
+def category_rule_allows(rule, definition, workspace: str, payload: dict | None = None) -> bool:
+    """A category rule covers ordinary, reversible actions of that category in this workspace.
+
+    It never covers CRITICAL or SENSITIVE actions, a credential or a system tool, and a process
+    that names a working directory outside the workspace it was approved for.
+    """
+    if rule is None or rule.revoked_at is not None:
+        return False
+    if getattr(rule, "kind", "tool") != "category":
+        return False
+    if not workspace or rule.workspace != workspace:
+        return False
+    category = category_of(definition)
+    if category not in AUTO_CATEGORIES or rule.capability != category:
+        return False
+    if definition.risk_level in {RiskLevel.CRITICAL, RiskLevel.SENSITIVE}:
+        return False
+    cwd = str((payload or {}).get("cwd") or "")
+    if cwd and not inside_trusted(cwd, [workspace]):
+        return False
     stored = str((rule.constraints or {}).get("host") or "")
     incoming = scope_host(payload)
     if stored and incoming and stored != incoming:

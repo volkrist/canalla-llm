@@ -304,27 +304,25 @@ async def stream_response(
                 or effective_web_mode != "off"
                 or effective_computer_mode != "off"
             )
-            max_calls = settings.tools_max_calls
+            # A task-scale turn follows the owner's own limits. ``None`` means no fixed limit:
+            # the counter still needs a number, so the turn gets a sentinel that no real task can
+            # reach and that is never shown to the user. Chat turns keep their small budget.
+            UNBOUNDED = 10**9
+            task_tools = getattr(prefs, "task_max_tools", None)
+            task_seconds = getattr(prefs, "task_max_seconds", None)
+            task_files = getattr(prefs, "task_max_files", None)
             if tool_task:
-                max_calls = max(
-                    max_calls,
-                    settings.tools_max_coding_calls,
-                    settings.tools_task_max_calls,
-                )
+                max_calls = task_tools if task_tools is not None else UNBOUNDED
+                max_seconds = task_seconds if task_seconds is not None else UNBOUNDED
+                hard_calls = max_calls
+                max_files_changed = task_files if task_files is not None else UNBOUNDED
+            else:
+                max_calls = min(settings.tools_max_calls, settings.tools_hard_max_calls)
+                max_seconds = settings.tools_max_seconds
+                hard_calls = settings.tools_hard_max_calls
+                max_files_changed = settings.tools_max_files_changed
             if torish:
                 max_calls = max(max_calls, settings.tools_max_tor_calls)
-            max_calls = min(
-                max_calls,
-                settings.tools_task_hard_calls if tool_task else settings.tools_hard_max_calls,
-            )
-            # Separate concerns: this is the whole task ceiling, not the per-call timeout.
-            # `ToolDefinition.timeout` still bounds each call; long processes use wait=false and
-            # process_status instead of holding one call open for the whole build.
-            max_seconds = (
-                min(settings.tools_task_max_runtime, settings.tools_task_hard_runtime)
-                if tool_task
-                else settings.tools_max_seconds
-            )
             max_search = settings.tools_task_max_search if tool_task else settings.tools_max_search
             max_fetch = settings.tools_task_max_fetch if tool_task else settings.tools_max_fetch
             max_pages = (
@@ -345,16 +343,10 @@ async def stream_response(
                     max_chars=settings.tools_max_chars,
                     max_seconds=max_seconds,
                     max_local_calls=max(settings.tools_max_local_calls, max_calls),
-                    max_files_changed=(
-                        min(settings.tools_task_max_files, settings.tools_task_hard_files)
-                        if tool_task
-                        else settings.tools_max_files_changed
-                    ),
+                    max_files_changed=max_files_changed,
                     max_file_bytes=settings.tools_max_file_bytes,
                     max_process_seconds=settings.tools_max_process_seconds,
-                    hard_max_calls=settings.tools_task_hard_calls
-                    if tool_task
-                    else settings.tools_hard_max_calls,
+                    hard_max_calls=hard_calls,
                     max_tor_search=settings.tools_max_tor_search,
                     max_tor_fetch=settings.tools_max_tor_fetch,
                     max_tor_pages=settings.tools_max_tor_pages,

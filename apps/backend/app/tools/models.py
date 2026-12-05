@@ -43,6 +43,9 @@ class ToolPermission(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     workspace: Mapped[str] = mapped_column(String(500), default="")
     tool_name: Mapped[str] = mapped_column(String(80))
+    # "tool" = this exact tool; "category" = every action of one category (kind "category",
+    # tool_name "*"). A category rule is how a long build stops asking on every command.
+    kind: Mapped[str] = mapped_column(String(16), default="tool", server_default="tool")
     capability: Mapped[str] = mapped_column(String(40), default="")
     constraints: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -152,11 +155,13 @@ class LocalTask(Base):
     pause_requested: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     stop_requested: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     tool_calls_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    tool_budget: Mapped[int] = mapped_column(Integer, default=40, server_default="40")
+    # NULL is the owner's "no fixed limit": the executor has nothing to compare against and only
+    # real limits (context, disk, money, a stall) may end the task. A number is still a number.
+    tool_budget: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     elapsed_runtime: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    runtime_budget: Mapped[int] = mapped_column(Integer, default=1800, server_default="1800")
+    runtime_budget: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     files_changed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    file_change_budget: Mapped[int] = mapped_column(Integer, default=20, server_default="20")
+    file_change_budget: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     retry_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     retry_budget: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
     last_error: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -167,7 +172,7 @@ class LocalTask(Base):
     claimed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     depends_on: Mapped[list] = mapped_column(JSON, default=list)
-    time_budget_seconds: Mapped[int] = mapped_column(Integer, default=1800, server_default="1800")
+    time_budget_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     cost_budget_usd: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
     normalized_goal: Mapped[str] = mapped_column(Text, default="", server_default="")
     scope: Mapped[dict] = mapped_column(JSON, default=dict)

@@ -132,7 +132,7 @@ def main() -> int:
 
     after = counts(DB)
     steps.append(f"after {after}")
-    assert after["alembic"] == "0018", after
+    assert after["alembic"] == "0019", after
     assert after["integrity"] == "ok", after
     assert after["foreign_key_violations"] == 0, after
     for key in ("users", "chats", "messages", "projects", "memories", "tasks"):
@@ -174,7 +174,7 @@ def main() -> int:
     backup_hashes = {str(item.relative_to(ROOT)): sha256(item) for item in backups}
     record = json.loads((ROOT / "runtime" / "migration.json").read_text(encoding="utf-8"))
     steps.append(f"migration record {record}")
-    assert record["result"] == "ok" and record["from"] == "0016" and record["to"] == "0018", record
+    assert record["result"] == "ok" and record["from"] == "0016" and record["to"] == "0019", record
     assert record.get("backup"), "the migration must have produced a pre-upgrade backup"
     steps.append(f"pre-upgrade backups {backup_hashes}")
 

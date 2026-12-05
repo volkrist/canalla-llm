@@ -47,13 +47,21 @@ def longest_existing_path(text: str, start: int) -> str:
 
 
 def assert_local_path(path: str) -> str:
+    """Validate a local path and say *why* it was refused.
+
+    One generic `path_denied` made "the model sent a relative path" look identical to "Windows
+    said no". Each cause now has its own code, so the model can choose a different approach and
+    the UI can name the path and the reason.
+    """
     value = normalize_preview(path)
-    if not value or value.startswith(UNC) or "\x00" in value:
-        raise ToolError("path_denied")
+    if not value or "\x00" in value:
+        raise ToolError("path_invalid")
+    if value.startswith(UNC):
+        raise ToolError("path_unc")
     if any(part == ".." for part in PurePath(value).parts):
-        raise ToolError("path_denied")
+        raise ToolError("path_parent_traversal")
     if not (PurePath(value).is_absolute() or DRIVE.match(value)):
-        raise ToolError("path_denied")
+        raise ToolError("path_not_absolute")
     deny_secret(value)
     return value
 

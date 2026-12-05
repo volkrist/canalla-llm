@@ -189,11 +189,12 @@ def describe(row, steps, last_event_at: datetime | None = None, reference: datet
         # Budgets the user can act on, with the name of the thing that is capped.
         "budgets": {
             "tools_used": int(getattr(row, "tool_calls_used", 0) or 0),
-            "tools_max": int(getattr(row, "tool_budget", 0) or 0),
+            # None means no fixed limit. The UI must print "без лимита", never 0 or 40.
+            "tools_max": getattr(row, "tool_budget", None),
             "files_changed": int(getattr(row, "files_changed", 0) or 0),
-            "files_max": int(getattr(row, "file_change_budget", 0) or 0),
+            "files_max": getattr(row, "file_change_budget", None),
             "seconds_used": int(getattr(row, "elapsed_runtime", 0) or 0),
-            "seconds_max": int(getattr(row, "runtime_budget", 0) or 0),
+            "seconds_max": getattr(row, "runtime_budget", None),
         },
     }
 

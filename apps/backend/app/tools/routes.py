@@ -390,8 +390,12 @@ class Confirmation(BaseModel):
     allow: bool
     digest: str | None = Field(default=None, max_length=64)
     # "Remember my choice" from the dialog. It never widens the scope by itself: the rule is bound
-    # to this user, this run's own workspace and this exact tool, and CRITICAL actions ignore it.
+    # to this user, this run's own workspace and this exact tool, and irreversible actions ignore it.
     remember: bool = False
+    # "Allow this category of action here": one approval for ordinary commands, Python, tests or
+    # writes in this workspace instead of one click per invocation. Never for an irreversible,
+    # credential or system action.
+    remember_category: bool = False
 
 
 def _confirm_error(error: ToolError):
@@ -465,16 +469,25 @@ def confirm(
 ):
     from .confirmation import confirm_allow, confirm_deny
     from .models import LocalTask
-    from .permissions import grant_for_task, remember, scope_host, task_workspace
+    from .permissions import (
+        AUTO_CATEGORIES,
+        category_of_name,
+        grant_for_task,
+        remember,
+        scope_host,
+        task_workspace,
+    )
 
     remembered = None
+    remembered_category = None
     try:
         if body.allow:
             row = confirm_allow(db, run_id=key, user_id=user.id, digest_value=body.digest)
             task = db.get(LocalTask, row.task_id) if row.task_id else None
             workspace = task_workspace(task)
-            if body.remember and workspace and row.risk_level != "CRITICAL":
-                host = scope_host(dict(row.input_summary or {}))
+            reversible = str(row.risk_level or "") != "CRITICAL"
+            host = scope_host(dict(row.input_summary or {}))
+            if body.remember and workspace and reversible:
                 rule = remember(
                     db,
                     user_id=user.id,
@@ -484,6 +497,23 @@ def confirm(
                     constraints={"host": host} if host else {},
                 )
                 remembered = rule.id if rule is not None else None
+            if (
+                body.remember_category
+                and workspace
+                and str(row.risk_level or "") not in {"CRITICAL", "SENSITIVE"}
+            ):
+                category = category_of_name(row.tool_name, "", row.risk_level)
+                if category in AUTO_CATEGORIES:
+                    rule = remember(
+                        db,
+                        user_id=user.id,
+                        workspace=workspace,
+                        tool_name="*",
+                        capability=category,
+                        constraints={"host": host} if host else {},
+                        kind="category",
+                    )
+                    remembered_category = category if rule is not None else None
             # A resumed retry of this exact payload is already answered.
             grant_for_task(db, task, tool_name=row.tool_name, digest_value=row.input_digest)
             _schedule_resume(key, user.id)
@@ -511,6 +541,7 @@ def confirm(
         "status": "approved" if body.allow else "stopped",
         "already": False,
         "remembered": remembered,
+        "remembered_category": remembered_category,
     }
 
 
@@ -519,6 +550,7 @@ class PermissionOut(BaseModel):
     tool_name: str
     workspace: str
     capability: str
+    kind: str = "tool"
     constraints: dict
     created_at: Any = None
     last_used_at: Any = None
@@ -532,6 +564,7 @@ def _permission_out(row) -> dict:
         "tool_name": row.tool_name,
         "workspace": row.workspace,
         "capability": row.capability,
+        "kind": getattr(row, "kind", "tool") or "tool",
         "constraints": row.constraints or {},
         "created_at": row.created_at,
         "last_used_at": row.last_used_at,

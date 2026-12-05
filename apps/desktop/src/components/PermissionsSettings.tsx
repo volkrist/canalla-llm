@@ -14,6 +14,12 @@ interface ToolPreferences {
   autonomy_mode?: "ask" | "remember" | "trusted";
   computer_mode?: "off" | "ask" | "trusted";
   workspace_roots?: string[];
+  task_max_tools?: number | null;
+  task_max_files?: number | null;
+  task_max_seconds?: number | null;
+  task_max_plan_revisions?: number | null;
+  access_mode?: "workspace" | "selected" | "all_user_files";
+  allowed_paths?: string[];
   [key: string]: unknown;
 }
 
@@ -22,6 +28,7 @@ interface Rule {
   tool_name: string;
   workspace: string;
   capability: string;
+  kind?: "tool" | "category";
   constraints: Record<string, unknown>;
   created_at?: string | null;
   last_used_at?: string | null;
@@ -83,6 +90,94 @@ function when(value?: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString("ru-RU");
+}
+
+const CATEGORY_TITLES: Record<string, string> = {
+  read: "чтение файлов",
+  write: "запись файлов",
+  python: "запуск Python",
+  command: "обычные команды",
+  test: "запуск тестов",
+  git: "Git-операции",
+  install: "установка зависимостей",
+  browser: "браузерные действия",
+  network: "сетевые запросы",
+  gui: "управление окнами",
+  security: "анализ безопасности",
+  gpu: "управление GPU",
+};
+
+const ACCESS_MODES: Array<{
+  value: "workspace" | "selected" | "all_user_files";
+  title: string;
+  help: string;
+}> = [
+  {
+    value: "workspace",
+    title: "Только выбранное рабочее пространство",
+    help: "Инструменты работают с файлами внутри доверенных папок проекта.",
+  },
+  {
+    value: "selected",
+    title: "Рабочее пространство и выбранные каталоги",
+    help: "Добавьте папки ниже: Desktop, Documents, другой проект, отдельный диск.",
+  },
+  {
+    value: "all_user_files",
+    title: "Все файлы, доступные моему пользователю Windows",
+    help: "Явное расширение доступа. Windows ACL остаются главными: Canalla не повышает права, не обходит UAC и не читает секреты. Необратимые действия всё равно спросят.",
+  },
+];
+
+function LimitRow({
+  label,
+  hint,
+  value,
+  busy,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: number | null | undefined;
+  busy: boolean;
+  onChange: (next: number | null) => void;
+}) {
+  const unlimited = value == null;
+  const [draft, setDraft] = useState(unlimited ? "" : String(value ?? ""));
+  useEffect(() => {
+    setDraft(unlimited ? "" : String(value ?? ""));
+  }, [value, unlimited]);
+  return (
+    <div className="limit-row">
+      <label>
+        {label}
+        <input
+          type="number"
+          min={1}
+          step={1}
+          value={unlimited ? "" : draft}
+          disabled={busy || unlimited}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={() => {
+            const parsed = Number(draft);
+            if (draft.trim() === "") return onChange(null);
+            if (Number.isFinite(parsed) && parsed >= 1)
+              onChange(Math.floor(parsed));
+          }}
+        />
+      </label>
+      <label className="settings-toggle">
+        <input
+          type="checkbox"
+          checked={unlimited}
+          disabled={busy}
+          onChange={(event) => onChange(event.target.checked ? null : 100)}
+        />
+        <span>Без фиксированного лимита</span>
+      </label>
+      {hint && <p className="field-help">{hint}</p>}
+    </div>
+  );
 }
 
 export default function PermissionsSettings({ api }: { api: Api }) {
@@ -253,6 +348,114 @@ export default function PermissionsSettings({ api }: { api: Api }) {
         </label>
       ))}
 
+      <h3>Ограничения задач</h3>
+      <p className="field-help">
+        Это ваши собственные ограничения, а не потолок продукта. «Без
+        фиксированного лимита» означает, что исполнитель не завершит задачу по
+        этому бюджету; реальные ограничения — контекст модели, место на диске,
+        деньги и отсутствие прогресса — остаются.
+      </p>
+      <LimitRow
+        label="Максимум вызовов инструментов"
+        hint="Пустое поле = без лимита. Задача не получит FAILED из-за этого числа."
+        value={tools.task_max_tools}
+        busy={busy}
+        onChange={(next) =>
+          void saveTools(
+            { task_max_tools: next },
+            "Ограничение по инструментам сохранено.",
+          )
+        }
+      />
+      <LimitRow
+        label="Максимум изменённых файлов"
+        value={tools.task_max_files}
+        busy={busy}
+        onChange={(next) =>
+          void saveTools(
+            { task_max_files: next },
+            "Ограничение по файлам сохранено.",
+          )
+        }
+      />
+      <LimitRow
+        label="Максимум времени задачи, секунд"
+        value={tools.task_max_seconds}
+        busy={busy}
+        onChange={(next) =>
+          void saveTools(
+            { task_max_seconds: next },
+            "Ограничение по времени сохранено.",
+          )
+        }
+      />
+      <LimitRow
+        label="Максимум ревизий плана"
+        value={tools.task_max_plan_revisions}
+        busy={busy}
+        onChange={(next) =>
+          void saveTools(
+            { task_max_plan_revisions: next },
+            "Ограничение по этапам сохранено.",
+          )
+        }
+      />
+
+      <h3>Доступ к файлам</h3>
+      {ACCESS_MODES.map((item) => (
+        <label key={item.value} className="settings-choice">
+          <input
+            type="radio"
+            name="access-mode"
+            value={item.value}
+            checked={(tools.access_mode || "workspace") === item.value}
+            disabled={busy}
+            onChange={() =>
+              void saveTools(
+                { access_mode: item.value },
+                "Режим доступа к файлам сохранён.",
+              )
+            }
+          />
+          <span>
+            <strong>{item.title}</strong>
+            <br />
+            <span className="field-help">{item.help}</span>
+          </span>
+        </label>
+      ))}
+      {tools.access_mode === "selected" && (
+        <label>
+          Каталоги (по одному в строке)
+          <textarea
+            aria-label="Allowed paths"
+            rows={4}
+            value={(tools.allowed_paths || []).join("\n")}
+            disabled={busy}
+            onChange={(event) =>
+              setTools({
+                ...tools,
+                allowed_paths: event.target.value
+                  .split("\n")
+                  .map((line) => line.trim())
+                  .filter(Boolean),
+              })
+            }
+            onBlur={(event) =>
+              void saveTools(
+                {
+                  allowed_paths: event.target.value
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .filter(Boolean),
+                },
+                "Список каталогов сохранён.",
+              )
+            }
+          />
+        </label>
+      )}
+
       <h3>Сохранённые разрешения</h3>
       {active.length === 0 ? (
         <p className="muted">
@@ -264,8 +467,12 @@ export default function PermissionsSettings({ api }: { api: Api }) {
           {active.map((rule) => (
             <li key={rule.id}>
               <p>
-                <strong>{rule.tool_name}</strong> ·{" "}
-                {rule.workspace || "без рабочего пространства"}
+                <strong>
+                  {rule.kind === "category"
+                    ? `категория: ${CATEGORY_TITLES[rule.capability] || rule.capability}`
+                    : rule.tool_name}
+                </strong>{" "}
+                · {rule.workspace || "без рабочего пространства"}
                 {rule.constraints?.host
                   ? ` · только ${rule.constraints.host}`
                   : ""}

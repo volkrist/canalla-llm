@@ -225,6 +225,7 @@ class LocalTaskController:
                 return existing
         secrets = getattr(context, "secrets", ())
         cfg = get_settings()
+        prefs = getattr(context, "settings", None)
         chat = db.get(Chat, context.chat_id) if context.chat_id else None
         write = computer and looks_like_write(prompt)
         computer_only = (
@@ -259,33 +260,11 @@ class LocalTaskController:
             title=(prompt[:80] or "Task"),
             original_user_request=prompt[:16000],
             current_phase=machine.PLANNING,
-            tool_budget=min(
-                cfg.tools_task_max_calls,
-                cfg.tools_task_hard_calls,
-                int(
-                    getattr(context.limits, "max_calls", cfg.tools_task_max_calls) or cfg.tools_task_max_calls
-                ),
-                int(
-                    getattr(context.limits, "hard_max_calls", cfg.tools_task_hard_calls)
-                    or cfg.tools_task_hard_calls
-                ),
-            ),
-            runtime_budget=min(
-                cfg.tools_task_max_runtime,
-                cfg.tools_task_hard_runtime,
-                int(
-                    getattr(context.limits, "max_seconds", cfg.tools_task_max_runtime)
-                    or cfg.tools_task_max_runtime
-                ),
-            ),
-            file_change_budget=min(
-                cfg.tools_task_max_files,
-                cfg.tools_task_hard_files,
-                int(
-                    getattr(context.limits, "max_files_changed", cfg.tools_task_max_files)
-                    or cfg.tools_task_max_files
-                ),
-            ),
+            # The owner's own limits, not a product ceiling. None means "no fixed limit": the
+            # column is nullable on purpose and nothing here may substitute a number for it.
+            tool_budget=getattr(prefs, "task_max_tools", None),
+            runtime_budget=getattr(prefs, "task_max_seconds", None),
+            file_change_budget=getattr(prefs, "task_max_files", None),
             retry_budget=cfg.tools_task_max_retries,
             success_criteria=self._criteria(prompt, context.coding_task, needs_research(prompt)),
             facts={},
@@ -771,16 +750,11 @@ class LocalTaskController:
             if row.status == machine.WAITING_DEVICE:
                 return "host_offline"
             cfg = get_settings()
-            call_ceiling = min(
-                row.tool_budget,
-                cfg.tools_task_hard_calls,
-                int(getattr(context.limits, "max_calls", row.tool_budget) or row.tool_budget),
-                int(
-                    getattr(context.limits, "hard_max_calls", cfg.tools_task_hard_calls)
-                    or cfg.tools_task_hard_calls
-                ),
-            )
-            if row.tool_calls_used >= call_ceiling:
+            # The owner's limit, then whatever hard bound this turn carries. Unlimited is a
+            # sentinel here, not a product number: a per-generation bound still applies.
+            call_ceiling = row.tool_budget if row.tool_budget is not None else 10**9
+            hard = int(getattr(context.limits, "hard_max_calls", 0) or call_ceiling)
+            if row.tool_calls_used >= min(call_ceiling, hard):
                 return "task_budget"
             elapsed = 0
             if row.started_at:
@@ -788,9 +762,9 @@ class LocalTaskController:
                 if started.tzinfo is None:
                     started = started.replace(tzinfo=timezone.utc)
                 elapsed = int(max(0, (now() - started).total_seconds()))
-            if elapsed >= min(row.runtime_budget, cfg.tools_task_hard_runtime):
+            if row.runtime_budget is not None and elapsed >= row.runtime_budget:
                 return "task_runtime_limit"
-            if row.files_changed >= min(row.file_change_budget, cfg.tools_task_hard_files):
+            if row.file_change_budget is not None and row.files_changed >= row.file_change_budget:
                 return "task_file_limit"
             from ..policy import WebSettings
             from ..tinyfish.budget import exhausted
@@ -1267,8 +1241,10 @@ class LocalTaskController:
             signature = str(facts["last_failures"][:1])
             if checkpoint_of(row).get("revised_for") == signature:
                 return
-            cfg = get_settings()
-            if row.plan_revision >= cfg.tools_task_max_plan_revisions:
+            # The owner's own revision limit; None means no fixed limit. A stalled task is still
+            # detected by the progress checks, which is the real safety net.
+            revision_limit = getattr(getattr(context, "settings", None), "task_max_plan_revisions", None)
+            if revision_limit is not None and row.plan_revision >= revision_limit:
                 return
             extra = revision_steps(str(facts["last_failures"][:1]))
             start = len(self.steps(db, row.id))
@@ -1784,9 +1760,12 @@ class LocalTaskController:
             f"scratch={scope.get('scratch') or ''} write_outside=false. "
             f"{verified + ' ' if verified else ''}"
             f"LAST ERROR: {row.last_error or 'none'}. "
-            f"REMAINING BUDGET: tool_calls={row.tool_calls_used}/{row.tool_budget} "
-            f"files={row.files_changed}/{row.file_change_budget} "
-            f"runtime_s={row.elapsed_runtime}/{row.runtime_budget}. "
+            f"REMAINING BUDGET: tool_calls={row.tool_calls_used}/"
+            f"{row.tool_budget if row.tool_budget is not None else 'unlimited'} "
+            f"files={row.files_changed}/"
+            f"{row.file_change_budget if row.file_change_budget is not None else 'unlimited'} "
+            f"runtime_s={row.elapsed_runtime}/"
+            f"{row.runtime_budget if row.runtime_budget is not None else 'unlimited'}. "
             f"Autonomy=HIGH research_depth=DEEP. Propose one next action only. "
             f"Plan: {plan}. Changed files: {str(checkpoint.get('changed_files') or [])[:300]}. "
             f"Metrics={metrics}. TinyFish cost is enforced by the server. "

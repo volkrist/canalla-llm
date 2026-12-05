@@ -22,11 +22,12 @@ export interface AutonomousTask {
   current_phase: string;
   plan_revision: number;
   tool_calls_used: number;
-  tool_budget: number;
+  // null = the owner chose "no fixed limit". Never rendered as 0 or as a number.
+  tool_budget: number | null;
   files_changed: number;
-  file_change_budget: number;
+  file_change_budget: number | null;
   elapsed_runtime: number;
-  runtime_budget: number;
+  runtime_budget: number | null;
   last_error: string | null;
   completion_summary: string | null;
   message: string;
@@ -55,11 +56,11 @@ export interface AutonomousTask {
   limit?: Record<string, string | number> | null;
   budgets?: {
     tools_used: number;
-    tools_max: number;
+    tools_max: number | null;
     files_changed: number;
-    files_max: number;
+    files_max: number | null;
     seconds_used: number;
-    seconds_max: number;
+    seconds_max: number | null;
   };
   web?: {
     searches: number;
@@ -137,6 +138,8 @@ export interface ToolRun {
   result_metadata: Record<string, unknown>;
   error_code: string | null;
   origin?: string;
+  /** "write", "command", "python", … — what the dialog may offer to remember. */
+  category?: string;
 }
 export const WEB_TOOLS = new Set([
   "web_search",
@@ -303,6 +306,18 @@ export const toolErrors: Record<string, string> = {
   host_result_unknown:
     "Команда могла выполниться, но результат не подтверждён. Проверьте результат вручную; повтор не выполняется.",
   path_denied: "Путь недоступен или запрещён.",
+  path_invalid:
+    "Путь пустой или содержит недопустимые символы. Укажите обычный путь Windows.",
+  path_unc:
+    "Сетевые пути \\\\server\\share не поддерживаются этими инструментами.",
+  path_parent_traversal:
+    "Путь содержит «..». Укажите полный путь без переходов вверх.",
+  path_not_absolute:
+    "Нужен полный путь (например, C:\\Users\\…\\project\\file.py) или путь внутри рабочего пространства.",
+  path_missing:
+    "Такого файла или каталога нет. Проверьте путь или создайте его.",
+  access_denied:
+    "Windows не разрешил доступ к этому пути для текущего пользователя. Проверьте права или выберите другой путь.",
   secret_path: "Чтение этого файла запрещено.",
   confirmation_denied: "Действие отклонено.",
   confirmation_mismatch: "Payload изменился. Нужно новое подтверждение.",

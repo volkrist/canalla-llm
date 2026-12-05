@@ -41,6 +41,18 @@ class WebSettings(BaseModel):
     device_display_name: str = Field(default="", max_length=80)
     auto_commit: bool = False
     allow_push: bool = False
+    # Task limits the owner controls. None = no fixed limit: the executor has nothing to compare
+    # with and must not end a task because of a budget. Real limits (context window, disk, money,
+    # a stalled task, a stop request) still apply.
+    task_max_tools: int | None = Field(default=None, ge=1)
+    task_max_files: int | None = Field(default=None, ge=1)
+    task_max_seconds: int | None = Field(default=None, ge=1)
+    task_max_plan_revisions: int | None = Field(default=None, ge=1)
+    # File access: this workspace, the workspace plus the directories the owner picked, or every
+    # file the Windows user can already open. The last one is an explicit owner choice; Windows
+    # ACL and the secret-file denylist remain the authority and are never bypassed.
+    access_mode: Literal["workspace", "selected", "all_user_files"] = "workspace"
+    allowed_paths: list[str] = Field(default_factory=list, max_length=32)
 
     @model_validator(mode="before")
     @classmethod
@@ -337,17 +349,24 @@ def _scope_paths(definition, args):
     return values
 
 
-def inside_trusted_scope(definition, args, roots) -> bool:
+def inside_trusted_scope(definition, args, roots, access_mode: str = "workspace", allowed_paths=()) -> bool:
     if definition.risk_level in {RiskLevel.SENSITIVE, RiskLevel.CRITICAL}:
         return False
     paths = _scope_paths(definition, args)
     if paths is None:
         return False
+    if access_mode == "all_user_files":
+        # The owner allowed the whole profile. SENSITIVE and CRITICAL actions were refused above,
+        # and the secret-file denylist plus Windows ACL still decide what actually opens.
+        return True
+    scope = list(roots or [])
+    if access_mode == "selected":
+        scope += list(allowed_paths or [])
     if definition.capability == "local_process":
-        return bool(paths) and all(inside_trusted(path, roots) for path in paths)
+        return bool(paths) and all(inside_trusted(path, scope) for path in paths)
     if not paths:
         return True
-    return all(inside_trusted(path, roots) for path in paths)
+    return all(inside_trusted(path, scope) for path in paths)
 
 
 class ToolPolicy:
@@ -403,7 +422,13 @@ class ToolPolicy:
             if risk == RiskLevel.READ:
                 return "allowed"
             if risk == RiskLevel.NORMAL_CHANGE and (
-                inside_trusted_scope(definition, args, settings.workspace_roots)
+                inside_trusted_scope(
+                    definition,
+                    args,
+                    settings.workspace_roots,
+                    getattr(settings, "access_mode", "workspace"),
+                    getattr(settings, "allowed_paths", ()),
+                )
                 # The task's own scratch directory is Alex-owned and removed when the task ends.
                 # Writing a verification helper there is what it exists for; asking for a click
                 # on it stopped a real build for five minutes.

@@ -154,7 +154,20 @@ class Settings(BaseSettings):
     host_connect_grace_seconds: int = Field(default=60, ge=0, le=600)
     host_reconnect_grace_seconds: int = Field(default=120, ge=0, le=900)
     tor_browser_automation_enabled: bool = True
-    tor_search_providers: list[dict] = []
+    # A lawful default instead of an empty list that made every Tor search say "not configured".
+    # Ahmia indexes onion services and filters abuse; the onion endpoint is tried after it. Both
+    # are fetched through the SOCKS5h transport, never directly, and a provider that is down is
+    # reported as `tor_search_failed` rather than silently replaced by clearnet.
+    tor_search_providers: list[dict] = [
+        {"name": "Ahmia", "url_template": "https://ahmia.fi/search/?q={query}"},
+        {
+            "name": "Ahmia onion",
+            "url_template": (
+                "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion"
+                "/search/?q={query}"
+            ),
+        },
+    ]
     tor_official_mapping: list[dict] = []
     tor_search_providers_file: str = ""
     tor_official_mapping_file: str = ""
