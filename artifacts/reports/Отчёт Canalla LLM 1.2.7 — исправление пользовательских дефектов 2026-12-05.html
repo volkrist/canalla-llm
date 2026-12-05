@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.7 — исправление пользовательских дефектов и новый артефакт</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.7 — исправление пользовательских дефектов и новый артефакт</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на старте блока</td><td><code>b40889c</code></td></tr>
+<tr><td>HEAD после блока</td><td><code>b494e9d</code> (+ этот отчёт)</td></tr>
+<tr><td>Продуктовые коммиты блока</td><td><code>f4f65c2</code> (лимиты, категории, пути, прокрутка), <code>287c738</code> (Tor Search по умолчанию)</td></tr>
+<tr><td>Артефакт</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, <strong>94 881 054 B</strong></td></tr>
+<tr><td>SHA-256</td><td><code>9d094a46479726f22a2e224f0031850001ba41f400ecfe0633c7c151dfba5b62</code></td></tr>
+<tr><td>Sidecar</td><td><code>alex-backend.exe</code> sha256 <code>03038da2d3bc76c53c0023ec0a768d6cd613cfaeb360b55fa000d5b5d6e9c566</code></td></tr>
+<tr><td>Миграции</td><td>head <strong>0019</strong> (было 0018)</td></tr>
+<tr><td>Updater key</td><td><code>9B328EFF111D1FB2</code>, подпись проверена</td></tr>
+<tr><td>Установленная production</td><td><strong>1.2.6</strong>, exe от 12 Nov 2026 — <strong>не изменялась</strong></td></tr>
+<tr><td>Release gate</td><td><strong>22/22, 0 FAIL, 0 BLOCKED</strong> на этом установщике</td></tr>
+<tr><td>VM</td><td><code>VM INTERACTIONS = 0</code>, <code>VM TESTING = EXCLUDED BY OWNER</code></td></tr>
+</tbody></table>
+<h2>2. Главное</h2>
+<p>Владелец запускал <strong>установленную 1.2.6</strong>, поэтому не видел ни разрешений 1.2.7, ни исправлений — это первая причина расхождения со «успешной приёмкой». Второй причиной были реальные дефекты, которые этот блок исправил в коде:</p>
+<ol>
+<li><strong>Задача останавливалась на 40 вызовах / 20 файлах / 30 минутах.</strong> Бюджеты теперь nullable: <code>NULL</code> = «без фиксированного лимита», и исполнитель не имеет с чем сравнивать. В реальном окне задача выполнила <strong>47 вызовов и записала 45 файлов</strong> — <code>COMPLETED</code>, все три максимума <code>null</code>, без <code>task_budget</code>. Resume больше не пересоздаёт лимит 40.</li>
+<li><strong>«Разрешить один раз» на каждое действие.</strong> Появилось разрешение <strong>категории</strong> действий в рабочем пространстве. Один клик «запись файлов» покрыл <strong>46</strong> вызовов write/create; диалог больше не появлялся. Необратимые, credential- и системные действия категорией не покрываются.</li>
+<li><strong>«Путь недоступен или запрещён».</strong> Отказ теперь типизирован (<code>path_not_absolute</code>, <code>path_parent_traversal</code>, <code>path_unc</code>, <code>path_invalid</code>, <code>access_denied</code>, <code>secret_path</code>) и показывает путь и причину; добавлены режимы доступа: только workspace, workspace + выбранные каталоги, все файлы пользователя Windows (явный выбор, ACL остаются главными).</li>
+<li><strong>«Tor search не настроен».</strong> Вместо пустого списка поставляется законный провайдер по умолчанию (Ahmia, только через SOCKS5h); оператор по-прежнему может задать свой файл.</li>
+<li><strong>Интерфейс задачи.</strong> Строка бюджета печатает фактические числа и «без лимита» вместо выдуманного знаменателя; история событий получила собственную прокрутку, клавиатурный фокус и кнопку «К последнему событию», автоскролл не сбивает читающего старые события.</li>
+</ol>
+<p>Backend: <strong>1318 passed, 4 skipped</strong>. Gateway 262. Rust 139. Vitest 334. Playwright 29/29. Ruff/format/tsc/prettier/vite чисто. Миграция <code>0016 → 0019</code> проверена на копии production: 135 сообщений и 56 чатов совпали построчно, integrity ok, FK 0, повторный старт не мигрирует.</p>
+<h2>3. Что сделано (требование → результат → доказательство)</h2>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Убрать фиксированные task limits</td><td>nullable-бюджеты, настройки, «без лимита»</td><td><code>0019_unlimited_task_budgets.py</code>, <code>long-task-e2e.json</code></td></tr>
+<tr><td>Задача &gt; 40 вызовов</td><td>47 вызовов, COMPLETED</td><td>тот же JSON</td></tr>
+<tr><td>Задача &gt; 20 файлов</td><td>45 файлов</td><td>там же</td></tr>
+<tr><td>Не заменять 40 на другое число</td><td><code>null</code>, UI «без лимита», статус без знаменателя</td><td><code>status.py</code>, <code>TaskPanel.tsx</code></td></tr>
+<tr><td>Категорийные разрешения</td><td>write/command/python/test/git/install/browser/network/gui/security/gpu</td><td><code>permissions.py</code>, диалог, <code>permissions-task-e2e.json</code></td></tr>
+<tr><td>50 последовательных действий</td><td>47 вызовов при одном разрешении категории</td><td><code>long-task-e2e.json</code></td></tr>
+<tr><td>Сохранение правил после restart</td><td>правила в <code>tool_permissions</code>, переживают restart</td><td>backend-тесты, E2E</td></tr>
+<tr><td>Отзыв</td><td><code>DELETE /tools/permissions</code>, диалог возвращается</td><td><code>permissions-task-e2e.json</code></td></tr>
+<tr><td>Понятные ошибки пути</td><td>6 типизированных кодов + путь в UI</td><td><code>test_127_unlimited_limits.py</code></td></tr>
+<tr><td>Режимы доступа к файлам</td><td>workspace / selected / all_user_files</td><td><code>policy.py</code>, <code>PermissionsSettings.tsx</code>, тест</td></tr>
+<tr><td>Tor Search</td><td>дефолтный провайдер Ahmia через SOCKS5h</td><td><code>config.py</code>, <code>test_127_tor_search_default.py</code></td></tr>
+<tr><td>Прокрутка истории</td><td>свой scrollbar, pinned-автоскролл, кнопка вниз</td><td><code>TaskPanel.tsx</code>, <code>styles.css</code></td></tr>
+<tr><td>Новый артефакт</td><td>9d094a46…, gate 22/22</td><td><code>release-gate-1.2.7-287c738.txt</code></td></tr>
+<tr><td>Миграция на копии</td><td>0016→0019, данные идентичны</td><td><code>migration-rehearsal.json</code></td></tr>
+</tbody></table>
+<h2>4. Артефакт и проверки</h2>
+<ul>
+<li>Установщик <code>9d094a46…</code>, 94 881 054 B, собран из <code>287c738</code> с <code>ALEX_GATEWAY_URL=https://gateway.12testers.store</code>, подписан <code>9B328EFF111D1FB2</code>.</li>
+<li>Gate: 22 шага, <strong>0 FAIL, 0 BLOCKED</strong>. <code>pytest.backend</code>, <code>pytest.gateway</code>, <code>rust.check</code>, <code>rust.test</code>, <code>frontend.vitest</code>, <code>tsc</code>, <code>prettier</code>, <code>vite</code>, <code>playwright</code>, <code>sidecar.stamp</code>, <code>packaged.gateway_url</code>, все artifact-шаги — PASS.</li>
+<li>Backend: 1318 passed / 4 skipped. Gateway: 262. Rust: 41+82+16. Vitest: 334.</li>
+<li>Нативные harness-ы на <strong>собранном бинарнике</strong>: <code>permissions_e2e_host</code> PASS, <code>permissions_task_e2e</code> PASS, <code>long_task_e2e</code> PASS (47/45/null).</li>
+<li>Production <strong>не тронута</strong>: 1.2.6, alembic 0016; baseline перед блоком — 2 пользователя, 56 чатов, 135 сообщений, 31 задача, integrity ok, FK 0.</li>
+</ul>
+<h2>5. Деньги и инфраструктура</h2>
+<ul>
+<li>Баланс RunPod: <strong>$3.8417960309</strong>, <code>pods_active = 0</code>, <code>GET /v2/pods = []</code>.</li>
+<li>Записи провайдера за сутки: GPU <strong>$0.804060</strong>. Это не расход этого блока: монитор ёмкости завершился 28.11 в 18:30Z без GO, ни один Pod этим блоком не создавался; трата относится к использованию продукта владельцем.</li>
+<li>Тома <code>y92bt25ru8</code> (US-MO-1) и <code>uwgeaie5b0</code> (US-TX-3) не изменялись, новых не создавалось.</li>
+<li>Политика: ≤ $2.19/ч по умолчанию; один Pod; без пополнений и отрицательного баланса.</li>
+</ul>
+<h2>6. Честные уровни готовности</h2>
+<table><thead><tr>
+<th>Пункт</th>
+<th>Уровень</th>
+<th>Причина</th>
+</tr></thead><tbody>
+<tr><td>P0 лимиты задач</td><td><strong>PASS</strong></td><td>47 вызовов / 45 файлов / <code>null</code>, COMPLETED</td></tr>
+<tr><td>P1 пути и режимы доступа</td><td><strong>PASS (unit+policy), E2E частично</strong></td><td>типизированные ошибки и режимы; E2E на all_user_files не прогонялся</td></tr>
+<tr><td>P2 постоянные разрешения</td><td><strong>PASS</strong></td><td>одна категория покрыла 46 действий, отзыв проверен</td></tr>
+<tr><td>P5 Tor Search</td><td><strong>PASS (unit) / NOT_TESTED (live)</strong></td><td>провайдер поставляется; живой запрос через Tor не выполнялся</td></tr>
+<tr><td>P6 статус задачи</td><td><strong>PASS (частично)</strong></td><td>фактические счётчики и «без лимита»; расширенный список фаз уже был</td></tr>
+<tr><td>P7 прокрутка</td><td><strong>PASS</strong></td><td>собственная прокрутка, pinned-автоскролл, кнопка</td></tr>
+<tr><td>P3 самообеспечение инструментами</td><td><strong>NOT_STARTED</strong></td><td>отдельный сценарий установки зависимостей не реализован</td></tr>
+<tr><td>P4 полный web research</td><td><strong>NOT_TESTED</strong></td><td>требует реальной модели и сети</td></tr>
+<tr><td>P8 аудит 12testers.store</td><td><strong>NOT_TESTED</strong></td><td>требует реальной модели; budget-блокер устранён</td></tr>
+<tr><td>P9 сжатие контекста</td><td><strong>NOT_VERIFIED</strong></td><td>существующий механизм не перепроверялся этим блоком</td></tr>
+<tr><td>P11 model-driven приёмка</td><td><strong>NOT_TESTED</strong></td><td>GPU-прогон в этом блоке не выполнялся</td></tr>
+<tr><td>Обновление production</td><td><strong>НЕ ВЫПОЛНЕНО</strong></td><td>нет LIVE-приёмки финального кода; production не тронута</td></tr>
+<tr><td>Публикация</td><td><strong>NOT_RUN</strong></td><td>нет workflow-scope</td></tr>
+</tbody></table>
+<h2>7. Что осталось и почему</h2>
+<ol>
+<li><strong>Model-driven приёмка на реальной Qwen</strong> (P4/P8/P11): длинная разработка, аудит <code>https://12testers.store/</code>, Tor-поиск, установка зависимости. Нужен один Pod ≤ $2.19/ч (баланс $3.84 допускает короткую сессию); harness-ы готовы, блокеров в коде больше нет.</li>
+<li><strong>P3 самообеспечение инструментами</strong> — отдельная реализация (package manager + проверка).</li>
+<li><strong>P9</strong> — подтвердить сжатие контекста на длинной задаче.</li>
+<li><strong>Обновление production</strong> — только после LIVE и при свежем backup; <code>rollout-1.2.7.ps1</code> уже отказывает без LIVE-доказательства для конкретного бинарника.</li>
+</ol>
+<h2>8. Воспроизведение</h2>
+<pre><code># backend и фронтенд
+cd apps\backend; .venv\Scripts\python.exe -m pytest -q
+cd ..\desktop; npx vitest run; npx playwright test
+
+# длинная задача и разрешения на собранном бинарнике
+powershell -File artifacts\acceptance-127\staging\refresh-stage.ps1
+python artifacts\acceptance-127\staging\start_fake_detached.py
+python artifacts\acceptance-127\live\long_task_e2e.py
+python artifacts\acceptance-127\live\permissions_task_e2e.py
+
+# миграция на копии production
+python artifacts\acceptance-127\migration-rehearsal.py
+
+# артефакт
+powershell -File artifacts\acceptance-127\run-gate.ps1 -Commit 287c738</code></pre>
+<h2>9. Правило отчётности</h2>
+<p>Данные только наблюдаемые. <code>NOT_STARTED</code>/<code>NOT_TESTED</code> не повышены до <code>PASS</code>; production не изменялась; секретов и пользовательских данных в отчёте нет. Виртуализация не использовалась: <code>VM INTERACTIONS DURING THIS DIRECTIVE = 0</code>.</p>
+</body>
+</html>

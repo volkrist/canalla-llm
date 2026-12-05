@@ -109,6 +109,64 @@ NEW = [
         "21b50e46…; rollback-restore-check.json copies it elsewhere, opens it and gets the same counts, "
         "integrity ok, fk 0, alembic 0016.",
     },
+    {
+        "id": "UNLIMITED-TASKS",
+        "name": "A task no longer stops at 40 calls / 20 files / 30 minutes",
+        "status": "PASS",
+        "evidence": "Migration 0019 makes the task budgets nullable; NULL means no fixed limit. Settings "
+        "exposes all four limits with a 'no fixed limit' switch; status prints real counts; the "
+        "resumed turn no longer re-caps at 40. Real window, long_task_e2e.json: 47 tool calls, 45 "
+        "files, COMPLETED, tools_max/files_max/seconds_max all null. Backend 1318 passed / 4 skipped.",
+    },
+    {
+        "id": "CATEGORY-PERMISSIONS",
+        "name": "One approval covers a category of ordinary action",
+        "status": "PASS",
+        "evidence": "tool_permissions.kind (0019) + category_of + covering_rule. The same long run "
+        "answered one 'write' category and 46 write/create calls ran without another dialog; "
+        "SENSITIVE, CRITICAL, credential and system actions never inherit a category rule; a cwd "
+        "outside the workspace is refused.",
+    },
+    {
+        "id": "PATH-ERRORS-AND-MODES",
+        "name": "Path refusals say why; file access is an explicit owner mode",
+        "status": "PASS",
+        "evidence": "path_not_absolute / path_parent_traversal / path_unc / path_invalid replace "
+        "one generic sentence; access_mode workspace|selected|all_user_files persists in "
+        "tool_preferences and widens only ordinary actions. Tests in "
+        "test_127_unlimited_limits.py; all_user_files still refuses SENSITIVE.",
+    },
+    {
+        "id": "TOR-SEARCH-DEFAULT",
+        "name": "Tor Search is configured instead of saying 'not configured'",
+        "status": "PASS (unit) / NOT_TESTED (live Tor)",
+        "evidence": "A lawful default provider (Ahmia, SOCKS5h only) replaces the empty list; an "
+        "operator file or an explicit env list still wins. The live Tor request was not executed "
+        "in this block.",
+    },
+    {
+        "id": "EVENT-HISTORY-SCROLL",
+        "name": "A long event history scrolls in its own panel",
+        "status": "PASS",
+        "evidence": "Max-height, own scrollbar, keyboard focus, auto-scroll only while pinned, and a "
+        "'К последнему событию' button; Vitest 334 and the Playwright suite pass.",
+    },
+    {
+        "id": "MIGRATION-0019",
+        "name": "0016 -> 0019 on a copy of production",
+        "status": "PASS",
+        "evidence": "migration-rehearsal.json: 135 messages and 56 chats identical row by row, 2 "
+        "users, 31 tasks, integrity ok, fk 0, second start does not re-migrate, pre-upgrade backup "
+        "created.",
+    },
+    {
+        "id": "GATE-6",
+        "name": "The rebuilt installer for this block",
+        "status": "PASS",
+        "evidence": "Installer sha256 9d094a46479726f22a2e224f0031850001ba41f400ecfe0633c7c151dfba5b62, "
+        "94 881 054 B, built from 287c738 with the Gateway URL, signed 9B328EFF111D1FB2; full gate "
+        "22/22 (artifacts/release-gate-1.2.7-287c738.txt).",
+    },
 ]
 
 

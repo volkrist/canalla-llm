@@ -5,6 +5,34 @@ can be **saved for the right scope**, and a decision that **actually lets the ta
 document describes the model, the storage and the limits. The user-facing summary is in
 Settings → «Автономность и разрешения».
 
+## Task limits are the owner's, not the product's
+
+A task no longer stops at 40 tool calls, 20 changed files or 30 minutes. `local_tasks`
+`tool_budget` / `file_change_budget` / `runtime_budget` are nullable (migration `0019`); `NULL`
+means **no fixed limit**, and the executor has nothing to compare with. Settings →
+«Автономность и разрешения» exposes all four limits (calls, files, seconds, plan revisions) with a
+«Без фиксированного лимита» switch, and the status line prints the real count instead of a
+made-up denominator. The resumed turn keeps the same value — it used to re-cap a resume at 40.
+
+Real limits remain: the model's context window, disk, the provider, the money policy, the
+worker's own hard bounds and the stall detector (`stalled`, `idle_seconds`) that notices a task
+that stopped making progress.
+
+## File access modes
+
+`access_mode` is the owner's explicit choice, persisted in `tool_preferences`:
+
+| Mode | Meaning |
+| --- | --- |
+| `workspace` (default) | trusted roots only |
+| `selected` | trusted roots plus `allowed_paths` |
+| `all_user_files` | every file the Windows user can already open |
+
+`all_user_files` is never a default and never widens a `SENSITIVE`/`CRITICAL` action. Windows ACL,
+UAC and the secret-file denylist stay the authority; Canalla does not elevate. A refusal is typed
+now (`path_not_absolute`, `path_parent_traversal`, `path_unc`, `path_invalid`, `access_denied`,
+`secret_path`) so the model can choose another approach and the UI can name the path.
+
 ## Why it exists
 
 The installed product asked the same question again after a reload, and a dialog whose chat stream
@@ -46,7 +74,15 @@ payload, the response carries `remembered: null`, and the panel says «Прав�
 
 ## What a saved rule covers
 
-A rule is a row in `tool_permissions` (migration `0018`), bound to:
+Two kinds of rule share the table (`tool_permissions`, migration `0018`, `kind` added in `0019`):
+
+* **tool** — one exact tool in one workspace (the «Запомнить мой выбор» checkbox);
+* **category** — an ordinary class of action in one workspace (the «Разрешить все действия
+  категории …» checkbox): `read`, `write`, `python`, `command`, `test`, `git`, `install`,
+  `browser`, `network`, `gui`, `security`, `gpu`. One approval covers a build instead of one click
+  per command.
+
+Both are bound to:
 
 | Field | Meaning |
 | --- | --- |
@@ -57,8 +93,10 @@ A rule is a row in `tool_permissions` (migration `0018`), bound to:
 | `revoked_at` | revocation is recorded, never deleted, so "this was allowed once" stays auditable |
 
 A rule **never** applies to a `CRITICAL` action, to another workspace, to another tool, or to a
-different host than the one it was saved for. It only downgrades `confirmation_required` to
-`allowed`; it never weakens a policy refusal (disabled tool, path outside the workspace, elevation).
+different host than the one it was saved for. A **category** rule additionally never covers a
+`SENSITIVE` action, a credential or a system tool, and a process whose `cwd` is outside the
+workspace. It only downgrades `confirmation_required` to `allowed`; it never weakens a policy
+refusal (disabled tool, path outside the workspace, elevation).
 
 Revoking is immediate: the next call asks again. `DELETE /tools/permissions` revokes every active
 rule; revoked rows stay in the list so the journal is honest.
