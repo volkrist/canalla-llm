@@ -8,6 +8,16 @@ from urllib.parse import urlparse
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+TOR_SEARCH_DEFAULTS: list[dict] = [
+    {"name": "Ahmia", "url_template": "https://ahmia.fi/search/?q={query}"},
+    {
+        "name": "Ahmia onion",
+        "url_template": (
+            "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/search/?q={query}"
+        ),
+    },
+]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
@@ -157,17 +167,9 @@ class Settings(BaseSettings):
     # A lawful default instead of an empty list that made every Tor search say "not configured".
     # Ahmia indexes onion services and filters abuse; the onion endpoint is tried after it. Both
     # are fetched through the SOCKS5h transport, never directly, and a provider that is down is
-    # reported as `tor_search_failed` rather than silently replaced by clearnet.
-    tor_search_providers: list[dict] = [
-        {"name": "Ahmia", "url_template": "https://ahmia.fi/search/?q={query}"},
-        {
-            "name": "Ahmia onion",
-            "url_template": (
-                "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion"
-                "/search/?q={query}"
-            ),
-        },
-    ]
+    # reported as `tor_search_failed` rather than silently replaced by clearnet. A file or an
+    # explicit TOR_SEARCH_PROVIDERS value still wins.
+    tor_search_providers: list[dict] = list(TOR_SEARCH_DEFAULTS)
     tor_official_mapping: list[dict] = []
     tor_search_providers_file: str = ""
     tor_official_mapping_file: str = ""
@@ -328,10 +330,12 @@ class Settings(BaseSettings):
             ("tor_search_providers", "tor_search_providers_file"),
             ("tor_official_mapping", "tor_official_mapping_file"),
         ):
-            if getattr(self, field):
-                continue
             path = (getattr(self, path_field) or "").strip()
             if not path:
+                continue
+            # The file wins over the built-in default, but an explicit environment list still
+            # wins over both: that is how an operator pins exactly one provider.
+            if getattr(self, field) and getattr(self, field) != TOR_SEARCH_DEFAULTS:
                 continue
             loaded = json.loads(Path(path).read_text(encoding="utf-8"))
             if not isinstance(loaded, list):

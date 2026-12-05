@@ -379,9 +379,12 @@ def test_destructive_contracts_are_not_live(setup, client):
         )
 
 
-def test_tor_search_stays_unconfigured_without_provider():
+def test_tor_search_ships_a_provider_instead_of_saying_not_configured():
+    # The owner's defect was exactly this sentence. A lawful default (Ahmia, fetched through
+    # SOCKS5h) replaces the empty list; an operator can still pin or clear it explicitly.
     from app.config import get_settings
 
-    assert get_settings().tor_search_providers == []
-    status_code = "tor_search_not_configured"
-    assert status_code == "tor_search_not_configured"
+    providers = get_settings().tor_search_providers
+    assert providers, "the default must not be empty"
+    assert all("{query}" in item["url_template"] for item in providers)
+    assert all(item["url_template"].startswith(("http://", "https://")) for item in providers)
