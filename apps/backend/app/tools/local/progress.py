@@ -79,6 +79,17 @@ def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | N
     digest = signature(name, arguments)
     history = list((facts or {}).get("action_signatures") or [])
     same = [item for item in history if item.get("digest") == digest]
+    if name == "verify_result":
+        # Re-running the *same* failed verification with the same expected values cannot tell the
+        # model anything new. A live run repeated one stale sha256 check 20 times and never
+        # corrected the expected digest; blocking the repeat forces a replan instead of a loop.
+        failed_same = [
+            item
+            for item in history
+            if item.get("tool") == name and item.get("digest") == digest and not item.get("novelty")
+        ]
+        if failed_same:
+            return "no_progress"
     if len(same) >= 1 and name in {
         "read_file",
         "hash_file",
@@ -215,6 +226,14 @@ def novelty_from_output(name: str, output: dict, facts: dict) -> bool:
     text = str((output or {}).get("text") or "")
     if not text.strip():
         return False
+    if name == "verify_result":
+        # A failed verification is not progress, however many times it is asked. Without this the
+        # action signature was always "novel" and the repeat guard could never see the loop.
+        meta = (output or {}).get("metadata") or {}
+        if meta.get("ok") is False:
+            return False
+        if re.search(r'"ok"\s*:\s*false', text):
+            return False
     if name in {"search_code", "search_files"}:
         return bool(text.strip()) and not latest_same_text(facts, text)
     if (output or {}).get("error"):

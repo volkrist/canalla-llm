@@ -187,6 +187,21 @@ def test_no_progress_and_duplicate_suppression():
     assert should_block(facts, "read_file", {"path": "a"}, "Перечитай файл") is None
 
 
+def test_failed_verification_is_not_progress():
+    from app.tools.local.progress import novelty_from_output, should_block, signature
+
+    args = {"checks": [{"check": "file_sha256", "path": "r", "expected": "x"}]}
+    assert novelty_from_output("verify_result", {"text": '{"ok": false}'}, {}) is False
+    assert novelty_from_output("verify_result", {"text": '{"ok": true}'}, {}) is True
+    digest = signature("verify_result", args)
+    facts = {"action_signatures": [{"tool": "verify_result", "digest": digest, "novelty": False}]}
+    # The same failed check cannot run again: the model gets a replan instead of a loop.
+    assert should_block(facts, "verify_result", args) == "no_progress"
+    # A corrected expectation is a different call and stays allowed.
+    corrected = {"checks": [{"check": "file_sha256", "path": "r", "expected": "y"}]}
+    assert should_block(facts, "verify_result", corrected) is None
+
+
 def test_task_scope_blocks_desktop_helpers():
     from app.tools.contracts import ToolError
 
