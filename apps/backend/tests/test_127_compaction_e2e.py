@@ -41,9 +41,7 @@ class CompactingPlanner:
         self.transcripts: list[str] = []
 
     async def plan_tools(self, messages, tools, usage):
-        self.transcripts.append(
-            "\n".join(str(message.get("content") or "") for message in messages)
-        )
+        self.transcripts.append("\n".join(str(message.get("content") or "") for message in messages))
         self.step += 1
         if self.step <= FILES:
             return {
