@@ -68,15 +68,20 @@ export default function FilesPanel({
 
   function restoreFocus() {
     // A native modal restores focus itself in most browsers, but that happens after React's
-    // state update. Asking explicitly — and falling back to the composer's paperclip — keeps the
-    // keyboard user where they were even when the browser's own restoration races the close.
-    const target =
+    // state update and can land on <body> when the dialog is removed. Asking explicitly — and
+    // re-asking on the next tick if the browser's own restoration won — keeps the keyboard user
+    // where they were.
+    const target = () =>
       returnFocus.current && returnFocus.current.isConnected
         ? returnFocus.current
         : (document.querySelector(
             '[aria-label="Прикрепить файл"]',
           ) as HTMLElement | null);
-    target?.focus?.();
+    target()?.focus?.();
+    window.setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) target()?.focus?.();
+    }, 60);
   }
 
   async function refresh() {

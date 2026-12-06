@@ -1,25 +1,287 @@
 {
+ "cycles": [
+  {
+   "index": 0,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 1,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 2,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "BODY"
+  },
+  {
+   "index": 3,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 4,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 5,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 6,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 7,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 8,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 9,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 10,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 11,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 12,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 13,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 14,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 15,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 16,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 17,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 18,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "escape",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  },
+  {
+   "index": 19,
+   "box": {
+    "x": 240,
+    "y": 57.40625,
+    "width": 720,
+    "height": 705.1875
+   },
+   "close_visible": true,
+   "closed_by": "button",
+   "hidden": true,
+   "focus_after": "Прикрепить файл"
+  }
+ ],
+ "failures": [
+  {
+   "check": "cycle_2.focus",
+   "detail": "BODY"
+  }
+ ],
  "composer": 1,
  "paperclip": 1,
- "dialog_open_after_paperclip": 1,
- "dialog_box": {
-  "x": 160,
-  "y": 41,
-  "width": 880,
-  "height": 738
+ "viewport": {
+  "width": 0,
+  "height": 0
  },
- "viewport": null,
- "body_text_tail": "череди\nИзвлечение текста\nРазбиение на фрагменты\nВычисление embeddings\nГотов\nОшибка\n\nДокументов нет\n\nCANALLA LLM\nОжидание сервера\nМЕСТО ДЛЯ ВАШИХ МЫСЛЕЙ\nО чём поговорим?\n\nОдин вопрос может стать началом чего-то большего.\n\nРазобраться в идее\nПосмотреть пример\nНачать разговор\nWEB\nOff\nAuto\nOn\nTOR\nOff\nAuto\nOn\nCOMPUTER\nOff\nAsk\nTrusted Workspace\nPC Online\n\nEnter — отправить · Shift + Enter — новая строка",
- "close_button": 1,
- "close_box": {
-  "x": 189,
-  "y": 70,
-  "width": 112.609375,
-  "height": 23
+ "closed_by_backdrop": true,
+ "focus_after_backdrop": "Прикрепить файл",
+ "element_over_composer": "TEXTAREA.",
+ "small_window": {
+  "x": 22.796875,
+  "y": 39.203125,
+  "width": 714.390625,
+  "height": 481.59375
  },
- "element_at_close": "BUTTON Закрыть файлы",
- "close_click": "ok",
- "dialog_after_close_click": 0,
- "dialog_after_escape": 1,
- "dialog_after_outside_click": 1
+ "small_window_closed": true,
+ "ok": false
 }
