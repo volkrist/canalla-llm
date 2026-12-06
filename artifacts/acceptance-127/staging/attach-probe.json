@@ -1,0 +1,25 @@
+{
+ "composer": 1,
+ "paperclip": 1,
+ "dialog_open_after_paperclip": 1,
+ "dialog_box": {
+  "x": 160,
+  "y": 41,
+  "width": 880,
+  "height": 738
+ },
+ "viewport": null,
+ "body_text_tail": "череди\nИзвлечение текста\nРазбиение на фрагменты\nВычисление embeddings\nГотов\nОшибка\n\nДокументов нет\n\nCANALLA LLM\nОжидание сервера\nМЕСТО ДЛЯ ВАШИХ МЫСЛЕЙ\nО чём поговорим?\n\nОдин вопрос может стать началом чего-то большего.\n\nРазобраться в идее\nПосмотреть пример\nНачать разговор\nWEB\nOff\nAuto\nOn\nTOR\nOff\nAuto\nOn\nCOMPUTER\nOff\nAsk\nTrusted Workspace\nPC Online\n\nEnter — отправить · Shift + Enter — новая строка",
+ "close_button": 1,
+ "close_box": {
+  "x": 189,
+  "y": 70,
+  "width": 112.609375,
+  "height": 23
+ },
+ "element_at_close": "BUTTON Закрыть файлы",
+ "close_click": "ok",
+ "dialog_after_close_click": 0,
+ "dialog_after_escape": 1,
+ "dialog_after_outside_click": 1
+}

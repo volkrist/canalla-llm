@@ -993,7 +993,12 @@ class LocalTaskController:
             if context is not None:
                 context.owned_process = owned[-1]
         if name in WRITE_TOOLS:
-            facts["tests_passed"] = False
+            # A coding task's exit code is invalidated by an edit. A research/file task has no
+            # suite to invalidate, but it still owes a fresh check of what it wrote, so the
+            # write marks the obligation through `verification_stale` without claiming the
+            # project tests failed.
+            if getattr(context, "coding_task", False):
+                facts["tests_passed"] = False
             facts["verification_stale"] = True
             # A verification that predates the last edit does not describe the workspace any
             # more, so the controller owes a fresh independent check before it closes.
@@ -1007,18 +1012,29 @@ class LocalTaskController:
             digest = meta.get("sha256") or meta.get("before_sha256")
             if path and digest and digest == (facts.get("file_hashes") or {}).get(path):
                 facts["verification_stale"] = False
+        verify_failed = False
         if name == "verify_result" and not (output or {}).get("error"):
-            facts["verification_stale"] = False
-            if "verification_failed" not in ((output or {}).get("errors") or []):
+            verify_failed = "verification_failed" in ((output or {}).get("errors") or [])
+            # Only a passing independent check retires the obligation. The old code cleared
+            # `verification_stale` even when the check itself failed, which let a failed
+            # verification look like the fresh check the controller was waiting for.
+            facts["verification_stale"] = verify_failed
+            if verify_failed:
+                facts["verification_recorded"] = False
+            else:
                 facts["verification_recorded"] = True
         row.facts = facts
         verification = dict(row.verification or {})
         if facts.get("verification_stale"):
-            verification["tests"] = "stale"
+            verification["tests"] = "stale" if getattr(context, "coding_task", False) else "not_applicable"
         elif facts.get("tests_passed"):
             verification["tests"] = "passed"
         elif facts.get("last_exit_code") not in (None, 0) and testish:
             verification["tests"] = "failed"
+        elif name == "verify_result" and not verify_failed:
+            # A non-coding task that has just passed its own deliverable check has no test
+            # status to report; `not_applicable` is the honest value, not a lingering `stale`.
+            verification["tests"] = "not_applicable"
         if facts.get("git_diff_seen"):
             verification["git_reviewed"] = True
         row.verification = verification
@@ -1114,6 +1130,34 @@ class LocalTaskController:
                     {"path": conflict_path, "purpose": "reread current file after stale patch"},
                 )
             tests_ok = facts.get("tests_passed") is True and (row.verification or {}).get("tests") == "passed"
+            if not context.coding_task and facts.get("verification_stale"):
+                # A research/file task has no suite to run, but the deliverables it wrote still
+                # need a fresh independent check. Re-derive the checks from the newest digest of
+                # each written file: a stale SHA is never reused, and a check that already failed
+                # is never reported as the pass the controller is waiting for.
+                checks: list[dict] = []
+                seen: set[str] = set()
+                for item in reversed(facts.get("verified") or []):
+                    if item.get("kind") not in {"FILE_CREATED", "FILE_WRITTEN"}:
+                        continue
+                    path = str(item.get("path") or "")
+                    if not path or path in seen:
+                        continue
+                    seen.add(path)
+                    checks.append({"kind": "file_exists", "target": path, "min_bytes": 1})
+                    digest = str(item.get("after_sha") or item.get("expected_sha256") or "")
+                    if digest:
+                        checks.append({"kind": "file_sha256", "target": path, "expected": digest})
+                    if len(checks) >= 12:
+                        break
+                if checks and last_tool != "verify_result":
+                    return (
+                        "verify_result",
+                        {
+                            "checks": checks,
+                            "purpose": "Re-verify written deliverables after the last change",
+                        },
+                    )
             if context.coding_task and not tests_ok:
                 if last_tool in {"run_python", "run_process"}:
                     return None

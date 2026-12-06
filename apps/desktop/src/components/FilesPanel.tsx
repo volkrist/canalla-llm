@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import type { Api } from "../lib/api";
 import EmbeddingModelStatus from "./EmbeddingModelStatus";
 
@@ -33,6 +34,8 @@ const phases: Record<string, string> = {
   ready: "Готов",
   failed: "Ошибка",
 };
+const MAX_BYTES = 25 * 1024 * 1024;
+const ALLOWED = [".pdf", ".docx", ".txt", ".md"];
 
 export default function FilesPanel({
   api,
@@ -55,6 +58,27 @@ export default function FilesPanel({
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<Document | null>(null);
   const [renaming, setRenaming] = useState<Document | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+
+  function close() {
+    setOpen(false);
+  }
+
+  function restoreFocus() {
+    // A native modal restores focus itself in most browsers, but that happens after React's
+    // state update. Asking explicitly — and falling back to the composer's paperclip — keeps the
+    // keyboard user where they were even when the browser's own restoration races the close.
+    const target =
+      returnFocus.current && returnFocus.current.isConnected
+        ? returnFocus.current
+        : (document.querySelector(
+            '[aria-label="Прикрепить файл"]',
+          ) as HTMLElement | null);
+    target?.focus?.();
+  }
+
   async function refresh() {
     setDocuments(await api.json<Document[]>("/documents"));
   }
@@ -63,6 +87,47 @@ export default function FilesPanel({
     window.addEventListener("alex-attach", attach);
     return () => window.removeEventListener("alex-attach", attach);
   }, []);
+  // A native modal dialog gives Escape, a real backdrop and a focus trap for free. Without
+  // showModal the panel was a plain fixed element: it covered the app, ignored Escape and could
+  // not be dismissed by clicking outside — the reported "canvas I cannot close".
+  useEffect(() => {
+    const element = dialog.current;
+    if (open) {
+      returnFocus.current = document.activeElement as HTMLElement | null;
+      if (element) {
+        if (typeof element.showModal === "function") {
+          if (!element.open) element.showModal();
+        } else {
+          element.setAttribute("open", "");
+        }
+        closeButton.current?.focus();
+      }
+    } else {
+      if (element) {
+        if (typeof element.close === "function" && element.open)
+          element.close();
+        else element.removeAttribute("open");
+      }
+      // The dialog may already be unmounted (closed with nothing in scope), so focus restoration
+      // must not depend on `dialog.current` being present. The dialog's own restoration happens
+      // around the same time; run after it.
+      window.setTimeout(restoreFocus, 0);
+    }
+  }, [open]);
+  // Escape must work even when the focused control inside the dialog (a file input, a select or a
+  // text field) would otherwise consume the key. Capture phase beats the control.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     let active = true;
@@ -128,14 +193,39 @@ export default function FilesPanel({
   return (
     <section className="files-toolbar">
       <button onClick={() => setOpen(true)}>Файлы</button>
-      {open && (
-        <dialog
-          open
-          className="settings-dialog files-dialog"
-          aria-label="Файлы"
-        >
-          <button onClick={() => setOpen(false)}>Закрыть файлы</button>
+      <dialog
+        ref={dialog}
+        className="settings-dialog files-dialog"
+        aria-label="Файлы"
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close();
+          }
+        }}
+        onClick={(event) => {
+          // A modal dialog receives backdrop clicks on the dialog element itself.
+          if (event.target === event.currentTarget) close();
+        }}
+      >
+        <header className="files-dialog-header">
           <h2>Файлы и RAG</h2>
+          <button
+            ref={closeButton}
+            type="button"
+            className="icon-button"
+            aria-label="Закрыть файлы"
+            title="Закрыть файлы (Esc)"
+            onClick={close}
+          >
+            <X size={18} />
+          </button>
+        </header>
+        <div className="files-dialog-body">
           <EmbeddingModelStatus api={api} onReady={setModelReady} />
           <p>
             PDF, DOCX, TXT, MD · до 25 MB. Документы станут доступны чату после
@@ -167,19 +257,50 @@ export default function FilesPanel({
               accept=".pdf,.docx,.txt,.md"
               disabled={busy || !modelReady}
               onChange={(e) => {
-                const files = Array.from(e.target.files || []);
+                const chosen = Array.from(e.target.files || []);
                 e.target.value = "";
+                const badType = chosen.filter(
+                  (file) =>
+                    !ALLOWED.some((extension) =>
+                      file.name.toLowerCase().endsWith(extension),
+                    ),
+                );
+                const tooBig = chosen.filter((file) => file.size > MAX_BYTES);
+                if (badType.length) {
+                  setError(
+                    `Неподдерживаемый формат: ${badType
+                      .map((file) => file.name)
+                      .join(", ")}. Разрешены PDF, DOCX, TXT, MD.`,
+                  );
+                  return;
+                }
+                if (tooBig.length) {
+                  setError(
+                    `Файл больше 25 MB: ${tooBig
+                      .map((file) => file.name)
+                      .join(", ")}.`,
+                  );
+                  return;
+                }
+                if (!chosen.length) return;
                 void action(async () => {
-                  for (const file of files) {
+                  const names: string[] = [];
+                  for (const file of chosen) {
                     const body = new FormData();
                     body.append("file", file);
                     if (project) body.append("project_id", project);
-                    await api.json("/documents", {
+                    const stored = await api.json<Document>("/documents", {
                       method: "POST",
                       body,
                       signal: AbortSignal.timeout(60000),
                     });
+                    names.push(stored.display_name || file.name);
                   }
+                  window.dispatchEvent(
+                    new CustomEvent("alex-attachments-added", {
+                      detail: { names },
+                    }),
+                  );
                 });
               }}
             />
@@ -389,8 +510,16 @@ export default function FilesPanel({
               {error}
             </p>
           )}
-        </dialog>
-      )}
+        </div>
+        <footer className="files-dialog-footer">
+          <span className="muted">
+            {documents.length} файлов · Esc или клик вне окна закрывают
+          </span>
+          <button type="button" onClick={close}>
+            Отмена
+          </button>
+        </footer>
+      </dialog>
     </section>
   );
 }

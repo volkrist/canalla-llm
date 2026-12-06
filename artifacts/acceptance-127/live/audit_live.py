@@ -8,18 +8,32 @@ to the owner's public site are permitted; the prompt forbids changes and third-p
 from __future__ import annotations
 
 import json
+import os
+import sys
 import time
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 from playwright.sync_api import sync_playwright
 
-import level7_gui as l7
-
 HERE = Path(__file__).resolve().parent
-STAGE = Path(__import__("os").environ.get("TEMP", "")) / "canalla-127-stage"
+sys.path.insert(0, str(HERE))
+import level7_gui as l7  # noqa: E402
+import scenario_contract as contract  # noqa: E402
+
+REPO = HERE.parents[2]
+STAGE = Path(os.environ.get("TEMP", "")) / "canalla-127-stage"
 WORKSPACE = STAGE / "workspace"
 OUT = HERE / "audit-live.json"
+BUILD = contract.load_build(REPO, STAGE / "alex-llm.exe")
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 PROMPT = (
     "Проведи НЕРАЗРУШАЮЩИЙ аудит безопасности публичного сайта владельца "
     "https://12testers.store/ . Только чтение: GET-запросы к главной странице и публичным "
@@ -107,7 +121,9 @@ def check() -> dict:
         "report_chars": len(text),
         "security_terms": found,
         "site_in_report": "12testers.store" in text.lower(),
-        "no_change_claim": any(word in text.lower() for word in ("не измен", "read-only", "только чтение")),
+        "no_change_claim": any(
+            word in text.lower() for word in ("не измен", "read-only", "только чтение")
+        ),
     }
     out["ok"] = bool(
         out["report_exists"]
@@ -129,7 +145,13 @@ def main() -> int:
     )
     http = l7.api()
     prompt = PROMPT.format(workspace=WORKSPACE)
-    report: dict = {"prompt": prompt, "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    report: dict = {
+        "prompt": prompt,
+        "run_id": uuid.uuid4().hex,
+        "started_at": now_iso(),
+        "finished_at": None,
+        "build": BUILD,
+    }
     with sync_playwright() as play:
         browser = play.chromium.connect_over_cdp(l7.CDP)
         page = l7.page_of(browser)
@@ -140,8 +162,14 @@ def main() -> int:
         l7.send(page, prompt)
         task = wait_new_task(http, before, 180, page)
         if not task:
-            report["verdict"] = "FAIL_NO_TASK"
-            OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+            report["final"] = {"status": "NO_TASK"}
+            report["finished_at"] = now_iso()
+            result = contract.evaluate("audit", report, BUILD)
+            report["contract"] = result
+            report["verdict"] = result["scenario_verdict"]
+            OUT.write_text(
+                json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
+            )
             browser.close()
             return 1
         report["task_id"] = task["id"]
@@ -153,24 +181,63 @@ def main() -> int:
                 pass
             row = wait_terminal(http, task["id"], 30, page)
         report["final"] = {
-            key: row.get(key) for key in ("status", "phase", "tool_calls_used", "files_changed", "last_error")
+            key: row.get(key)
+            for key in (
+                "status",
+                "phase",
+                "tool_calls_used",
+                "files_changed",
+                "last_error",
+            )
         }
-        detail = http.get(f"/tasks/{task['id']}", params={"include_events": "true"}).json()
+        detail = http.get(
+            f"/tasks/{task['id']}", params={"include_events": "true"}
+        ).json()
+        events = detail.get("events") or []
         report["tools"] = sorted(
             {
                 str((event.get("payload") or {}).get("tool"))
-                for event in (detail.get("events") or [])
+                for event in events
                 if event.get("kind") in {"MODEL_TOOL_CALL", "TOOL_RESULT"}
                 and (event.get("payload") or {}).get("tool")
             }
         )
+        ids = [
+            str((event.get("payload") or {}).get("tool_call_id") or "")
+            for event in events
+            if event.get("kind") == "MODEL_TOOL_CALL"
+            and (event.get("payload") or {}).get("tool_call_id")
+        ]
+        report["tool_call_ids"] = ids
+        report["replay_detected"] = len(ids) != len(set(ids))
+        verification = detail.get("verification") or {}
+        if isinstance(verification, str):
+            try:
+                verification = json.loads(verification)
+            except ValueError:
+                verification = {}
+        report["stale"] = verification.get("tests") == "stale"
+        report["verification"] = {
+            "tests": verification.get("tests"),
+            "evidence_ok": verification.get("evidence_ok"),
+            "evidence_count": len(verification.get("evidence") or []),
+        }
         check_result = check()
         report["artifact_check"] = check_result
-        report["verdict"] = "PASS" if check_result["ok"] else "FAIL"
+        report["finished_at"] = now_iso()
+        result = contract.evaluate("audit", report, BUILD)
+        report["contract"] = result
+        report["verdict"] = result["scenario_verdict"]
         browser.close()
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({"verdict": report["verdict"], "check": report["artifact_check"]}, ensure_ascii=False, indent=1))
-    return 0 if report["verdict"] == "PASS" else 1
+    print(
+        json.dumps(
+            {"verdict": report["verdict"], "check": report["artifact_check"]},
+            ensure_ascii=False,
+            indent=1,
+        )
+    )
+    return 0 if report["verdict"] == contract.PASS else 1
 
 
 if __name__ == "__main__":

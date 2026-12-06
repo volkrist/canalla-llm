@@ -141,17 +141,20 @@ def test_rate_limit_is_a_typed_failure_not_an_empty_result():
 
 
 def test_adapter_selection_follows_the_question():
-    assert [a.name for a in adapters_for("Пушкин биография", "web")] == ["wikipedia"]
+    assert [a.name for a in adapters_for("Пушкин биография", "web")] == ["bing", "wikipedia"]
     assert [a.name for a in adapters_for("python asyncio timeout", "web")] == [
+        "bing",
         "stackexchange",
         "github",
         "wikipedia",
     ]
     assert [a.name for a in adapters_for("agentic systems survey", "research_paper")] == [
         "arxiv",
+        "bing",
         "wikipedia",
     ]
-    assert [a.name for a in adapters_for("breaking news", "news")] == ["wikipedia"]
+    assert [a.name for a in adapters_for("breaking news", "news")] == ["bing", "wikipedia"]
+    assert [a.name for a in adapters_for("urllib3 CVE vulnerability", "web")][0] == "nvd"
 
 
 class FakeAdapter:
@@ -180,7 +183,7 @@ def test_free_search_interleaves_providers_and_drops_duplicate_urls():
         "beta",
         [Hit("https://example.com/a/", "A again"), Hit("https://example.com/c", "C")],
     )
-    outcome = run(free_search("question", top=3, adapters=[first, second]))
+    outcome = run(free_search("q", top=3, adapters=[first, second]))
     urls = [source["url"] for source in outcome.sources]
     assert urls == [
         "https://example.com/a",
@@ -193,7 +196,7 @@ def test_free_search_interleaves_providers_and_drops_duplicate_urls():
 def test_a_failing_provider_is_reported_and_the_others_still_answer():
     good = FakeAdapter("good", [Hit("https://example.com/ok", "OK", provider="good")])
     bad = FakeAdapter("bad", error="rate_limited")
-    outcome = run(free_search("question", adapters=[good, bad]))
+    outcome = run(free_search("ok", adapters=[good, bad]))
     assert [source["url"] for source in outcome.sources] == ["https://example.com/ok"]
     assert outcome.errors == ["bad:rate_limited"]
 
@@ -208,6 +211,47 @@ def test_include_and_exclude_domains_are_applied_before_the_cut():
     )
     outcome = run(free_search("q", adapters=[adapter], exclude=["drop.example.com"], top=5))
     assert [source["url"] for source in outcome.sources] == ["https://keep.example.com/1"]
+
+
+def test_a_shared_ambiguous_word_does_not_make_a_hit_relevant():
+    """The live defect: a Python release query returned Monty Python and Burmese pythons."""
+    adapter = FakeAdapter(
+        "wikipedia",
+        [
+            Hit("https://en.wikipedia.org/wiki/Monty_Python", "Monty Python"),
+            Hit("https://en.wikipedia.org/wiki/Python_(genus)", "Python (genus)"),
+            Hit(
+                "https://docs.python.org/3/whatsnew/3.13.html",
+                "What's New In Python 3.13 — Python 3.13 documentation",
+                "Release notes and changelog for Python 3.13",
+            ),
+        ],
+    )
+    outcome = run(free_search("Python 3.13 release notes", top=3, adapters=[adapter]))
+    assert outcome.sources, outcome.errors
+    assert outcome.sources[0]["url"].startswith("https://docs.python.org/")
+    assert all("Monty" not in source["title"] for source in outcome.sources)
+
+
+def test_a_site_operator_filters_instead_of_being_searched_as_text():
+    adapter = FakeAdapter(
+        "wikipedia",
+        [
+            Hit("https://docs.python.org/3/whatsnew/3.13.html", "Python 3.13 release notes"),
+            Hit("https://example.com/python-3-13", "Python 3.13 release notes mirror"),
+        ],
+    )
+    outcome = run(free_search("Python 3.13 release notes site:python.org", top=5, adapters=[adapter]))
+    urls = [source["url"] for source in outcome.sources]
+    assert urls == ["https://docs.python.org/3/whatsnew/3.13.html"]
+    assert adapter.calls and "site:" not in adapter.calls[0].lower()
+
+
+def test_no_relevant_results_is_a_typed_answer_not_a_silent_empty():
+    adapter = FakeAdapter("wikipedia", [Hit("https://example.com/x", "Monty Python")])
+    outcome = run(free_search("Python 3.13 release notes", adapters=[adapter]))
+    assert outcome.sources == []
+    assert "no_relevant_results" in outcome.errors
 
 
 def test_search_sources_uses_tinyfish_when_a_key_exists(monkeypatch):

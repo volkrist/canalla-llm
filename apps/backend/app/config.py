@@ -9,12 +9,25 @@ from pydantic import AliasChoices, Field, SecretStr, field_validator, model_vali
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 TOR_SEARCH_DEFAULTS: list[dict] = [
-    {"name": "Ahmia", "url_template": "https://ahmia.fi/search/?q={query}"},
+    # OnionLand answers a plain GET /search?q= with real result links. Its result anchors are
+    # first-party redirects (/r?s=...), so the provider resolves them through the same proven
+    # SOCKS5h route; the final .onion URL is the result.
+    {
+        "name": "OnionLand",
+        "url_template": (
+            "http://3bbad7fauom4d6sgppalyqddsqbf5u5p56b5k5uk2zxsy3d6ey2jobad.onion/search?q={query}"
+        ),
+        "resolve_result_redirects": True,
+    },
+    # Ahmia indexes onion services and filters abuse. Its search form carries a per-page hidden
+    # token, so the homepage is fetched first and the token is applied to the query URL.
+    {"name": "Ahmia", "url_template": "https://ahmia.fi/search/?q={query}", "form_url": "https://ahmia.fi/"},
     {
         "name": "Ahmia onion",
         "url_template": (
             "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/search/?q={query}"
         ),
+        "form_url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
     },
 ]
 

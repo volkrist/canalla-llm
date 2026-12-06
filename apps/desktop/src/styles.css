@@ -1814,20 +1814,110 @@ p {
 .files-toolbar {
   padding: 0 24px;
 }
-.files-dialog,
-.source-dialog {
-  position: fixed;
-  inset: 4vh 3vw;
-  width: min(880px, 94vw);
-  max-height: 90vh;
+.files-dialog {
+  /* A compact, fully closable modal: native <dialog> modal centering, its own backdrop, an
+     internal scroll area and a visible close/cancel affordance. It must never become a
+     full-canvas layer that traps the user. */
+  width: min(720px, 94vw);
+  max-width: 720px;
+  max-height: min(86vh, 760px);
+  padding: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* `display: flex` must never resurrect a closed dialog: the UA rule that hides
+   `dialog:not([open])` loses to a class selector, which is how a closed panel could still cover
+   the composer. */
+.files-dialog[open] {
+  display: flex;
+}
+.files-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #414e41;
+}
+.files-dialog-header h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.files-dialog-body {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
-  z-index: 100;
+  padding: 4px 20px 18px;
+}
+.files-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid #414e41;
+}
+.files-dialog-footer .muted {
+  margin: 0;
+  font-size: 11px;
+}
+.source-dialog {
+  width: min(720px, 94vw);
+  max-width: 720px;
+  max-height: 86vh;
+  overflow: auto;
 }
 .files-dialog fieldset {
   display: grid;
   gap: 10px;
   margin: 20px 0;
   border: 1px solid #414e41;
+}
+.composer-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 2px 8px;
+}
+.composer-attachments-label {
+  flex-basis: 100%;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid #414e41;
+  border-radius: 999px;
+  background: #232b25;
+  font-size: 12px;
+}
+.attachment-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.attachment-chip button:hover {
+  background: #414e41;
 }
 .document-row {
   padding: 14px 0;

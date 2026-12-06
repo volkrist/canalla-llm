@@ -21,8 +21,10 @@ from ..web_router import canonical_url
 from .providers import (
     AdapterError,
     ArxivAdapter,
+    BingRssAdapter,
     GitHubAdapter,
     Hit,
+    NvdAdapter,
     SearchAdapter,
     StackExchangeAdapter,
     WikipediaAdapter,
@@ -33,6 +35,108 @@ TECHNICAL = re.compile(
     r"git|regex|exception|traceback|fastapi|django|flask|react|vue|node|npm|pip|cargo|sqlite|"
     r"powershell|bash|linux|windows|async|class|function|library|framework|bug|error|install)\b"
 )
+SECURITY = re.compile(r"(?i)\b(cve|vulnerab|advis|security|уязвим|безопасн)\b")
+RECENCY = re.compile(
+    r"(?i)\b(latest|newest|recent|current|today|release notes|changelog|новейш|последн|актуальн|свеж)\b"
+)
+SITE = re.compile(r"\bsite:([^\s]+)", re.I)
+TOKEN = re.compile(r"[a-z0-9][a-z0-9._+-]*", re.I)
+STOPWORDS = frozenset(
+    "a an and are as at be by for from how in is it of on or the to what when where which who why "
+    "with site http https www com org net doc docs documentation page pages".split()
+)
+# A domain is primary when it is the project's own documentation, its release page or an official
+# advisory database. A blog post about a language is never preferred over the language's docs.
+PRIMARY_HOSTS = frozenset(
+    {
+        "python.org",
+        "docs.python.org",
+        "pypi.org",
+        "github.com",
+        "github.blog",
+        "nodejs.org",
+        "npmjs.com",
+        "rust-lang.org",
+        "doc.rust-lang.org",
+        "crates.io",
+        "developer.mozilla.org",
+        "learn.microsoft.com",
+        "docs.docker.com",
+        "kernel.org",
+        "nvd.nist.gov",
+        "osv.dev",
+        "cisa.gov",
+        "arxiv.org",
+    }
+)
+
+
+def parse_query(query: str) -> tuple[str, list[str]]:
+    """Split a `site:` operator off the query; it is a filter, not a search term.
+
+    Passing the literal `site:python.org` to Wikipedia or Stack Exchange matched the words, not
+    the domain, which is how a request about a Python release returned a comedy troupe.
+    """
+    sites = [match.group(1).strip().lower().lstrip(".") for match in SITE.finditer(query or "")]
+    cleaned = re.sub(r"\s+", " ", SITE.sub(" ", query or "")).strip()
+    return cleaned or (query or "").strip(), [site for site in sites if site]
+
+
+def query_terms(query: str) -> set[str]:
+    return {
+        token.lower()
+        for token in TOKEN.findall(query or "")
+        if len(token) >= 2 and token.lower() not in STOPWORDS
+    }
+
+
+def subject_terms(query: str) -> set[str]:
+    """The first two meaningful words: the subject, not the generic instruction.
+
+    "FastAPI latest release notes" is about FastAPI. A page about another product's release notes
+    is not relevant even though it shares `release` and `notes`.
+    """
+    terms = [
+        token.lower()
+        for token in TOKEN.findall(query or "")
+        if len(token) >= 2 and token.lower() not in STOPWORDS
+    ]
+    return set(terms[:2])
+
+
+def relevance(hit: Hit, terms: set[str], *, recency: bool, subject: set[str] | None = None) -> float:
+    """How much of the question the hit actually answers.
+
+    The old chain treated any non-empty provider answer as success. A page that shares one
+    ambiguous word with the query is not evidence for the question, so a hit with no term
+    overlap is dropped and the domain/preferred-source and recency signals order the rest.
+    """
+    if not terms:
+        return 1.0
+    text = f"{hit.title} {hit.excerpt} {hit.publisher} {hit.url}".lower()
+    tokens = set(TOKEN.findall(text))
+    overlap = terms & tokens
+    if not overlap:
+        return 0.0
+    host = (urlsplit(hit.url).hostname or "").lower()
+    is_primary = any(host == item or host.endswith("." + item) for item in PRIMARY_HOSTS)
+    # One shared word out of a multi-word technical question is an ambiguity, not an answer.
+    # "Python 3.13 release notes" must not accept a Burmese python or a comedy troupe because
+    # each contains "Python". A primary source that names the actual subject is the exception:
+    # the FastAPI repository is the right answer even if it does not repeat "changelog".
+    if len(terms) >= 3 and len(overlap) < 2:
+        if not (subject and (subject & tokens) and is_primary):
+            return 0.0
+    if len(terms) >= 3 and subject and not (subject & tokens):
+        return 0.0
+    score = len(overlap) / len(terms)
+    title_tokens = set(TOKEN.findall((hit.title or "").lower()))
+    score += 0.5 * (len(terms & title_tokens) / len(terms))
+    if is_primary:
+        score += 0.25
+    if recency and hit.published_at:
+        score += 0.15
+    return score
 
 
 @dataclass
@@ -48,15 +152,17 @@ class SearchOutcome:
 
 
 def adapters_for(query: str, domain_type: str) -> list[SearchAdapter]:
+    # A general web answer is the base for every domain. Official APIs are added for the
+    # specialised questions; if Bing cannot answer, the chain still has an honest source.
+    if SECURITY.search(query or ""):
+        return [NvdAdapter(), BingRssAdapter(), GitHubAdapter(), WikipediaAdapter()]
     if domain_type == "research_paper":
-        return [ArxivAdapter(), WikipediaAdapter()]
+        return [ArxivAdapter(), BingRssAdapter(), WikipediaAdapter()]
     if domain_type == "news":
-        # No free keyless news index exists; Wikipedia is the only honest fallback and the chain
-        # will say `no_free_provider_for_news` when it returns nothing.
-        return [WikipediaAdapter()]
+        return [BingRssAdapter(), WikipediaAdapter()]
     if TECHNICAL.search(query or ""):
-        return [StackExchangeAdapter(), GitHubAdapter(), WikipediaAdapter()]
-    return [WikipediaAdapter()]
+        return [BingRssAdapter(), StackExchangeAdapter(), GitHubAdapter(), WikipediaAdapter()]
+    return [BingRssAdapter(), WikipediaAdapter()]
 
 
 def _host_allowed(url: str, include: list[str], exclude: list[str]) -> bool:
@@ -118,17 +224,30 @@ async def free_search(
     exclude: list[str] | None = None,
     adapters: list[SearchAdapter] | None = None,
 ) -> SearchOutcome:
-    chosen = adapters if adapters is not None else adapters_for(query, domain_type)
+    clean_query, site_domains = parse_query(query)
+    allowed = list(include or []) + site_domains
+    chosen = adapters if adapters is not None else adapters_for(clean_query, domain_type)
     chosen = [adapter for adapter in chosen if adapter.available()]
     if not chosen:
         return SearchOutcome(errors=["no_free_provider"])
 
+    prepared = []
+    for adapter in chosen:
+        prepare = getattr(adapter, "prepare_query", None)
+        prepared.append(prepare(clean_query, site_domains) if callable(prepare) else clean_query)
     results = await asyncio.gather(
-        *(adapter.search(query, top=top, language=language) for adapter in chosen),
+        *(
+            adapter.search(query_for, top=top, language=language)
+            for adapter, query_for in zip(chosen, prepared)
+        ),
         return_exceptions=True,
     )
     outcome = SearchOutcome()
-    groups: list[list[Hit]] = []
+    terms = query_terms(clean_query)
+    subject = subject_terms(clean_query)
+    recency = bool(RECENCY.search(clean_query))
+    scored: list[tuple[float, int, Hit]] = []
+    seen: set[str] = set()
     for adapter, result in zip(chosen, results):
         if isinstance(result, AdapterError):
             outcome.errors.append(f"{adapter.name}:{result.code}")
@@ -136,11 +255,27 @@ async def free_search(
         if isinstance(result, BaseException):
             outcome.errors.append(f"{adapter.name}:unavailable")
             continue
-        hits = [hit for hit in result if _host_allowed(hit.url, include or [], exclude or [])]
-        if hits:
+        kept = 0
+        for position, hit in enumerate(result):
+            if not _host_allowed(hit.url, allowed, exclude or []):
+                continue
+            score = relevance(hit, terms, recency=recency, subject=subject)
+            if score <= 0:
+                continue
+            key = canonical_url(hit.url)
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            scored.append((score, position, hit))
+            kept += 1
+        if kept:
             outcome.providers.append(adapter.name)
-            groups.append(hits)
-    outcome.sources = [to_source(hit) for hit in _interleave(groups, max(1, top))]
+    scored.sort(key=lambda row: (-row[0], row[1]))
+    outcome.sources = [to_source(hit) for _score, _position, hit in scored[: max(1, top)]]
+    if not outcome.sources and site_domains:
+        outcome.errors.append("no_results_for_site:" + ",".join(site_domains))
+    elif not outcome.sources and terms:
+        outcome.errors.append("no_relevant_results")
     return outcome
 
 

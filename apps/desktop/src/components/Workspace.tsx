@@ -83,6 +83,21 @@ export default function Workspace({
   const [browser, setBrowser] = useState(false);
   const [stoppingAi, setStoppingAi] = useState(false);
   const [stopError, setStopError] = useState("");
+  // Files uploaded through the paperclip for the next message. The content reaches the model
+  // through the product's document/RAG pipeline; these chips show what was actually attached.
+  const [attachments, setAttachments] = useState<string[]>([]);
+  useEffect(() => {
+    const add = (event: Event) => {
+      const names =
+        (event as CustomEvent<{ names?: string[] }>).detail?.names || [];
+      setAttachments((previous) =>
+        Array.from(new Set([...previous, ...names.filter(Boolean)])),
+      );
+    };
+    window.addEventListener("alex-attachments-added", add);
+    return () => window.removeEventListener("alex-attachments-added", add);
+  }, []);
+  useEffect(() => setAttachments([]), [chat.selected]);
   const rootsRef = useRef<string[]>([]);
   const stopAi = useCallback(async () => {
     setStoppingAi(true);
@@ -472,6 +487,13 @@ export default function Workspace({
           enterSends={settings.enterSends}
           contextUsage={contextUsage.usage}
           contextFailed={contextUsage.failed}
+          attachments={attachments}
+          onRemoveAttachment={(name) =>
+            setAttachments((previous) =>
+              previous.filter((item) => item !== name),
+            )
+          }
+          onAttachmentsSent={() => setAttachments([])}
         />
         <TaskHistory
           tasks={chat.tasks}

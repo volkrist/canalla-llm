@@ -236,6 +236,37 @@ def _links(text: str, limit=8, base_url=""):
     return extract_search_hits(base_url, text, limit)
 
 
+def extract_result_redirects(base_url: str, text: str, limit: int = 8):
+    """First-party result links that hide the destination behind a redirect.
+
+    OnionLand renders each result as `/r?s=<token>`; the .onion address is only in the response's
+    Location header. The provider resolves these through the same proven SOCKS5h route instead of
+    treating the redirect as a result or searching the page for random onion strings.
+    """
+    base_host = (urlsplit(base_url).hostname or "").rstrip(".").lower()
+    found, seen = [], set()
+    pattern = re.compile(r'(?is)<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>')
+    for href, label in pattern.findall(text or ""):
+        raw = html.unescape(href.strip())
+        if not raw:
+            continue
+        absolute = urljoin(base_url, raw)
+        parsed = urlsplit(absolute)
+        if (parsed.hostname or "").rstrip(".").lower() != base_host:
+            continue
+        path_and_query = (parsed.path or "") + ("?" + parsed.query if parsed.query else "")
+        if not re.search(r"(?i)(redirect|/r(?:$|\?)|/go(?:$|\?)|/out(?:$|\?)|/url(?:$|\?))", path_and_query):
+            continue
+        if absolute in seen:
+            continue
+        seen.add(absolute)
+        label_text = re.sub(r"<[^>]+>", " ", label)
+        found.append((absolute, re.sub(r"\s+", " ", label_text).strip()[:200]))
+        if len(found) >= limit:
+            break
+    return found
+
+
 class TorSearchProvider(ToolProvider[TorSearchArgs]):
     def __init__(self, transport=None):
         self.transport = transport
@@ -251,6 +282,7 @@ class TorSearchProvider(ToolProvider[TorSearchArgs]):
             raise ToolError("tor_search_not_configured")
         route = TorRoute(lambda: self._transport(settings))
         sources, errors, handshake = [], [], {}
+        seen_results: set[str] = set()
         for item in providers[:3]:
             if not isinstance(item, dict) or not item.get("url_template"):
                 continue
@@ -279,6 +311,34 @@ class TorSearchProvider(ToolProvider[TorSearchArgs]):
                 errors.append("tor_search_failed")
                 continue
             provider_host = (urlsplit(page.get("url") or url).hostname or "").rstrip(".").lower()
+            resolve_redirects = bool(item.get("resolve_result_redirects"))
+            if resolve_redirects:
+                for absolute, label in extract_result_redirects(
+                    page.get("url") or url, page.get("text", ""), limit=8
+                ):
+                    try:
+                        resolved = await route.fetch(absolute, timeout=25)
+                    except ToolError as error:
+                        errors.append(error.code)
+                        continue
+                    href = str(resolved.get("url") or "")
+                    host = (urlsplit(href).hostname or "").rstrip(".").lower()
+                    if not host.endswith(".onion") or host == provider_host:
+                        continue
+                    if href in seen_results:
+                        continue
+                    seen_results.add(href)
+                    sources.append(
+                        {
+                            "url": href,
+                            "final_url": href,
+                            "title": label or host,
+                            "excerpt": f"Tor search hit via {item.get('name') or 'provider'}: {label}"[:1500],
+                            "authority": classify_authority(href, True, settings),
+                        }
+                    )
+                    if len(sources) >= 5:
+                        break
             for href, label in extract_search_hits(page.get("url") or url, page.get("text", "")):
                 try:
                     await validate_tor_url(href)
@@ -287,6 +347,9 @@ class TorSearchProvider(ToolProvider[TorSearchArgs]):
                 host = (urlsplit(href).hostname or "").rstrip(".").lower()
                 if not host.endswith(".onion") or host == provider_host:
                     continue
+                if href in seen_results:
+                    continue
+                seen_results.add(href)
                 sources.append(
                     {
                         "url": href,

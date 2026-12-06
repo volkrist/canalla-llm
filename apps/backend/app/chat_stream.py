@@ -330,6 +330,14 @@ async def stream_response(
                 if tool_task
                 else settings.tools_max_pages
             )
+            # "No fixed limit" must mean the whole task, not only its call counter. Five searches
+            # or thirty-six pages used to end a legitimate investigation while the owner had
+            # explicitly asked for no limit. The per-operation bounds (one request timeout, one
+            # page size, one provider rate limit) still apply, and the no-progress checks remain.
+            if tool_task and task_tools is None and task_seconds is None and task_files is None:
+                max_search = UNBOUNDED
+                max_fetch = UNBOUNDED
+                max_pages = UNBOUNDED
 
             tool_context = ExecutionContext(
                 user.id,

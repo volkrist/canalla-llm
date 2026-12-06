@@ -106,6 +106,28 @@ class Page:
     bytes: int
 
 
+def _api_view(url: str) -> str | None:
+    """A machine-readable view of a page whose HTML is only a JavaScript shell.
+
+    NVD's CVE page and GitHub's advisory page are real, official sources, but their HTML contains
+    no advisory text until client-side JavaScript runs. The same organisations publish the exact
+    record as JSON. Reading that JSON is still reading the primary source — and it is the only
+    honest way to give the model the content without a browser.
+    """
+    parts = urlsplit(url or "")
+    host = (parts.hostname or "").lower()
+    path = parts.path or ""
+    if host == "nvd.nist.gov" and "/vuln/detail/" in path:
+        identifier = path.rstrip("/").rsplit("/", 1)[-1].upper()
+        if identifier.startswith("CVE-"):
+            return f"https://services.nvd.nist.gov/rest/json/cves/2.0?cveId={identifier}"
+    if host == "github.com" and "/advisories/" in path:
+        identifier = path.rstrip("/").rsplit("/", 1)[-1]
+        if identifier.startswith("GHSA-"):
+            return f"https://api.github.com/advisories/{identifier}"
+    return None
+
+
 def fetch_page(
     url: str,
     *,
@@ -118,10 +140,19 @@ def fetch_page(
         raise FetchError("unsupported_scheme")
     if not allow_local and not _public_host(parts.hostname):
         raise FetchError("private_address")
-    origin = f"{parts.scheme}://{parts.netloc}"
-    if not allow_local and not _robots_for(origin, timeout).permitted(parts.path or "/"):
+    api_view = _api_view(url)
+    target = api_view or url
+    target_parts = urlsplit(target)
+    origin = f"{target_parts.scheme}://{target_parts.netloc}"
+    if not allow_local and not _robots_for(origin, timeout).permitted(target_parts.path or "/"):
         raise FetchError("robots_disallow")
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/*"})
+    request = urllib.request.Request(
+        target,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json" if api_view else "text/*",
+        },
+    )
     try:
         with urllib.request.urlopen(request, timeout=timeout, context=SSL_CONTEXT) as response:
             content_type = response.headers.get("Content-Type", "")
@@ -132,13 +163,15 @@ def fetch_page(
                 payload = payload[:max_bytes]
             charset = response.headers.get_content_charset() or "utf-8"
             return Page(
-                url=response.geturl(),
+                url=url if api_view else response.geturl(),
                 status=response.status,
                 content_type=content_type,
                 text=payload.decode(charset, "replace"),
                 bytes=len(payload),
             )
     except urllib.error.HTTPError as error:
+        if api_view and error.code == 429:
+            raise FetchError("rate_limited") from error
         raise FetchError(f"http_{error.code}") from error
     except (urllib.error.URLError, OSError) as error:
         raise FetchError(type(error).__name__) from error

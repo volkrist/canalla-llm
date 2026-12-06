@@ -461,3 +461,20 @@ def test_partial_tor_failure_keeps_the_unreachable_source(route_service):
     assert result.metadata["verified_chain"] is True
     # The route was asked to recover once for the refused URL, and the action carried on.
     assert service.recovery_calls == 1
+
+
+def test_result_redirects_are_extracted_only_from_the_provider_host():
+    """OnionLand hides each result behind /r?s=..., so it is resolved, never guessed."""
+    from app.tools.tor.provider import extract_result_redirects
+
+    base = "http://3bbad7fauom4d6sgppalyqddsqbf5u5p56b5k5uk2zxsy3d6ey2jobad.onion/search?q=tor"
+    markup = (
+        '<a href="/">Home</a>'
+        '<a href="/search?q=other">Other search</a>'
+        '<a href="/r?s=token-1">Tor Project Forum</a>'
+        '<a href="http://elsewhere.onion/r?s=x">External redirector</a>'
+        '<a href="/r?s=token-2">Tor Project: Jobs</a>'
+    )
+    rows = extract_result_redirects(base, markup, limit=5)
+    assert [label for _url, label in rows] == ["Tor Project Forum", "Tor Project: Jobs"]
+    assert all(url.startswith(base.split("?")[0].rsplit("/", 1)[0] + "/r?s=") for url, _ in rows)

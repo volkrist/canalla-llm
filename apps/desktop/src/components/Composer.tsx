@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUp, Globe, Paperclip, Square } from "lucide-react";
+import { ArrowUp, Globe, Paperclip, Square, X } from "lucide-react";
 import type { ComputerMode, TorMode, WebMode } from "../lib/tools";
 import type { ContextUsage } from "../lib/context-usage";
 import ContextUsageMeter from "./ContextUsageMeter";
@@ -26,6 +26,9 @@ export default function Composer({
   contextUsage = null,
   contextFailed = false,
   taskActive = false,
+  attachments = [],
+  onRemoveAttachment,
+  onAttachmentsSent,
 }: {
   busy: boolean;
   streaming: boolean;
@@ -47,6 +50,11 @@ export default function Composer({
   deviceOnline?: boolean;
   contextUsage?: ContextUsage | null;
   contextFailed?: boolean;
+  // Files uploaded for the next message. Their content reaches the model through the product's
+  // document/RAG pipeline; the chip only shows what is already attached.
+  attachments?: string[];
+  onRemoveAttachment?: (name: string) => void;
+  onAttachmentsSent?: () => void;
   // While an autonomous task owns the turn, its status line is the only authority. The composer
   // must not add a second, contradicting «Модель обрабатывает запрос…» clock.
   taskActive?: boolean;
@@ -80,6 +88,7 @@ export default function Composer({
     // concurrent request to the same model session.
     const accepted = await onSend(text, mode ?? webMode);
     if (!accepted) setDraft(text);
+    else onAttachmentsSent?.();
     setSending(false);
   }
   const showStatus =
@@ -124,6 +133,26 @@ export default function Composer({
   return (
     <div className="composer-wrap">
       <ContextUsageMeter usage={contextUsage} failed={contextFailed} />
+      {attachments.length > 0 && (
+        <div className="composer-attachments" aria-label="Прикреплённые файлы">
+          <span className="composer-attachments-label">
+            Прикреплено к следующему сообщению
+          </span>
+          {attachments.map((name) => (
+            <span className="attachment-chip" key={name}>
+              <span title={name}>{name}</span>
+              <button
+                type="button"
+                aria-label={`Убрать вложение ${name}`}
+                title={`Убрать вложение ${name}`}
+                onClick={() => onRemoveAttachment?.(name)}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="composer">
         <textarea
           ref={textarea}

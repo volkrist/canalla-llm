@@ -89,3 +89,84 @@ def test_compaction_is_skipped_without_a_task(client, auth):
         context = SimpleNamespace(task_id="", secrets=())
         assert summarise(db, context, messages=[{"role": "system", "content": "p"}]) is None
     assert chat_id
+
+
+def test_the_original_request_is_never_truncated(client, auth):
+    """A compaction may shorten transcripts, never the owner's requirements."""
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    request = "\n".join(f"Требование номер {index}: сохранить это условие целиком." for index in range(400))
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=chat_id,
+            title="Long request",
+            status=machine.EXECUTING,
+            original_user_request=request,
+            tool_budget=None,
+            runtime_budget=None,
+            file_change_budget=None,
+            facts={},
+            checkpoint={},
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        compacted = summarise(
+            db,
+            SimpleNamespace(task_id=task.id, secrets=()),
+            messages=[{"role": "user", "content": "x" * 5000}],
+            max_chars=6000,
+        )
+    assert compacted is not None
+    assert compacted.request_preserved is True
+    text = "\n".join(str(message.get("content") or "") for message in compacted.messages)
+    assert request.strip().splitlines()[0] in text
+    assert request.strip().splitlines()[-1] in text
+    assert compacted.after_chars >= len(request)
+
+
+def test_a_tool_result_without_its_assistant_is_dropped(client, auth):
+    """Provider message order survives compaction: no orphan tool message."""
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    task_id = _seed(chat_id, user_id)
+    planning = [
+        {"role": "system", "content": "policy"},
+        {"role": "assistant", "content": "call", "tool_calls": [{"id": "call-1"}]},
+        {"role": "tool", "tool_call_id": "call-1", "content": "ok" * 3000},
+        {"role": "tool", "tool_call_id": "orphan", "content": "orphan" * 3000},
+    ]
+    with SessionLocal() as db:
+        compacted = summarise(
+            db, SimpleNamespace(task_id=task_id, secrets=()), messages=planning, keep_tail=4
+        )
+    assert compacted is not None
+    roles = [message["role"] for message in compacted.messages]
+    assert roles[0] == "system"
+    assert "tool" in roles
+    first_tool = roles.index("tool")
+    assert roles[first_tool - 1] == "assistant"
+    assert all(
+        message.get("tool_call_id") != "orphan"
+        for message in compacted.messages
+        if message.get("role") == "tool"
+    )
+
+
+def test_the_summary_reports_the_full_action_log_total(client, auth):
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    task_id = _seed(chat_id, user_id)
+    with SessionLocal() as db:
+        compacted = summarise(
+            db,
+            SimpleNamespace(task_id=task_id, secrets=()),
+            messages=[{"role": "user", "content": "x" * 9000}],
+        )
+    assert compacted is not None
+    assert compacted.action_log_total == 3
+    assert compacted.token_estimate == "chars/3"

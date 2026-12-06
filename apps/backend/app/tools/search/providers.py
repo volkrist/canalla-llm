@@ -17,6 +17,7 @@ import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import quote
 from xml.etree import ElementTree
 
@@ -77,6 +78,15 @@ class SearchAdapter:
 
     def available(self) -> bool:
         return True
+
+    def prepare_query(self, query: str, sites: list[str] | None = None) -> str:
+        """A provider-specific form of the same question.
+
+        A `site:` restriction is a real operator on a general web index, but it is noise in an
+        API that indexes repositories. Each adapter says how it wants the filter expressed instead
+        of the chain silently searching the literal text.
+        """
+        return query
 
     async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
         raise NotImplementedError
@@ -251,9 +261,144 @@ class StackExchangeAdapter(SearchAdapter):
         return hits
 
 
+class BingRssAdapter(SearchAdapter):
+    """General web results from Bing's public RSS answer.
+
+    No key and no scraping of the interactive page: the documented `format=rss` response is a
+    plain RSS document. A 403/429 is reported as a typed provider failure and never retried in a
+    loop, so a blocked or rate-limited deployment degrades honestly to the official APIs.
+    """
+
+    name = "bing"
+    kinds = frozenset({"web", "news"})
+    timeout = 10.0
+
+    def prepare_query(self, query: str, sites: list[str] | None = None) -> str:
+        if sites:
+            return query + " " + " ".join(f"site:{site}" for site in sites)
+        return query
+
+    async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
+        params = {"q": query, "format": "rss", "count": str(max(1, min(top, 20)))}
+        if language:
+            params["setlang"] = language.split("-", 1)[0]
+        response = await self._get(
+            "https://www.bing.com/search", params, headers={"Accept": "application/rss+xml"}
+        )
+        try:
+            root = ElementTree.fromstring(response.content)
+        except ElementTree.ParseError:
+            raise AdapterError("malformed") from None
+        hits: list[Hit] = []
+        for index, item in enumerate(root.findall(".//item")[:top]):
+            link = (item.findtext("link") or "").strip()
+            title = plain(item.findtext("title") or "", 300)
+            if not link.startswith("http") or not title:
+                continue
+            published = None
+            raw_date = (item.findtext("pubDate") or "").strip()
+            if raw_date:
+                try:
+                    published = parsedate_to_datetime(raw_date).strftime("%Y-%m-%d")
+                except (TypeError, ValueError):
+                    published = None
+            hits.append(
+                Hit(
+                    url=link,
+                    title=title,
+                    excerpt=plain(item.findtext("description") or ""),
+                    publisher=(urlsplit_host(link) or "bing.com"),
+                    published_at=published,
+                    position=index + 1,
+                    provider=self.name,
+                )
+            )
+        return hits
+
+
+class NvdAdapter(SearchAdapter):
+    """Official CVE records for the security-advisory scenario.
+
+    NVD's 2.0 API is keyless (rate-limited without an API key). A rate limit is a typed answer,
+    not an empty result: the chain reports `nvd:rate_limited` and the caller can retry later.
+    """
+
+    name = "nvd"
+    kinds = frozenset({"web", "news"})
+    timeout = 15.0
+
+    async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
+        response = await self._get(
+            "https://services.nvd.nist.gov/rest/json/cves/2.0",
+            {
+                "keywordSearch": query,
+                "resultsPerPage": str(max(1, min(top, 20))),
+                "noRejected": "",
+            },
+        )
+        try:
+            payload = response.json()
+        except ValueError:
+            raise AdapterError("malformed") from None
+        rows = (payload.get("vulnerabilities") or []) if isinstance(payload, dict) else []
+        hits: list[Hit] = []
+        for index, row in enumerate(rows[:top]):
+            cve = (row.get("cve") or {}) if isinstance(row, dict) else {}
+            identifier = str(cve.get("id") or "")
+            if not identifier:
+                continue
+            descriptions = cve.get("descriptions") or []
+            summary = next(
+                (
+                    str(item.get("value") or "")
+                    for item in descriptions
+                    if isinstance(item, dict) and item.get("lang") == "en"
+                ),
+                "",
+            )
+            metrics = cve.get("metrics") or {}
+            severity = ""
+            for key in ("cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
+                entries = metrics.get(key) or []
+                if entries and isinstance(entries[0], dict):
+                    severity = str((entries[0].get("cvssData") or {}).get("baseSeverity") or "")
+                    if severity:
+                        break
+            hits.append(
+                Hit(
+                    url=f"https://nvd.nist.gov/vuln/detail/{identifier}",
+                    title=f"{identifier} {severity}".strip(),
+                    excerpt=summary[:1500],
+                    publisher="nvd.nist.gov",
+                    published_at=str(cve.get("published") or "")[:10] or None,
+                    position=index + 1,
+                    provider=self.name,
+                )
+            )
+        return hits
+
+
+def urlsplit_host(url: str) -> str:
+    from urllib.parse import urlsplit
+
+    return (urlsplit(url).hostname or "").lower()
+
+
 class GitHubAdapter(SearchAdapter):
     name = "github"
     kinds = frozenset({"web"})
+
+    def prepare_query(self, query: str, sites: list[str] | None = None) -> str:
+        # Repository search matches tokens, and includes every word of a long natural-language
+        # question. The product name is the useful query; the rest is instruction.
+        words = [
+            token
+            for token in re.findall(r"[A-Za-z0-9][A-Za-z0-9._+-]*", query or "")
+            if len(token) >= 2
+            and token.lower()
+            not in {"latest", "release", "releases", "changelog", "notes", "note", "site", "www"}
+        ]
+        return " ".join(words[:3]) or query
 
     async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
         response = await self._get(
@@ -295,8 +440,10 @@ class GitHubAdapter(SearchAdapter):
 
 
 ADAPTERS: tuple[type[SearchAdapter], ...] = (
+    BingRssAdapter,
     WikipediaAdapter,
     ArxivAdapter,
     StackExchangeAdapter,
     GitHubAdapter,
+    NvdAdapter,
 )

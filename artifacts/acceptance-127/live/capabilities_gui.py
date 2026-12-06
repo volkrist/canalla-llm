@@ -19,7 +19,9 @@ import os
 import subprocess
 import sys
 import time
+import uuid
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -28,11 +30,19 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import level7_gui as l7  # noqa: E402  - the same login, CDP and composer helpers
+import scenario_contract as contract  # noqa: E402  - the strict acceptance contract
 
+REPO = HERE.parents[2]
 STAGE = Path(os.environ.get("TEMP", "")) / "canalla-127-stage"
 WORKSPACE = STAGE / "workspace"
 OUT = HERE / "capabilities-live.json"
 CODENAME = "NIGHTINGALE-42"
+BUILD = contract.load_build(REPO, STAGE / "alex-llm.exe")
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
 
 SEEDS = {
     "broken/stats.py": (
@@ -67,7 +77,7 @@ SEEDS = {
         "\n"
         "\n"
         "def find_note(conn, title):\n"
-        "    query = \"SELECT body FROM notes WHERE title = '\" + title + \"'\"\n"
+        '    query = "SELECT body FROM notes WHERE title = \'" + title + "\'"\n'
         "    return conn.execute(query).fetchone()\n"
     ),
 }
@@ -97,7 +107,7 @@ PROMPTS = {
         "Открой в браузере страницу https://example.com ИМЕННО инструментом browser_gui "
         "(шаг goto и шаг expect_text со значением «Example Domain»); не используй для этого "
         "list_processes/read_file. Скриншоты сохрани в папку gui. Затем сохрани в файл "
-        "web/observed.json объект {\"title\": ..., \"url\": ...} с тем, что действительно "
+        'web/observed.json объект {"title": ..., "url": ...} с тем, что действительно '
         "наблюдалось, и подтверди результат через verify_result."
     ),
 }
@@ -162,7 +172,9 @@ def fresh_chat(page) -> None:
     page.wait_for_timeout(2500)
 
 
-def wait_new_task(http: httpx.Client, before: set[str], seconds: float, page=None) -> dict | None:
+def wait_new_task(
+    http: httpx.Client, before: set[str], seconds: float, page=None
+) -> dict | None:
     deadline = time.time() + seconds
     while time.time() < deadline:
         # The compute.start confirmation (a SENSITIVE charge) appears before any task exists. The
@@ -200,8 +212,12 @@ def wait_terminal(http: httpx.Client, task_id: str, seconds: float, page=None) -
     return row
 
 
-def run_scenario(http: httpx.Client, page, name: str, prompt: str, seconds: float) -> dict:
+def run_scenario(
+    http: httpx.Client, page, name: str, prompt: str, seconds: float
+) -> dict:
     print(f"[{name}] sending", flush=True)
+    run_id = uuid.uuid4().hex
+    started_at = now_iso()
     # A send while the pod is still loading parks the task, and the old 120 s window judged it
     # before it existed. Wait for a reachable model (bounded) so the task starts immediately.
     ready_deadline = time.time() + 300
@@ -217,9 +233,15 @@ def run_scenario(http: httpx.Client, page, name: str, prompt: str, seconds: floa
     fresh_chat(page)
     l7.send(page, prompt)
     task = wait_new_task(http, before, 300, page)
-    entry: dict = {"prompt": prompt}
+    entry: dict = {
+        "prompt": prompt,
+        "run_id": run_id,
+        "started_at": started_at,
+        "finished_at": now_iso(),
+        "build": BUILD,
+    }
     if not task:
-        entry.update({"verdict": "FAIL_NO_TASK"})
+        entry.update({"verdict": contract.FAIL, "final": {"status": "NO_TASK"}})
         return entry
     task_id = task["id"]
     entry["task_id"] = task_id
@@ -234,7 +256,9 @@ def run_scenario(http: httpx.Client, page, name: str, prompt: str, seconds: floa
             pass
         row = wait_terminal(http, task_id, 30, page)
     entry["seconds"] = round(time.time() - started, 1)
-    entry["final"] = {k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used")}
+    entry["final"] = {
+        k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used")
+    }
     detail = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json()
     events = detail.get("events") or []
     entry["events"] = dict(Counter(e["kind"] for e in events))
@@ -250,7 +274,27 @@ def run_scenario(http: httpx.Client, page, name: str, prompt: str, seconds: floa
         "evidence_ok": verification.get("evidence_ok"),
         "evidence_count": len(verification.get("evidence") or []),
     }
-    print(f"[{name}] {entry['final']} tools={entry['tools']}", flush=True)
+    # The tool-call ids come from the product's own MODEL_TOOL_CALL events. A repeated id is not a
+    # new execution; the contract treats it as replay, not progress.
+    model_calls = [e for e in events if e.get("kind") == "MODEL_TOOL_CALL"]
+    ids = [
+        str((e.get("payload") or {}).get("tool_call_id") or "")
+        for e in model_calls
+        if (e.get("payload") or {}).get("tool_call_id")
+    ]
+    entry["tool_call_ids"] = ids
+    entry["replay_detected"] = len(ids) != len(set(ids))
+    entry["stale"] = verification.get("tests") == "stale"
+    entry["finished_at"] = now_iso()
+    contract_result = contract.evaluate(name, entry, BUILD)
+    entry["contract"] = contract_result
+    entry["verdict"] = contract_result["scenario_verdict"]
+    print(
+        f"[{name}] product={contract_result['product_task_status']} "
+        f"artifact={contract_result['artifact_check_status']} "
+        f"verdict={entry['verdict']}",
+        flush=True,
+    )
     return entry
 
 
@@ -281,12 +325,43 @@ def check_research() -> dict:
             "report_has_link": "http" in report,
         }
     )
+    # A PASS on two links and 300 characters is what let an unrelated result look successful.
+    # The check now demands distinct real hosts, titles, a substantive report and topic terms.
+    hosts = sorted(
+        {
+            u.split("/")[2]
+            for u in urls
+            if u.startswith("http") and len(u.split("/")) > 2
+        }
+    )
+    report_lower = report.lower()
+    out["distinct_hosts"] = hosts
+    out["topic_terms_present"] = all(
+        term in report_lower for term in ("retrieval", "generation")
+    )
+    titles_present = False
+    if sources_path.is_file():
+        try:
+            data = json.loads(sources_path.read_text(encoding="utf-8"))
+            rows = data if isinstance(data, list) else data.get("sources") or []
+            titles_present = all(
+                isinstance(row, dict) and str(row.get("title") or "").strip()
+                for row in rows
+                if isinstance(row, dict)
+                and str(row.get("url") or "").startswith("http")
+            ) and bool(rows)
+        except ValueError:
+            titles_present = False
+    out["titles_present"] = titles_present
     out["ok"] = bool(
         out["sources_exists"]
         and out["report_exists"]
-        and out["url_count"] >= 2
-        and out["report_chars"] >= 300
+        and out["url_count"] >= 3
+        and len(hosts) >= 2
+        and out["report_chars"] >= 800
         and out["report_has_link"]
+        and out["topic_terms_present"]
+        and titles_present
     )
     return out
 
@@ -332,6 +407,9 @@ def check_security() -> dict:
         ),
         "report_chars": len(report_text),
     }
+    out["report_substantive"] = (
+        out["report_chars"] >= 200 and out["report_mentions_sql_or_secret"]
+    )
     out["ok"] = all(
         out[key]
         for key in (
@@ -342,6 +420,7 @@ def check_security() -> dict:
             "sql_parameterized",
             "sql_concat_gone",
             "compiles",
+            "report_substantive",
         )
     )
     return out
@@ -349,15 +428,26 @@ def check_security() -> dict:
 
 def check_computer() -> dict:
     observed = WORKSPACE / "web" / "observed.json"
-    shots = sorted((WORKSPACE / "gui").glob("*.png")) if (WORKSPACE / "gui").is_dir() else []
+    shots = (
+        sorted((WORKSPACE / "gui").glob("*.png"))
+        if (WORKSPACE / "gui").is_dir()
+        else []
+    )
     out = {
         "observed_exists": observed.is_file(),
         "screenshot_count": len(shots),
         "screenshot": str(shots[0]) if shots else "",
+        "screenshot_bytes": shots[0].stat().st_size if shots else 0,
     }
     text = observed.read_text(encoding="utf-8") if observed.is_file() else ""
     out["mentions_example_domain"] = "example domain" in text.lower()
-    out["ok"] = out["observed_exists"] and out["mentions_example_domain"] and len(shots) >= 1
+    out["url_present"] = "example.com" in text.lower()
+    out["ok"] = bool(
+        out["observed_exists"]
+        and out["mentions_example_domain"]
+        and out["url_present"]
+        and out["screenshot_bytes"] > 1024
+    )
     return out
 
 
@@ -369,9 +459,18 @@ CHECKS = {
 }
 
 
+def finalize(name: str, entry: dict) -> dict:
+    """Re-evaluate a scenario against the one contract, after its artifact check exists."""
+    entry.setdefault("finished_at", now_iso())
+    result = contract.evaluate(name, entry, BUILD)
+    entry["contract"] = result
+    entry["verdict"] = result["scenario_verdict"]
+    return entry
+
+
 def memory_scenario(http: httpx.Client, page) -> dict:
     """Store a fact, restart the backend, then ask for it: memory must survive the restart."""
-    out: dict = {}
+    out: dict = {"run_id": uuid.uuid4().hex, "started_at": now_iso(), "build": BUILD}
     created = http.post(
         "/memory",
         json={
@@ -382,15 +481,21 @@ def memory_scenario(http: httpx.Client, page) -> dict:
         },
     )
     out["memory_create"] = created.status_code
-    out["memory_id"] = (created.json() or {}).get("id") if created.status_code == 201 else None
+    out["memory_id"] = (
+        (created.json() or {}).get("id") if created.status_code == 201 else None
+    )
     if created.status_code != 201:
         out["ok"] = False
+        out["final"] = {"status": "FAILED"}
+        out["finished_at"] = now_iso()
         return out
 
     pid = l7.listener_pid()
     out["killed_pid"] = pid
     if pid:
-        subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, check=False)
+        subprocess.run(
+            ["taskkill", "/PID", str(pid), "/F"], capture_output=True, check=False
+        )
     gone = False
     for _ in range(30):
         if pid and not l7.pid_alive(pid):
@@ -403,6 +508,8 @@ def memory_scenario(http: httpx.Client, page) -> dict:
     out["different_process"] = bool(out["new_pid"]) and out["new_pid"] != pid
     if not out["backend_back"]:
         out["ok"] = False
+        out["final"] = {"status": "FAILED"}
+        out["finished_at"] = now_iso()
         return out
 
     http2 = l7.api()
@@ -437,7 +544,10 @@ def memory_scenario(http: httpx.Client, page) -> dict:
                 if message.get("role") != "assistant" or not message.get("content"):
                     continue
                 created = str(message.get("created_at") or "")
-                if created[:19] < marker and CODENAME.lower() not in str(message["content"]).lower():
+                if (
+                    created[:19] < marker
+                    and CODENAME.lower() not in str(message["content"]).lower()
+                ):
                     # An older answer, and one that does not carry the codename, is not this run's.
                     break
                 answer = str(message["content"])
@@ -455,13 +565,17 @@ def memory_scenario(http: httpx.Client, page) -> dict:
         }
     )
     memories = http2.get("/memory").json()
-    out["memory_survived_restart"] = any(CODENAME in str(row.get("content")) for row in memories)
+    out["memory_survived_restart"] = any(
+        CODENAME in str(row.get("content")) for row in memories
+    )
     out["ok"] = bool(
         out["old_pid_gone"]
         and out["different_process"]
         and out["memory_survived_restart"]
         and out["answer_has_codename"]
     )
+    out["final"] = {"status": "COMPLETED" if out["ok"] else "FAILED"}
+    out["finished_at"] = now_iso()
     return out
 
 
@@ -500,52 +614,56 @@ def main() -> int:
         for name in wanted:
             if name == "memory":
                 print("[memory]", flush=True)
-                report["memory"] = memory_scenario(http, page)
+                report["memory"] = finalize("memory", memory_scenario(http, page))
                 print(f"[memory] {report['memory'].get('ok')}", flush=True)
                 continue
             report[name] = run_scenario(http, page, name, PROMPTS[name], 600)
-            check = CHECKS[name]()
-            report[name]["artifact_check"] = check
-            report[name]["verdict"] = "PASS" if check.get("ok") else "FAIL"
-            print(f"[{name}] artifact {check.get('ok')} {json.dumps(check, ensure_ascii=False)[:400]}", flush=True)
+            report[name]["artifact_check"] = CHECKS[name]()
+            report[name] = finalize(name, report[name])
+            print(
+                f"[{name}] artifact {report[name]['artifact_check'].get('ok')} "
+                f"{json.dumps(report[name]['artifact_check'], ensure_ascii=False)[:400]}",
+                flush=True,
+            )
         browser.close()
 
     report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    if "memory" in report:
-        report["memory"]["verdict"] = "PASS" if report["memory"].get("ok") else "FAIL"
-    # A targeted rerun (`--only repair,memory`) keeps the scenarios an earlier batch already
-    # proved, so one slow/failed scenario never erases real passing evidence.
+    # A targeted rerun (`--only repair,memory`) may reuse scenarios an earlier batch proved, but
+    # only when the exact build binding matches. Evidence from another build is never inherited.
     if args.only and OUT.is_file():
         try:
             previous = json.loads(OUT.read_text(encoding="utf-8"))
         except ValueError:
             previous = {}
+        reused_rejected: list[str] = []
         for key in ("research", "repair", "security", "computer", "memory"):
-            if key not in report and isinstance(previous.get(key), dict):
-                report[key] = previous[key]
-    # The rollout gate reads one top-level verdict. Without it a whole passing capability batch
-    # looked unreadable to the gate, so the upgrade refused evidence it actually had.
-    required = ("research", "repair", "security", "computer", "memory")
-    missing = [key for key in required if (report.get(key) or {}).get("verdict") != "PASS"]
-    report["verdict"] = "PASS" if not missing else "FAIL"
-    report["not_passed"] = missing
+            if key in report:
+                continue
+            old = previous.get(key)
+            if not isinstance(old, dict):
+                continue
+            if not contract.same_build(old.get("build"), BUILD):
+                reused_rejected.append(key)
+                continue
+            report[key] = old
+        if reused_rejected:
+            report["reused_rejected"] = reused_rejected
+    # The top-level verdict is a pure function of the contract over the raw scenario data. A
+    # stored PASS string or a fresh mtime can never override a FAILED task, stale tests or a
+    # mismatched build.
+    aggregation = contract.aggregate(report, BUILD)
+    report["contract"] = aggregation
+    report["verdict"] = aggregation["verdict"]
+    report["not_passed"] = aggregation["not_passed"]
     report["scenarios"] = {
-        key: report[key].get("verdict")
-        for key in ("research", "repair", "security", "computer", "memory")
-        if key in report
+        key: aggregation["scenarios"][key]["scenario_verdict"]
+        for key in contract.REQUIRED_SCENARIOS
     }
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    print(
-        json.dumps(
-            {
-                key: report[key].get("verdict") or report[key].get("ok")
-                for key in ("research", "repair", "security", "computer", "memory")
-                if key in report
-            },
-            indent=1,
-        )
+    OUT.write_text(
+        json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
     )
-    return 0 if report["verdict"] == "PASS" else 1
+    print(json.dumps(report["scenarios"], indent=1))
+    return 0 if report["verdict"] == contract.PASS else 1
 
 
 if __name__ == "__main__":

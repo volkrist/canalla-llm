@@ -485,6 +485,153 @@ def test_the_forced_verification_is_executed_and_recorded(setup):
         assert "VERIFY_PASSED" in kinds, kinds
 
 
+def test_a_research_write_owes_a_fresh_check_with_the_current_digest(tmp_path, client, auth):
+    """A deliverable written by a research task is not a failed test suite.
+
+    The LIVE research run ended FAILED with `tests=stale` because every write invalidated the
+    verification and only coding tasks were forced to re-check. A non-coding task must re-verify
+    the files it wrote, using the digest recorded for the newest write (never an older hash).
+    """
+    from app.tools.local.task import LocalTaskController
+
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    root = tmp_path / "research"
+    root.mkdir()
+    report = root / "report.md"
+    report.write_text("# report\n", encoding="utf-8")
+    digest = "c" * 64
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=chat_id,
+            title="research",
+            status=machine.EXECUTING,
+            original_user_request="Проведи исследование и сохрани report.md",
+            tool_budget=0,
+            file_change_budget=0,
+            facts={
+                "scope": {"primary_root": str(root)},
+                "verified": [{"kind": "FILE_CREATED", "path": str(report), "after_sha": digest}],
+                "verification_stale": True,
+                "verification_recorded": False,
+                "source_count": 3,
+            },
+            verification={"tests": "not_applicable"},
+            checkpoint={"commands": [{"tool": "write_file"}], "test_command": []},
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+
+        class _Context:
+            task_id = task.id
+            autonomous = True
+            coding_task = False
+            computer_mode = "trusted"
+            workspace = type("W", (), {"root": str(root), "test_command": [], "test_via": "run_python"})()
+
+        action = LocalTaskController().next_forced_action(_Context())
+        assert action is not None, "the controller owed no verification for a written deliverable"
+        tool, arguments = action
+        assert tool == "verify_result"
+        sha_checks = [c for c in arguments["checks"] if c["kind"] == "file_sha256"]
+        assert sha_checks and sha_checks[0]["expected"] == digest
+
+
+def test_a_failed_verify_keeps_the_obligation(tmp_path, client, auth):
+    """A failed independent check is exactly what must not clear the stale flag."""
+    from app.tools.local.task import LocalTaskController
+
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    root = tmp_path / "coding"
+    root.mkdir()
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=chat_id,
+            title="coding",
+            status=machine.EXECUTING,
+            original_user_request="Исправь тесты в проекте",
+            tool_budget=0,
+            file_change_budget=0,
+            facts={"scope": {"primary_root": str(root)}, "verification_stale": True},
+            verification={"tests": "stale"},
+            checkpoint={"commands": [], "test_command": ["-m", "pytest"]},
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+
+        class _Context:
+            task_id = task.id
+            coding_task = True
+
+        controller = LocalTaskController()
+        controller._capture_facts(
+            task,
+            "verify_result",
+            {"text": "{}", "metadata": {}, "errors": ["verification_failed"]},
+            arguments={"checks": [{"kind": "file_exists", "target": str(root)}]},
+            context=_Context(),
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        assert task.facts["verification_stale"] is True
+        assert task.facts.get("verification_recorded") is False
+        assert task.verification["tests"] != "passed"
+
+
+def test_a_passing_verify_on_a_research_task_reports_not_applicable(tmp_path, client, auth):
+    """After a real pass, a research task reports `not_applicable`, never a lingering `stale`."""
+    from app.tools.local.task import LocalTaskController
+
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    root = tmp_path / "research-ok"
+    root.mkdir()
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=chat_id,
+            title="research",
+            status=machine.EXECUTING,
+            original_user_request="Исследуй тему",
+            tool_budget=0,
+            file_change_budget=0,
+            facts={"scope": {"primary_root": str(root)}, "verification_stale": True},
+            verification={"tests": "stale"},
+            checkpoint={"commands": [], "test_command": []},
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+
+        class _Context:
+            task_id = task.id
+            coding_task = False
+
+        controller = LocalTaskController()
+        controller._capture_facts(
+            task,
+            "verify_result",
+            {"text": '{"ok": true}', "metadata": {"ok": True}, "errors": []},
+            arguments={"checks": [{"kind": "file_exists", "target": str(root)}]},
+            context=_Context(),
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        assert task.facts["verification_stale"] is False
+        assert task.facts["verification_recorded"] is True
+        assert task.verification["tests"] == "not_applicable"
+
+
 def test_a_package_layout_is_verified_from_its_own_root(setup):
     """The LIVE shape: `taskdesk/app` + `taskdesk/tests`, green only from `taskdesk/`.
 

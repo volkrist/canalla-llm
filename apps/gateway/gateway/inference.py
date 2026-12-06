@@ -41,6 +41,12 @@ REQUEST_MEMORY_MAX = 256
 # A gap between upstream chunks longer than this is logged with the request id. It is the
 # difference between "the model stopped producing" and "the client stopped reading".
 SLOW_CHUNK_MS = 5000
+# An absolute cap on one generation. This is not a task-duration limit: it is the point where a
+# single request has stopped being a generation and become a stuck socket. A Windows host that
+# goes to sleep does not close its TCP connection (Windows keepalive is measured in hours), so
+# without this the Gateway kept the single generation slot occupied — and the Pod billing — for
+# as long as the client stayed asleep. The cap releases the slot and records `timeout`.
+MAX_GENERATION_SECONDS = 1800.0
 
 
 class InferenceQueue:
@@ -318,8 +324,17 @@ class InferenceProxy:
             raise GatewayError("gateway_unavailable", detail=f"AI ответил ошибкой {status}.")
 
         if not stream:
+            limit = float(getattr(self.settings, "inference_max_seconds", MAX_GENERATION_SECONDS))
             try:
-                payload = response.json()
+                raw = await asyncio.wait_for(response.aread(), timeout=limit)
+                payload = json.loads(raw)
+            except (TimeoutError, asyncio.TimeoutError):
+                await response.aclose()
+                await client.aclose()
+                finish("timeout")
+                raise GatewayError(
+                    "gateway_unavailable", detail="AI не ответил за отведённое время."
+                ) from None
             except ValueError:
                 await response.aclose()
                 await client.aclose()
@@ -338,6 +353,7 @@ class InferenceProxy:
             chunks = 0
             total_bytes = 0
             max_gap_ms = 0
+            limit = float(getattr(self.settings, "inference_max_stream_seconds", MAX_GENERATION_SECONDS))
             try:
                 async for chunk in response.aiter_bytes():
                     now_at = time.monotonic()
@@ -361,6 +377,15 @@ class InferenceProxy:
                     last_at = now_at
                     self.authority.mark_activity()
                     yield chunk
+                    if now_at - started_at > limit:
+                        # The generation outlived the absolute cap. Close the upstream and free
+                        # the slot; the client sees a typed failure, not a silent stall.
+                        status = "timeout"
+                        yield sse_error(
+                            GatewayError("gateway_unavailable", detail="AI не ответил за отведённое время.")
+                        )
+                        yield b"data: [DONE]\n\n"
+                        break
             except (asyncio.CancelledError, GeneratorExit):
                 # The client went away (Stop button, closed window, cancelled request):
                 # the upstream generation stops too.
