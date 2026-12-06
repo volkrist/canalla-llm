@@ -1,31 +1,28 @@
 {
  "kind": "long task past the old fixed budgets, real window",
- "chat": "2261250f-69f8-499b-89cd-857f8f62e2a0",
- "status": "COMPLETED",
- "tool_calls_used": 47,
- "files_changed": 45,
+ "chat": "591beb28-6c5d-4a41-91ea-30bfa59f5f6c",
+ "status": "EXECUTING",
+ "tool_calls_used": 42,
+ "files_changed": 41,
  "budgets": {
-  "tools_used": 47,
+  "tools_used": 42,
   "tools_max": null,
-  "files_changed": 45,
+  "files_changed": 41,
   "files_max": null,
-  "seconds_used": 38,
+  "seconds_used": 130,
   "seconds_max": null
  },
  "error_code": null,
  "stop_reason": null,
+ "context_compactions": 0,
+ "compaction_examples": [],
  "dialogs": [
   {
    "tool": "create_directory",
    "category": "write",
    "action": "category"
-  },
-  {
-   "tool": "verify_result",
-   "category": "test",
-   "action": "once"
   }
  ],
  "category_remembered": true,
- "verdict": "PASS"
+ "verdict": "FAIL"
 }

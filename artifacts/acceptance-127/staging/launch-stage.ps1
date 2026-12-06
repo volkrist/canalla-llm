@@ -54,6 +54,10 @@ $env:APP_ENV = 'development'
 # The real frontend runs from https://tauri.localhost; the packaged launch sets this itself, and
 # a dev-owned staging launch has to state it or the window cannot reach its own backend.
 $env:CORS_ORIGINS = '["https://tauri.localhost","tauri://localhost"]'
+# A test can pin a small window on purpose: compaction must trigger and the task must continue.
+if ($env:ALEX_STAGE_CONTEXT_WINDOW) {
+  $env:LLM_CONTEXT_WINDOW = $env:ALEX_STAGE_CONTEXT_WINDOW
+}
 
 if ($Live) {
   Remove-Item Env:LLM_BASE_URL -ErrorAction SilentlyContinue

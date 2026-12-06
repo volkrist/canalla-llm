@@ -249,6 +249,11 @@ def long_action(request: dict) -> tuple[str, dict] | None:
     root = WORKSPACE or Path(".")
     base = root / "longtask"
     created, written, _ran, _slept, verified, _outputs = history(request)
+    # After a context compaction the transcript is a summary, not the tool calls. A real model
+    # reads the "FILES CHANGED" section and continues; this deterministic one does the same, so
+    # the regression measures the product and not the staging model's memory.
+    for match in re.findall(r"([A-Za-z]:[^\n\r]*?unit_\d{2}\.py)", transcript(request)):
+        written.add(_norm(match))
     if _norm(base) not in created:
         return "create_directory", {"path": str(base)}
     for index in range(LONG_FILES):

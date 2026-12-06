@@ -335,6 +335,11 @@ class ToolOrchestrator:
             "Do not pick TinyFish paid tools for greetings, math, local files or Tor. "
             "If the user asks for Tor or a .onion address, call tor_search first, then tor_fetch "
             "on relevant onion URLs, then follow at most a few relevant internal onion links. "
+            "When a project needs a library that is not installed: call python_environment and "
+            "which_program first, then install_dependency (pip or npm) with the project directory, "
+            "then continue the task. Install one dependency at a time and read the verified flag. "
+            "Never install from a URL or a path, never pass flags in the package name, and never "
+            "disable TLS, Defender or UAC to make an install succeed. "
             "If the user prompt already contains an http(s) URL (an onion or a clearnet one) the "
             "server fetches that URL with tor_fetch first and does not start a new search. "
             "If the user asks to open Tor Browser, call tor_browser first with operation=open and "
@@ -635,7 +640,56 @@ class ToolOrchestrator:
                     )
                     with SessionLocal() as transcript_db:
                         LocalTaskController().save_transcript(transcript_db, context, planning)
-                if sum(len(str(m.get("content", ""))) for m in planning[2:]) > context.limits.max_chars * 2:
+                too_long = (
+                    sum(len(str(m.get("content", ""))) for m in planning[2:]) > context.limits.max_chars * 2
+                )
+                window = 0
+                try:
+                    from ..config import get_settings as _settings_here
+
+                    window = int(_settings_here().llm_context_window or 0)
+                except Exception:  # noqa: BLE001 - a missing window simply skips this trigger
+                    window = 0
+                from .local.compaction import content_chars, should_compact, summarise
+
+                current_chars = content_chars(planning[2:])
+                last = int(getattr(context, "context_compacted_chars", 0) or 0)
+                # Anti-thrash: a summary is not smaller than a tiny window, so without this guard
+                # the next iteration compacts again and the model never sees its last result.
+                grown = not last or current_chars >= max(last * 1.5, context.limits.max_chars)
+                if (too_long or should_compact(planning[2:], window=window)) and grown:
+                    # A long task does not end because the transcript outgrew the window. The
+                    # checkpoint already holds what matters; the transcript is replaced by its
+                    # summary and the same task continues. Deterministic, no extra model call.
+                    from .local.journal import append_event
+
+                    budget = int(window * 3 * 0.4) if window else 24000
+                    with SessionLocal() as compact_db:
+                        compacted = summarise(
+                            compact_db,
+                            context,
+                            messages=planning,
+                            max_chars=max(6000, budget),
+                        )
+                        if compacted is not None:
+                            append_event(
+                                compact_db,
+                                context.task_id,
+                                "CONTEXT_COMPACTED",
+                                compacted.to_dict(),
+                                getattr(context, "secrets", ()),
+                            )
+                            compact_db.commit()
+                    if compacted is not None:
+                        planning[:] = compacted.messages
+                        context.context_compacted_chars = compacted.after_chars
+                        notes.append(
+                            "Context compacted "
+                            f"({compacted.before_chars} -> {compacted.after_chars} chars, "
+                            f"{compacted.completed_tools} completed tools kept)."
+                        )
+                        continue
+                if too_long:
                     notes.append("Tool context limit reached.")
                     exit_reason = "context_limit"
                     break

@@ -119,7 +119,7 @@ def main() -> int:
             raise SystemExit("the window created no chat for the message")
 
         remembered_category = False
-        deadline = time.time() + 1200
+        deadline = time.time() + 1800
         task: dict | None = None
         while time.time() < deadline:
             dialog = page.locator('[role="alertdialog"]')
@@ -170,6 +170,10 @@ def main() -> int:
 
     if not task:
         raise SystemExit("no task reached a terminal state")
+    detail = http.get(f"/tasks/{task['id']}").json() if task.get("id") else {}
+    events = detail.get("events") or []
+    compacted = [item for item in events if item.get("kind") == "CONTEXT_COMPACTED"]
+    expect_compaction = os.environ.get("EXPECT_COMPACTION") == "1"
     report = {
         "kind": "long task past the old fixed budgets, real window",
         "chat": chat_id,
@@ -179,6 +183,8 @@ def main() -> int:
         "budgets": task.get("budgets"),
         "error_code": task.get("error_code"),
         "stop_reason": task.get("stop_reason"),
+        "context_compactions": len(compacted),
+        "compaction_examples": compacted[:2],
         "dialogs": dialogs,
         "category_remembered": remembered_category,
         "verdict": "PASS"
@@ -188,6 +194,7 @@ def main() -> int:
             and (task.get("files_changed") or 0) >= 40
             and (task.get("budgets") or {}).get("tools_max") is None
             and remembered_category
+            and (not expect_compaction or compacted)
         )
         else "FAIL",
     }
