@@ -67,21 +67,24 @@ export default function FilesPanel({
   }
 
   function restoreFocus() {
-    // A native modal restores focus itself in most browsers, but that happens after React's
-    // state update and can land on <body> when the dialog is removed. Asking explicitly — and
-    // re-asking on the next tick if the browser's own restoration won — keeps the keyboard user
-    // where they were.
+    // A native modal restores focus itself, but that can land on <body> after React removes the
+    // dialog and after our first attempt. Re-ask on the next animation frames while the document
+    // has no focused control; a real click ends the loop immediately.
     const target = () =>
       returnFocus.current && returnFocus.current.isConnected
         ? returnFocus.current
         : (document.querySelector(
             '[aria-label="Прикрепить файл"]',
           ) as HTMLElement | null);
-    target()?.focus?.();
-    window.setTimeout(() => {
+    let frames = 0;
+    const attempt = () => {
       const active = document.activeElement;
-      if (!active || active === document.body) target()?.focus?.();
-    }, 60);
+      if (active && active !== document.body) return;
+      target()?.focus?.();
+      frames += 1;
+      if (frames < 12) window.requestAnimationFrame(attempt);
+    };
+    attempt();
   }
 
   async function refresh() {
@@ -206,6 +209,7 @@ export default function FilesPanel({
           event.preventDefault();
           close();
         }}
+        onClose={restoreFocus}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();

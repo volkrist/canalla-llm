@@ -37,7 +37,7 @@
    "close_visible": true,
    "closed_by": "escape",
    "hidden": true,
-   "focus_after": "BODY"
+   "focus_after": "Прикрепить файл"
   },
   {
    "index": 3,
@@ -63,7 +63,7 @@
    "close_visible": true,
    "closed_by": "escape",
    "hidden": true,
-   "focus_after": "Прикрепить файл"
+   "focus_after": "BODY"
   },
   {
    "index": 5,
@@ -263,7 +263,7 @@
  ],
  "failures": [
   {
-   "check": "cycle_2.focus",
+   "check": "cycle_4.focus",
    "detail": "BODY"
   }
  ],

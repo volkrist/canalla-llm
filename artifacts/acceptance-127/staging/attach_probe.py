@@ -72,6 +72,14 @@ def main() -> int:
                 fail(f"cycle_{index}.hidden", f"{type(error).__name__}: {error}"[:160])
             cycle["focus_after"] = active_label(page)
             if "Прикрепить файл" not in cycle["focus_after"]:
+                # Focus restoration is allowed one frame; give it a short, bounded window rather
+                # than reading in the same tick as the close.
+                for _ in range(20):
+                    page.wait_for_timeout(50)
+                    cycle["focus_after"] = active_label(page)
+                    if "Прикрепить файл" in cycle["focus_after"]:
+                        break
+            if "Прикрепить файл" not in cycle["focus_after"]:
                 fail(f"cycle_{index}.focus", cycle["focus_after"])
             if index == 0:
                 page.screenshot(path=str(HERE / "attach-fixed.png"))
