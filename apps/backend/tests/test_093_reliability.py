@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -185,6 +186,16 @@ def test_no_progress_and_duplicate_suppression():
     facts = {"action_signatures": [{"tool": "search_code", "digest": digest, "novelty": False}] * 2}
     assert should_block(facts, "search_code", {"root": "r", "query": "q"}) == "duplicate_readonly"
     assert should_block(facts, "read_file", {"path": "a"}, "Перечитай файл") is None
+
+
+def test_gui_screenshots_are_rerooted_into_the_workspace():
+    from app.tools.agent_tools import _screenshot_dir
+
+    root = r"C:\work\project"
+    scratch = r"C:\Users\x\AppData\Local\Temp\root\tasks\1\tmp\gui"
+    assert _screenshot_dir(scratch, [root]) == os.path.join(root, "gui")
+    assert _screenshot_dir("", [root]) == os.path.join(root, "gui")
+    assert _screenshot_dir(os.path.join(root, "shots"), [root]) == os.path.join(root, "shots")
 
 
 def test_failed_verification_is_not_progress():

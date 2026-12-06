@@ -221,18 +221,29 @@ class ResearchProvider(ToolProvider[ResearchArgs]):
         )
 
 
+def _screenshot_dir(shots: str, roots: list[str]) -> str:
+    """Keep GUI screenshots inside the task workspace.
+
+    The model sometimes points ``screenshot_dir`` at the task's scratch directory, which is outside
+    the workspace roots; refusing the whole tool lost the only visual evidence of a real browser
+    session (observed 6 Dec 2026). A simple directory name is re-rooted under the workspace; an
+    absolute path that is already inside a root is left alone.
+    """
+    if shots and roots and not _inside(shots, roots):
+        name = os.path.basename(shots.replace("\\", "/").rstrip("/")) or "gui"
+        if name in {".", ".."} or ":" in name:
+            name = "gui"
+        return os.path.join(roots[0], name)
+    if not shots:
+        root = next((value for value in roots), "")
+        return os.path.join(root, "gui") if root else ""
+    return shots
+
+
 class GuiProvider(ToolProvider[GuiArgs]):
     async def execute(self, args: GuiArgs, context) -> ToolResult:
         roots = _roots(context)
-        shots = args.screenshot_dir
-        if shots and roots and not _inside(shots, roots):
-            return ToolResult(
-                text=json.dumps({"ok": False, "error": "screenshot_dir_outside_workspace"}),
-                errors=["screenshot_dir_outside_workspace"],
-            )
-        if not shots:
-            root = next((value for value in roots), "")
-            shots = os.path.join(root, "gui") if root else ""
+        shots = _screenshot_dir(args.screenshot_dir, roots)
         steps = [GuiStep.from_dict(item) for item in args.steps]
         result = await asyncio.to_thread(
             run_gui, args.url, steps, screenshot_dir=shots, headless=args.headless
