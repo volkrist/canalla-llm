@@ -17,7 +17,8 @@ $code = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 
 $exe = Join-Path $desktop 'src-tauri\target\release\alex-llm.exe'
-$nsis = Join-Path $desktop 'src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe'
+$version = (Get-Content -LiteralPath (Join-Path $desktop 'package.json') -Raw | ConvertFrom-Json).version
+$nsis = Join-Path $desktop "src-tauri\target\release\bundle\nsis\Canalla LLM_${version}_x64-setup.exe"
 foreach ($path in @($exe, $nsis)) {
   if (Test-Path -LiteralPath $path) {
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()

@@ -83,6 +83,9 @@ test("A chosen file is attached to the next message and reaches the model", asyn
   page,
   request,
 }) => {
+  // CPU indexing of a document plus a real model turn is legitimately slower than the default
+  // 45 s test budget on a busy host; the assertion timeouts below are still explicit.
+  test.setTimeout(180_000);
   await login(page, request, "attach-flow");
   await page
     .getByRole("button", { name: "Прикрепить файл", exact: true })
@@ -95,7 +98,7 @@ test("A chosen file is attached to the next message and reaches the model", asyn
       path.resolve("../backend/tests/fixtures/documents/aurora.txt"),
     );
   const row = page.locator(".document-row").filter({ hasText: "aurora.txt" });
-  await expect(row).toContainText("Готов", { timeout: 30000 });
+  await expect(row).toContainText("Готов", { timeout: 60000 });
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
@@ -136,7 +139,8 @@ test("A chosen file is attached to the next message and reaches the model", asyn
   await expect(
     page.locator(".document-row").filter({ hasText: "aurora.txt" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Закрыть файлы", exact: true })
-    .click();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("dialog", { name: "Файлы", exact: true }),
+  ).toBeHidden();
 });
