@@ -140,6 +140,20 @@ def build_scope(prompt: str, roots: list[str], task_id: str, known_desktop: str 
     return TaskScope(primary_root=primary, allowed_roots=allowed, scratch=scratch)
 
 
+def _is_absolute_path_argument(text: str) -> bool:
+    """An argv token that is a real path, not a command-line switch.
+
+    On Windows `os.path.isabs('/c')` is true, so `cmd /c dir <workspace>` was refused as a path
+    outside the workspace and the model could not run even a read-only directory listing. A short
+    `/Switch` token (no second separator) is an option, not a path.
+    """
+    if not os.path.isabs(text):
+        return False
+    if re.fullmatch(r"/[A-Za-z?]+", text):
+        return False
+    return True
+
+
 def assert_scope(name: str, arguments: dict, scope: TaskScope | None):
     if scope is None or not scope.primary_root:
         return
@@ -166,7 +180,7 @@ def assert_scope(name: str, arguments: dict, scope: TaskScope | None):
         # task directory; it must resolve inside an allowed root too.
         for item in (arguments or {}).get("argv") or []:
             text = str(item)
-            if not os.path.isabs(text):
+            if not _is_absolute_path_argument(text):
                 continue
             if any(_inside(text, root) for root in scope.allowed_roots):
                 continue

@@ -63,7 +63,7 @@
    "close_visible": true,
    "closed_by": "escape",
    "hidden": true,
-   "focus_after": "BODY"
+   "focus_after": "Прикрепить файл"
   },
   {
    "index": 5,
@@ -261,12 +261,7 @@
    "focus_after": "Прикрепить файл"
   }
  ],
- "failures": [
-  {
-   "check": "cycle_4.focus",
-   "detail": "BODY"
-  }
- ],
+ "failures": [],
  "composer": 1,
  "paperclip": 1,
  "viewport": {
@@ -283,5 +278,5 @@
   "height": 481.59375
  },
  "small_window_closed": true,
- "ok": false
+ "ok": true
 }

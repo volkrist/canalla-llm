@@ -1417,3 +1417,33 @@ def test_a_coding_task_is_not_blocked_by_a_research_hint():
 
     used = _review_row(prompt="Создай приложение и исследуй документацию", commands=[{"tool": "web_search"}])
     assert controller.final_review(used)["reason"] == "sources_missing"
+
+
+def test_windows_command_switches_are_not_absolute_paths(tmp_path):
+    """`cmd /c dir <workspace>` is a read command, not an escape from the workspace.
+
+    On Windows `os.path.isabs('/c')` is true, so the old argv check refused every cmd-style
+    command and the live model could not list its own workspace.
+    """
+    from app.tools.local.scope import assert_scope, build_scope
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    scope = build_scope(f"work in {root}", [str(root)], "scope-switch")
+    assert_scope(
+        "run_process",
+        {"executable": "cmd", "cwd": str(root), "argv": ["/c", "dir", str(root)]},
+        scope,
+    )
+    assert_scope(
+        "run_process",
+        {"executable": "taskkill", "cwd": str(root), "argv": ["/F", "/PID", "1234"]},
+        scope,
+    )
+    # A real absolute path outside the workspace is still refused.
+    with pytest.raises(ToolError, match="workspace_scope"):
+        assert_scope(
+            "run_process",
+            {"executable": "python", "cwd": str(root), "argv": [str(tmp_path / "outside.py")]},
+            scope,
+        )

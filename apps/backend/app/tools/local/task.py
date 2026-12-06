@@ -1819,6 +1819,9 @@ class LocalTaskController:
             f"Metrics={metrics}. TinyFish cost is enforced by the server. "
             "Never claim lack of access when VERIFIED_RESULTS list a success. "
             "Never disable SENSITIVE/CRITICAL confirmations. "
+            f"Use only paths inside the primary workspace ({scope.get('primary_root') or row.workspace}); "
+            "for run_process pass cwd=<primary workspace> and a relative argv, and never search or "
+            "write outside that root. "
             "Do not write helper files on the Desktop." + continuation
         )
 

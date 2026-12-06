@@ -546,10 +546,10 @@ def main() -> int:
     except httpx.HTTPError as error:
         raise SystemExit(f"policy_not_applied: {error}") from None
 
-    # --- 0. one opportunistic capacity read (the request path repeats this itself) -------------
+    # --- 0. one opportunistic capacity read, hard-bounded to 60 s -----------------------------
     report["capacity"] = {"waited_from": now(), "attempts": []}
-    deadline = time.time() + 90
-    while time.time() < deadline:
+    capacity_deadline = time.time() + 60
+    while time.time() < capacity_deadline:
         try:
             free = bookable(http)
         except httpx.HTTPError as error:
@@ -560,7 +560,7 @@ def main() -> int:
         if free:
             report["capacity"]["bookable"] = free
             break
-        time.sleep(15)
+        time.sleep(10)
     report["capacity"]["started_at"] = now()
 
     # --- 1. a real task from the real window ---------------------------------------------------
@@ -576,19 +576,18 @@ def main() -> int:
         if page is None:
             raise SystemExit("no window page on CDP")
         task = None
-        for attempt in range(1, 9):
+        for attempt in range(1, 4):
+            while time.time() < capacity_deadline and not capacity_ready(http):
+                time.sleep(10)
             free = bookable(http)
-            if not capacity_ready(http):
-                waited = time.time() + 120
-                while time.time() < waited:
-                    time.sleep(15)
-                    if capacity_ready(http):
-                        break
             if not capacity_ready(http):
                 attempts.append(
                     {"attempt": attempt, "at": now(), "skipped": "no_capacity"}
                 )
-                continue
+                # The 60-second rule is absolute in both directions: do not sit and wait for
+                # hardware, and do not start a second long window. A later user request is the
+                # only thing that may start a new bounded attempt.
+                break
             attempts.append(
                 {"attempt": attempt, "at": now(), "capacity": free or "ready"}
             )

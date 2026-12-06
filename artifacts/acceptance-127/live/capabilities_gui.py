@@ -591,7 +591,7 @@ def main() -> int:
     report["seeds"] = seed(wanted)
     http = l7.api()
 
-    deadline = time.time() + 300
+    deadline = time.time() + 60
     while time.time() < deadline and not l7.capacity_ready(http):
         time.sleep(10)
     report["capacity"] = "ready" if l7.capacity_ready(http) else "unavailable"
