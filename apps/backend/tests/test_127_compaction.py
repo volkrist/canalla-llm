@@ -61,8 +61,7 @@ def test_compaction_keeps_the_request_plan_and_completed_tools(client, auth):
     task_id = _seed(chat_id, user_id)
 
     planning = [{"role": "system", "content": "policy"}] + [
-        {"role": "tool", "tool_call_id": f"c{index}", "content": "x" * 4000}
-        for index in range(12)
+        {"role": "tool", "tool_call_id": f"c{index}", "content": "x" * 4000} for index in range(12)
     ]
     assert should_compact(planning[1:], window=1000)
     assert content_chars(planning) > 3000
@@ -74,9 +73,7 @@ def test_compaction_keeps_the_request_plan_and_completed_tools(client, auth):
     assert compacted is not None
     assert compacted.after_chars < compacted.before_chars
     assert compacted.completed_tools == 3
-    text = "\n".join(
-        str(message.get("content") or "") for message in compacted.messages
-    )
+    text = "\n".join(str(message.get("content") or "") for message in compacted.messages)
     assert "Build the ledger service" in text
     assert "[RUNNING] Implement" in text
     assert "C:/work/alpha/ledger.py" in text
