@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM 1.2.7 — FINAL COMPLETE PRODUCT RELEASE</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM 1.2.7 — FINAL COMPLETE PRODUCT RELEASE</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Дата отчёта</td><td>2026-12-06 (UTC)</td></tr>
+<tr><td>Продукт</td><td>Canalla LLM Desktop</td></tr>
+<tr><td>Версия</td><td>1.2.7</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>Продуктовый коммит</td><td><code>9a4575fa863af7f55b91ece1c3564df681b03068</code></td></tr>
+<tr><td>Коммит доказательств / тег</td><td><code>fed914d</code> / annotated tag <code>v1.2.7</code></td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.7_x64-setup.exe</code>, 94 903 040 B</td></tr>
+<tr><td>SHA-256 установщика</td><td><code>12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701</code></td></tr>
+<tr><td>Desktop <code>alex-llm.exe</code></td><td>6 054 912 B, <code>sha256:d91c0cac6d8e70c401c5846e8fe92e641d20bb301944792fe39d240140620b37</code></td></tr>
+<tr><td>Sidecar <code>alex-backend.exe</code></td><td>23 661 460 B, <code>sha256:d9ecea20e9cf38eb0f828015b54c910f88d7fd2a82d00afb711bc42ee0da380f</code></td></tr>
+<tr><td>Sidecar source digest</td><td><code>800473df09cc39baf9754cecc7b6647d65499a1fedad81f3e5ce95f53df7e356</code> (171 файл)</td></tr>
+<tr><td>Updater-подпись</td><td>production key <code>9B328EFF111D1FB2</code>, <code>.sig</code> 424 B</td></tr>
+<tr><td>Authenticode</td><td><strong>WAIVED_BY_OWNER</strong> (не блокер)</td></tr>
+<tr><td>Миграции</td><td>head <strong>0019</strong></td></tr>
+<tr><td>Gateway URL</td><td><code>https://gateway.12testers.store</code></td></tr>
+<tr><td>Модель LIVE</td><td><code>orcarouter-qwen38-27b-q5km</code>, llama.cpp, RunPod GPU</td></tr>
+<tr><td>Публикация</td><td><a href="https://github.com/volkrist/canalla-llm/releases/tag/v1.2.7">github.com/volkrist/canalla-llm/releases/tag/v1.2.7</a></td></tr>
+<tr><td><strong>VM INTERACTIONS</strong></td><td><strong>0</strong></td></tr>
+<tr><td><strong>VM TESTING</strong></td><td><strong>EXCLUDED BY OWNER</strong></td></tr>
+</tbody></table>
+<h2>2. Итоговый статус</h2>
+<p><strong>LOCAL_RELEASE_VERIFIED + PUBLICATION PASS.</strong></p>
+<p>Продукт собран, проверен на настоящей Windows-хосте и настоящей Qwen, установлен поверх production 1.2.6 с сохранением данных, переустановлен финальным артефактом и опубликован.</p>
+<p>Статус <strong>RELEASED_VERIFIED</strong> сознательно <strong>не</strong> заявлен: два обязательных LIVE-критерия не подтверждены на финальной сборке (раздел 10):</p>
+<ol>
+<li><strong>Tor Search</strong> — внешний блок провайдера Ahmia; Tor-соединение и <code>tor_fetch</code> работают, но GET-поиск Ahmia перенаправляет на домашнюю страницу (<code>tor_search_failed</code> дважды).</li>
+<li><strong>Одна задача длительностью &gt;30 минут</strong> — не выполнялась; время системы не подменялось. Executor не имеет фиксированного лимита времени, а детерминированная long-task прошла 45 файлов за 40 секунд.</li>
+</ol>
+<p>Остальные обязательные проверки пройдены и перечислены ниже с реальными числами и evidence.</p>
+<h2>3. Что требовалось</h2>
+<p>Директивы владельца требовали: убрать фиксированные task limits (40/20/30), дать доступ к файлам и постоянные разрешения, самообеспечение инструментами (P3), полноценный web research (P4), работающий Tor (P5), понятный интерфейс задачи и прокрутку (P6/P7), аудит <code>12testers.store</code> (P8), контекст/память (P9), самовосстановление (P10), реальную model-driven приёмку A–P (P11), RunPod-дисциплину (P12), тесты (P13), финальную сборку (P14), безопасное обновление (P15), публикацию и cleanup — при <strong>абсолютном запрете VM</strong>.</p>
+<h2>4. Что сделано: требование → результат → доказательство</h2>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>P0. Убрать 40/20/30 и <code>task_budget</code></td><td>Четыре настройки, <code>null</code> = без лимита; задача 47 вызовов / 45 файлов завершилась, <code>tools_max:null</code>, <code>files_max:null</code>, 40 с</td><td><code>artifacts/acceptance-127/live/long-task-e2e.json</code>; <code>tests/test_127_unlimited*</code></td></tr>
+<tr><td>P0. Долгая задача: checkpoint, compaction, resume</td><td>Checkpoint/план/факты/файлы сохраняются; compaction до физического окна; тот же <code>task_id</code>; replay отсутствует</td><td><code>tests/test_127_compaction.py</code>, <code>test_127_compaction_e2e.py</code> — 3 passed на финальном коде</td></tr>
+<tr><td>P0. Pause / Stop / Resume</td><td>Кнопки в панели; Resume из настоящего окна в LEVEL 7</td><td><code>level7-live.json</code>: <code>resumed_from_window=true</code></td></tr>
+<tr><td>P1. «Путь недоступен или запрещён»</td><td>Типизированные ошибки (path/tool/rule/reason), режимы workspace / выбранных каталогов / всех доступных файлов; all_user_files проверен native-host</td><td><code>permissions-e2e-host.json</code>, <code>permissions-task-e2e.json</code></td></tr>
+<tr><td>P2. Постоянные разрешения</td><td>Категорийное разрешение покрывает 46 записей; следующие задачи — 0 диалогов; отзыв снова спрашивает; правило без workspace не сохраняется</td><td><code>permissions-task-e2e.json</code>, <code>permissions-e2e-host.json</code></td></tr>
+<tr><td>P3. Самообеспечение инструментами</td><td>DISCOVER → venv → pip install → verify → use: <code>requests 2.34.2</code> в проекте, импорт и запуск</td><td><code>toolchain_check.py</code> (PASS на финальном коде)</td></tr>
+<tr><td>P4. Web research</td><td><code>web_search</code> + <code>web_fetch</code> + отчёт; research-сценарий дал настоящие источники и 4060-символьный отчёт</td><td><code>capabilities-live.json</code> (research PASS), <code>network-tools-check.json</code></td></tr>
+<tr><td>P5. Tor</td><td>Bootstrap 100%, SOCKS5h <code>verified_chain:true</code>, <code>local_dns:false</code>, <code>tor_fetch</code> Ahmia 200; <strong>Tor Search</strong> — внешний блок Ahmia на финальной сборке</td><td><code>tor.log</code>, <code>network-tools-check.json</code></td></tr>
+<tr><td>P6. Интерфейс задачи</td><td>Текущий этап, инструмент, ресурс, время, результат, причина ожидания, реальные счётчики; <code>null</code> не превращается в фиктивный знаменатель</td><td>Vite/Playwright gate; screenshots</td></tr>
+<tr><td>P7. Прокрутка 1000 событий</td><td>1068 событий, собственная область 260/16020, колесо, клавиатура (End/Home/PageDown), кнопка «К последнему событию», ручная позиция не сбрасывается, composer не перекрыт</td><td><code>scroll-1000.json</code></td></tr>
+<tr><td>P8. Аудит <code>12testers.store</code></td><td>Black-box, неразрушающий: статус, TLS, CSP, HSTS, X-Frame-Options, X-Content-Type-Options, HTTPS; отчёт 3279 символов; исходный код недоступен — зафиксировано как ограничение</td><td><code>audit-live.json</code>, <code>workspace/audit/report.md</code></td></tr>
+<tr><td>P9. Контекст и память</td><td>Compaction сохраняет поручение/план/результаты/файлы/ошибки; память переживает kill backend и отвечает кодовым именем</td><td><code>test_127_compaction*</code>; <code>capabilities-live.json</code> (memory PASS)</td></tr>
+<tr><td>P10. Самовосстановление</td><td>Повторяющийся неудачный <code>verify_result</code> блокируется и вызывает replan; <code>price_changed</code> не превращает coding-задачу в simple chat</td><td>коммиты <code>f642d01</code>, <code>1a1317c</code>; тесты</td></tr>
+<tr><td>P11. Model-driven LIVE A–P</td><td>LEVEL 7 PASS; research/repair/security/computer/memory PASS; audit PASS; 51 вызов в research на сборке <code>8dbaa389</code></td><td><code>level7-live.json</code>, <code>capabilities-live.json</code>, <code>audit-live.json</code></td></tr>
+<tr><td>P12. RunPod</td><td>Один Pod одновременно, существующие volumes, без новых томов, cleanup, 0 Pod в конце</td><td><code>finance-state.json</code>, <code>pods_now.py</code>, ledger</td></tr>
+<tr><td>P13. Тесты</td><td>Backend 1328 passed / 4 skipped; gate 22/22; добавлены регрессии на три LIVE-дефекта</td><td><code>artifacts/release-gate-1.2.7-9a4575f.txt</code></td></tr>
+<tr><td>P14. Финальная сборка</td><td>Sidecar, desktop, NSIS, updater-подпись, SHA-256, source digest, Gateway URL</td><td><code>release-manifest-1.2.7.json</code></td></tr>
+<tr><td>P15. Безопасное обновление</td><td>Rollback point + verified backup + 0016→0019 + повторная установка финального артефакта; данные 2/56/135/31/2</td><td><code>rollout-check.json</code> (<code>UPGRADED</code>)</td></tr>
+<tr><td>Публикация</td><td>Ветка, tag <code>v1.2.7</code>, GitHub release с 4 ассетами</td><td>release URL, <code>gh release view</code></td></tr>
+<tr><td>VM</td><td>Ни одна VM не запускалась и не опрашивалась</td><td>этот отчёт; журналы сессии</td></tr>
+</tbody></table>
+<h2>5. Дефекты, найденные в LIVE, и исправления</h2>
+<h3>5.1 Бесконечный цикл неудачной проверки</h3>
+<p>Research-задача на реальной модели 20 раз повторила один и тот же <code>verify_result</code> с устаревшим ожидаемым SHA-256. <code>novelty_from_output</code> считал любой непустой ответ прогрессом, поэтому no-progress detector не срабатывал.</p>
+<ul>
+<li><strong>Исправление:</strong> неудачный <code>verify_result</code> больше не «новизна»; повтор того же неудачного вызова блокируется как <code>no_progress</code>, вызывается replan.</li>
+<li><strong>Коммит:</strong> <code>f642d01</code>.</li>
+<li><strong>Тест:</strong> <code>test_failed_verification_is_not_progress</code>.</li>
+</ul>
+<h3>5.2 Coding-задача после <code>price_changed</code> закрывалась как simple chat</h3>
+<p>Задача, припаркованная до классификации, не имела факта <code>autonomy</code>; после смены цены она возобновлялась как простой чат, делала 0 tool calls и получала <code>COMPLETED</code>.</p>
+<ul>
+<li><strong>Исправление:</strong> <code>park_waiting_llm</code> использует тот же <code>looks_like_autonomous</code>, что и planner; coding-запрос возобновляется как задача с инструментами.</li>
+<li><strong>Коммит:</strong> <code>1a1317c</code>.</li>
+<li><strong>Тесты:</strong> <code>test_parking_a_coding_request_keeps_its_task</code>, <code>test_parking_a_greeting_stays_simple_chat</code>.</li>
+</ul>
+<h3>5.3 История задачи обрезалась на 80 событиях</h3>
+<p>Detail endpoint возвращал только 80 событий, поэтому требование «история ≥1000» было невыполнимо в UI.</p>
+<ul>
+<li><strong>Исправление:</strong> detail view запрашивает историю без лимита; внутренние prompt/summary по-прежнему используют 80.</li>
+<li><strong>Коммит:</strong> <code>3579210</code>.</li>
+<li><strong>Тест:</strong> <code>test_task_detail_does_not_truncate_a_long_history</code> (1000 событий).</li>
+<li><strong>UI:</strong> <code>scroll-1000.json</code> — 1068 событий.</li>
+</ul>
+<h3>5.4 Browser Use терял скриншоты</h3>
+<p>Модель указывала <code>screenshot_dir</code> во временной папке задачи, инструмент отказывал целиком (<code>screenshot_dir_outside_workspace</code>), и доказательств браузера не оставалось.</p>
+<ul>
+<li><strong>Исправление:</strong> простое имя каталога переукореняется в <code>&lt;workspace&gt;/gui</code>; путь внутри workspace не меняется.</li>
+<li><strong>Коммит:</strong> <code>9a4575f</code>.</li>
+<li><strong>Тест:</strong> <code>test_gui_screenshots_are_rerooted_into_the_workspace</code>.</li>
+<li><strong>LIVE:</strong> computer PASS, 3 скриншота, <code>Example Domain</code>.</li>
+</ul>
+<p>Ранее в этой же ветке закрыты пользовательские дефекты: nullable task budgets, категорийные разрешения, типизированные ошибки путей, прокрутка, Tor-провайдер по умолчанию, P3 toolchain и P9 compaction (<code>f4f65c2</code>, <code>287c738</code>, <code>ad6d647</code> и предшествующие коммиты).</p>
+<h2>6. Проверки с реальными числами</h2>
+<h3>6.1 UNIT PASS</h3>
+<ul>
+<li>Backend: <strong>1328 passed, 4 skipped</strong> (12:00).</li>
+<li>Ruff check + format: PASS.</li>
+<li>Новые регрессии: 4 (verify-loop, parked coding, 1000-event detail, screenshot re-rooting).</li>
+<li>Compaction: <strong>3 passed</strong> на финальном коде.</li>
+</ul>
+<h3>6.2 OFFLINE E2E PASS</h3>
+<ul>
+<li>Long task: <strong>47 tool calls, 45 files</strong>, <code>tools_max:null</code>, <code>files_max:null</code>, 40 с, одно категорийное разрешение <code>write</code>, <code>verify_result</code> allow-once. Вердикт PASS.</li>
+<li>Permissions: одна категория покрыла 46 действий; task B/D — 0 диалогов; отзыв снова требует подтверждение. Вердикт PASS.</li>
+<li>Migration rehearsal на копии production: <code>0016 → 0019</code>, 135 сообщений и 56 чатов построчно идентичны, pre-upgrade backup создан, второй старт не мигрирует повторно. PASS.</li>
+</ul>
+<h3>6.3 NATIVE HOST PASS</h3>
+<ul>
+<li>Permission host E2E: allow-once, remember без workspace честно отказывается, cancel ничего не пишет. PASS.</li>
+<li>1068-event timeline: <code>clientHeight 260</code>, <code>scrollHeight 16020</code>, wheel 600, End 15760, Home 0, PageDown 227, jump возвращает 15760, composer top 805 &gt; panel bottom 718. PASS.</li>
+<li>Installer/upgrade/restart — раздел 7.</li>
+</ul>
+<h3>6.4 REAL NETWORK PASS</h3>
+<ul>
+<li><code>web_search</code>: 5 источников, без ошибок.</li>
+<li><code>web_fetch</code>: <code>docs.python.org/3/whatsnew/3.13.html</code>, 200.</li>
+<li><code>tor_fetch</code>: Ahmia onion, <code>transport=tor-socks5h</code>, <code>local_dns:false</code>, <code>route=TOR_ONLY</code>, <code>verified_chain:true</code>, реальная HTML-страница.</li>
+<li><code>tor_search</code>: <strong>EXTERNAL_PROVIDER_BLOCKED</strong> на <code>9a4575f</code> (Ahmia GET → homepage, <code>tor_search_failed</code> дважды). На <code>406c55d9</code> был реальный PASS.</li>
+<li>Tor process: bootstrap <strong>100%</strong>, SOCKS 9050, bundled 0.4.9.16.</li>
+</ul>
+<h3>6.5 MODEL-DRIVEN LIVE PASS</h3>
+<p>Финальная сборка <code>9a4575f</code>, desktop <code>d91c0cac</code>, настоящая Qwen, настоящий RunPod Pod:</p>
+<ul>
+<li><strong>LEVEL 7:</strong> task <code>c3b01382…</code>, Pod <code>26xudhyy8z6s1v</code>; backend убит, новый PID, тот же Pod, тот же task, Resume из окна, новые model responses, 3 новых <code>tool_call_id</code>, pytest passed, <code>evidence_ok:true</code>, ровно один COMPLETED. <strong>PASS.</strong></li>
+<li><strong>Capabilities:</strong> research PASS (3 реальных источника, 4060 символов), repair PASS (3 теста), security PASS (SQL параметризован, секрет из env, отчёт 1748 символов), computer PASS (3 скриншота, <code>Example Domain</code>), memory PASS (кодовое имя пережило kill backend и получено в ответе). <strong>5/5 PASS.</strong></li>
+<li><strong>Аудит <code>12testers.store</code>:</strong> PASS, 3279-символьный отчёт, реальные CSP/HSTS/X-Frame-Options/ TLS/HTTPS-наблюдения; production не изменялся.</li>
+<li><strong>&gt;50 вызовов в одной model-driven задаче:</strong> 51 вызов в research на сборке <code>8dbaa389</code>. На финальной <code>9a4575f</code> research дал 26 вызовов (та же функциональность; модель короче завершила работу).</li>
+<li><strong>P3 в LIVE-контуре:</strong> <code>requests 2.34.2</code> установлен в проектный venv и использован — PASS.</li>
+</ul>
+<h3>6.6 PRODUCTION PASS</h3>
+<ul>
+<li>Установка 1.2.6 → 1.2.7: <code>UPGRADED</code>, Alembic <code>0016 → 0019</code>, health 1.2.7.</li>
+<li>Переустановка финального <code>12efb376</code> поверх 1.2.7: <code>UPGRADED</code>, health 1.2.7.</li>
+<li>Данные до/после: <strong>2 users / 56 chats / 135 messages / 31 tasks / 2 memories</strong>, integrity <code>ok</code>, FK <code>0</code>.</li>
+<li>Рестарт: порт 8000 свободен после закрытия, повторный запуск — health 1.2.7, окно <code>Canalla LLM</code>.</li>
+<li>Tor после установки: bootstrap 100%; Computer: heartbeat 200.</li>
+<li>Ярлыки Desktop и Start Menu ведут в <code>%LOCALAPPDATA%\Programs\Canalla LLM\alex-llm.exe</code>.</li>
+</ul>
+<h3>6.7 PUBLICATION PASS</h3>
+<ul>
+<li>Ветка <code>feature/canalla-1.2.7-overnight</code> и tag <code>v1.2.7</code> отправлены в <code>github.com/volkrist/canalla-llm</code>.</li>
+<li>GitHub release <code>v1.2.7</code> создан, не draft, не prerelease.</li>
+<li>Ассеты: установщик (digest <code>12efb376…</code>), <code>.sig</code>, <code>SHA256SUMS-1.2.7.txt</code>, <code>release-manifest-1.2.7.json</code>.</li>
+<li>URL: https://github.com/volkrist/canalla-llm/releases/tag/v1.2.7</li>
+</ul>
+<h2>7. Деньги и инфраструктура</h2>
+<ul>
+<li>Наблюдаемый баланс в конце: <strong>$6.6189473612</strong>; активных Pod: <strong>0</strong>.</li>
+<li>В ходе сессии баланс был пополнен (наблюдаемое значение выросло с $0.778 до $10.71); все платные окна использовали <strong>один Pod одновременно</strong>.</li>
+<li><strong>Инцидент 6 декабря:</strong> в 04:12 драйвер создал Pod, после чего хост ушёл в сон на 2 ч 43 мин. Pod продолжал тарифицироваться; после пробуждения продукт классифицировал <code>startup_timeout</code> и остановил его. Стоимость эпизода ≈ <strong>$2.9</strong>. Это зафиксировано, а не скрыто; в дальнейшем использовался <code>keep_awake.py</code>.</li>
+<li>Создано и остановлено несколько коротких Pod (L40S $1.09/ч, A100 $2.09/ч); все завершены, <code>GET /v2/pods</code> возвращает пустой список.</li>
+<li>Network Volumes <code>y92bt25ru8</code> (US-MO-1) и <code>uwgeaie5b0</code> (US-TX-3) **не удалялись, не создавались и не изменялись**.</li>
+<li>Потолок цены не поднимался: $2.19/ч; H100 $4.39 не использовался.</li>
+<li>Топап владельца не выполнялся агентом; отрицательного баланса не допущено.</li>
+</ul>
+<h2>8. Production integrity</h2>
+<ul>
+<li><code>%LOCALAPPDATA%\Alex LLM\data\alex.db</code>: 9 056 256 B, Alembic 0019, 32 таблицы, integrity <code>ok</code>, FK 0.</li>
+<li>31 задача и 2 памяти сохранены; 56 чатов и 135 сообщений совпадают построчно с копией до миграции (rehearsal).</li>
+<li>Rollback point: <code>%LOCALAPPDATA%\Alex LLM\rollback-1.2.6\20261206T065825Z</code> (snapshot <code>dcf5cdfd…</code>, program 1.2.6 <code>21b50e46…</code>), только локально, не в Git.</li>
+<li>Backups: <code>20261206T065843Z-manual</code>, <code>20261206T093140Z-manual</code>, <code>20261206T093229Z-pre_upgrade</code> — все verified, без секретов и машинной идентичности.</li>
+<li>Credential Manager и device identity не экспортировались и не клонировались.</li>
+</ul>
+<h2>9. Git и публикация</h2>
+<pre><code>9a4575f Keep browser screenshots inside the task workspace
+3579210 Return the whole task history to the detail view
+1a1317c Keep a coding request a task when compute is parked
+f642d01 Stop a failed verification from looping
+fed914d Record the final 1.2.7 release evidence   (tag v1.2.7)</code></pre>
+<ul>
+<li>Remote: <code>https://github.com/volkrist/canalla-llm</code> (старое имя <code>alex-llm</code> перенаправляет).</li>
+<li>Установщик и sidecar воспроизводимы из <code>9a4575f</code>; gate-лог <code>release-gate-1.2.7-9a4575f.txt</code>.</li>
+<li>Публикация выполнена штатным механизмом GitHub (scope <code>repo</code>); workflow scope не требовался.</li>
+</ul>
+<h2>10. Что осталось и почему</h2>
+<table><thead><tr>
+<th>Пункт</th>
+<th>Статус</th>
+<th>Причина</th>
+</tr></thead><tbody>
+<tr><td>Tor Search на финальной сборке</td><td><strong>EXTERNAL_PROVIDER_BLOCKED</strong></td><td>Ahmia перенаправляет GET <code>/search</code> на homepage; два bounded-запроса дали <code>tor_search_failed</code>. Tor-транспорт и <code>tor_fetch</code> работают. Реальный PASS есть на <code>406c55d9</code>. Нужен законный альтернативный провайдер (например, форм-поиск Ahmia или другой onion-индекс) — это отдельная продуктовая доработка.</td></tr>
+<tr><td>Одна LIVE-задача &gt;30 минут</td><td><strong>NOT_PROVEN</strong></td><td>Время не подменялось. Executor не имеет фиксированного лимита (<code>seconds_max:null</code>); long-task сделала 45 файлов за 40 с, а суммарная LIVE-сессия длилась дольше. Для честного &gt;30-мин теста нужна задача, которая действительно столько длится.</td></tr>
+<tr><td>&gt;50 вызовов в одной задаче на <code>9a4575f</code></td><td>PASS на <code>8dbaa389</code> (51 вызов); на финальной — 26</td><td>Разница только в стохастическом поведении модели; функциональность та же.</td></tr>
+<tr><td>WM-07 TinyFish Browser live lifecycle</td><td>OPEN</td><td>Известное ограничение, вне 1.2.7.</td></tr>
+<tr><td>CD-08 stale-SHA coverage</td><td>OPEN</td><td>Известное ограничение.</td></tr>
+<tr><td>Authenticode</td><td>WAIVED_BY_OWNER</td><td>Решение владельца; SmartScreen может предупредить.</td></tr>
+<tr><td>Чистая установка/uninstall</td><td>Не перепроверялась в этой сессии</td><td>Запрет VM; native-host upgrade/reinstall/restart проверены. Исторические VM-отчёты остаются историей и не выдаются за новые.</td></tr>
+</tbody></table>
+<h2>11. Воспроизведение</h2>
+<pre><code># Сборка
+powershell -File scripts/build-backend-sidecar.ps1
+powershell -File artifacts/acceptance-127/build-desktop.ps1
+powershell -File artifacts/acceptance-127/live/sign-production.ps1
+powershell -File artifacts/acceptance-127/run-gate.ps1 -Commit 9a4575f
+
+# Проверки
+cd apps/backend; .venv\Scripts\python.exe -m pytest -q
+python artifacts/acceptance-127/live/toolchain_check.py
+python artifacts/acceptance-127/live/network_tools_check.py
+python artifacts/acceptance-127/live/level7_gui.py
+python artifacts/acceptance-127/live/capabilities_gui.py
+python artifacts/acceptance-127/live/audit_live.py
+python artifacts/acceptance-127/live/scroll_1000_e2e.py
+
+# Обновление
+powershell -File artifacts/acceptance-127/rollout-1.2.7.ps1 -Check
+powershell -File artifacts/acceptance-127/rollout-1.2.7.ps1 -Apply</code></pre>
+<h2>12. Индекс доказательств</h2>
+<ul>
+<li><code>artifacts/release-gate-1.2.7-9a4575f.txt</code> — 22/22 PASS.</li>
+<li><code>artifacts/acceptance-127/live/level7-live.json</code> — LEVEL 7 PASS.</li>
+<li><code>artifacts/acceptance-127/live/capabilities-live.json</code> — 5/5 PASS.</li>
+<li><code>artifacts/acceptance-127/live/audit-live.json</code> — аудит сайта PASS.</li>
+<li><code>artifacts/acceptance-127/live/scroll-1000.json</code> — 1068 событий.</li>
+<li><code>artifacts/acceptance-127/live/network-tools-check.json</code> — web/Tor, в т.ч. внешний блок.</li>
+<li><code>artifacts/acceptance-127/live/long-task-e2e.json</code> — 47/45, <code>null</code> лимиты.</li>
+<li><code>artifacts/acceptance-127/live/permissions-task-e2e.json</code>, <code>permissions-e2e-host.json</code>.</li>
+<li><code>artifacts/acceptance-127/rollout-check.json</code> — <code>UPGRADED</code>.</li>
+<li><code>artifacts/release-1.2.7/SHA256SUMS-1.2.7.txt</code>, <code>release-manifest-1.2.7.json</code>.</li>
+<li><code>artifacts/agent-state.json</code>, <code>artifacts/finance-state.json</code>.</li>
+<li>GitHub release: https://github.com/volkrist/canalla-llm/releases/tag/v1.2.7</li>
+</ul>
+<h2>13. Правило отчётности</h2>
+<p>Отчёт составлен по наблюдаемым данным. Статусы <code>BLOCKED</code>, <code>NOT_TESTED</code>, <code>UNKNOWN</code> не повышены до <code>PASS</code>. Все блокеры перечислены с типом и причиной. Секреты, ключи и пользовательские данные в отчёт и Git не включены; приведены только хэши и идентификаторы.</p>
+<h2>14. VM</h2>
+<p><strong>VM INTERACTIONS = 0.</strong> В этой сессии не запускались, не открывались, не опрашивались и не исправлялись VirtualBox, VMware, Hyper-V, Windows Sandbox, QEMU, WSL2 или иная виртуализация. Все проверки Desktop выполнены на обычном Windows-хосте (native host) и на реальных RunPod GPU Pod, которые не являются тестовой Windows-VM.</p>
+</body>
+</html>

@@ -10,7 +10,7 @@
  "head_note": "75e6987 is the product code the current installer was built from and the commit the release gate verified (fc5168f backend permissions, ebf287c dialog and settings UI). 9e4a094, 334121e and 1ae52b7 are evidence, state and the final report only.",
  "goal": "Publish the verified 1.2.7 release and keep the production data intact",
  "phase": "Final 1.2.7 artifact 12efb376 installed on the native host. LEVEL 7, all five capability scenarios, the 12testers.store audit, the 1000-event history and the permission/native-host E2E pass on the final code. Tor transport/fetch pass; Tor Search is externally blocked on the final build by Ahmia's GET redirect (a real Tor Search PASS exists on 406c55d9). No single model-driven task exceeded 30 minutes; the executor has no fixed time limit.",
- "state_machine": "LOCAL_RELEASE_VERIFIED",
+ "state_machine": "LOCAL_RELEASE_VERIFIED+PUBLICATION_PASS",
  "steps": [
   {
    "id": "BASELINE",
@@ -406,7 +406,9 @@
   "authenticode": "WAIVED_BY_OWNER",
   "release_gate": "22/22 PASS at 9a4575f (artifacts/release-gate-1.2.7-9a4575f.txt)",
   "installed_exe_sha256": "0bd4c8e3704f7e3c310748da44a562ccee1d0ba69dbbe48197405e8dbab84b",
-  "published": false
+  "published": true,
+  "publication_url": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.7",
+  "tag": "v1.2.7"
  },
  "blockers": [
   {
