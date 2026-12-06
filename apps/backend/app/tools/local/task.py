@@ -722,12 +722,14 @@ class LocalTaskController:
     def events(self, db, task_id, limit=80):
         from ..models import TaskEvent
 
-        return db.scalars(
+        query = (
             select(TaskEvent)
             .where(TaskEvent.task_id == task_id)
             .order_by(TaskEvent.created_at.desc(), TaskEvent.id.desc())
-            .limit(limit)
-        ).all()
+        )
+        if limit is not None:
+            query = query.limit(limit)
+        return db.scalars(query).all()
 
     def blocked(self, context) -> str | None:
         task_id = getattr(context, "task_id", None)
@@ -1725,9 +1727,11 @@ class LocalTaskController:
             ],
         }
         if include_events:
+            # The detail view is the user's history, not a bounded prompt tail: it must show the
+            # whole task. Internal callers keep the 80-event default for prompts and summaries.
             payload["events"] = [
                 {"id": item.id, "kind": item.kind, "payload": item.payload, "created_at": item.created_at}
-                for item in reversed(list(self.events(db, row.id)))
+                for item in reversed(list(self.events(db, row.id, limit=None)))
             ]
         return payload
 

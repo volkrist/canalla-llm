@@ -17,7 +17,7 @@ from app.tools.local import machine
 from app.tools.local.compact import compact_text
 from app.tools.local.plan import default_plan, looks_like_autonomous, looks_like_greenfield
 from app.tools.local.task import LocalTaskController
-from app.tools.models import LocalTask, PairedDevice, ToolRun
+from app.tools.models import LocalTask, PairedDevice, TaskEvent, ToolRun
 from app.tools.orchestrator import ToolOrchestrator
 from app.tools.policy import ToolLimits, WebSettings
 from app.tools.registry import make_registry
@@ -461,6 +461,35 @@ def test_stop_halts_further_tools(setup):
         row = require_row(db, LocalTask, context.task_id)
         assert row.status == machine.STOPPED
     assert "read_file" not in host.handled
+
+
+def test_task_detail_does_not_truncate_a_long_history(setup):
+    _headers, context, _events, _root, _host, _device = setup
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=context.user_id,
+            chat_id=context.chat_id,
+            status=machine.COMPLETED,
+            current_phase=machine.COMPLETED,
+            original_user_request="long history",
+            updated_at=now(),
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        for index in range(1000):
+            db.add(
+                TaskEvent(
+                    id=f"evt-{index:04d}",
+                    task_id=task.id,
+                    kind="TOOL_COMPLETED",
+                    payload={"tool": "probe", "summary": f"event {index}"},
+                    created_at=now() + timedelta(seconds=index),
+                )
+            )
+        db.commit()
+        detail = LocalTaskController().public(db, task, include_events=True)
+    assert len(detail["events"]) == 1000
 
 
 def test_stop_cancels_a_pending_confirmation(setup):
