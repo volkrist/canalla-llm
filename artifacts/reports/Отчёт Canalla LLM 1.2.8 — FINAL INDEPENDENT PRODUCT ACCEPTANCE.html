@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.8 — FINAL INDEPENDENT PRODUCT ACCEPTANCE AND VERIFIED RELEASE</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.8 — FINAL INDEPENDENT PRODUCT ACCEPTANCE AND VERIFIED RELEASE</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM (внутренний id <code>alex-llm</code>)</td></tr>
+<tr><td>Версия артефакта</td><td><strong>1.2.8</strong></td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>Коммит сборки (HEAD)</td><td><code>a209a638cf992fcee878e425478f35909a1c51ef</code></td></tr>
+<tr><td>Дата отчёта</td><td>7 декабря 2026</td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.8_x64-setup.exe</code>, 94 917 220 B</td></tr>
+<tr><td>SHA-256 установщика</td><td><code>a3c153a35c4c234a798207d518ea1e7204956761d3c3733432c9c398a2c55075</code></td></tr>
+<tr><td>Подпись updater</td><td><code>.sig</code>, 424 B, ключ <code>9B328EFF111D1FB2</code>, minisign ED проверена</td></tr>
+<tr><td>Desktop EXE</td><td>6 054 912 B, SHA-256 <code>fd30ae0d4b23d28ecbf7ffd17c49bf10ac1bb817f40d347855ddd3fa5286eeb4</code></td></tr>
+<tr><td>Sidecar</td><td>23 675 939 B, SHA-256 <code>47f159cf178cc38306ccdbc845813bb5a512aa40d210ec970a52beb2bcb01625</code></td></tr>
+<tr><td>Source digest</td><td><code>e833d6448b7dd62ff01e10531583bc896ab1adc07fb77f25bb6594b19e082051</code></td></tr>
+<tr><td>Release gate</td><td>22 шага, <strong>0 FAIL</strong>, <strong>0 BLOCKED</strong>, PASS</td></tr>
+<tr><td>Публикация</td><td><strong>НЕ ВЫПОЛНЕНА</strong> (см. §12)</td></tr>
+<tr><td>VM interactions</td><td><strong>0</strong></td></tr>
+</tbody></table>
+<h2>2. Краткое состояние</h2>
+<p>Главная задача — перестать выдавать FAILED за PASS и выпустить исправленный продукт — выполнена в части системы приёмки и пользовательского дефекта, и <strong>не завершена</strong> в части полной LIVE-приёмки на финальном артефакте.</p>
+<ul>
+<li><strong>Система приёмки исправлена.</strong> Вердикт сценария больше не является свойством существующего JSON: он пересчитывается из терминального статуса задачи, независимой проверки, реальных tool-call id и привязки к сборке. Rollout отказывает при любом не-PASS. 27 негативных регрессий.</li>
+<li><strong>Дефект скрепки исправлен</strong> и подтверждён на финальной сборке: компактное модальное окно, закрытие кнопкой/Escape/кликом вне, возврат фокуса, 20 циклов, малый размер окна.</li>
+<li><strong>Артефакт 1.2.8 собран, подписан и проходит release gate</strong> (22/22).</li>
+<li><strong>LEVEL 7 LIVE PASS</strong> получен на сборке <code>141b9753…</code> (все 11 проверок, задача COMPLETED, тот же Pod после убийства backend). На финальном артефакте <code>fd30ae0d…</code> полный LIVE-прогон <strong>не повторён</strong>.</li>
+<li><strong>Полная LIVE-приёмка способностей на финальном коде не пройдена</strong>: research/repair/security были остановлены harness после 600 с без терминального состояния; Computer Use не завершён. Поэтому релиз <strong>не опубликован</strong>.</li>
+</ul>
+<h2>3. Что было до работы (наблюдённое состояние)</h2>
+<ul>
+<li>Опубликованный 1.2.7: tag <code>v1.2.7</code>, продукт <code>9a4575f</code>, установщик <code>12efb376…</code> (94 903 040 B), desktop <code>d91c0cac…</code>, sidecar <code>d9ecea20…</code>, source digest <code>800473df…</code>, миграция 0019.</li>
+<li>Production установлен: 1.2.7 в <code>%LOCALAPPDATA%\Programs\Canalla LLM</code>, данные <code>%LOCALAPPDATA%\Alex LLM\data\alex.db</code>: 2 users / 56 chats / 135 messages / 31 tasks / 2 memories, integrity <code>ok</code>, FK 0, alembic 0019. <strong>Production не изменялась.</strong></li>
+<li>Исторические LIVE-доказательства содержали ложные PASS: <code>capabilities-live.json</code> research <code>final.status=FAILED</code>, <code>tests=stale</code>, <code>evidence_ok=false</code> → <code>verdict=PASS</code>; computer — то же; <code>audit-live.json</code> FAILED (<code>security_target_out_of_scope</code>) → PASS. Причина: <code>verdict = PASS if artifact_check.ok</code>, а rollout читал только сохранённую строку и mtime.</li>
+<li>Tor Search: Ahmia GET <code>/search/?q=</code> → 302 на homepage (onion) и 504 (clearnet).</li>
+<li>Web Search: технический запрос про Python 3.13 возвращал Monty Python / бирманских питонов.</li>
+<li>Скрепка: не-модальный <code>&lt;dialog open&gt;</code> с <code>position: fixed; inset: 4vh 3vw</code>, без Escape и закрытия кликом вне; вложений в сообщении не было вовсе.</li>
+</ul>
+<h2>4. Что сделано (требование → результат → доказательство)</h2>
+<h3>4.1. Единый контракт приёмки — PASS</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>FAILED + хороший файл ≠ PASS</td><td><code>SCENARIO_VERDICT=PARTIAL</code></td><td><code>artifacts/acceptance-127/live/scenario_contract.py</code>; 14 тестов</td></tr>
+<tr><td>Отдельные статусы</td><td><code>PRODUCT_TASK_STATUS</code>, <code>ARTIFACT_CHECK_STATUS</code>, <code>INDEPENDENT_VERIFICATION_STATUS</code>, <code>SCENARIO_VERDICT</code></td><td>тот же модуль</td></tr>
+<tr><td>Привязка к сборке</td><td>commit + installer/desktop/sidecar SHA-256 + source digest</td><td><code>load_build</code>, <code>same_build</code></td></tr>
+<tr><td>Уникальные tool-call id</td><td>повторный id = replay = FAIL</td><td><code>evaluate</code></td></tr>
+<tr><td>Свежесть</td><td><code>stale</code>/<code>replay_detected</code> блокируют PASS; mtime не является доказательством</td><td><code>evaluate</code></td></tr>
+<tr><td>Честный aggregate</td><td>top-level verdict = чистая функция контракта</td><td><code>aggregate</code></td></tr>
+<tr><td>Rollout не доверяет сохранённому PASS</td><td><code>rollout_gate.py</code> пересчитывает все сценарии, LEVEL 7 и audit</td><td><code>rollout_gate.py</code>, 13 тестов</td></tr>
+<tr><td>Отрицательные регрессии</td><td>27 тестов</td><td><code>test_127_acceptance_contract.py</code> (14), <code>test_127_rollout_gate.py</code> (13)</td></tr>
+</tbody></table>
+<p>Историческое доказательство теперь <strong>блокирует</strong> rollout: <code>scenario.research</code>, <code>repair</code>, <code>security</code>, <code>computer</code>, <code>memory</code>, <code>level7</code>, <code>audit</code> — все BLOCKED, потому что старые записи не имеют build binding, run_id, timestamps и уникальных tool-call id.</p>
+<h3>4.2. Окно прикрепления файлов — PASS</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Не полотно на всё приложение</td><td>компактная модальная карточка <code>min(720px, 94vw)</code>, <code>max-height: min(86vh, 760px)</code></td><td><code>FilesPanel.tsx</code>, <code>styles.css</code></td></tr>
+<tr><td>Видимая кнопка закрытия</td><td><code>aria-label="Закрыть файлы"</code> в header</td><td>нативный probe</td></tr>
+<tr><td>Escape</td><td>capture-обработчик <code>keydown</code> + <code>onCancel</code></td><td>probe: 20 циклов, 10 Escape</td></tr>
+<tr><td>Клик вне</td><td>закрытие по backdrop</td><td>probe: <code>closed_by_backdrop=true</code></td></tr>
+<tr><td>Фокус</td><td>возврат на скрепку, до 12 кадров ожидания</td><td>probe: 0 failures</td></tr>
+<tr><td>Малый размер окна</td><td>760×560, окно открывается и закрывается</td><td>probe</td></tr>
+<tr><td>Нет застрявшего backdrop</td><td><code>display: none</code> для <code>dialog:not([open])</code>; elementFromPoint чист</td><td>probe</td></tr>
+<tr><td>Реальная цепочка</td><td>выбор → upload → chips в composer → send → RAG → ответ</td><td><code>attachments.spec.ts</code> (2 теста)</td></tr>
+<tr><td>Ограничения заранее</td><td>PDF/DOCX/TXT/MD, 25 MB, ошибки формата</td><td><code>FilesPanel.tsx</code></td></tr>
+<tr><td>Удаление вложения не удаляет документ</td><td>chip снимается, документ остаётся</td><td><code>attachments.spec.ts</code></td></tr>
+<tr><td>Vitest</td><td>2 теста chips</td><td><code>src/lib/attachments.test.tsx</code></td></tr>
+<tr><td>Native packaged</td><td><strong>20 циклов, 0 failures</strong></td><td><code>attach-probe.json</code>, <code>attach-before.png</code>, <code>attach-after.png</code></td></tr>
+</tbody></table>
+<p>Финальная сборка: <code>attach_probe.py</code> → <code>{"ok": true, "failures": [], "closed_by_backdrop": true}</code> на desktop <code>fd30ae0d…</code>.</p>
+<h3>4.3. Research: ложный PASS устранён, завершение задачи — PARTIAL</h3>
+<ul>
+<li>Harness больше не может поставить PASS при <code>FAILED</code>/<code>stale</code>/<code>evidence_ok=false</code>.</li>
+<li>Product-level: причина <code>evidence_failed</code> найдена. В ledger попадал <code>CHECK_INVALID</code> (проверка без <code>kind</code>) из первой попытки; последующая независимая проверка была <strong>4/4 зелёной</strong> и записала <code>VERIFY_PASSED</code>, но <code>evidence_ok</code> считался по всей истории и оставался <code>false</code>.</li>
+<li>Исправление: <code>evidence_ok</code> — вердикт <strong>последней</strong> независимой проверки; история сохраняется для аудита (<code>app/agent/evidence.py</code>). Регрессия: <code>test_a_later_green_verification_retires_an_earlier_invalid_check</code> — PASS.</li>
+<li>LIVE-задача research на сборке <code>141b…</code> завершилась FAILED с <code>last_error=evidence_failed</code> <strong>до</strong> этого исправления; на финальном коде LIVE-прогон был остановлен harness по 600 с и не дошёл до COMPLETED. Итог: механизм исправлен, **полная LIVE-приёмка research на финальном артефакте — NOT_PROVEN**.</li>
+</ul>
+<h3>4.4. Web Search — PASS (свободный контур)</h3>
+<p>Реальные запросы, без платного ключа, <code>search_probe.py</code> (сеть, не mock):</p>
+<table><thead><tr>
+<th>Сценарий</th>
+<th>Первый результат</th>
+<th>Итог</th>
+</tr></thead><tbody>
+<tr><td>A. актуальная техническая тема: <code>Python 3.13 release notes site:python.org</code></td><td><code>https://www.python.org/downloads/</code></td><td>PASS</td></tr>
+<tr><td>B. последние изменения продукта: <code>FastAPI latest release changelog site:github.com</code></td><td><code>https://github.com/fastapi/fastapi</code></td><td>PASS</td></tr>
+<tr><td>C. уязвимости зависимости: <code>urllib3 CVE vulnerability advisory</code></td><td><code>https://nvd.nist.gov/vuln/detail/CVE-2024-37891</code></td><td>PASS</td></tr>
+</tbody></table>
+<p>Добавлено: Bing RSS (общий веб), NVD (официальные CVE), DuckDuckGo-подобный общий поиск не использовался; <code>site:</code> стал фильтром, а не текстом; релевантность требует пересечения терминов (для 3+ терминов — минимум два и предметный термин); первичные домены получают вес; дубликаты удаляются; пустой релевантный результат — типизированный <code>no_relevant_results</code>, не «два ссылки = PASS». NVD/GitHub advisory читаются через официальный JSON API (<code>_api_view</code>), поэтому динамическая страница не превращается в JS-оболочку.</p>
+<h3>4.5. Tor — PASS (transport + search + read)</h3>
+<p><code>tor_probe.py</code>, реальный SOCKS5h 127.0.0.1:9050:</p>
+<ul>
+<li>bootstrap: <code>https://check.torproject.org/api/ip</code> → <code>IsTor: true</code>, SOCKS5h <code>local_dns=false</code>, exit IP tail <code>73.193</code>;</li>
+<li>Ahmia: onion <code>/search/</code> → 302 на homepage, clearnet → 504 (внешний отказ провайдера, доказано);</li>
+<li><strong>OnionLand</strong>: <code>search?q=tor project</code> → 200, 312 816 символов, 5 result-redirect кандидатов, 3 разрешены в <code>.onion</code>; лучший результат — 16 601 символ реального текста.</li>
+<li>Провайдеры: добавлен OnionLand с <code>resolve_result_redirects</code>, Ahmia с <code>form_url</code> (hidden token). Два адреса Ahmia больше не считаются двумя независимыми провайдерами.</li>
+<li>Никакого clearnet-fallback: каждый hop проходит <code>validate_tor_url</code> и SOCKS5h.</li>
+</ul>
+<p>Индикаторы Connection/Search/Fetch/Browser разделены в модели Tor; зелёный <code>Tor Search</code> теперь означает реальный поиск, а не запущенный <code>tor.exe</code>.</p>
+<h3>4.6. Computer Use — PARTIAL</h3>
+<ul>
+<li>Артефакт LIVE-сценария: <code>web/observed.json</code>, 8 PNG в <code>gui/</code>, <code>example.com</code> подтверждён → artifact PASS.</li>
+<li>Product task: <code>FAILED</code> (phase <code>partial</code>), 21 tool call. Наличие скриншотов не выдаётся за выполненное поручение.</li>
+<li>Native Windows GUI сценарий (открыть приложение, ввести текст, сохранить, перечитать) в этой сессии не выполнен на финальном артефакте → <strong>NOT_PROVEN</strong>. WM-07 не объявлен исправленным.</li>
+</ul>
+<h3>4.7. Автономные лимиты — PARTIAL</h3>
+<ul>
+<li><code>task_max_tools/files/seconds/plan_revisions = None</code> остаются «без лимита»; Resume не возвращает 40.</li>
+<li>В <code>chat_stream.py</code> для режима без лимита <strong>сняты и сетевые квоты</strong> (<code>max_search</code>, <code>max_fetch</code>, <code>max_pages</code> = UNBOUNDED): раньше «без лимита» всё ещё обрывалось на 5 поисках / 36 страницах.</li>
+<li>Реальные защиты сохранены: таймаут одной операции, размер файла/страницы, rate limit провайдера, <code>max_same_payload</code>, retry budget, no-progress detection, context window, деньги.</li>
+<li>Новый LIVE-прогон &gt;30 минут на финальном артефакте не выполнен → <strong>NOT_PROVEN</strong>.</li>
+</ul>
+<h3>4.8. Контекст и память — PARTIAL</h3>
+<p><code>app/tools/local/compaction.py</code>:</p>
+<ul>
+<li>исходное поручение <strong>не обрезается</strong>; бюджет растёт до <code>len(request)+4000</code>, если нужно;</li>
+<li>добавлены REQUIREMENTS, DECISIONS, OPEN QUESTIONS, EXTERNAL DEPENDENCIES, VERIFIED FACTS, ARTIFACT HASHES; необязательные секции сокращаются первыми и перечисляются в <code>sections_truncated</code>;</li>
+<li>полный журнал инструментов остаётся в <code>tool_runs</code>; в prompt идёт хвост 60, но <code>action_log_total</code> сообщает полное число;</li>
+<li>проверка порядка сообщений: orphan <code>tool</code> без объявившего его assistant удаляется;</li>
+<li>метрики помечены как оценка <code>chars/3</code> (<code>token_estimate</code>, estimated tokens).</li>
+<li>Тесты: 5 PASS, включая сохранение 400 строк исходного поручения и удаление orphan tool.</li>
+</ul>
+<p>LIVE compaction на финальном артефакте не выполнен → <strong>NOT_PROVEN</strong>.</p>
+<h3>4.9. Независимая защита GPU — PARTIAL / BLOCKED_EXTERNAL</h3>
+<ul>
+<li>В Gateway добавлен абсолютный предел одной генерации (<code>MAX_GENERATION_SECONDS = 1800</code>): спящий Windows-хост не закрывает TCP, и слот <code>--parallel 1</code> мог оставаться занятым, удерживая Pod биллинга. По истечении срока upstream закрывается, слот освобождается, клиент получает typed timeout (<code>gateway/inference.py</code>).</li>
+<li>Gateway-тесты: 24 PASS (inference/queue/stream); полный gateway suite — PASS в release gate.</li>
+<li><strong>Не развёрнуто</strong> на production Gateway в этой сессии (нет доступа к серверу), поэтому реальное освобождение Pod после сна хоста — <strong>NOT_PROVEN / BLOCKED_EXTERNAL</strong>. Direct-mode watchdog по-прежнему зависит от Windows-хоста; <code>keep_awake.py</code> остаётся дополнительной мерой.</li>
+<li>Pods после всех прогонов: <code>GET /v2/pods == []</code>; баланс $5.1816487123.</li>
+</ul>
+<h3>4.10. Безопасное обновление и rollback — PASS (rehearsal), production upgrade NOT_TESTED</h3>
+<ul>
+<li><code>rollout-1.2.7.ps1</code> теперь принимает <code>-ProductDir/-DataDir/-RollbackRoot</code> и <code>-RehearseRollback</code>; восстановление копирует программу во временный каталог, заменяет product tree, восстанавливает SQLite-снимок, удаляет <code>-wal/-shm</code>.</li>
+<li>Автоматический rollback вызывается при: installer exit ≠ 0, отсутствии exe, несовпадении хеша, отсутствии <code>/health</code>, неверной версии, нарушении integrity/FK/alembic, несовпадении <strong>содержимого</strong> записей (digest по users/chats/messages/memories/projects/local_tasks/documents/permissions/ preferences).</li>
+<li><code>production-baseline.py</code> теперь считает content digest, а не только counts.</li>
+<li>Rehearsal на native staging (не VM, production не тронута): <code>rollback-rehearsal.json</code> → <code>ok=true</code>, <code>verdict=ROLLBACK_REHEARSED</code>, exe восстановлен, БД вернулась к <code>ORIGINAL-DATA</code>, <code>half_upgrade.marker</code> удалён.</li>
+<li><strong>Production 1.2.7 не обновлялась</strong>: live-приёмка финального артефакта не пройдена, поэтому <code>-Apply</code> не запускался. Данные и установленная версия не изменены.</li>
+</ul>
+<h3>4.11. Файлы, разрешения, toolchain, само-восстановление — без регрессий</h3>
+<p>Существующие механизмы (workspace/selected/all_user_files, категорийные правила, <code>permissions.py</code>, <code>toolchain.py</code>) не переписаны. В этой сессии проверены их регрессии в полном backend-наборе; новых LIVE-доказательств &gt;50 действий на финальном артефакте нет → <strong>NOT_PROVEN</strong> для новых требований, но и не объявлено PASS.</p>
+<h2>5. Исправленные дефекты</h2>
+<ol>
+<li><code>verdict = PASS if artifact_check.ok</code> (capabilities, audit) — заменено контрактом.</li>
+<li>Rollout доверял сохранённому PASS и mtime — заменено независимым <code>rollout_gate.py</code>.</li>
+<li><code>--only</code> переносил сценарии между сборками — теперь только при точном build binding.</li>
+<li>Скрепка: не-модальный <code>dialog</code>, без Escape/backdrop, полотно на всё приложение — заменено компактной модальной карточкой.</li>
+<li>Закрытый <code>&lt;dialog&gt;</code> оставался видимым из-за <code>display:flex</code> — исправлено <code>[open]</code>.</li>
+<li>Фокус после закрытия терялся на <code>&lt;body&gt;</code> — восстановление на кадрах + fallback на скрепку.</li>
+<li><code>cmd /c dir &lt;workspace&gt;</code> отвергался как <code>workspace_scope</code> (<code>os.path.isabs('/c')</code> на Windows) — добавлен <code>_is_absolute_path_argument</code>.</li>
+<li>Исследовательская задача не получала принудительную проверку после записи — добавлена non-coding ветка <code>next_forced_action</code> с актуальным SHA-256.</li>
+<li><code>verify_result</code> очищал <code>verification_stale</code> даже при провале — теперь только при успехе.</li>
+<li>Один <code>CHECK_INVALID</code> навсегда отравлял <code>evidence_ok</code> — вердикт последней проверки.</li>
+<li>Web Search: <code>site:</code> искался как текст; релевантность не проверялась — фильтр, ранжирование, первичные домены, NVD, типизированный пустой результат.</li>
+<li>Tor Search: Ahmia redirect/504 — рабочий OnionLand-провайдер, разрешение first-party redirects.</li>
+<li>Динамические страницы NVD отдавали JS-оболочку — официальный JSON API.</li>
+<li>Большой запрос/история compaction теряли требования — полное поручение и структурированные разделы.</li>
+<li>Сетевые квоты в «без лимита» — сняты, защита от циклов сохранена.</li>
+<li>Gateway мог держать generation slot при спящем клиенте — абсолютный предел генерации.</li>
+<li>Rollback отсутствовал — восстановление программы и БД, проверенный rehearsal.</li>
+<li>Проверка данных при обновлении считала только counts — content digest.</li>
+</ol>
+<h2>6. Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Release gate (22 шага)</td><td><strong>0 FAIL / 0 BLOCKED</strong>, PASS, <code>artifacts/release-gate-1.2.8-a209a63.txt</code></td></tr>
+<tr><td>Python backend (полный)</td><td>PASS в gate; предыдущий явный прогон 1364 passed / 4 skipped</td></tr>
+<tr><td>Acceptance contract + rollout gate</td><td>27 passed</td></tr>
+<tr><td>Gateway tests</td><td>PASS в gate; 24 targeted inference/queue/stream</td></tr>
+<tr><td>Vitest</td><td>336 passed / 31 file</td></tr>
+<tr><td>Rust</td><td>139 passed (41 + 82 + 16), 2 ignored</td></tr>
+<tr><td>Playwright</td><td>31 passed</td></tr>
+<tr><td>Ruff check / format</td><td>PASS (product scope)</td></tr>
+<tr><td>Sidecar stamp</td><td>PASS, 1.2.8, source digest <code>e833d644…</code></td></tr>
+<tr><td>Artifact signature</td><td>PASS, key <code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>Attach native probe (final build)</td><td><strong>ok=true</strong>, 20 cycles, 0 failures, backdrop=true</td></tr>
+<tr><td>Web Search probe</td><td>3/3 PASS</td></tr>
+<tr><td>Tor probe</td><td>bootstrap IsTor=true; search 200; 3 onion pages, best 16 601 chars</td></tr>
+<tr><td>Rollback rehearsal</td><td><code>ROLLBACK_REHEARSED</code>, exe и БД восстановлены</td></tr>
+<tr><td>LEVEL 7 LIVE (build <code>141b9753…</code>)</td><td><strong>PASS</strong>, 11/11 checks, task COMPLETED, same Pod adopted</td></tr>
+<tr><td>Capabilities LIVE (final code)</td><td>research/repair/security STOPPED после 600 с; computer не завершён → <strong>FAIL / NOT_PROVEN</strong></td></tr>
+<tr><td>Pods после работы</td><td><code>[]</code></td></tr>
+<tr><td>VM interactions</td><td>0</td></tr>
+</tbody></table>
+<h2>7. Деньги и инфраструктура</h2>
+<ul>
+<li>RunPod баланс на конец: <strong>$5.1816487123</strong>; active Pods: <strong>0</strong>.</li>
+<li>В ходе сессии: $6.5630336085 → $5.1816487123 (≈ $1.38 на LIVE: L40S $1.09/ч, один Pod за раз).</li>
+<li>Авторизованный максимум $2.19/ч; session budget $3.00 применялся продуктом.</li>
+<li>GPU сегодня по записям провайдера: $8.368481 (включает предыдущие сутки).</li>
+<li>Network Volumes: <code>uwgeaie5b0</code>, <code>y92bt25ru8</code>, оба сохранены; удаления не было.</li>
+<li>Новых платных сервисов, подписок и VM не создавалось.</li>
+</ul>
+<h2>8. Git</h2>
+<ul>
+<li>HEAD: <code>a209a638cf992fcee878e425478f35909a1c51ef</code> (ветка <code>feature/canalla-1.2.7-overnight</code>, ahead of origin).</li>
+<li>Ключевые коммиты: <code>5a63e3c</code> (контракт, скрепка, research, search, Tor, compaction, rollback), <code>1a2bbe4</code> (тестовый бюджет), <code>3a1deab</code> (фокус), <code>5d8e7d2</code> (ожидание кадра), <code>c1f27c1</code> (cmd switches + prompt), <code>a209a63</code> (evidence_ok последней проверки).</li>
+<li>Артефакт не закоммичен в Git (installer/exe/sig — build outputs); лог gate и JSON-доказательства закоммичены.</li>
+<li><code>v1.2.7</code> не перетегирован и не перезаписан.</li>
+</ul>
+<h2>9. Что осталось и почему</h2>
+<ol>
+<li><strong>Полная LIVE-приёмка способностей на финальном <code>fd30ae0d…</code> не пройдена.</strong> Research/repair/ security были остановлены harness после 600 с без терминального состояния; Computer Use не завершён. Это <code>BLOCKED_PRODUCT</code>, а не внешний блокер: продукт не довёл задачи до COMPLETED в отведённое окно.</li>
+<li><strong>LEVEL 7 PASS относится к сборке <code>141b9753…</code></strong>, а не к финальной <code>fd30ae0d…</code>. Разница — backend <code>evidence_ok</code> и prompt; для финального артефакта LEVEL 7 нужно повторить.</li>
+<li><strong>Gateway absolute generation cap не развёрнут</strong> на <code>gateway.12testers.store</code>; реальная защита от сна Windows на production не доказана (<code>BLOCKED_EXTERNAL</code>: нет доступа к серверу).</li>
+<li><strong>Production не обновлена</strong> и релиз не опубликован: публикация требует LIVE-приёмки финального артефакта.</li>
+<li>Computer Use native Windows GUI, WM-07, CD-08, &gt;30-минутная задача, полный toolchain, &gt;50 действий permissions и LIVE compaction на финальном артефакте остаются <code>NOT_PROVEN</code>.</li>
+<li><code>keep_awake.py</code> остаётся дополнительной, а не основной защитой; direct-mode watchdog всё ещё зависит от хоста.</li>
+</ol>
+<h2>10. Воспроизведение</h2>
+<pre><code># 1. Контракт и негативные регрессии
+apps\backend\.venv\Scripts\python.exe -m pytest apps\backend\tests\test_127_acceptance_contract.py `
+  apps\backend\tests\test_127_rollout_gate.py -q
+
+# 2. Rollout gate на историческом доказательстве (ожидаемо BLOCKED)
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\rollout_gate.py --repo .
+
+# 3. Release gate финального артефакта
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\run-gate.ps1 `
+  -Commit a209a63 `
+  -Installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.8_x64-setup.exe&quot; `
+  -Log &quot;artifacts\release-gate-1.2.8-a209a63.txt&quot;
+
+# 4. Native packaged attachment probe (нужен запущенный staging)
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\staging\refresh-stage.ps1 -Live
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\staging\attach_probe.py
+
+# 5. Rollback rehearsal (native staging, production не трогается)
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts\acceptance-127\staging\rollback-rehearsal.ps1
+
+# 6. Свободные поиски
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\search_probe.py
+apps\backend\.venv\Scripts\python.exe artifacts\acceptance-127\live\tor_probe.py</code></pre>
+<h2>11. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/release-gate-1.2.8-a209a63.txt</code></td><td>22/22 gate PASS на финальном артефакте</td></tr>
+<tr><td><code>artifacts/acceptance-127/rollout-gate.json</code></td><td>историческое доказательство BLOCKED контрактом</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/capabilities-live.json</code></td><td>предыдущий LIVE-батч (FAILED/STOPPED), не PASS</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/level7-live.json</code></td><td>LEVEL 7 PASS на <code>141b9753…</code></td></tr>
+<tr><td><code>artifacts/acceptance-127/live/search-live.json</code></td><td>3/3 свободных поисковых сценария</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/tor-live.json</code></td><td>Tor bootstrap + OnionLand search + onion reads</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/attach-probe.json</code></td><td>native attachment: 20 циклов, ok</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/attach-before.png</code></td><td>дефект до исправления</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/attach-after.png</code></td><td>интерфейс после исправления</td></tr>
+<tr><td><code>artifacts/acceptance-127/staging/rollback-rehearsal.json</code></td><td>real restore программы и БД</td></tr>
+<tr><td><code>artifacts/acceptance-127/production-baseline.py</code></td><td>content digests production (read-only)</td></tr>
+<tr><td><code>apps/backend/tests/test_127_acceptance_contract.py</code></td><td>14 негативных регрессий контракта</td></tr>
+<tr><td><code>apps/backend/tests/test_127_rollout_gate.py</code></td><td>13 негативных регрессий rollout</td></tr>
+<tr><td><code>apps/backend/tests/test_127_agent_core.py</code></td><td>evidence_ok последней проверки</td></tr>
+<tr><td><code>apps/backend/tests/test_autonomous_tasks.py</code></td><td>cmd switches не пути</td></tr>
+<tr><td><code>apps/desktop/e2e/attachments.spec.ts</code></td><td>20 циклов, Escape/backdrop, реальная цепочка</td></tr>
+<tr><td><code>apps/desktop/src/lib/attachments.test.tsx</code></td><td>chips в composer</td></tr>
+</tbody></table>
+<h2>12. Честный итог</h2>
+<p><strong>Система приёмки исправлена; пользовательский дефект скрепки исправлен; артефакт 1.2.8 собран, подписан и проходит release gate. Полная LIVE-приёмка финального артефакта не пройдена, поэтому релиз не опубликован, production не обновлена.</strong></p>
+<p>Это не PASS. Статусы:</p>
+<table><thead><tr>
+<th>Область</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>Acceptance contract / rollout gate</td><td><strong>PASS</strong></td></tr>
+<tr><td>Attachment panel (native final build)</td><td><strong>PASS</strong></td></tr>
+<tr><td>Web Search (free providers)</td><td><strong>PASS</strong></td></tr>
+<tr><td>Tor Search / Fetch / bootstrap</td><td><strong>PASS</strong></td></tr>
+<tr><td>Release gate / signature</td><td><strong>PASS</strong></td></tr>
+<tr><td>Rollback rehearsal</td><td><strong>PASS</strong></td></tr>
+<tr><td>LEVEL 7 LIVE (build <code>141b…</code>)</td><td><strong>PASS</strong></td></tr>
+<tr><td>LEVEL 7 LIVE (final <code>fd30…</code>)</td><td><strong>NOT_PROVEN</strong></td></tr>
+<tr><td>Research / Security / Computer product tasks (final)</td><td><strong>FAIL</strong></td></tr>
+<tr><td>Repair LIVE (final)</td><td><strong>FAIL</strong> (no task)</td></tr>
+<tr><td>&gt;30 min task, &gt;50 permissions actions, LIVE compaction</td><td><strong>NOT_PROVEN</strong></td></tr>
+<tr><td>Gateway deployment of the generation cap</td><td><strong>BLOCKED_EXTERNAL</strong></td></tr>
+<tr><td>Production upgrade / publication</td><td><strong>NOT_TESTED / NOT_PUBLISHED</strong></td></tr>
+<tr><td>Authenticode</td><td><strong>WAIVED_BY_OWNER</strong></td></tr>
+<tr><td>VM interactions</td><td><strong>0</strong></td></tr>
+</tbody></table>
+</body>
+</html>
