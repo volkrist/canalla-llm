@@ -1,0 +1,293 @@
+{
+ "chat": "095afa4f-b439-4b9f-9ba3-1f3999bb2c51",
+ "checks": [
+  {
+   "tool": "web_search",
+   "result": {
+    "event": "tool_result",
+    "data": {
+     "text": "",
+     "metadata": {
+      "providers": [
+       "stackexchange",
+       "wikipedia"
+      ],
+      "paid": false
+     },
+     "sources": [
+      {
+       "url": "https://stackoverflow.com/questions/79358216/python-v3-13-has-broken-email-delivery-due-to-an-ssl-change",
+       "final_url": "https://stackoverflow.com/questions/79358216/python-v3-13-has-broken-email-delivery-due-to-an-ssl-change",
+       "title": "Python v3.13 has broken Email delivery due to an SSL change",
+       "excerpt": "score=6; answered=True; tags=python,email,ssl",
+       "publisher": "stackoverflow.com",
+       "published_at": "2025-01-15",
+       "position": 1,
+       "retrieval": "search",
+       "provider": "stackexchange"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/List_of_Monty_Python_projects",
+       "final_url": "https://en.wikipedia.org/wiki/List_of_Monty_Python_projects",
+       "title": "List of Monty Python projects",
+       "excerpt": "Python's Flying Circus (1969–1974) Monty Python's Fliegender Zirkus (1972) Parrot Sketch Not Included – 20 Years of Monty Python (1989) Monty Python Live",
+       "publisher": "wikipedia.org",
+       "published_at": "2026-11-22T21:36:17Z",
+       "position": 1,
+       "retrieval": "search",
+       "provider": "wikipedia"
+      },
+      {
+       "url": "https://stackoverflow.com/questions/79227905/pyenv-fails-to-install-tkinter-with-python3-11-on-macos",
+       "final_url": "https://stackoverflow.com/questions/79227905/pyenv-fails-to-install-tkinter-with-python3-11-on-macos",
+       "title": "pyenv fails to install tkinter with python3.11+ on MacOS",
+       "excerpt": "score=2; answered=False; tags=python,macos,tkinter,homebrew,pyenv",
+       "publisher": "stackoverflow.com",
+       "published_at": "2024-11-26",
+       "position": 2,
+       "retrieval": "search",
+       "provider": "stackexchange"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Burmese_pythons_in_Florida",
+       "final_url": "https://en.wikipedia.org/wiki/Burmese_pythons_in_Florida",
+       "title": "Burmese pythons in Florida",
+       "excerpt": "care for these snakes released them into the wild. In 1992, Hurricane Andrew destroyed a python breeding center. The resulting release of hundreds more snakes",
+       "publisher": "wikipedia.org",
+       "published_at": "2026-12-03T15:01:50Z",
+       "position": 2,
+       "retrieval": "search",
+       "provider": "wikipedia"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/CPython",
+       "final_url": "https://en.wikipedia.org/wiki/CPython",
+       "title": "CPython",
+       "excerpt": "\"PEP 719 – Python 3 . 13 Release Schedule | peps. python . org \". peps. python . org . Retrieved 2023-09-17. \" Python Release Python 3 . 13 .0\". Python . org . Retrieved",
+       "publisher": "wikipedia.org",
+       "published_at": "2026-11-28T18:07:09Z",
+       "position": 3,
+       "retrieval": "search",
+       "provider": "wikipedia"
+      }
+     ],
+     "errors": []
+    }
+   }
+  },
+  {
+   "tool": "web_fetch",
+   "result": {
+    "event": "tool_result",
+    "data": {
+     "text": "",
+     "metadata": {},
+     "sources": [
+      {
+       "url": "https://docs.python.org/3/whatsnew/3.13.html",
+       "final_url": "https://docs.python.org/3/whatsnew/3.13.html",
+       "title": "What’s New In Python 3.13 — Python 3.15.2 documentation",
+       "excerpt": "What’s New In Python 3.13 — Python 3.15.2 documentation \n @media only screen {\n table.full-width-table {\n width: 100%;\n }\n }\n Theme\n Auto \n Light \n Dark \n Table of Contents \n What’s New In Python 3.13 \n Summary – Release Highlights \n New Features \n A better interactive interpreter \n Improved error messages \n Free-threaded CPython \n An experimental just-in-time (JIT) compiler \n Defined mutation semantics for locals() \n Support for mobile platforms \n Other Language Changes \n New Modules \n Improved Modules \n argparse \n array \n ast \n asyncio \n base64 \n compileall \n concurrent.futures \n configparser \n copy \n ctypes \n dbm \n dis \n doctest \n email \n enum \n fractions \n glob \n importlib \n io \n ipaddress \n itertools \n marshal \n math \n mimetypes \n mmap \n multiprocessing \n os \n os.path \n pathlib \n pdb \n queue \n random \n re \n shutil \n site \n sqlite3 \n ssl \n statistics \n subprocess \n sys \n tempfile \n time \n tkinter \n traceback \n types \n typing \n unicodedata \n venv \n warnings \n xml \n zipimport \n Optimizations \n Removed Modules And APIs \n PEP 594: Remove “dead batteries” from the standard library \n 2to3 \n builtins \n configparser \n importlib.metadata \n locale \n opcode \n optparse \n pathlib \n re \n tkinter.tix \n turtle \n typing \n unittest \n urllib \n webbrowser \n New Deprecations \n Pending removal in Python 3.14 \n Pending removal in Python 3.15 \n Pending removal in Python 3.16 \n Pending removal in Python 3.17 \n Pending removal in Python 3.18 \n Pending removal in Python 3.19 \n Pending removal in Python 3.20 \n Pending removal in future versions \n CPython Bytecode Changes \n C API Changes \n New Features \n Changed C APIs \n Limited C API Changes \n Removed C APIs \n Deprecated C APIs \n Pending removal in Python 3.14 \n Pending removal in Python 3.15 \n Pending removal in Python 3.16 \n Pending removal in Python 3.18 \n Pending removal in future versions \n Build Changes \n Porting to Python 3.13 \n Changes in the Python API \n Changes in the C API \n Regression Test Changes \n Previous topic \n What’s new in Python 3.14 \n Next topic \n What’s New In Python 3.12 \n document.addEventListener('DOMContentLoaded', () => {\n const title = document.querySelector('meta[property=\"og:title\"]').content;\n const elements = document.querySelectorAll('.improvepage');\n const pageurl = window.location.href.split('?')[0];\n elements.forEach(element => {\n const url = new URL(element.href.split('?')[0].replace(\"-nojs\", \"\"));\n url.searchParams.set('pagetitle', title);\n url.searchParams.set('pageurl', pageurl);\n url.searchParams.set('pagesource', \"whatsnew/3.13.rst\");\n element.href = url.toString();\n });\n });\n This page \n Report a bug \n Improve this page \n Show source\n Navigation \n index \n modules | \n next | \n previous | \n Python » \n 3.15.2 documentation »\n What’s New in Python » \n What’s New In Python 3.13 \n |\n Theme\n Auto \n Light \n Dark \n | \n What’s New In Python 3.13 ¶ \n Editors : \n Adam Turner and Thomas Wouters \n This article explains the new features in Python 3.13, compared to 3.12.\nPython 3.13 was released on October 7, 2024.\nFor full details, see the changelog . \n See also \n PEP 719 – Python 3.13 Release Schedule \n Summary – Release Highlights ¶ \n Python 3.13 is a stable release of the Python programming\nlanguage, with a mix of changes to the language, the implementation\nand the standard library.\nThe biggest changes include a new interactive interpreter ,\nexperimental support for running in a free-threaded mode ( PEP 703 ),\nand a Just-In-Time compiler ( PEP 744 ). \n Error messages continue to improve, with tracebacks now highlighted in color\nby default. The locals() builtin now has defined semantics for changing the returned mapping,\nand type parameters now support default values. \n The library changes contain removal of deprecated APIs and modules,\nas well as the usual improvements in user-friendliness and correctness.\nSeveral legacy standard library modules have now been removed following their deprecation in Python 3.11 ( PEP 594 ). \n This article doesn’t attempt to provide a complete specification\nof all new features, but instead gives a convenient overview.\nFor full details refer to the documentation,\nsuch as the Library Reference \nand Language Reference .\nTo understand the complete implementation and design rationale for a change,\nrefer to the PEP for a particular new feature;\nbut note that PEPs usually are not kept up-to-date\nonce a feature has been fully implemented.\nSee Porting to Python 3.13 for guidance on upgrading from\nearlier versions of Python. \n Interpreter improvements: \n A greatly improved interactive interpreter and\n improved error messages . \n PEP 667 : The locals() builtin now has\n defined semantics when mutating the\nreturned mapping. Python debuggers and similar tools may now more reliably\nupdate local variables in optimized scopes even during concurrent code\nexecution. \n PEP 703 : CPython 3.13 has experimental support for running with the\n global interpreter lock disabled. See Free-threaded CPython for more details. \n PEP 744 : A basic JIT compiler was added.\nIt is currently disabled by default (though we may turn it on later).\nPerformance improvements are modest – we expect to improve this\nover the next few releases. \n Color support in the new interactive interpreter ,\nas well as in tracebacks \nand doctest output.\nThis can be disabled through the PYTHON_COLORS and NO_COLOR \nenvironment variables. \n Python data model improvements: \n __static_attributes__ stores the names of attributes accessed\nthrough self.X in any function in a class body. \n __firstlineno__ records the first line number of a class\ndefinition. \n Significant improvements in the standard library: \n Add a new PythonFinalizationError exception, raised when an operation\nis blocked during finalization . \n The argparse module now supports deprecating command-line options,\npositional arguments, and subcommands. \n The new functions base64.z85encode() and base64.z85decode() \nsupport encoding and decoding Z85 data . \n The copy module now has a copy.replace() functio",
+       "publisher": "",
+       "published_at": null,
+       "retrieval": "fetch",
+       "needs_browser": false
+      }
+     ],
+     "errors": []
+    }
+   }
+  },
+  {
+   "tool": "tor_search",
+   "result": {
+    "event": "tool_error",
+    "data": {
+     "code": "tor_search_failed"
+    }
+   }
+  },
+  {
+   "tool": "tor_fetch",
+   "result": {
+    "event": "tool_result",
+    "data": {
+     "text": "",
+     "metadata": {
+      "transport": "tor-socks5h",
+      "socks": {
+       "atyp": 3,
+       "dest_host": "juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion",
+       "dest_port": 80,
+       "proxy_host": "127.0.0.1",
+       "proxy_port": 9050,
+       "local_dns": false
+      },
+      "route": "TOR_ONLY",
+      "verified_chain": true,
+      "verified_at": "2026-12-06T13:14:49.144285+00:00",
+      "endpoint": {
+       "host": "127.0.0.1",
+       "port": 9050
+      },
+      "managed": true,
+      "proof_method": "socks5h"
+     },
+     "sources": [
+      {
+       "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/search/?q=python",
+       "final_url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+       "title": "Ahmia &mdash; Search Tor Hidden Services",
+       "excerpt": "\n\n<!doctype html>\n<html class=\"no-js\" lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta http-equiv=\"x-ua-compatible\" content=\"ie=edge\">\n  <title>\n    Ahmia &mdash;\n      Search Tor Hidden Services\n    \n  </title>\n  <meta name=\"description\"\n        content=\"A search engine for services accessible on the Tor network.\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n   \n\n  <link title=\"Ahmia Search\" type=\"application/opensearchdescription+xml\" rel=\"search\" href=\"/static/opensearch_html.xml\" />\n  <link rel=\"icon\" href=\"/static/images/favicon.ico\" type=\"image/x-icon\">\n\n  <link rel=\"stylesheet\" href=\"/static/css/styles.css\">\n\n  <link rel=\"stylesheet\"\n    href=\"data:text/css;base64,QC1tb3otZG9jdW1lbnQgcmVnZXhwKCcoPyFodHRwcz86Ly9haG1pYVxcLmZpfGh0dHBzPzovL2xvY2FsaG9zdHxodHRwcz86Ly8xMjdcXC4wXFwuMFxcLjF8aHR0cDovL2p1aGFudXJtaS4qY3N5ZFxcLm9uaW9ufGh0dHA6Ly9tc3lkcXN0Lioya3plcmRnXFwub25pb24pLionKXtib2R5OmJlZm9yZXttYXJnaW4tbGVmdDoxMCU7bWFyZ2luLXRvcDoyMCU7bWFyZ2luLXJpZ2h0OjEwJTtjb2xvcjpyZWQ7Zm9udC1zaXplOjIwMCU7Y29udGVudDoiV2FybmluZzogWW91IGFyZSB1c2luZyBhIG1hbi1pbi10aGUtbWlkZGxlIGZha2UgY2xvbmUgc2l0ZSAtLSBWaXNpdCBodHRwczovL2FobWlhLmZpLyB0byBmaW5kIHJpZ2h0IG9uaW9uIGFkZHJlc3MuIjtkaXNwbGF5OmJsb2NrfWE6YmVmb3Jle2NvbG9yOnJlZDtjb250ZW50OiJbU0NBTV0gIn0jYWhtaWFNYWluQ29udGVudCwjaW1hZ2VPdmVybGF5e2Rpc3BsYXk6bm9uZX19I3dhcm5pbmd7ZGlzcGxheTpub25lfQ\">\n</head>\n\n<body class=\"main\">\n\n\n  <div id=\"imageOverlay\">&nbsp;</div>\n\n\n<div class=\"outer\">\n\n  <div id=\"content\" class=\"inner\">\n\n    <div id=\"ahmiaHeader\" class=\"mini\">\n    <div id=\"notTorBrowserWarning\" style=\"display:none\">\n      <p>\n        Unfortunately we have not deployd non-JavaScript version of Ahmia yet.\n      </p>\n      </div>\n      \n\n      <nav>\n        <ul class=\"primary\">\n          <li>\n            <a href=\"/about/\"\n               title=\"Learn more about Ahmia and its team.\">\n                 About Ahmia\n            </a>\n          </li>\n          <!-- <li><a href=\"/directory\" title=\"A directory of .onion services.\">Directory</a></li> -->\n          <li>\n            <a href=\"/add/\"\n               title=\"Add a hidden service to our index.\">Add Service\n            </a>\n          </li>\n        </ul>\n        <ul class=\"secondary\">\n          <li>\n            <a href=\"/privacy/\"\n               title=\"Privacy Policy\">Privacy Policy\n            </a>\n          </li>\n          <li>\n            <a href=\"/terms/\"\n               title=\"Terms of Service\">Terms of Service\n            </a>\n          </li>\n          <li>\n            <a href=\"/blacklist/\"\n               title=\"Blacklist of banned .onion services.\">Blacklist\n            </a>\n          </li>\n          <li>\n            <a href=\"/legal/\">Contact</a>\n          </li>\n        </ul>\n      </nav>\n    </div>\n    \n  <div id=\"ahmiaMainContent\">\n    <div id=\"ahmiaSearchArea\">\n      <h1 class=\"ahmia-home-logo\">\n        <img src=\"/static/images/ahmia-logo-dark.svg\" alt=\"Ahmia\">\n      </h1>\n      <form id=\"searchForm\" class=\"autocomplete\" action=\"/search/\" method=\"get\">\n        <input id=\"id_q\" type=\"search\" name=\"q\" title=\"q\">\n        <input type=\"hidden\" name=\"b7b6f9\" value=\"a7a761\">\n        <input type=\"submit\" value=\"Search\">\n      </form>\n    </div>\n\n    <div id=\"ahmiaDescriptionArea\">\n      \n      \n      \n\n      <p>\n        \n          Ahmia searches hidden services on the Tor network. To access these\n          hidden services, you need the\n          <a href=\"https://www.torproject.org/projects/torbrowser.html\">\n            Tor browser bundle</a>.\n          Abuse material is not allowed on Ahmia. See our\n          <a href=\"\n             /blacklist/\">service blacklist\n          </a>\n          and report abuse material if you find it in the index. It will\n          be removed as soon as possible.\n        \n      </p>\n\n      \n      \n      <p>\n        \n          For more about Ahmia, see\n          <a href=\"/about/\n             \">documentation information\n          </a>,\n          <a href=\"https://github.com/ahmia/ahmia-site\">contribute to the source code</a>.\n          <br/> <a href=\"https://www.torproject.org/\">The Tor Project</a>\n          <br/> Onion service:\n          <a href=\"http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/\">juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion</a>\n        \n      </p>\n\n    </div>\n  </div>\n\n    <div id=\"warning\"\n       style=\"background-color: black; font-size: 200%; color: red; position: fixed; top: 5%; left: 30%;\">\n      A man-in-the-middle fake clone detected! <br/>\n      Warning! <br/>\n      Right onion address starts with juhanurmihxlp77 and ends with 4csyd.onion. <br/>\n      Find real address from ahmia.fi\n    </div>\n  </div>\n</div>\n</body>\n</html>\n",
+       "authority": "REACHABLE_UNVERIFIED",
+       "links": [
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/about",
+         "text": "About Ahmia",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        },
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/directory",
+         "text": "Directory",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        },
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/add",
+         "text": "Add Service",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        },
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/privacy",
+         "text": "Privacy Policy",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        },
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/terms",
+         "text": "Terms of Service",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        },
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/blacklist",
+         "text": "Blacklist",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        },
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/legal",
+         "text": "Contact",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        },
+        {
+         "url": "https://www.torproject.org/projects/torbrowser.html",
+         "text": "Tor browser bundle",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": false,
+         "is_clearnet": true,
+         "same_host": false
+        },
+        {
+         "url": "https://github.com/ahmia/ahmia-site",
+         "text": "contribute to the source code",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": false,
+         "is_clearnet": true,
+         "same_host": false
+        },
+        {
+         "url": "https://www.torproject.org/",
+         "text": "The Tor Project",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": false,
+         "is_clearnet": true,
+         "same_host": false
+        },
+        {
+         "url": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "text": "juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion",
+         "source_page": "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/",
+         "is_onion": true,
+         "is_clearnet": false,
+         "same_host": true
+        }
+       ],
+       "reachable": true,
+       "status": 200,
+       "body_bytes": 4735,
+       "transport": "tor",
+       "needs_browser": false,
+       "retrieval": "http",
+       "rendered": false,
+       "depth": 1,
+       "search_query": null
+      }
+     ],
+     "errors": []
+    }
+   }
+  }
+ ],
+ "tor": {
+  "connection": {
+   "state": "ready",
+   "reason": null,
+   "managed": true,
+   "endpoint": {
+    "host": "127.0.0.1",
+    "port": 9050
+   },
+   "listening": true,
+   "verified_chain": true,
+   "verified_at": "2026-12-06T13:14:49.144285+00:00",
+   "proof_age_seconds": 219.633856,
+   "proof_ttl_seconds": 900,
+   "method": "socks5h",
+   "candidates": [
+    9050,
+    9150
+   ],
+   "binary": {
+    "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\runtime\\tor\\tor.exe",
+    "source": "bundled"
+   },
+   "runtime_version": "0.4.9.16",
+   "managed_port": 9050,
+   "port_conflict": false,
+   "fallback": "none",
+   "updated_at": "2026-12-06T13:18:10.958345+00:00"
+  },
+  "search_configured": true,
+  "browser": {
+   "installed": true,
+   "detected": true,
+   "version": "15.0.22",
+   "engine_version": "140.15.0",
+   "mechanism": "marionette",
+   "executable_tor_browser": true,
+   "automation": "available",
+   "automatic": true,
+   "enabled": true,
+   "routed_provider": "not_implemented"
+  }
+ },
+ "verdict": "FAIL"
+}

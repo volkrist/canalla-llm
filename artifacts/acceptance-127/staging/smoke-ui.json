@@ -1,0 +1,7 @@
+{
+ "cdp": "http://127.0.0.1:9243",
+ "composer": 1,
+ "answer_seen": true,
+ "tail": "ловом: работает ли чат?\n\nЗапомнить\nКопировать\nИзменить\nCanalla LLM\nASSISTANT\n13:11\nОжидаем первый ответ модели…\nЗапомнить\nИспользованная память\nКопировать\nПерегенерировать\nWEB\nOff\nAuto\nOn\nTOR\nOff\nAuto\nOn\nCOMPUTER\nOff\nAsk\nTrusted Workspace\nPC Online\nОжидаем первый ответ модели… 1 с\n\nEnter — поставить следующее сообщение в очередь · Stop — остановить · Shift + Enter — новая строка\n\nПодготовка ответа",
+ "verdict": "PASS"
+}

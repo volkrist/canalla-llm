@@ -1,0 +1,76 @@
+{
+ "product": "Canalla LLM",
+ "version": "1.2.7",
+ "commit": "9a4575fa863af7f55b91ece1c3564df681b03068",
+ "branch": "feature/canalla-1.2.7-overnight",
+ "built_at": "2026-12-06T20:51:13+09:00",
+ "installer": {
+  "name": "Canalla LLM_1.2.7_x64-setup.exe",
+  "bytes": 94903040,
+  "sha256": "12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701",
+  "authenticode": "WAIVED_BY_OWNER"
+ },
+ "desktop": {
+  "name": "alex-llm.exe",
+  "bytes": 6054912,
+  "sha256": "d91c0cac6d8e70c401c5846e8fe92e641d20bb301944792fe39d240140620b37"
+ },
+ "sidecar": {
+  "name": "alex-backend.exe",
+  "bytes": 23661460,
+  "sha256": "d9ecea20e9cf38eb0f828015b54c910f88d7fd2a82d00afb711bc42ee0da380f",
+  "source_digest": "800473df09cc39baf9754cecc7b6647d65499a1fedad81f3e5ce95f53df7e356",
+  "source_files": 171
+ },
+ "updater": {
+  "signature_file": "Canalla LLM_1.2.7_x64-setup.exe.sig",
+  "key_id": "9B328EFF111D1FB2",
+  "algorithm": "Ed25519 over BLAKE2b-512"
+ },
+ "gateway_url": "https://gateway.12testers.store",
+ "migrations": "0019",
+ "release_gate": {
+  "log": "artifacts/release-gate-1.2.7-9a4575f.txt",
+  "steps": 22,
+  "fail": 0,
+  "blocked": 0,
+  "verdict": "PASS"
+ },
+ "live_evidence": {
+  "level7": "artifacts/acceptance-127/live/level7-live.json",
+  "capabilities": "artifacts/acceptance-127/live/capabilities-live.json",
+  "audit": "artifacts/acceptance-127/live/audit-live.json",
+  "scroll_1000": "artifacts/acceptance-127/live/scroll-1000.json",
+  "network": "artifacts/acceptance-127/live/network-tools-check.json",
+  "toolchain": "artifacts/acceptance-127/live/toolchain_check.py",
+  "long_task": "artifacts/acceptance-127/live/long-task-e2e.json"
+ },
+ "production": {
+  "from": "1.2.6",
+  "to": "1.2.7",
+  "alembic": "0019",
+  "counts": {
+   "users": 2,
+   "chats": 56,
+   "messages": 135,
+   "tasks": 31,
+   "memories": 2
+  },
+  "integrity": "ok",
+  "foreign_key_violations": 0,
+  "rollout": "UPGRADED",
+  "final_reinstall": "UPGRADED"
+ },
+ "environment": {
+  "vm_interactions": 0,
+  "host": "native Windows 11 host",
+  "compute": "RunPod GPU Pods (real Qwen), one at a time",
+  "cleanup": "no active Pods; Network Volumes untouched"
+ },
+ "known_limitations": [
+  "Tor Search on the final build is externally blocked by Ahmia (GET /search redirects to the homepage); Tor connection/fetch pass, and a Tor Search PASS exists on build 406c55d9.",
+  "No single model-driven task ran longer than 30 minutes; the executor has no fixed time limit and the deterministic 45-file task completed in 40 seconds.",
+  "The 12testers.store audit is black-box; source code was not available in the workspace.",
+  "WM-07 and CD-08 remain open."
+ ]
+}

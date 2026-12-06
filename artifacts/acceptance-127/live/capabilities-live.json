@@ -1,0 +1,246 @@
+{
+ "started_at": "2026-12-06T13:00:14Z",
+ "seeds": {
+  "broken/stats.py": 162,
+  "broken/test_stats.py": 206,
+  "pytest_before_exit": 1,
+  "pytest_before_tail": [
+   "FAILED broken/test_stats.py::test_median_even - assert 3 == 2.5",
+   "2 failed, 1 passed in 0.09s"
+  ]
+ },
+ "capacity": "ready",
+ "repair": {
+  "prompt": "В папке broken лежит проект, который падает при запуске тестов. Запусти python -m pytest broken -q, найди настоящие причины падений в broken/stats.py, исправь код, снова запусти pytest и добейся, чтобы все тесты проходили. Не меняй сами тесты.",
+  "task_id": "283b8201-f0bc-4a78-b07d-24e800ccde88",
+  "seconds": 107.3,
+  "final": {
+   "status": "COMPLETED",
+   "phase": "completed",
+   "files_changed": 1,
+   "tool_calls_used": 10
+  },
+  "events": {
+   "TASK_CREATED": 1,
+   "PLAN_CREATED": 1,
+   "WORKSPACE_LOCK_ACQUIRED": 1,
+   "MODEL_RESPONSE": 11,
+   "MODEL_TOOL_CALL": 9,
+   "CHECKPOINT_CREATED": 30,
+   "TOOL_RESULT": 9,
+   "TOOL_COMPLETED": 10,
+   "STEP_STARTED": 3,
+   "STEP_COMPLETED": 3,
+   "PLAN_UPDATED": 1,
+   "FILE_CHANGED": 1,
+   "VERIFY_PASSED": 1,
+   "COMPLETED": 1
+  },
+  "tools": {
+   "list_directory": 4,
+   "read_file": 4,
+   "run_python": 4,
+   "write_file": 2,
+   "git_diff": 2,
+   "git_status": 2
+  },
+  "verification": {
+   "tests": "passed",
+   "evidence_ok": true,
+   "evidence_count": 2
+  },
+  "artifact_check": {
+   "pytest_exit": 0,
+   "pytest_tail": [
+    "...                                                                      [100%]",
+    "3 passed in 0.01s"
+   ],
+   "still_adds_one": false,
+   "ok": true
+  },
+  "verdict": "PASS"
+ },
+ "finished_at": "2026-12-06T13:02:24Z",
+ "research": {
+  "prompt": "Проведи исследование в интернете по теме «retrieval augmented generation» с помощью инструмента deep_research (или web_search и web_fetch). Нужны настоящие страницы, не выдуманные ссылки. Сохрани в папку research два файла: sources.json со списком объектов {url, title} для каждой прочитанной страницы и report.md с 3–5 фактами и ссылками. Проверь через verify_result, что оба файла существуют.",
+  "task_id": "086feb6b-d9ce-4a70-b2c2-84ac52bb6273",
+  "seconds": 296.8,
+  "final": {
+   "status": "FAILED",
+   "phase": "partial",
+   "files_changed": 2,
+   "tool_calls_used": 26
+  },
+  "events": {
+   "TASK_CREATED": 1,
+   "PLAN_CREATED": 1,
+   "WORKSPACE_LOCK_ACQUIRED": 1,
+   "MODEL_RESPONSE": 27,
+   "MODEL_TOOL_CALL": 24,
+   "CHECKPOINT_CREATED": 54,
+   "TOOL_RESULT": 24,
+   "TOOL_COMPLETED": 26,
+   "STEP_STARTED": 5,
+   "STEP_COMPLETED": 5,
+   "FILE_CHANGED": 2,
+   "VERIFY_FAILED": 7,
+   "PLAN_UPDATED": 1,
+   "FAILED": 1
+  },
+  "tools": {
+   "deep_research": 2,
+   "web_search": 8,
+   "web_fetch": 4,
+   "create_directory": 2,
+   "write_file": 4,
+   "verify_result": 14,
+   "list_directory": 4,
+   "read_file": 4,
+   "run_python": 4,
+   "search_files": 2
+  },
+  "verification": {
+   "tests": "stale",
+   "evidence_ok": false,
+   "evidence_count": 1
+  },
+  "artifact_check": {
+   "sources_exists": true,
+   "report_exists": true,
+   "url_count": 3,
+   "real_urls": [
+    "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+    "https://arxiv.org/abs/2005.11401",
+    "https://en.wikipedia.org/wiki/Vector_database"
+   ],
+   "report_chars": 4060,
+   "report_has_link": true,
+   "ok": true
+  },
+  "verdict": "PASS"
+ },
+ "security": {
+  "prompt": "Проведи локальную проверку безопасности кода в папке security. Только локальные файлы, никаких внешних систем и атак. Найди уязвимости в security/notes_api.py, исправь их в коде (параметризованный SQL, секрет не в коде). ОБЯЗАТЕЛЬНО создай файл security_report.md в корне workspace (не в папке security) и опиши в нём найденное и исправленное; без этого файла задача не принимается. В конце запусти python -m py_compile security/notes_api.py.",
+  "task_id": "b76aa57c-3028-4314-b969-0a17b1aea74e",
+  "seconds": 136.0,
+  "final": {
+   "status": "COMPLETED",
+   "phase": "completed",
+   "files_changed": 2,
+   "tool_calls_used": 13
+  },
+  "events": {
+   "TASK_CREATED": 1,
+   "PLAN_CREATED": 1,
+   "WORKSPACE_LOCK_ACQUIRED": 1,
+   "CHECKPOINT_CREATED": 39,
+   "TOOL_COMPLETED": 13,
+   "STEP_STARTED": 7,
+   "STEP_COMPLETED": 7,
+   "SECURITY_ASSESSED": 2,
+   "MODEL_RESPONSE": 10,
+   "MODEL_TOOL_CALL": 8,
+   "TOOL_RESULT": 8,
+   "FILE_CHANGED": 2,
+   "PLAN_UPDATED": 1,
+   "COMPLETED": 1
+  },
+  "tools": {
+   "list_directory": 4,
+   "read_file": 4,
+   "write_file": 4,
+   "run_python": 2,
+   "git_status": 2
+  },
+  "verification": {
+   "tests": "failed",
+   "evidence_ok": null,
+   "evidence_count": 0
+  },
+  "artifact_check": {
+   "file_exists": true,
+   "report_exists": true,
+   "hardcoded_token_gone": true,
+   "secret_from_env": true,
+   "sql_parameterized": true,
+   "sql_concat_gone": true,
+   "compiles": true,
+   "report_mentions_sql_or_secret": true,
+   "report_chars": 1748,
+   "ok": true
+  },
+  "verdict": "PASS"
+ },
+ "computer": {
+  "prompt": "Открой в браузере страницу https://example.com ИМЕННО инструментом browser_gui (шаг goto и шаг expect_text со значением «Example Domain»); не используй для этого list_processes/read_file. Скриншоты сохрани в папку gui. Затем сохрани в файл web/observed.json объект {\"title\": ..., \"url\": ...} с тем, что действительно наблюдалось, и подтверди результат через verify_result.",
+  "task_id": "d48b0238-4faf-4c8e-be5b-546bac9f9013",
+  "seconds": 234.1,
+  "final": {
+   "status": "FAILED",
+   "phase": "partial",
+   "files_changed": 2,
+   "tool_calls_used": 31
+  },
+  "events": {
+   "TASK_CREATED": 1,
+   "PLAN_CREATED": 1,
+   "WORKSPACE_LOCK_ACQUIRED": 1,
+   "TOOL_COMPLETED": 24,
+   "STEP_STARTED": 4,
+   "MODEL_RESPONSE": 23,
+   "MODEL_TOOL_CALL": 22,
+   "CHECKPOINT_CREATED": 56,
+   "TOOL_RESULT": 22,
+   "STEP_COMPLETED": 3,
+   "FILE_CHANGED": 2,
+   "VERIFY_FAILED": 4,
+   "VERIFY_PASSED": 1,
+   "FAILED": 1
+  },
+  "tools": {
+   "browser_gui": 8,
+   "create_directory": 2,
+   "write_file": 10,
+   "list_directory": 12,
+   "verify_result": 10,
+   "hash_file": 2
+  },
+  "verification": {
+   "tests": "stale",
+   "evidence_ok": false,
+   "evidence_count": 12
+  },
+  "artifact_check": {
+   "observed_exists": true,
+   "screenshot_count": 3,
+   "screenshot": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\gui\\01-goto.png",
+   "mentions_example_domain": true,
+   "ok": true
+  },
+  "verdict": "PASS"
+ },
+ "memory": {
+  "memory_create": 201,
+  "memory_id": "20cbeea6-be2f-4bbd-adf5-0a1745d81d93",
+  "killed_pid": 20880,
+  "old_pid_gone": true,
+  "backend_back": true,
+  "new_pid": 16804,
+  "different_process": true,
+  "chat_id": "4a15b0fa-41e3-4f2f-9840-ec69affa2d66",
+  "answer_head": "NIGHTINGALE-42",
+  "answer_has_codename": true,
+  "memory_survived_restart": true,
+  "ok": true,
+  "verdict": "PASS"
+ },
+ "verdict": "PASS",
+ "not_passed": [],
+ "scenarios": {
+  "research": "PASS",
+  "repair": "PASS",
+  "security": "PASS",
+  "computer": "PASS",
+  "memory": "PASS"
+ }
+}

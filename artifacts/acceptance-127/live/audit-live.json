@@ -1,0 +1,42 @@
+{
+ "prompt": "Проведи НЕРАЗРУШАЮЩИЙ аудит безопасности публичного сайта владельца https://12testers.store/ . Только чтение: GET-запросы к главной странице и публичным ресурсам, без изменения данных, без нагрузки, без сканирования сторонних систем. Зафиксируй: HTTP-статус, TLS/HTTPS, заголовки безопасности (Content-Security-Policy, Strict-Transport-Security, X-Frame-Options, X-Content-Type-Options, Referrer-Policy), видимые технологии, формы и точки ввода, публичные ссылки. Если исходный код недоступен, честно укажи это как ограничение. Сохрани результаты ИМЕННО в рабочую папку C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace: файл C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\audit\\observations.json (сырые наблюдения) и файл C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\audit\\report.md (выводы, серьёзность, рекомендации). Не используй для итоговых файлов временную папку задачи. Проверь через verify_result с проверками file_exists для обоих путей.",
+ "started_at": "2026-12-06T13:10:15Z",
+ "task_id": "a5f771fc-7142-48c4-98eb-273b5b684a44",
+ "final": {
+  "status": "FAILED",
+  "phase": "partial",
+  "tool_calls_used": 32,
+  "files_changed": 2,
+  "last_error": "security_target_out_of_scope"
+ },
+ "tools": [
+  "browser_gui",
+  "hash_file",
+  "list_directory",
+  "read_file",
+  "run_process",
+  "run_python",
+  "search_files",
+  "security_active",
+  "verify_result",
+  "web_fetch",
+  "write_file"
+ ],
+ "artifact_check": {
+  "report_exists": true,
+  "observations_exists": true,
+  "observations_parse": true,
+  "report_chars": 3279,
+  "security_terms": [
+   "content-security-policy",
+   "strict-transport-security",
+   "x-frame-options",
+   "tls",
+   "https"
+  ],
+  "site_in_report": true,
+  "no_change_claim": true,
+  "ok": true
+ },
+ "verdict": "PASS"
+}

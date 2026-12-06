@@ -1,0 +1,10 @@
+{
+ "script": "capabilities_gui.py",
+ "runner_pid": 24660,
+ "watchdog_pid": 2608,
+ "keep_awake_pid": 1724,
+ "max_minutes": 30.0,
+ "started_at": "2026-12-06T20:05:33.2906282+09:00",
+ "python": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\apps\\backend\\.venv\\Scripts\\python.exe",
+ "pid": 12080
+}

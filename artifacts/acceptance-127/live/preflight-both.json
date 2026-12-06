@@ -1,7 +1,7 @@
 {
- "at": "2026-11-28T11:23:39.090174+00:00",
+ "at": "2026-12-06T07:19:12.873022+00:00",
  "credential_present": true,
- "balance_usd": "6.3083564382",
+ "balance_usd": "10.5286682127",
  "current_spend_per_hr": "0.01",
  "pods": [],
  "pods_active": [],
@@ -47,7 +47,7 @@
    "expected_datacenter": "US-MO-1"
   }
  },
- "catalogue_rows": 44,
+ "catalogue_rows": 45,
  "placement_plans": {
   "US-TX-3/uwgeaie5b0": {
    "0.52": {
@@ -73,16 +73,68 @@
     "candidates": []
    },
    "1.20": {
-    "reason": "price_limit",
-    "candidates": []
+    "reason": null,
+    "candidates": [
+     {
+      "gpu": "NVIDIA L40S",
+      "vram_gb": 48,
+      "hourly_rate": "1.09",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     }
+    ]
    },
    "2.19": {
-    "reason": "price_limit",
-    "candidates": []
+    "reason": null,
+    "candidates": [
+     {
+      "gpu": "NVIDIA L40S",
+      "vram_gb": 48,
+      "hourly_rate": "1.09",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-80GB",
+      "vram_gb": 80,
+      "hourly_rate": "2.19",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     }
+    ]
    },
    "5.00": {
     "reason": null,
     "candidates": [
+     {
+      "gpu": "NVIDIA L40S",
+      "vram_gb": 48,
+      "hourly_rate": "1.09",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     },
+     {
+      "gpu": "NVIDIA A100-SXM4-80GB",
+      "vram_gb": 80,
+      "hourly_rate": "2.19",
+      "cloud": "SECURE",
+      "datacenter": "US-MO-1",
+      "volume_id": "y92bt25ru8",
+      "availability": "LOW",
+      "storage_type": "regional_network_volume"
+     },
      {
       "gpu": "NVIDIA H100 80GB HBM3",
       "vram_gb": 80,
@@ -109,7 +161,7 @@
    "vram_gb": 48,
    "secure_price": "0.59",
    "bookable_in": {
-    "CA-MTL-1": "LOW",
+    "CA-MTL-1": "HIGH",
     "EU-SE-1": "HIGH"
    }
   },
@@ -117,7 +169,9 @@
    "gpu": "NVIDIA RTX A6000",
    "vram_gb": 48,
    "secure_price": "0.69",
-   "bookable_in": {}
+   "bookable_in": {
+    "EU-SE-1": "LOW"
+   }
   },
   {
    "gpu": "NVIDIA L40",
@@ -136,7 +190,10 @@
    "vram_gb": 48,
    "secure_price": "1.09",
    "bookable_in": {
-    "EUR-IS-1": "LOW"
+    "EUR-IS-2": "LOW",
+    "OC-AU-1": "LOW",
+    "US-MO-1": "LOW",
+    "US-TX-4": "LOW"
    }
   },
   {
@@ -144,8 +201,6 @@
    "vram_gb": 48,
    "secure_price": "1.09",
    "bookable_in": {
-    "US-IL-1": "LOW",
-    "US-KS-2": "LOW",
     "US-WA-1": "LOW"
    }
   },
@@ -172,8 +227,11 @@
    "vram_gb": 80,
    "secure_price": "2.19",
    "bookable_in": {
+    "EU-RO-1": "LOW",
+    "EUR-IS-1": "LOW",
     "US-KS-2": "LOW",
     "US-MD-1": "MEDIUM",
+    "US-MO-1": "LOW",
     "US-WA-1": "LOW"
    }
   },
@@ -186,11 +244,9 @@
     "EU-CZ-1": "LOW",
     "EU-NL-1": "LOW",
     "EU-RO-1": "LOW",
-    "EUR-IS-1": "LOW",
+    "EUR-IS-1": "MEDIUM",
     "EUR-IS-2": "LOW",
     "US-CO-1": "LOW",
-    "US-KS-2": "LOW",
-    "US-MD-1": "LOW",
     "US-MO-2": "LOW",
     "US-NC-2": "LOW",
     "US-NC-3": "LOW",
@@ -204,8 +260,7 @@
    "secure_price": "2.79",
    "bookable_in": {
     "EU-CZ-1": "LOW",
-    "EU-RO-1": "LOW",
-    "EUR-IS-1": "LOW"
+    "EU-RO-1": "LOW"
    }
   },
   {
@@ -219,6 +274,7 @@
    "vram_gb": 94,
    "secure_price": "3.19",
    "bookable_in": {
+    "US-CA-2": "LOW",
     "US-KS-2": "LOW"
    }
   },
@@ -235,15 +291,14 @@
    "bookable_in": {
     "AP-IN-1": "MEDIUM",
     "AP-JP-1": "LOW",
-    "CA-MTL-1": "LOW",
+    "CA-MTL-1": "MEDIUM",
     "EU-FR-1": "LOW",
     "EUR-IS-1": "LOW",
     "EUR-IS-3": "LOW",
     "EUR-NO-2": "LOW",
     "US-CA-2": "LOW",
-    "US-GA-2": "LOW",
     "US-MO-1": "MEDIUM",
-    "US-NE-1": "LOW"
+    "US-NE-1": "MEDIUM"
    }
   },
   {
@@ -253,13 +308,16 @@
    "bookable_in": {
     "AP-JP-1": "LOW",
     "CA-MTL-3": "LOW",
+    "CA-MTL-4": "LOW",
     "EU-FR-1": "LOW",
+    "EUR-IS-2": "LOW",
     "EUR-IS-4": "LOW",
     "EUR-IS-5": "LOW",
     "US-CA-2": "LOW",
     "US-CO-1": "LOW",
-    "US-GA-2": "LOW",
-    "US-NC-1": "LOW"
+    "US-NC-1": "LOW",
+    "US-PA-1": "LOW",
+    "US-TX-4": "MEDIUM"
    }
   },
   {
@@ -269,31 +327,36 @@
    "bookable_in": {
     "EU-RO-1": "LOW",
     "US-CA-2": "LOW",
-    "US-NC-2": "LOW",
-    "US-NE-1": "LOW"
+    "US-NC-2": "LOW"
    }
   },
   {
    "gpu": "NVIDIA B300 SXM6 AC",
    "vram_gb": 288,
-   "secure_price": "10.49",
+   "secure_price": "9.29",
    "bookable_in": {
     "EU-NL-1": "LOW",
     "EUR-IS-1": "LOW",
     "US-WA-2": "LOW"
    }
+  },
+  {
+   "gpu": "NVIDIA B300 SXM6 PC",
+   "vram_gb": 288,
+   "secure_price": "9.29",
+   "bookable_in": {}
   }
  ],
  "budget": {
   "authorization": "owner 26 Nov 2026 (final): the whole positive RunPod balance",
-  "balance_usd": "6.3083564382",
-  "planned_hourly_usd": "2.19",
+  "balance_usd": "10.5286682127",
+  "planned_hourly_usd": "1.09",
   "max_hourly_price_usd": "2.19",
   "max_pods": 1,
-  "window_usd": "0.73",
-  "stop_margin_usd": "0.073",
-  "required_usd": "0.803",
-  "affordable_usd": "6.3083564382",
+  "window_usd": "0.3633333333333333333333333333",
+  "stop_margin_usd": "0.03633333333333333333333333333",
+  "required_usd": "0.3996666666666666666666666666",
+  "affordable_usd": "10.5286682127",
   "shortfall_usd": "0",
   "historical_spend_usd": "5.3673535",
   "historical_task_spend_usd": "1.564145",

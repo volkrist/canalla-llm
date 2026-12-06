@@ -1,0 +1,70 @@
+{
+ "cdp": "http://127.0.0.1:9243",
+ "initial": {
+  "items": 1068,
+  "clientHeight": 260,
+  "scrollHeight": 16020,
+  "scrollTop": 15760,
+  "maxScroll": 15760,
+  "panelBottom": 718,
+  "composerTop": 805,
+  "composerVisible": true,
+  "jump": false
+ },
+ "manual_top_after_wait": {
+  "items": 1068,
+  "clientHeight": 260,
+  "scrollHeight": 16020,
+  "scrollTop": 0,
+  "maxScroll": 15760,
+  "panelBottom": 718,
+  "composerTop": 834,
+  "composerVisible": true,
+  "jump": true
+ },
+ "manual_stays": true,
+ "jump_visible": true,
+ "wheel": {
+  "items": 1068,
+  "clientHeight": 260,
+  "scrollHeight": 16020,
+  "scrollTop": 600,
+  "maxScroll": 15760,
+  "panelBottom": 718,
+  "composerTop": 834,
+  "composerVisible": true,
+  "jump": true
+ },
+ "wheel_moves": true,
+ "keyboard": {
+  "end": 15760,
+  "home": 0,
+  "pagedown": 227
+ },
+ "keyboard_works": true,
+ "jump_visible_at_top": 1,
+ "jumped": {
+  "items": 1068,
+  "clientHeight": 260,
+  "scrollHeight": 16020,
+  "scrollTop": 15760,
+  "maxScroll": 15760,
+  "panelBottom": 718,
+  "composerTop": 805,
+  "composerVisible": true,
+  "jump": false
+ },
+ "jump_works": true,
+ "composer_clear": true,
+ "composer_textbox": 1,
+ "checks": {
+  "renders_1000_events": true,
+  "own_scroll_area": true,
+  "manual_position_kept": true,
+  "wheel": true,
+  "keyboard": true,
+  "jump_button": true,
+  "composer_clear": true
+ },
+ "verdict": "PASS"
+}

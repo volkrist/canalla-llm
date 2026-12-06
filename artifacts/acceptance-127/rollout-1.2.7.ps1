@@ -14,7 +14,7 @@ param(
   [switch]$Check,
   [switch]$Apply,
   [string]$Installer = 'apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe',
-  [string]$ExpectSha256 = '42716e4c4b30f0d39f2aecace2749883f0b9399aa5298d786199873d1c476f52',
+  [string]$ExpectSha256 = '12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701',
   [string]$ExpectVersion = '1.2.7',
   [string]$OutFile = 'artifacts\acceptance-127\rollout-check.json'
 )
@@ -65,7 +65,7 @@ if (Test-Path -LiteralPath $db) {
   $baseline = & $py (Join-Path $repo 'artifacts\acceptance-127\production-baseline.py') | ConvertFrom-Json
   Add-Check 'production.integrity' ($baseline.integrity -eq 'ok') $baseline.integrity
   Add-Check 'production.foreign_keys' ($baseline.foreign_key_violations -eq 0) "$($baseline.foreign_key_violations)"
-  Add-Check 'production.alembic' ($baseline.alembic -eq '0016') $baseline.alembic
+  Add-Check 'production.alembic' ($baseline.alembic -in @('0016', '0019')) ("{0}" -f $baseline.alembic)
   $report.production_counts = $baseline.counts
   $report.production_alembic = $baseline.alembic
 }

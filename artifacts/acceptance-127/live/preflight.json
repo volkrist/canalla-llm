@@ -1,10 +1,10 @@
 {
- "at": "2026-11-24T12:10:46.521747+00:00",
+ "at": "2026-12-06T04:09:02.767426+00:00",
  "credential_present": true,
  "volume_id": "uwgeaie5b0",
  "datacenter": "US-TX-3",
  "min_vram_gb": 48,
- "balance_usd": "12.5598385918",
+ "balance_usd": "3.7056849201",
  "current_spend_per_hr": "0.01",
  "pods": [],
  "pods_active": [],
@@ -27,14 +27,16 @@
    "price_per_hour": "0.59",
    "available_in": {
     "CA-MTL-1": "LOW",
-    "EU-SE-1": "LOW"
+    "EU-SE-1": "MEDIUM"
    }
   },
   {
    "gpu": "NVIDIA RTX A6000",
    "vram_gb": 48,
    "price_per_hour": "0.69",
-   "available_in": {}
+   "available_in": {
+    "EU-SE-1": "LOW"
+   }
   },
   {
    "gpu": "NVIDIA L40",
@@ -51,11 +53,47 @@
  ],
  "tx3_or_mo1": [
   {
+   "gpu": "NVIDIA L40S",
+   "vram_gb": 48,
+   "price_per_hour": "1.09",
+   "available_in": {
+    "OC-AU-1": "LOW",
+    "US-MO-1": "LOW",
+    "US-TX-3": "LOW",
+    "US-TX-4": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA A100 80GB PCIe",
+   "vram_gb": 80,
+   "price_per_hour": "2.09",
+   "available_in": {
+    "CA-MTL-3": "LOW",
+    "EU-RO-1": "LOW",
+    "US-KS-2": "LOW",
+    "US-MO-1": "LOW"
+   }
+  },
+  {
+   "gpu": "NVIDIA A100-SXM4-80GB",
+   "vram_gb": 80,
+   "price_per_hour": "2.19",
+   "available_in": {
+    "EU-RO-1": "LOW",
+    "EUR-IS-1": "LOW",
+    "US-KS-2": "LOW",
+    "US-MD-1": "MEDIUM",
+    "US-MO-1": "LOW",
+    "US-WA-1": "LOW"
+   }
+  },
+  {
    "gpu": "NVIDIA H100 80GB HBM3",
    "vram_gb": 80,
    "price_per_hour": "4.39",
    "available_in": {
     "AP-IN-1": "LOW",
+    "AP-IN-2": "LOW",
     "AP-JP-1": "LOW",
     "CA-MTL-1": "LOW",
     "EU-FR-1": "LOW",
@@ -64,19 +102,24 @@
     "EUR-NO-2": "LOW",
     "US-CA-2": "LOW",
     "US-GA-2": "LOW",
-    "US-MO-1": "LOW",
+    "US-MO-1": "MEDIUM",
     "US-NE-1": "LOW"
    }
   }
  ],
  "budget": {
-  "series_cap_usd": "5.00",
-  "series_spent_usd": "0.4298",
-  "series_remaining_usd": "4.5702",
-  "reserve_usd": "8.50",
-  "balance_usd": "12.5598385918",
-  "above_reserve_usd": "4.0598385918",
-  "affordable_usd": "4.0598385918"
+  "authorization": "owner 26 Nov 2026 (final): the whole positive RunPod balance",
+  "balance_usd": "3.7056849201",
+  "planned_hourly_usd": "0.5",
+  "max_hourly_price_usd": "2.19",
+  "window_usd": "0.1666666666666666666666666667",
+  "stop_margin_usd": "0.01666666666666666666666666667",
+  "required_usd": "0.1833333333333333333333333334",
+  "affordable_usd": "3.7056849201",
+  "shortfall_usd": "0",
+  "historical_spend_usd": "5.3673535",
+  "verdict": "GO",
+  "reasons": []
  },
  "blockers": [],
  "verdict": "READY_FOR_ONE_POD"

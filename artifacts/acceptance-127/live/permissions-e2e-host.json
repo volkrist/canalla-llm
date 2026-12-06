@@ -1,9 +1,9 @@
 {
  "kind": "native-host permission chain in the real Tauri window",
  "window": "shipped frontend bundle, staging data root, real device host",
- "chat": "d8436eb8-bdd1-47e2-bc52-8e40a453ca13",
+ "chat": "43431060-057e-40e7-b45c-0667589955f7",
  "steps": [
-  "chat d8436eb8-bdd1-47e2-bc52-8e40a453ca13",
+  "chat 43431060-057e-40e7-b45c-0667589955f7",
   "device online",
   "chat selected in the window",
   "allow once: dialog closed, tool completed, file written",

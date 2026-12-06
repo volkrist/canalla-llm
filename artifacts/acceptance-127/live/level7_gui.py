@@ -36,7 +36,10 @@ PASSWORD = "stage-password-127"
 # acceptance cap: it is set high enough that a 40-minute window cannot be stopped mid-generation,
 # and still well below the balance read by the gate.
 AUTHORIZED_MAX_HOURLY = Decimal("2.19")
-AUTHORIZED_SESSION_BUDGET = Decimal("6.00")
+# The real RunPod balance is the only cumulative limit (owner, 26 Nov 2026). A top-up landed
+# during this acceptance ($10.71 live), so the session is bounded well below it rather than at the
+# $0.72 that was sized for the pre-top-up $0.78; the watchdog still caps wall clock.
+AUTHORIZED_SESSION_BUDGET = Decimal("3.00")
 PROMPT = (
     "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл "
     "test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат."
@@ -176,11 +179,18 @@ def click_allow(page) -> None:
 
 
 def send(page, prompt: str) -> None:
-    """Send one message as the user would, from whatever chat is open.
+    """Send one message as the user would, from a fresh chat.
 
-    No «New Chat» press: that button is not always mounted (a task panel or a collapsed sidebar
-    replaces it) and its absence used to abort the run. The composer is the only thing needed.
+    A restored chat can still show a failed prior task and swallow the new send; starting a new
+    chat is what a user does and it keeps the LEVEL 7 proof on its own task.
     """
+    button = page.get_by_role("button", name="New Chat")
+    if button.count():
+        try:
+            button.first.click(force=True)
+            page.wait_for_timeout(1200)
+        except Exception:  # noqa: BLE001 - the composer check below is the fallback
+            pass
     if not page.get_by_role("textbox", name="Сообщение", exact=True).count():
         page.reload()
         page.wait_for_timeout(4000)

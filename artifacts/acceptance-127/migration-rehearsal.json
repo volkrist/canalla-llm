@@ -16,19 +16,19 @@
  "copy": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-migration-rehearsal\\root\\data\\alex.db",
  "sidecar": {
   "path": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\apps\\desktop\\src-tauri\\sidecar\\alex-backend\\alex-backend.exe",
-  "sha256": "7ecb4ae9f47a3015734f8881654ac2e3e1d7b7913b11924466c73a74a96a2263"
+  "sha256": "d60af2b58743f6cd751820a29cc18893d1b498744b2cd52d4c7a6ebcf3d2c516"
  },
- "snapshot_sha256": "dd3bc853dffaffdd49e15151b20654c41d4cfeb8b0273ecf5ae008bcd14587ba",
+ "snapshot_sha256": "605ebc2cd43f32595ae9fa63fc5a5270e97c9bc8a545be030b7ef5d2a4b7a1dd",
  "steps": [
   "baseline {'users': 2, 'chats': 56, 'messages': 135, 'projects': 1, 'memories': 2, 'tasks': 31, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0016', 'tables': 31}",
-  "snapshot sha256 dd3bc853dffaffdd49e15151b20654c41d4cfeb8b0273ecf5ae008bcd14587ba bytes 8245248",
+  "snapshot sha256 605ebc2cd43f32595ae9fa63fc5a5270e97c9bc8a545be030b7ef5d2a4b7a1dd bytes 8245248",
   "first start health {'status': 'ok', 'provider': 'llamacpp', 'llm_ready': False, 'product': 'alex-llm', 'version': '1.2.7', 'runtime_protocol_version': 1, 'instance': None}",
   "after {'users': 2, 'chats': 56, 'messages': 135, 'projects': 1, 'memories': 2, 'tasks': 31, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0019', 'tables': 32}",
   "messages compared row by row: 135 identical, chats: 56 identical",
   "second start health {'status': 'ok', 'provider': 'llamacpp', 'llm_ready': False, 'product': 'alex-llm', 'version': '1.2.7', 'runtime_protocol_version': 1, 'instance': None}",
   "after second start {'users': 2, 'chats': 56, 'messages': 135, 'projects': 1, 'memories': 2, 'tasks': 31, 'integrity': 'ok', 'foreign_key_violations': 0, 'alembic': '0019', 'tables': 32}",
-  "migration record {'app_version': '1.2.7', 'at': '2026-12-05T13:02:09.837628+00:00', 'backup': '20261205T130209Z-pre_upgrade', 'from': '0016', 'result': 'ok', 'to': '0019'}",
-  "pre-upgrade backups {'backups\\\\20261205T130209Z-pre_upgrade\\\\manifest.json': '57867cd9ebdeb6f3ad53bb108ec1bab712cf456e86e130df1f5c94c406ef2f42'}"
+  "migration record {'app_version': '1.2.7', 'at': '2026-12-06T06:58:55.046151+00:00', 'backup': '20261206T065853Z-pre_upgrade', 'from': '0016', 'result': 'ok', 'to': '0019'}",
+  "pre-upgrade backups {'backups\\\\20261206T065853Z-pre_upgrade\\\\manifest.json': 'be0e5d702a080a164ef60bbd182137910d908531b30ba1ab0ca54690f3ee6937'}"
  ],
  "verdict": "PASS"
 }

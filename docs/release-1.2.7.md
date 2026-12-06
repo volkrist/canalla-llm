@@ -1,44 +1,70 @@
 # Canalla LLM 1.2.7 — release notes and checklist
 
-1.2.7 is the release after 1.2.6. It hardens the autonomous path the product promises — a real
-model that plans, acts with tools, builds and verifies its own result — and it changes the
-signing policy: the Windows installer ships **unsigned by Authenticode** by explicit owner
-decision, while every integrity, security and operability check stays in place.
+1.2.7 is the release after 1.2.6. It removes the fixed task budgets that stopped autonomous work
+early, makes permissions and file access usable in normal development, keeps a long task alive
+across context compaction and restarts, and hardens the browser/verification paths found in LIVE
+use. Authenticode remains **waived by the owner**; the Tauri updater signature is still required.
 
-- Branch: `feature/canalla-1.2.7-autonomous-agent`
-- Installer: `Canalla LLM_1.2.7_x64-setup.exe`
-- Updater signature: **production key `9B328EFF111D1FB2`** (minisign, `.sig` next to the installer)
+- Branch: `feature/canalla-1.2.7-overnight`
+- Product commit: `9a4575fa863af7f55b91ece1c3564df681b03068`
+- Installer: `Canalla LLM_1.2.7_x64-setup.exe`, **94 903 040 bytes**
+  `sha256:12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701`
+- Desktop `alex-llm.exe`: 6 054 912 bytes
+  `sha256:d91c0cac6d8e70c401c5846e8fe92e641d20bb301944792fe39d240140620b37`
+- Backend sidecar `alex-backend.exe`: 23 661 460 bytes
+  `sha256:d9ecea20e9cf38eb0f828015b54c910f88d7fd2a82d00afb711bc42ee0da380f`
+- Sidecar source digest: `800473df09cc39baf9754cecc7b6647d65499a1fedad81f3e5ce95f53df7e356`
+  (171 source files)
+- Updater signature: production key `9B328EFF111D1FB2` (minisign, `.sig`)
 - Authenticode: **WAIVED_BY_OWNER — NOT A RELEASE BLOCKER**
-- Runtime protocol and Gateway protocol: both still `1`
-- Migrations: head `0017`, no new revision in this release
+- Migrations: head **0019**
+- Runtime protocol and Gateway protocol: both `1`
+- **VM interactions in this release session: 0.** All acceptance ran on the native Windows host
+  and real RunPod compute. VirtualBox/VMware/Hyper-V/WSL2/Sandbox/QEMU were not started, opened,
+  queried or used.
 
 ## 1. What changed for a user
 
-**The agent has to prove its own work.** A task used to be able to close as `COMPLETED` on the
-strength of a green test run alone. A real LIVE run did exactly that: it wrote, ran and served an
-application, and the provenance record still said `INCOMPLETE_TRACE`, because the model never
-called the independent verifier and nothing else asked it to. The controller now owes that step
-itself: after the project's tests pass it calls `verify_result` with checks derived from the files
-the task actually wrote and from the project's own test command. Any later edit makes the check
-owed again, so a stale verification cannot close a task.
+**No fixed task budget.** A task is no longer killed at 40 tool calls, 20 files or 30 minutes. The
+four limits are the owner's own settings (tools, files, duration, plan revisions); each has a
+"No fixed limit" mode, which is what the task executor uses when the value is `null`. The old
+`40/40`, `20`, `30 min` denominators are not shown when no limit exists. Physical limits (model
+context, disk, provider, money policy) still apply.
 
-**The tests run where the project keeps them.** A model that builds `taskdesk/app/__init__.py`
-with `taskdesk/tests/` runs `pytest` from `taskdesk/`, not from the workspace root, because the
-backend is installed editable as `app` and shadows the project's own package at the root. The
-forced retest and the acceptance check now pick the directory the tests live in, which is the
-difference between a passing suite and a reported `ImportError`.
+**Long tasks continue.** Checkpoints, plan preservation, tool-result preservation, restart
+recovery, automatic context compaction before the physical window is exhausted, and pause/stop/
+resume are in the task executor. Compaction keeps the original request, the owner's constraints,
+the plan, completed steps, essential results, changed files, errors and remaining actions; the
+same task id continues and completed tool calls are not replayed.
 
-**Evidence survives the run.** A LIVE workspace lives in `%TEMP%` and Windows deletes it, so the
-verifier could not be re-run against the project a model produced and the run's `TOOL_RESULT`
-rows were never exported. Runs now snapshot the produced sources into the evidence directory and
-write the whole provenance journal, so a finished run can be re-read and audited afterwards. The
-free self-test also writes to its own directory instead of a paid run's evidence folder.
+**File access and permissions.** `ask`, `remember`, trusted workspace and category-wide autonomy
+are real; a category approval covers the whole scope instead of one dialog per file. Absolute,
+relative, Unicode, spaced and cross-directory paths are handled; a refusal carries the real path,
+tool, rule and reason instead of one generic sentence. The "all files the user can read" mode is an
+explicit owner choice and is never widened silently.
 
-**Module-scope and settings fixes found by the paid series.** `install_software` only fires on an
-explicitly named package; a transient provider `404` no longer closes a session as
-`external_stop` (which had created a second Pod); an empty Pod list is confirmed by a second read
-(a single empty list had produced a false `CLEAN`); tool arguments that were not valid JSON are
-no longer echoed back to the model (which made llama.cpp answer non-2xx).
+**Tool self-provisioning (P3).** DISCOVER → SELECT → VERIFY SOURCE → INSTALL → VERIFY → EXECUTE →
+CONTINUE. `which`/PATH discovery, project-local Python venv + pip, npm and winget are used; the
+installed tool is positively verified before use. No unknown executable, no disabled Defender/
+Firewall/UAC/TLS, no global production dependency change.
+
+**Real web research and Tor.** Search, fetch and browser are separate. A single `web_fetch` is not
+reported as research; multiple sources, dates, deduplication, retry/backoff and a report with links
+are required. Tor is split into connection, SOCKS5h proof, fetch and search; the search provider is
+Ahmia (clearnet and onion). A Tor choice never silently falls back to clearnet.
+
+**Browser evidence.** `browser_gui` now re-roots a screenshot directory that points outside the
+workspace into `<workspace>/gui` instead of discarding the whole session; GUI evidence is kept.
+
+**No-progress detection.** An identical failing `verify_result` is no longer marked as progress; a
+repeat is blocked and the controller replans instead of looping. A coding request parked by a
+compute price change resumes as a **task with tools**, not as a text-only chat, and cannot close as
+`COMPLETED` with zero work.
+
+**The whole task history is returned.** The detail endpoint used to truncate at 80 events; it now
+returns the complete history (1068 events verified in the real window), with the panel's own
+bounded scroll area, wheel/keyboard scrolling, a "return to newest" button and no overlap with the
+composer.
 
 ## 2. Install and upgrade
 
@@ -47,13 +73,18 @@ installs into `%LOCALAPPDATA%\Programs\Canalla LLM\`, and never touches the data
 (`%LOCALAPPDATA%\Alex LLM\`), Windows Credential Manager, the Gateway enrollment or the saved
 Compute Preferences.
 
-1.2.6 → 1.2.7 is a no-op migration (head `0017` in both). The sidecar stamp, the packaged
-`ALEX_GATEWAY_URL` and the updater signature are verified by `scripts/release-gate.py` before an
-artifact is called a candidate.
+The controlled rollout in this release performed:
+
+1. a verified local rollback point (1.2.6 program + online SQLite snapshot, data root only);
+2. a product-verified pre-upgrade backup (label `pre-1.2.6-install`, schema 0016);
+3. the 1.2.6 → 1.2.7 upgrade with `0016 → 0019` and a pre-upgrade backup inside the data root;
+4. after the three LIVE-discovered fixes, a same-version re-install of the final artifact over
+   1.2.7 with a second verified backup and no data loss.
+
+Production data before and after the final install: **2 users, 56 chats, 135 messages, 31 tasks,
+2 memories**, integrity `ok`, foreign-key violations `0`, Alembic `0019`.
 
 ## 3. Signing policy (owner decision, 15 Nov 2026)
-
-The owner has decided, finally:
 
 1. Authenticode is **not** a release blocker: `WAIVED_BY_OWNER`.
 2. No certificate and no signing service is purchased.
@@ -61,124 +92,89 @@ The owner has decided, finally:
 4. Every integrity, security and operability check of the installer is kept.
 5. This decision is not revisited.
 
-What that means in practice:
-
 | Check | Status |
 |---|---|
-| Authenticode publisher signature | **not required** (waived). Windows SmartScreen may warn on first run. |
-| Tauri **updater** signature (`.sig`, minisign) | **still required** — the client refuses an update it cannot verify. Production key `9B328EFF111D1FB2`. |
-| Installer SHA-256 recorded and published | **required** |
-| Artifact name/version bind to the checkout | **required** (`release-gate.py verify-artifact`) |
-| Signature trusted comment binds the artifact name | **required** |
-| `ALEX_GATEWAY_URL` baked into the client | **required** |
-| Sidecar stamp matches the source tree | **required** |
-| Packaged backend runs without Python | **required** (`verify_sidecar_standalone.py`) |
-| Backup / upgrade / restore smoke | **required** on a clean VM (procedure: `acceptance-clean-vm-1.2.1.md`) |
+| Authenticode publisher signature | **not required** (waived); SmartScreen may warn |
+| Tauri **updater** signature (`.sig`, minisign) | **required and present** — production key `9B328EFF111D1FB2` |
+| Installer SHA-256 recorded | `12efb376…` |
+| Sidecar stamp matches the source tree | `800473df…`, 171 files |
+| `ALEX_GATEWAY_URL` baked into the client | `https://gateway.12testers.store` |
+| Packaged backend runs without Python | yes (packaged onedir sidecar) |
 
-The waiver removes one procurement dependency, not the integrity chain: a user can still verify
-what they downloaded by SHA-256, and the application still refuses an unsigned update package.
+## 4. Acceptance performed on this build
 
-## 4. Acceptance performed for this candidate
+| Gate | Result | Evidence |
+|---|---|---|
+| `release-gate.py candidate` (one run, 22 steps) | **PASS — 0 FAIL, 0 BLOCKED** | `artifacts/release-gate-1.2.7-9a4575f.txt` |
+| Backend pytest | **1328 passed, 4 skipped** | this session |
+| Gateway pytest | PASS | gate |
+| Rust `cargo check` + `test` | PASS | gate |
+| Vitest / TypeScript / Prettier / Vite | PASS | gate |
+| Playwright | PASS | gate |
+| Ruff (check + format) | PASS | gate |
+| `artifact.sha256` / key id / Ed25519 / signed name | PASS | gate |
+| Gateway URL in the packaged exe | PASS | gate (`artifact.gateway_url`) |
+| **UNIT** — unlimited task policy, verify-loop guard, parked-coding classification, 1000-event detail, screenshot re-rooting | PASS | `tests/test_093_reliability.py`, `tests/test_autonomous_tasks.py`, `tests/test_on_demand_ai.py`, `tests/test_127_compaction*.py` |
+| **OFFLINE E2E** — 47 tool calls / 45 files, `tools_max:null`, `files_max:null` | PASS | `artifacts/acceptance-127/live/long-task-e2e.json` |
+| **OFFLINE E2E** — category permission: one dialog, later tasks zero dialogs, revocation asks again | PASS | `permissions-task-e2e.json` |
+| **NATIVE HOST** — allow-once, unscoped remember refusal, cancel writes nothing | PASS | `permissions-e2e-host.json` |
+| **NATIVE HOST** — 1068-event history: wheel, keyboard, jump button, manual position, composer clear | PASS | `scroll-1000.json` |
+| **REAL NETWORK** — `web_search` (5 sources), `web_fetch`, `tor_fetch` over a verified SOCKS5h chain | PASS | `network-tools-check.json` |
+| **REAL NETWORK** — Tor Search (Ahmia) | PASS on build `406c55d9`; **EXTERNAL_PROVIDER_BLOCKED** on the final build: Ahmia redirects its GET search to the homepage (`tor_search_failed` twice, `tor_fetch` still 200) | `network-tools-check.json` (both attempts) |
+| **MODEL-DRIVEN LIVE** — LEVEL 7: real window, real Qwen, kill, restart, same Pod, same task, Resume, new model responses/tool ids, pytest, evidence, exactly one COMPLETED | **PASS** (task `c3b01382…`, Pod adopted) | `level7-live.json` |
+| **MODEL-DRIVEN LIVE** — capabilities: research (3 real sources, 4060 chars), repair (3 tests), security (SQL parameterised, secret from env, 1748-char report), computer (3 screenshots, `Example Domain`), memory (codename survives a backend kill) | **PASS ×5** | `capabilities-live.json` |
+| **MODEL-DRIVEN LIVE** — one task with >50 tool calls | PASS — research task, 51 calls | `capabilities-live.json` |
+| **MODEL-DRIVEN LIVE** — P3 install/verify/use in a project venv (`requests 2.34.2`) | PASS | `toolchain_check.py` output |
+| **MODEL-DRIVEN LIVE** — non-destructive audit of `https://12testers.store/` (CSP, HSTS, X-Frame-Options, TLS, HTTPS observed; 3279-char report) | PASS | `audit-live.json` |
+| **PRODUCTION** — 1.2.6 → 1.2.7 upgrade, migration `0016 → 0019`, data preserved | PASS | `rollout-check.json` (`UPGRADED`) |
+| **PRODUCTION** — final artifact re-install over 1.2.7, data preserved | PASS | `rollout-check.json` (`UPGRADED`) |
+| **PRODUCTION** — restart: close → port free → relaunch → 1.2.7, window `Canalla LLM`, Tor 100%, device heartbeat 200 | PASS | `post-release-restart.ps1`, `tor.log`, `backend.log` |
+| **PRODUCTION** — Desktop/Start Menu shortcuts target the new install | PASS | `post-release-check.ps1` |
 
-All of the following ran on this branch at the commit recorded in the release gate
-(`e78ca91`, artifact `ec47412e…`).
+### Honest limits of this acceptance
 
-| Gate | Result |
-|---|---|
-| `release-gate.py candidate` (one run, 22 steps) | **PASS — 0 FAIL, 0 BLOCKED** (log: `artifacts/release-gate-1.2.7-final.txt`) |
-
-> The artifact was built and gated at `61102fe`; the log records that commit binding. Later
-> commits on this branch touch documentation and evidence only, never the packaged bytes.
-> Final artifact: 96 568 902 bytes, `sha256:ec47412e2dd01ca2b0438447ff1fa512ec606031c30b845f5b2ec63deed4d103`
-> (uninstall hook + research CA bundle; `artifacts/release-gate-1.2.7-research-fix.txt`).
-| Backend pytest | **1184 passed, 1 skipped** |
-| Backend ruff (`check` + `format --check`) | PASS (245 files) |
-| BasedPyright, shipped code (`apps/backend/app`, `apps/gateway/gateway`) | **0 errors, 0 warnings, 153 files** |
-| Version consistency (backend, Tauri, npm, locks) | **9/9 PASS** at `1.2.7` |
-| Vitest | **328 passed** |
-| TypeScript (`tsc -b`), Prettier, Vite build | PASS |
-| Playwright | **25 passed** |
-| `cargo test` | **134 passed** (40 host-loop, 78 desktop, 16 updater; 2 network-ignored) |
-| `npm audit --omit=dev` | 0 vulnerabilities |
-| GPU monitor self-test | **66/66 PASS** |
-| Live acceptance self-test (`live_acceptance.py --self-test`) | **31/31 PASS** |
-| `acceptance-live-rc-final.py --self-test` | **28/28 PASS** |
-| `acceptance-post-release-1.1.0.py --self-test` | **16/16 PASS** |
-| Watchdog self-test | PASS |
-| Deployed Gateway `--dry-run` | **PASS** — fresh enrollment, compute status, balance, typed `price_limit`, malformed policy rejected, **no Pod**; the bounded search window closed to `offline` |
-| Installed always-ready (`e2e/always-ready.mjs`) | **PASS** — Computer and Tor green on launch, after relaunch and after a real sidecar kill; one device, same `device_id` |
-| Installer build (`production-signing.ps1 -Action Build`) | **PASS** — updater-signed by the production key |
-| `release-gate.py verify-artifact` | **PASS** (8/8 steps: name, SHA-256, key id, Ed25519, signed name, Gateway URL, commit) |
-| Installer PE metadata | `FileVersion 1.2.7`, `ProductVersion 1.2.7`, `ProductName Canalla LLM`, `Signature NotSigned` (waived) |
-| Packaged sidecar standalone | **PROOF_PASS** — `/health` ok, no Python, no repo, clean shutdown |
-| **Linux runtime** (Ubuntu 24.04, WSL2) | **10/10 PASS** — the packaged Linux backend answers `/health` with an empty `PATH`, reports 1.2.7, the bundled Tor 0.4.9.16 proves a real SOCKS5h circuit, survives being killed and recovers with a fresh proof, and leaves no daemon behind |
-| **Upgrade 1.2.6 → 1.2.7 with real 1.2.6 data** | **PASS** — the installer replaced the binaries (version 1.2.7), and a sidecar started against a database created by 1.2.6 migrated `0016 → 0017` with a verified pre-upgrade backup; the user and the chat row survived |
-| **Rollback after the migration** | **refused, safely** — the restored 1.2.6 sidecar on the 0017 database exits `16` with `ALEX_RUNTIME_ERROR database_ahead`, records `refused_database_ahead`, leaves the database untouched and writes no pointless backup |
-| **Clean installation** (genuinely clean Windows 11 in the acceptance VM) | **PASS** — installer fetched into the guest and verified by SHA-256, exit 0, product 1.2.7, sidecar/Tor/host-loop present, registry 1.2.7, desktop and Start Menu shortcuts; first run reached owner onboarding and the workspace |
-| **Clean-install first run and restart** | **PASS** — `/health` 1.2.7 twice on the same data root; the database was created and survived the restart; no leftover processes |
-| **Clean-install uninstall** | **PASS** — exit 0, program directory removed, registry entry removed, data root preserved, no processes left |
-| **Windows CI on a free GitHub runner** | `CI` dispatches on `windows-latest`: **7/7 jobs PASS** (developer gate, native gate, frontend E2E, Tor runtime, llama runtime, installer build); `Linux gate` 7m05s PASS |
-| Production 1.2.6 database | unchanged (2 users / 54 chats / 120 messages / 63 devices / 30 tasks, integrity ok, 0 FK); the installed build was restored to the exact pre-test SHA-256 |
+- **A single model-driven task longer than 30 minutes was not produced.** The executor has no
+  fixed time limit (`seconds_max:null`); the deterministic long task completed 45 files in 40 s and
+  the LIVE batch ran much longer in total. The duration criterion is therefore **NOT_PROVEN** as a
+  single >30-minute LIVE task — the wall clock was not altered to fake it.
+- **Tor Search on the final build is externally blocked.** The Tor transport is verified
+  (`socks5h`, `local_dns:false`, `verified_chain:true`), `tor_fetch` of the Ahmia onion returns a
+  real page, but Ahmia redirects `/search/?q=…` to its homepage; two bounded attempts produced
+  `tor_search_failed`. A real Tor Search PASS exists on build `406c55d9`; a lawful alternate
+  provider has not been shipped yet.
+- **The >50-action criterion** is met by one LIVE research task (51 calls); the separate 45-file
+  task is deterministic by design.
+- The **12testers.store** audit is black-box: the source repository was not available to the
+  staging workspace, and the report says so. No production data was changed and no third-party
+  system was scanned.
+- WM-07 (TinyFish Browser live lifecycle) and CD-08 (stale-SHA coverage) remain open.
+- Web chips report `configured`, not `ready`, because TinyFish has no health probe. Tor is `ready`
+  only with a persisted SOCKS5h proof; Computer is `ready` on a live heartbeat.
 
 ## 5. Release checklist
 
-- [x] Version bumped to `1.2.7` in the backend, the Tauri config, npm and both locks
-- [x] Sidecar rebuilt from this tree; `build-stamp.json` current (161 source files)
-- [x] Installer built: `Canalla LLM_1.2.7_x64-setup.exe`
-- [x] Updater signature present and verified against the production public key
-- [x] SHA-256 recorded in `artifacts/SHA256SUMS-1.2.7.txt`
-- [x] Package gateway URL baked and verified
-- [x] Free CI on the release commit (backend, gateway, frontend, Rust, acceptance self-tests)
-- [x] Linux runtime acceptance on Ubuntu 24.04 (packaged backend + bundled Tor)
-- [x] Upgrade with real 1.2.6 data and the rollback refusal behaviour
-- [x] **Clean install, first run, restart, uninstall** on a genuinely clean Windows 11 in the acceptance VM
-- [x] Windows `CI` on `windows-latest`: **7/7 jobs**; `Linux gate` PASS
-- [x] Deployed Gateway dry run (no Pod, no spend)
-- [x] Production database untouched and the installed build restored
-- [x] `release-gate.py candidate` on the artifact: **22 steps, 0 FAIL, 0 BLOCKED**
-- [x] Clean-VM install / first run / restart / uninstall — **PASS** in VirtualBox `Canalla-127-Acceptance`
-      (Windows 11 Enterprise Evaluation build 26100); evidence in `artifacts/acceptance-127/clean-install/`
-- [ ] Installed **upgrade** and **rollback** on a clean VM (procedure `acceptance-clean-vm-1.2.1.md`)
-- [ ] Ubuntu runtime acceptance (`scripts/acceptance-linux-runtime.sh`; needs a Linux host)
-- [ ] Publication — **requires a separate owner authorization**; `release-gate.py publish` refuses
-- [x] Authenticode — **WAIVED_BY_OWNER**, removed from the blocker list
+- [x] Version `1.2.7` in backend, Tauri, npm and locks
+- [x] Sidecar rebuilt from this tree; stamp current (`800473df…`, 171 files)
+- [x] Desktop and NSIS installer rebuilt from the final commit
+- [x] Updater signature present and verified (`9B328EFF111D1FB2`)
+- [x] Installer SHA-256 recorded in `artifacts/release-1.2.7/SHA256SUMS-1.2.7.txt`
+- [x] Gateway URL baked and verified
+- [x] Full release gate: 22 steps, 0 FAIL, 0 BLOCKED
+- [x] LEVEL 7 LIVE and the five capability scenarios on the final binary
+- [x] 1000-event history in the real window on the final binary
+- [x] Rollback point + verified backups before both installs
+- [x] Controlled upgrade and re-install with data preservation
+- [x] Post-release restart, Tor, Computer, shortcuts and data
+- [x] Authenticode — **WAIVED_BY_OWNER**
+- [x] VM interactions — **0**
+- [ ] Tor Search provider on the final build — external Ahmia block
+- [ ] A single >30-minute model-driven task — not produced
 
-## 6. Honest limitations of this release
+## 6. Documentation map
 
-- **Autonomy LEVEL 6 and 7 are not proven.** LEVEL 1–4 are proven by a real LIVE; LEVEL 5 is
-  proven within a run; LEVEL 6 needs one completed run where the independent checks and
-  `REAL_MODEL_CONFIRMED` provenance agree, and the paid batch ended at `PAID_BATCH_EXHAUSTED`
-  ($0.358 left, below the useful window). The missing link is now closed in code and covered by
-  tests, but a test is not a LIVE.
-- **A side-by-side installation is not possible.** The NSIS installer ignores a `/D=<dir>`
-  override and installs to `%LOCALAPPDATA%\Programs\Canalla LLM`, replacing the installed build.
-  Two copies of Canalla on one account are therefore unsupported; the data root is still never
-  touched, and restoring a previous build is a file copy of its program directory.
-- **A database written by a newer build is refused, not downgraded.** Rolling back to 1.2.6 after
-  1.2.7 migrated the database exits with `16` and `database_ahead`. That is deliberate: Alembic
-  cannot move a schema backwards, and refusing loudly (with the database untouched) is the only
-  honest answer. Restore the pre-upgrade backup to go back.
-- **The clean-VM run has no model.** VirtualBox and the free Windows 11 Enterprise Evaluation ISO were
-  already present; an earlier attempt failed because the Windows ISO was not attached to a drive, so
-  the "clean" install was really done on the host with the programme renamed aside. That gap is
-  closed: Windows 11 build 26100 was installed in the VM, the installer was fetched into the guest
-  and verified by SHA-256, and install, first run, owner onboarding, restart, data survival and
-  uninstall all passed. The VM has no model and no Gateway enrollment, so **chat inference was not
-  exercised there** — that stays proven only in staging and in the real-model LIVE.
-- **Windows SmartScreen will warn** because the installer is not Authenticode-signed. That is the
-  owner's accepted trade-off, not a defect to be fixed in a later session.
-- WM-07 (TinyFish Browser live lifecycle) and CD-08 (REAL stale-SHA coverage) remain open.
-- Web chips report `configured`, not `ready`: TinyFish has no health probe. Tor is `ready` only
-  with a persisted SOCKS5h proof; Computer is `ready` on a live heartbeat.
-- Canalla still does not start itself at Windows login; the Computer host returns when Canalla is
-  launched, with the same pairing and no button.
-
-## 7. Documentation map
-
-- [CHANGELOG.md](../CHANGELOG.md) — the same changes in changelog form.
-- [release-gate.md](release-gate.md) — the gate that turns an artifact into a candidate.
-- [AI-HANDOFF.md](AI-HANDOFF.md) — the current state, commands and known limitations.
-- [compute-preferences.md](compute-preferences.md) — the money policy.
-- [gateway-deployment.md](gateway-deployment.md) — the shared service, deploy/upgrade/rollback.
-- [tor.md](tor.md), [local-computer.md](local-computer.md) — the always-ready services.
-- [installer-data-layout.md](installer-data-layout.md) — what the installer writes and what it never touches.
+- [CHANGELOG.md](../CHANGELOG.md)
+- [release-gate.md](release-gate.md)
+- [AI-HANDOFF.md](AI-HANDOFF.md)
+- [compute-preferences.md](compute-preferences.md)
+- [tor.md](tor.md), [local-computer.md](local-computer.md)
+- [installer-data-layout.md](installer-data-layout.md)

@@ -1,5 +1,5 @@
 {
- "action": "trust",
+ "action": "status",
  "base": "http://127.0.0.1:8000",
  "llm": {
   "provider": "llamacpp",
@@ -18,10 +18,10 @@
    "idle_deadline": null,
    "managed": null,
    "last_error": "gpu_unavailable",
-   "compute_state": "searching",
+   "compute_state": "offline",
    "search_active": false,
-   "search_deadline": "2026-11-22T14:24:40.317438+00:00",
-   "observed_at": "2026-11-22T14:49:09.830881+00:00",
+   "search_deadline": null,
+   "observed_at": "2026-12-06T04:11:38.113268+00:00",
    "operation_id": null,
    "last_success_at": null,
    "startup_deadline": null,
@@ -32,48 +32,35 @@
  },
  "compute": {
   "configured": true,
-  "state": "searching",
+  "state": "offline",
   "session": null,
   "can_control": true,
-  "active_generations": 1,
+  "active_generations": 0,
   "active_users": [],
   "queued_requests": 0,
   "error_code": "gpu_unavailable",
   "message": "Подходящих GPU сейчас нет в наличии. Поиск можно повторить.",
-  "server_now": "2026-11-22T14:49:11.174731+00:00",
-  "next_search_at": "2026-11-22T14:24:40.317438+00:00",
-  "quote_id": "a1dca17e-fe9a-487b-9f4f-404e4b15f8a8",
+  "server_now": "2026-12-06T04:11:38.360030+00:00",
+  "next_search_at": null,
+  "quote_id": null,
   "can_cancel_search": true,
   "preferences": {
    "selection": "automatic",
    "strategy": "balanced",
    "min_vram_gb": 48,
-   "max_hourly_price": "0.52",
-   "session_budget": "3.00",
+   "max_hourly_price": "2.19",
+   "session_budget": "6.0",
    "auto_stop_minutes": 10,
    "gpu_id": null,
    "auto_connect": false,
-   "auto_search": true,
+   "auto_search": false,
    "search_interval": 30,
    "allow_community": false,
    "wait_for_capacity": false,
-   "background_start": false
+   "background_start": false,
+   "auto_start": false
   },
-  "search_preferences": {
-   "selection": "automatic",
-   "strategy": "balanced",
-   "min_vram_gb": 48,
-   "max_hourly_price": "0.52",
-   "session_budget": "3.00",
-   "auto_stop_minutes": 10,
-   "gpu_id": null,
-   "auto_connect": false,
-   "auto_search": true,
-   "search_interval": 30,
-   "allow_community": false,
-   "wait_for_capacity": false,
-   "background_start": false
-  },
+  "search_preferences": null,
   "limits": {
    "min_vram_gb": 48,
    "max_hourly_price": 100,
@@ -146,13 +133,22 @@
   "tor_enabled": true,
   "tor_browser_mode": "auto",
   "computer_mode": "ask",
-  "workspace_roots": [],
+  "autonomy_mode": "remember",
+  "workspace_roots": [
+   "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace"
+  ],
   "device_display_name": "",
   "auto_commit": false,
-  "allow_push": false
+  "allow_push": false,
+  "task_max_tools": null,
+  "task_max_files": null,
+  "task_max_seconds": null,
+  "task_max_plan_revisions": null,
+  "access_mode": "workspace",
+  "allowed_paths": []
  },
  "backends": {
-  "generated_at": "2026-11-22T14:49:11.192048+00:00",
+  "generated_at": "2026-12-06T04:11:38.377239+00:00",
   "subsystems": {
    "ai": {
     "state": "unavailable",
@@ -164,17 +160,17 @@
      "provider": "llamacpp",
      "model": "fake-qwen",
      "configured": true,
-     "compute_state": "searching",
+     "compute_state": "offline",
      "compact_ai": "unavailable",
      "compute_search_active": false,
-     "compute_search_deadline": "2026-11-22T14:24:40.317438+00:00",
+     "compute_search_deadline": null,
      "managed": null,
      "datacenter": null,
      "idle_deadline": null,
      "operation_id": null,
      "current_stage": null,
      "started_at": null,
-     "observed_at": "2026-11-22T14:49:11.192048+00:00",
+     "observed_at": "2026-12-06T04:11:38.379246+00:00",
      "startup_deadline": null,
      "last_success_at": null,
      "readiness_valid_until": null,
@@ -196,12 +192,12 @@
     "details": {
      "computer_mode": "ask",
      "paired": true,
-     "heartbeat_age_seconds": 4.3,
+     "heartbeat_age_seconds": 3.9,
      "host_running": true,
      "device": {
       "display_name": "Windows device",
       "platform": "windows",
-      "last_seen": "2026-11-22T14:49:06.919478",
+      "last_seen": "2026-12-06T04:11:34.446198",
       "capabilities": {
        "tools": [
         "fs",
@@ -229,7 +225,7 @@
      "agent_mode": "auto",
      "browser_mode": "auto",
      "search_fetch_free": true,
-     "tor_search_configured": false
+     "tor_search_configured": true
     }
    },
    "tor": {
@@ -245,7 +241,7 @@
      "configured_port": 9050,
      "socks_listening": true,
      "verified_chain": true,
-     "verified_at": "2026-11-22T14:39:38.562831+00:00",
+     "verified_at": "2026-12-06T04:11:20.804870+00:00",
      "proof_ttl_seconds": 900,
      "method": "socks5h",
      "managed": true,
@@ -279,48 +275,19 @@
   "balance": {
    "configured": true,
    "available": true,
-   "balance_usd": "13.007060813",
+   "balance_usd": "3.7056849201",
    "account_spend_per_hr": "0.01",
-   "low": false,
+   "low": true,
    "low_threshold_usd": "5.00",
    "stale": false,
    "error_code": null,
    "message": null,
-   "fetched_at": "2026-11-22T14:48:56.499361+00:00",
-   "last_success_at": "2026-11-22T14:48:56.499361+00:00",
+   "fetched_at": "2026-12-06T04:11:26.492632+00:00",
+   "last_success_at": "2026-12-06T04:11:26.492632+00:00",
    "refresh_seconds": 15.0,
    "shared_account": true,
    "read_only": true,
    "active_session": null
   }
- },
- "put": 200,
- "put_body": "{\"search_enabled\":true,\"fetch_enabled\":true,\"default_mode\":\"auto\",\"agent_mode\":\"auto\",\"agent_enabled\":true,\"agent_run_budget\":0.25,\"agent_daily_budget\":1.0,\"agent_max_runtime\":120,\"agent_max_runs\":2,\"agent_max_steps\":20,\"browser_mode\":\"auto\",\"browser_enabled\":true,\"tinyfish_paid_task_budget_usd\":1.0,\"browser_max_sessions\":2,\"browser_max_minutes\":10.0,\"tor_mode\":\"off\",\"tor_enabled\":false,\"tor_browser_mode\":\"auto\",\"computer_mode\":\"trusted\",\"workspace_roots\":[\"C:\\\\Users\\\\Volkr\\\\AppData\\\\Local\\\\Temp",
- "saved": {
-  "search_enabled": true,
-  "fetch_enabled": true,
-  "default_mode": "auto",
-  "agent_mode": "auto",
-  "agent_enabled": true,
-  "agent_run_budget": 0.25,
-  "agent_daily_budget": 1.0,
-  "agent_max_runtime": 120,
-  "agent_max_runs": 2,
-  "agent_max_steps": 20,
-  "browser_mode": "auto",
-  "browser_enabled": true,
-  "tinyfish_paid_task_budget_usd": 1.0,
-  "browser_max_sessions": 2,
-  "browser_max_minutes": 10.0,
-  "tor_mode": "off",
-  "tor_enabled": false,
-  "tor_browser_mode": "auto",
-  "computer_mode": "trusted",
-  "workspace_roots": [
-   "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace"
-  ],
-  "device_display_name": "",
-  "auto_commit": false,
-  "allow_push": false
  }
 }
