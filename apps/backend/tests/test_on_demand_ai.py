@@ -196,6 +196,54 @@ def test_loading_model_keeps_waiting_llm(compute):
         assert row.original_user_request == "hello"
 
 
+def test_parking_a_coding_request_keeps_its_task(compute):
+    controller, _supplier, user = compute
+    with SessionLocal() as db:
+        chat = Chat(user_id=user.id, title="repair")
+        db.add(chat)
+        db.commit()
+        db.refresh(chat)
+    park_waiting_llm(
+        user=user,
+        chat_id=chat.id,
+        content=(
+            "В папке broken лежит проект, который падает при запуске тестов. Запусти "
+            "python -m pytest broken -q, исправь код и добейся, чтобы тесты проходили."
+        ),
+        assistant_id=None,
+        user_message_id=None,
+        reason="price_changed",
+        compute_session_id=None,
+        simple_chat=True,
+    )
+    with SessionLocal() as db:
+        row = require_scalar(db, select(LocalTask))
+        # A coding request must resume as a task with tools, not as a text-only chat.
+        assert row.facts["simple_chat"] is False
+
+
+def test_parking_a_greeting_stays_simple_chat(compute):
+    controller, _supplier, user = compute
+    with SessionLocal() as db:
+        chat = Chat(user_id=user.id, title="hello")
+        db.add(chat)
+        db.commit()
+        db.refresh(chat)
+    park_waiting_llm(
+        user=user,
+        chat_id=chat.id,
+        content="hello",
+        assistant_id=None,
+        user_message_id=None,
+        reason="loading_model",
+        compute_session_id=None,
+        simple_chat=True,
+    )
+    with SessionLocal() as db:
+        row = require_scalar(db, select(LocalTask))
+        assert row.facts["simple_chat"] is True
+
+
 def test_ready_promotes_same_task(compute):
     from app.tools.local.continue_task import continue_pending
 

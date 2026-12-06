@@ -94,11 +94,18 @@ def park_waiting_llm(
                 raise RuntimeError("local task row is missing")
             row = refreshed
         facts = dict(row.facts or {})
+        # A request parked before the task was classified has no ``autonomy`` fact yet. Without this
+        # check a coding request interrupted by a price change resumed as a plain chat, produced no
+        # tool calls and was marked COMPLETED (6 Dec 2026). The same classifier the planner uses
+        # decides here, so parking cannot change what kind of request this is.
+        from ..tools.local.plan import looks_like_autonomous
+
+        autonomous = bool(facts.get("autonomy")) or looks_like_autonomous(content or "")
         facts.update(
             {
                 "waiting_for_compute": True,
                 "resume_generation": True,
-                "simple_chat": simple_chat and not facts.get("autonomy"),
+                "simple_chat": simple_chat and not autonomous,
                 "reason": reason,
                 "compute_session_id": compute_session_id,
                 "assistant_id": assistant_id or facts.get("assistant_id"),
