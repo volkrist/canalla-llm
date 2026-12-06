@@ -1,0 +1,29 @@
+"""Stop the staging pod through the product's own compute API."""
+
+from __future__ import annotations
+
+import json
+
+import httpx
+
+API = "http://127.0.0.1:8000"
+EMAIL = "staging-owner-127@example.com"
+PASSWORD = "stage-password-127"
+
+
+def main() -> int:
+    http = httpx.Client(base_url=API, timeout=120)
+    token = http.post("/auth/login", json={"email": EMAIL, "password": PASSWORD}).json()[
+        "access_token"
+    ]
+    http.headers["Authorization"] = f"Bearer {token}"
+    response = http.post(
+        "/compute/stop", json={"after_generation": False, "confirm_external": False}
+    )
+    print(response.status_code)
+    print(json.dumps(response.json() if response.content else {}, ensure_ascii=False, indent=1)[:2000])
+    return 0 if response.status_code < 400 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

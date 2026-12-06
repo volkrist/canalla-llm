@@ -164,9 +164,15 @@ def merge_into_task(row, ledger: EvidenceLedger) -> dict[str, Any]:
     """
     verification = dict(getattr(row, "verification", None) or {})
     existing = EvidenceLedger.from_list(verification.get("evidence") or [])
+    # `evidence_ok` describes the **current** independent verification, not the whole history.
+    # An invalid check from an earlier attempt used to poison the task forever: the model then
+    # verified its four real checks successfully, the controller recorded `VERIFY_PASSED`, and the
+    # task still ended FAILED with `evidence_failed`. The history stays for audit; the verdict is
+    # the newest attempt's.
+    current_ok = ledger.ok if len(ledger) else bool(verification.get("evidence_ok"))
     existing.extend(ledger)
     verification["evidence"] = existing.to_list()
     verification["evidence_summary"] = existing.summary()
-    verification["evidence_ok"] = existing.ok if len(existing) else False
+    verification["evidence_ok"] = current_ok
     row.verification = verification
     return verification

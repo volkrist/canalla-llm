@@ -304,3 +304,30 @@ def test_queue_recovers_a_stale_claim_without_losing_the_task():
         refreshed = db.get(LocalTask, row.id)
         assert refreshed.status == "QUEUED" and refreshed.claimed_by is None
         assert refreshed.original_user_request == "long job"
+
+
+def test_a_later_green_verification_retires_an_earlier_invalid_check():
+    """The live research defect: one malformed check poisoned `evidence_ok` forever.
+
+    The model first sent a check with no `kind` (CHECK_INVALID). It then wrote two real files and
+    the controller verified them 4/4 (`VERIFY_PASSED`), yet the task still ended FAILED with
+    `evidence_failed` because the accumulated ledger contained the old invalid row.
+    """
+    from types import SimpleNamespace
+
+    from app.agent.evidence import merge_into_task
+
+    row = SimpleNamespace(verification={})
+    first = EvidenceLedger()
+    first.record("CHECK_INVALID", "", False, expected="kind", observed="missing", source="verifier")
+    merge_into_task(row, first)
+    assert row.verification["evidence_ok"] is False
+
+    second = EvidenceLedger()
+    for target in ("sources.json", "report.md"):
+        second.record("file_exists", target, True, observed="exists=True", source="verifier")
+
+    merge_into_task(row, second)
+    assert row.verification["evidence_ok"] is True
+    assert row.verification["evidence_summary"]["failed"] == 1, "history is kept for audit"
+    assert row.verification["evidence_summary"]["ok"] == 2

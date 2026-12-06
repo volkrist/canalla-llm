@@ -233,6 +233,12 @@ def run_scenario(
     fresh_chat(page)
     l7.send(page, prompt)
     task = wait_new_task(http, before, 300, page)
+    if task is None:
+        # A send that raced the previous turn's final stream can be swallowed by the busy
+        # composer. One new user request (never an automatic loop) is the honest retry.
+        fresh_chat(page)
+        l7.send(page, prompt)
+        task = wait_new_task(http, before, 300, page)
     entry: dict = {
         "prompt": prompt,
         "run_id": run_id,

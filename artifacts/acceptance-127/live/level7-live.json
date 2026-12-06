@@ -1,13 +1,13 @@
 {
  "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
- "started_at": "2026-12-06T17:11:21.360285",
- "run_id": "65fd37db45584bf2961baf835edf9fe6",
+ "started_at": "2026-12-06T18:16:21.025602",
+ "run_id": "397323a3d88f4ed1b33ad6f5d4fcdda1",
  "build": {
-  "commit": "5d8e7d2588807afc20642aeecf00e45d6630f588",
-  "installer_sha256": "755f97ba5197063eb9ef1db10e49f6632afa482bcd48fe556bf5a68c52b87260",
-  "desktop_sha256": "d59477deaa5cf96fa1a11d41573e235ef3aba6641c85d106da0411db86417094",
-  "sidecar_sha256": "758484199edd6569c7080f7d24ba0b5c0d13848a2ebd99515dafc39f365a2b91",
-  "source_digest": "69598ab09222140e6a21dcce1079ca330d6f35fc73e202f4ec5378025e401219",
+  "commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493",
+  "installer_sha256": "51d64270e16bf5d0d9a07c01074333c616b096d818594fd6a280a68c842d386d",
+  "desktop_sha256": "141b9753599e6ed108ca763aee6df4c0565e60bbcfeeae0d0fe37023ab465f47",
+  "sidecar_sha256": "f28e1f641bf994d38bd150dd851450634dd72f5286940be63bde4323a8c96db1",
+  "source_digest": "739659a79c204e7b88149479020ec811cef524fa5e0c8d779e6da8bd479ee8ea",
   "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
   "version": "",
   "stage_matches_desktop": "True"
@@ -20,39 +20,24 @@
   "allow_community": false
  },
  "capacity": {
-  "waited_from": "2026-12-06T17:11:21.379459",
+  "waited_from": "2026-12-06T18:16:21.049394",
   "attempts": [],
   "bookable": [
    {
-    "name": "A100 PCIe",
-    "rate": "2.09"
+    "name": "L40S",
+    "rate": "1.09"
    },
    {
     "name": "A100 SXM",
     "rate": "2.19"
    }
   ],
-  "started_at": "2026-12-06T17:11:23.845949"
+  "started_at": "2026-12-06T18:16:24.102449"
  },
  "attempts": [
   {
    "attempt": 1,
-   "at": "2026-12-06T17:11:32.251872",
-   "capacity": [
-    {
-     "name": "A100 PCIe",
-     "rate": "2.09"
-    },
-    {
-     "name": "A100 SXM",
-     "rate": "2.19"
-    }
-   ],
-   "no_task": true
-  },
-  {
-   "attempt": 2,
-   "at": "2026-12-06T17:14:11.050709",
+   "at": "2026-12-06T18:16:32.503065",
    "capacity": [
     {
      "name": "L40S",
@@ -63,66 +48,73 @@
      "rate": "2.19"
     }
    ],
-   "task": "3a8cdcf9-6077-4021-b263-aed71f551c56"
+   "task": "305ec309-747d-476c-be3c-1a74b63dbc13"
   }
  ],
  "ledger_before_kill": {
-  "executed_tool_results": 0,
-  "steps_done": 0,
+  "executed_tool_results": 2,
+  "steps_done": 2,
   "steps_total": 0,
-  "tool_call_ids": []
+  "tool_call_ids": [
+   "ntQKk35vwtK8qDBD9EJRpWLDMmMec9Gt",
+   "8mfASKHwLzOhNk5Q0ReNHvPrVGpokO1q"
+  ]
  },
- "task_id": "3a8cdcf9-6077-4021-b263-aed71f551c56",
+ "task_id": "305ec309-747d-476c-be3c-1a74b63dbc13",
  "before_kill": {
-  "status": "WAITING_CONFIRMATION",
-  "phase": "waiting_permission",
+  "status": "INSPECTING",
+  "phase": "inspecting",
   "files_changed": 0,
-  "tool_calls_used": 4,
+  "tool_calls_used": 2,
   "last_error": null
  },
  "events_before_kill": {
-  "MODEL_RESPONSE": 5,
+  "MODEL_RESPONSE": 2,
   "TOOL_RESULT": 2,
-  "CHECKPOINT_CREATED": 3,
+  "CHECKPOINT_CREATED": 6,
   "COMPLETED": 0
  },
- "pod_before_kill": "iq2zjililklxto",
- "killed_pid": 8156,
+ "pod_before_kill": "ur3j1ua4h1p0pi",
+ "killed_pid": 22696,
  "log_size_before": null,
  "old_pid_gone": true,
  "backend_dead_instant": true,
  "backend_back": true,
- "new_pid": 23612,
+ "new_pid": 13964,
  "different_process": true,
- "pod_after_restart": "iq2zjililklxto",
+ "pod_after_restart": "ur3j1ua4h1p0pi",
  "same_pod": true,
  "after_restart_row": {
-  "status": "WAITING_CONFIRMATION",
-  "phase": "waiting_permission",
+  "status": "INTERRUPTED",
+  "phase": "interrupted",
   "files_changed": 0,
-  "tool_calls_used": 4
+  "tool_calls_used": 2
  },
- "resume_marker": "2026-12-06T17:27:52.668780",
- "resume_visible": 0,
- "resumed_from_window": false,
+ "resume_marker": "2026-12-06T18:18:43.154866",
+ "resume_visible": 1,
+ "resumed_from_window": true,
  "final": {
-  "status": "WAITING_CONFIRMATION"
+  "status": "COMPLETED"
  },
  "verification": {
-  "tests": null,
-  "evidence_ok": null,
-  "evidence_count": 0
+  "tests": "passed",
+  "evidence_ok": true,
+  "evidence_count": 1
  },
- "completed_events": 0,
- "model_responses_total": 5,
- "tool_results_total": 2,
+ "completed_events": 1,
+ "model_responses_total": 8,
+ "tool_results_total": 5,
  "after_resume": {
-  "model_responses": 0,
-  "tool_results": 0,
-  "checkpoints": 0,
-  "completed": 0,
-  "verify_passed": 0,
-  "new_tool_call_ids": []
+  "model_responses": 6,
+  "tool_results": 3,
+  "checkpoints": 15,
+  "completed": 1,
+  "verify_passed": 1,
+  "new_tool_call_ids": [
+   "7B3sv5HV7IJcEXPpr0ejg0kC2hvYSh06",
+   "Rd465d6ycq86wgdSyNnmlmDLFzcGgtI8",
+   "4rCN4hFJSRa89B47gKYw6Zv1qltcSfEj"
+  ]
  },
  "same_task": true,
  "mode": "live",
@@ -131,35 +123,35 @@
   "backend_really_restarted": true,
   "same_task_id": true,
   "same_pod_adopted": true,
-  "new_model_response_after_restart": false,
-  "new_tool_result_after_restart": false,
-  "new_tool_call_id_after_restart": false,
-  "tests_passed": false,
-  "evidence_ok": false,
-  "exactly_one_completed": false,
-  "task_completed": false
+  "new_model_response_after_restart": true,
+  "new_tool_result_after_restart": true,
+  "new_tool_call_id_after_restart": true,
+  "tests_passed": true,
+  "evidence_ok": true,
+  "exactly_one_completed": true,
+  "task_completed": true
  },
- "finished_at": "2026-12-06T17:43:15+00:00",
+ "finished_at": "2026-12-06T18:20:10+00:00",
  "contract": {
   "scenario": "level7",
-  "product_task_status": "WAITING_CONFIRMATION",
-  "scenario_verdict": "FAIL",
+  "product_task_status": "COMPLETED",
+  "scenario_verdict": "PASS",
   "checks": {
    "backend_process_killed": true,
    "backend_really_restarted": true,
    "same_task_id": true,
    "same_pod_adopted": true,
-   "new_model_response_after_restart": false,
-   "new_tool_result_after_restart": false,
-   "new_tool_call_id_after_restart": false,
-   "tests_passed": false,
-   "evidence_ok": false,
-   "exactly_one_completed": false,
-   "task_completed": false,
+   "new_model_response_after_restart": true,
+   "new_tool_result_after_restart": true,
+   "new_tool_call_id_after_restart": true,
+   "tests_passed": true,
+   "evidence_ok": true,
+   "exactly_one_completed": true,
+   "task_completed": true,
    "build_matches": true,
    "run_id_present": true,
-   "product_task_completed": false
+   "product_task_completed": true
   }
  },
- "verdict": "FAIL"
+ "verdict": "PASS"
 }
