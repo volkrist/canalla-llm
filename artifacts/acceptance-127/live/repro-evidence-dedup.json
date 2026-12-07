@@ -1,0 +1,55 @@
+{
+ "identical_data": {
+  "sequence": [
+   {
+    "ok": true,
+    "observed": "exit 0"
+   },
+   {
+    "ok": false,
+    "observed": "exit 1"
+   },
+   {
+    "ok": true,
+    "observed": "exit 0"
+   }
+  ],
+  "ledger_len": 3,
+  "latest": [
+   {
+    "kind": "command",
+    "subject": "c:\\work|pytest -q",
+    "ok": true,
+    "observed": "exit 0"
+   }
+  ],
+  "verdict_ok": true
+ },
+ "distinguishable_data": {
+  "sequence": [
+   {
+    "ok": true,
+    "observed": "exit 0"
+   },
+   {
+    "ok": false,
+    "observed": "exit 1 [1 failed]"
+   },
+   {
+    "ok": true,
+    "observed": "exit 0"
+   }
+  ],
+  "ledger_len": 3,
+  "latest": [
+   {
+    "kind": "command",
+    "subject": "c:\\work|pytest -q",
+    "ok": true,
+    "observed": "exit 0"
+   }
+  ],
+  "verdict_ok": true
+ },
+ "defect_present": false
+}

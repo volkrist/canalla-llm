@@ -114,12 +114,20 @@ def main() -> int:
     http = l7.api()
     prompt = PROMPT.format(workspace=WORKSPACE)
     run_id = uuid.uuid4().hex
+    # This harness runs a paid task. It must never inherit a stale, lower money ceiling from an older
+    # run: `live-prepare.json` recorded $1.20/hour and the next re-ensure then failed `price_limit`
+    # on a $2.19 card the owner had already authorized.
+    try:
+        policy = l7.ensure_authorized_policy(http)
+    except (SystemExit, Exception) as error:  # noqa: BLE001
+        policy = {"error": str(error)[:300]}
     report: dict = {
         "prompt": prompt,
         "run_id": run_id,
         "started_at": now_iso(),
         "finished_at": None,
         "build": BUILD,
+        "policy": policy,
         "backend": cap.backend_identity(http),
     }
     with sync_playwright() as play:

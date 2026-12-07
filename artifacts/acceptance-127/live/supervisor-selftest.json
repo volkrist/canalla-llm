@@ -1,0 +1,164 @@
+{
+ "cases": [
+  {
+   "case": "heartbeat rows are not progress",
+   "ok": true,
+   "detail": {
+    "a": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0
+    ],
+    "b": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0
+    ]
+   }
+  },
+  {
+   "case": "a new tool result is progress",
+   "ok": true,
+   "detail": {
+    "one": [
+     "RUNNING",
+     "running",
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0
+    ],
+    "two": [
+     "RUNNING",
+     "running",
+     2,
+     2,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0
+    ]
+   }
+  },
+  {
+   "case": "a repeated identical error is not progress",
+   "ok": true,
+   "detail": {
+    "a": [
+     "RUNNING",
+     "running",
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     [
+      "boom"
+     ],
+     0
+    ],
+    "b": [
+     "RUNNING",
+     "running",
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     [
+      "boom"
+     ],
+     0
+    ]
+   }
+  },
+  {
+   "case": "COMPLETED is attributed to the product",
+   "ok": true,
+   "detail": {
+    "termination_source": "PRODUCT",
+    "termination_reason": "COMPLETED",
+    "elapsed_seconds": 0.0,
+    "polls": 1
+   }
+  },
+  {
+   "case": "silence ends observation with the executor still alive",
+   "ok": true,
+   "detail": {
+    "termination_source": "OBSERVER",
+    "termination_reason": "NO_USEFUL_PROGRESS",
+    "last_product_status": "RUNNING",
+    "idle_seconds": 0.1,
+    "tool_calls_used": 0,
+    "executor_continues": true,
+    "observer_note": "the backend owns the task; this process only stopped observing"
+   }
+  },
+  {
+   "case": "a user deadline is not a product completion",
+   "ok": true,
+   "detail": {
+    "termination_source": "USER_DEADLINE",
+    "termination_reason": "user_granted_duration",
+    "last_product_status": "RUNNING",
+    "elapsed_seconds": 0.0,
+    "executor_continues": true
+   }
+  },
+  {
+   "case": "finance exhaustion is typed and requests a graceful stop",
+   "ok": true,
+   "detail": {
+    "termination": {
+     "termination_source": "FINANCE",
+     "termination_reason": "price_limit",
+     "last_product_status": "RUNNING",
+     "elapsed_seconds": 0.0,
+     "stop_result": {
+      "status": "STOPPED"
+     },
+     "executor_continues": false
+    },
+    "posts": [
+     [
+      "/tasks/t/stop",
+      {
+       "json": {
+        "reason": "price_limit"
+       }
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "case": "no arbitrary LIVE window remains",
+   "ok": true,
+   "detail": {}
+  }
+ ],
+ "ok": true
+}

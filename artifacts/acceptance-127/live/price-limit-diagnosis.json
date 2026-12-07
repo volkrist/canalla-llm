@@ -1,0 +1,45 @@
+{
+ "kind": "root-cause diagnosis: last_error=price_limit in the stopped model-driven audit",
+ "measured_at": "2026-12-08T00:00:00+00:00",
+ "method": "read-only analysis of the primary artifacts; no GPU and no provider spend",
+ "observed": {
+  "audit-live.json": {
+   "final.status": "STOPPED",
+   "final.last_error": "price_limit",
+   "final.tool_calls_used": 109,
+   "termination": {"termination_source": "HARNESS", "termination_reason": "TIMEOUT", "window_seconds": 2400},
+   "backend.version": "1.2.8"
+  },
+  "live-prepare.json": {
+   "preferences.max_hourly_price": "1.20",
+   "preferences.session_budget": "2.00",
+   "compute.error_code": "price_limit",
+   "compute.message": "Подходящий GPU существует, но превышает ваш лимит."
+  },
+  "provider-catalog.json": {
+   "read_at": "2026-11-26T22:46:26+00:00",
+   "note": "a price is not a booking; availability NONE means no secure stock in that datacenter"
+  },
+  "capacity-watch.json": {
+   "bookable_at_step_3": [{"name": "A100 SXM", "rate": "2.19"}]
+  }
+ },
+ "root_cause": "The staging user's stored Compute Preferences still carried the old artificial $1.20/hour ceiling and a $2.00 session budget from an earlier harness (live_task.py). The owner had authorized $2.19/hour. `audit_live.py` never applied the authorized policy. When the Pod had to be re-ensured mid-task, the only bookable compatible card was $2.19/hour, so the product correctly refused it as `price_limit` under the $1.20 policy it had been given.",
+ "classification": [
+  "NOT a product defect",
+  "NOT a stale price",
+  "NOT a Resume-state error",
+  "a harness configuration defect plus a real capacity/price condition"
+ ],
+ "why_it_is_a_correct_refusal": "candidates.py returns `price_limit` only when compatible hardware is in stock and every priced candidate exceeds the user's own max_hourly_price. Lowering that refusal would bypass the user's money policy.",
+ "fix": [
+  "capabilities_gui.run_scenario now calls level7_gui.ensure_authorized_policy(http) before the first ensure and records the applied policy in the scenario entry",
+  "audit_live.py now applies the same authorized policy before starting the paid task",
+  "the fix changes harness configuration only; no product code, model, price or authorization was changed"
+ ],
+ "not_done": [
+  "production Compute Preferences were not touched",
+  "no GPU was started to reproduce this diagnosis",
+  "the $2.19 ceiling remains an owner authorization, not a product cap"
+ ]
+}

@@ -1,0 +1,137 @@
+{
+ "cases": [
+  {
+   "case": "identical image",
+   "expected": "ACCEPT",
+   "ok": true,
+   "diff_count": 0,
+   "failed_checks": []
+  },
+  {
+   "case": "the expected bundler constant change",
+   "expected": "ACCEPT",
+   "ok": true,
+   "diff_count": 3,
+   "failed_checks": []
+  },
+  {
+   "case": "the same three bytes with no declaration",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": 3,
+   "failed_checks": [
+    "diff.explained_by_substitutions",
+    "diff.sections_are_expected",
+    "diff.no_unexplained_bytes",
+    "sections.untouched_except_declared"
+   ]
+  },
+  {
+   "case": "one byte at offset 0",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": null,
+   "failed_checks": [
+    "pe.candidate_valid"
+   ]
+  },
+  {
+   "case": "executable section change declared as a substitution",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": 1,
+   "failed_checks": [
+    "sections.executable_identical"
+   ]
+  },
+  {
+   "case": "data section change",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": 1,
+   "failed_checks": [
+    "diff.explained_by_substitutions",
+    "diff.sections_are_expected",
+    "diff.no_unexplained_bytes",
+    "sections.untouched_except_declared"
+   ]
+  },
+  {
+   "case": "read-only change far from any tail",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": 1,
+   "failed_checks": [
+    "diff.explained_by_substitutions",
+    "diff.sections_are_expected",
+    "diff.no_unexplained_bytes",
+    "sections.untouched_except_declared"
+   ]
+  },
+  {
+   "case": "size mismatch",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": null,
+   "failed_checks": [
+    "size.equal"
+   ]
+  },
+  {
+   "case": "not a PE image",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": null,
+   "failed_checks": [
+    "size.equal"
+   ]
+  },
+  {
+   "case": "too many resource bytes",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": 4104,
+   "failed_checks": [
+    "diff.count_bounded",
+    "diff.explained_by_substitutions",
+    "diff.sections_are_expected",
+    "diff.no_unexplained_bytes",
+    "sections.untouched_except_declared"
+   ]
+  },
+  {
+   "case": "declared substitution whose bytes do not match",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": 3,
+   "failed_checks": [
+    "diff.explained_by_substitutions",
+    "diff.sections_are_expected",
+    "diff.no_unexplained_bytes",
+    "sections.untouched_except_declared"
+   ]
+  },
+  {
+   "case": "declared substitution plus one unexplained byte",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": 2,
+   "failed_checks": [
+    "diff.explained_by_substitutions",
+    "diff.sections_are_expected",
+    "diff.no_unexplained_bytes",
+    "sections.untouched_except_declared"
+   ]
+  },
+  {
+   "case": "substituted sidecar",
+   "expected": "REFUSE",
+   "ok": true,
+   "diff_count": null,
+   "failed_checks": [
+    "sidecar.hash"
+   ]
+  }
+ ],
+ "ok": true
+}

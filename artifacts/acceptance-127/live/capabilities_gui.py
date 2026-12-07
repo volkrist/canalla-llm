@@ -48,9 +48,191 @@ PROGRESS_KINDS = {
 }
 WAITING_STATES = {"WAITING_LLM", "WAITING_DEVICE", "WAITING_CONFIRMATION", "WAITING_WORKSPACE"}
 BUILD = contract.load_build(REPO, STAGE / "alex-llm.exe")
-# How long a *progressing* task may run before the harness gives up. The product's own task budget
-# is authoritative; this is only the outer observation window, and it is progress-aware.
-LIVE_WINDOW_SECONDS = 3600
+# The old fixed one-hour window was an arbitrary harness cap that progress could not extend:
+# `wait_terminal` kept a fixed `deadline`. A real audit was stopped after 2400 s and 109 calls while
+# it was still working. The supervisor below has no fixed wall-clock cap: it ends only when the task
+# is terminal, when there is no *useful* progress, when the product itself reports a typed stop, or
+# when the money watchdog says the session can no longer be paid for.
+NO_PROGRESS_SECONDS = 900.0
+WAITING_PROGRESS_SECONDS = 1800.0
+POLL_SECONDS = 4.0
+
+
+def progress_signature(detail: dict) -> tuple:
+    """What actually advanced, not how many rows the journal has.
+
+    `len(events)` counted heartbeats, repeated identical errors and empty model responses as
+    progress. This signature only moves when a new tool result, file change, completed step,
+    compaction, verification or requirement actually appears, and it drops repeated identical
+    failures so a loop cannot masquerade as work.
+    """
+    events = detail.get("events") or []
+    tool_ids: set[str] = set()
+    useful_results = 0
+    seen_results: set[tuple[str, str]] = set()
+    files_changed = 0
+    steps_done = 0
+    compactions = 0
+    verifications = 0
+    distinct_errors: set[str] = set()
+    for event in events:
+        kind = str(event.get("kind") or "")
+        payload = event.get("payload") or {}
+        if kind == "MODEL_TOOL_CALL":
+            call_id = str(payload.get("tool_call_id") or "")
+            if call_id:
+                tool_ids.add(call_id)
+        elif kind == "TOOL_RESULT":
+            call_id = str(payload.get("tool_call_id") or "")
+            error = str(payload.get("error") or "")
+            # The same failure repeated under the same id is a loop, not progress. A repeated
+            # successful call under a new id *is* a new action, and counts.
+            key = (call_id, error)
+            if key not in seen_results:
+                seen_results.add(key)
+                useful_results += 1
+            files_changed += int(payload.get("files_changed") or 0)
+            steps_done += int(payload.get("steps_completed") or 0)
+            if error:
+                distinct_errors.add(error[:200])
+        elif kind == "STEP_COMPLETED":
+            steps_done += 1
+        elif kind == "CONTEXT_COMPACTED":
+            compactions += 1
+        elif kind in {"VERIFY_PASSED", "VERIFY_FAILED"}:
+            verifications += 1
+    return (
+        detail.get("status"),
+        str(detail.get("phase") or ""),
+        len(tool_ids),
+        useful_results,
+        files_changed,
+        steps_done,
+        compactions,
+        verifications,
+        tuple(sorted(distinct_errors)),
+        int(detail.get("tool_calls_used") or 0),
+    )
+
+
+class FinanceWatchdog:
+    """Ask the product, every so often, whether this session can still be paid for.
+
+    The watchdog never invents a budget: it reads the same money state the product enforces and
+    reports `exhausted` with the product's own reason. On exhaustion the supervisor asks the
+    product for a graceful stop, which checkpoints the task and stops the Pod.
+    """
+
+    def __init__(self, http: httpx.Client, every_seconds: float = 120.0):
+        self.http = http
+        self.every_seconds = every_seconds
+        self.checked_at = 0.0
+        self.last: dict = {}
+
+    def poll(self) -> dict:
+        now = time.time()
+        if now - self.checked_at < self.every_seconds:
+            return self.last
+        self.checked_at = now
+        try:
+            self.last = self.http.get("/compute/status", params={"refresh": "false"}).json()
+        except httpx.HTTPError as error:
+            self.last = {"error": str(error)[:200]}
+        return self.last
+
+    @staticmethod
+    def exhausted(status: dict) -> tuple[bool, str]:
+        error = str(status.get("last_error") or "")
+        if error in {"price_limit", "session_budget_exhausted", "insufficient_balance"}:
+            return True, error
+        return False, ""
+
+
+def wait_terminal(
+    http: httpx.Client,
+    task_id: str,
+    seconds: float | None = None,
+    page=None,
+    watchdog: FinanceWatchdog | None = None,
+    no_progress_seconds: float = NO_PROGRESS_SECONDS,
+) -> tuple[dict, dict]:
+    """Observe a task until it is terminal or stops making useful progress.
+
+    `seconds` is the duration the **user** granted the task, not a harness limit; `None` means no
+    user limit. The observer may stop *looking* when there is no useful progress, but it says so
+    and reports whether the executor is still alive instead of pretending the task ended.
+    """
+    started = time.time()
+    user_deadline = started + seconds if seconds else None
+    last_signature = None
+    last_progress = started
+    row: dict = {}
+    polls = 0
+    while True:
+        now = time.time()
+        if user_deadline is not None and now >= user_deadline:
+            return row, {
+                "termination_source": "USER_DEADLINE",
+                "termination_reason": "user_granted_duration",
+                "last_product_status": row.get("status"),
+                "elapsed_seconds": round(now - started, 1),
+                "executor_continues": row.get("status") not in contract.TERMINAL,
+            }
+        if page is not None:
+            l7.click_allow(page)
+        try:
+            detail = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json()
+        except httpx.HTTPError:
+            time.sleep(POLL_SECONDS)
+            continue
+        row = detail
+        status = detail.get("status")
+        if status in contract.TERMINAL:
+            return detail, {
+                "termination_source": "PRODUCT",
+                "termination_reason": status,
+                "elapsed_seconds": round(time.time() - started, 1),
+                "polls": polls,
+            }
+        signature = progress_signature(detail)
+        if signature != last_signature:
+            last_signature = signature
+            last_progress = time.time()
+        idle = time.time() - last_progress
+        grace = WAITING_PROGRESS_SECONDS if status in WAITING_STATES else no_progress_seconds
+        if idle > grace:
+            # The observer ends its own wait. It does not stop the task, and it does not claim the
+            # task finished. Whether the executor continues is measured, not assumed.
+            return detail, {
+                "termination_source": "OBSERVER",
+                "termination_reason": "NO_USEFUL_PROGRESS",
+                "last_product_status": status,
+                "idle_seconds": round(idle, 1),
+                "tool_calls_used": detail.get("tool_calls_used"),
+                "executor_continues": status not in contract.TERMINAL,
+                "observer_note": "the backend owns the task; this process only stopped observing",
+            }
+        if watchdog is not None:
+            money = watchdog.poll()
+            exhausted, reason = watchdog.exhausted(money)
+            if exhausted:
+                # A real financial limit is not a test timeout. Ask the product to stop gracefully;
+                # it keeps the checkpoint and stops the Pod. If it refuses, report that too.
+                stop_result: dict = {}
+                try:
+                    stop_result = http.post("/tasks/" + task_id + "/stop", json={"reason": reason}).json()
+                except httpx.HTTPError as error:
+                    stop_result = {"error": str(error)[:200]}
+                return detail, {
+                    "termination_source": "FINANCE",
+                    "termination_reason": reason,
+                    "last_product_status": status,
+                    "elapsed_seconds": round(time.time() - started, 1),
+                    "stop_result": stop_result,
+                    "executor_continues": False,
+                }
+        polls += 1
+        time.sleep(POLL_SECONDS)
 
 
 def now_iso() -> str:
@@ -337,74 +519,19 @@ def wait_new_task(
     return None
 
 
-def wait_terminal(
-    http: httpx.Client,
-    task_id: str,
-    seconds: float,
-    page=None,
-    progress_grace: float = 420,
-) -> tuple[dict, dict]:
-    """Wait for a product terminal state, or for a *lack of progress* — never a fixed clock.
-
-    A progressing task is allowed to run for the whole user-granted window. A task that only
-    emits heartbeats is not progress. The result says who ended the observation (`PRODUCT` or
-    `HARNESS`) and why, so a test timeout can never be reported as a product completion.
-    """
-    deadline = time.time() + seconds
-    last_signature = None
-    last_progress = time.time()
-    row: dict = {}
-    while time.time() < deadline:
-        if page is not None:
-            l7.click_allow(page)
-        try:
-            detail = http.get(
-                f"/tasks/{task_id}", params={"include_events": "true"}
-            ).json()
-        except httpx.HTTPError:
-            time.sleep(4)
-            continue
-        row = detail
-        status = detail.get("status")
-        if status in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
-            return detail, {
-                "termination_source": "PRODUCT",
-                "termination_reason": status,
-                "elapsed_seconds": round(seconds - (deadline - time.time()), 1),
-            }
-        events = detail.get("events") or []
-        signature = (
-            len(events),
-            sum(1 for event in events if event.get("kind") in PROGRESS_KINDS),
-        )
-        if signature != last_signature:
-            last_signature = signature
-            last_progress = time.time()
-        idle = time.time() - last_progress
-        grace = progress_grace * 2 if status in WAITING_STATES else progress_grace
-        if idle > grace:
-            return detail, {
-                "termination_source": "HARNESS",
-                "termination_reason": "NO_PROGRESS",
-                "last_product_status": status,
-                "idle_seconds": round(idle, 1),
-                "events": len(events),
-            }
-        time.sleep(4)
-    return row, {
-        "termination_source": "HARNESS",
-        "termination_reason": "TIMEOUT",
-        "last_product_status": row.get("status"),
-        "window_seconds": seconds,
-    }
-
-
 def run_scenario(
-    http: httpx.Client, page, name: str, prompt: str, seconds: float
+    http: httpx.Client, page, name: str, prompt: str, seconds: float | None
 ) -> dict:
     print(f"[{name}] sending", flush=True)
     run_id = uuid.uuid4().hex
     started_at = now_iso()
+    # The staging user's own Compute Preferences are the money policy. A leftover $1.20/hour from an
+    # older harness made a $2.19 card unbookable and surfaced as `price_limit` even though the owner
+    # had authorized $2.19. Apply the authorized window explicitly, before the first ensure.
+    try:
+        policy = l7.ensure_authorized_policy(http)
+    except (SystemExit, Exception) as error:  # noqa: BLE001 - a refusal must be recorded, not hidden
+        policy = {"error": str(error)[:300]}
     # An explicit Start first: a scenario must never depend on a latch another batch left behind.
     compute_prep = ensure_compute(http, page)
     before = {row["id"] for row in http.get("/tasks", params={"limit": 30}).json()}
@@ -427,6 +554,7 @@ def run_scenario(
         "started_at": started_at,
         "finished_at": now_iso(),
         "build": BUILD,
+        "policy": policy,
         "compute_prep": compute_prep,
         "backend": backend_identity(http),
         "chat_id": chat_id,
@@ -448,7 +576,9 @@ def run_scenario(
     entry["task_id"] = task_id
     entry["task_chat_id"] = task.get("chat_id")
     started = time.time()
-    row, termination = wait_terminal(http, task_id, seconds, page)
+    row, termination = wait_terminal(
+        http, task_id, seconds, page, watchdog=FinanceWatchdog(http)
+    )
     if termination.get("termination_source") == "HARNESS":
         # One slow scenario must not wedge the rest of the batch: stop it and let its artifact
         # check decide. The stop is attributed to the harness, never presented as the product
@@ -834,7 +964,7 @@ def main() -> int:
                 report["memory"] = finalize("memory", memory_scenario(http, page))
                 print(f"[memory] {report['memory'].get('ok')}", flush=True)
                 continue
-            report[name] = run_scenario(http, page, name, PROMPTS[name], LIVE_WINDOW_SECONDS)
+            report[name] = run_scenario(http, page, name, PROMPTS[name], None)
             report[name]["artifact_check"] = CHECKS[name]()
             report[name] = finalize(name, report[name])
             print(

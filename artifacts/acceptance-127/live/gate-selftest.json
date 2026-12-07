@@ -1,0 +1,130 @@
+{
+ "cases": [
+  {
+   "case": "genuine COMPLETED with all evidence",
+   "expected": "PASS",
+   "actual": "PASS",
+   "ok": true,
+   "failed_checks": []
+  },
+  {
+   "case": "FAILED task",
+   "expected": "NOT_PASS",
+   "actual": "PARTIAL",
+   "ok": true,
+   "failed_checks": [
+    "task_reached_expected_status"
+   ]
+  },
+  {
+   "case": "STOPPED task",
+   "expected": "NOT_PASS",
+   "actual": "PARTIAL",
+   "ok": true,
+   "failed_checks": [
+    "task_reached_expected_status"
+   ]
+  },
+  {
+   "case": "NO_TASK / missing task id",
+   "expected": "FAIL",
+   "actual": "FAIL",
+   "ok": true,
+   "failed_checks": [
+    "task_id_present"
+   ]
+  },
+  {
+   "case": "stored PASS is not trusted",
+   "expected": "NOT_PASS",
+   "actual": "PARTIAL",
+   "ok": true,
+   "failed_checks": [
+    "task_reached_expected_status"
+   ]
+  },
+  {
+   "case": "harness ended it",
+   "expected": "PARTIAL",
+   "actual": "PARTIAL",
+   "ok": true,
+   "failed_checks": [
+    "product_terminated_it"
+   ]
+  },
+  {
+   "case": "wrong build identity",
+   "expected": "FAIL",
+   "actual": "FAIL",
+   "ok": true,
+   "failed_checks": [
+    "build_matches"
+   ]
+  },
+  {
+   "case": "mismatched backend",
+   "expected": "FAIL",
+   "actual": "FAIL",
+   "ok": true,
+   "failed_checks": [
+    "backend_matches"
+   ]
+  },
+  {
+   "case": "missing required artifact",
+   "expected": "FAIL",
+   "actual": "FAIL",
+   "ok": true,
+   "failed_checks": [
+    "artifact_ok",
+    "artifact_fields"
+   ]
+  },
+  {
+   "case": "evidence not fresh",
+   "expected": "FAIL",
+   "actual": "FAIL",
+   "ok": true,
+   "failed_checks": [
+    "evidence_ok"
+   ]
+  },
+  {
+   "case": "replayed tool call",
+   "expected": "FAIL",
+   "actual": "FAIL",
+   "ok": true,
+   "failed_checks": [
+    "no_duplicate_ids"
+   ]
+  },
+  {
+   "case": "operator-assisted audit in place of model-driven A12",
+   "expected": "NOT_READY",
+   "actual": "NOT_READY",
+   "ok": true,
+   "failed_checks": [
+    "A12"
+   ]
+  },
+  {
+   "case": "tag-only publication",
+   "expected": "NOT_READY",
+   "actual": "NOT_READY",
+   "ok": true,
+   "failed_checks": [
+    "A31"
+   ]
+  },
+  {
+   "case": "external blocker stays BLOCKED",
+   "expected": "BLOCKED",
+   "actual": "BLOCKED",
+   "ok": true,
+   "failed_checks": [
+    "A26"
+   ]
+  }
+ ],
+ "ok": true
+}

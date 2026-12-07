@@ -305,6 +305,160 @@ def _build_matches(entry_build: Any, expected: dict[str, str]) -> bool:
     )
 
 
+# --------------------------------------------------------------------------- staged requirement matrix
+#
+# A01-A33 are the owner's acceptance criteria. They are not all provable at the same moment: a
+# post-install check cannot precede the install and a publication check cannot precede the upload.
+# Each criterion therefore names the *earliest* stage at which it is required, and a stage verdict
+# requires every criterion from that stage and all earlier ones.
+#
+# Evidence types are deliberately disjoint. Operator-assisted work, unit tests on this host and
+# model-driven LIVE runs each answer a different question, and none of them substitutes for
+# another. In particular an operator audit never closes a model-driven criterion.
+OPERATOR = "OPERATOR"
+MODEL_DRIVEN = "MODEL_DRIVEN"
+UNIT = "UNIT"
+NATIVE_HOST = "NATIVE_HOST"
+REAL_NETWORK = "REAL_NETWORK"
+PRODUCTION = "PRODUCTION"
+PUBLICATION = "PUBLICATION"
+
+ENGINEERING_READY = "ENGINEERING_READY"
+NATIVE_READY = "NATIVE_READY"
+LIVE_READY = "LIVE_READY"
+PRE_ROLLOUT_READY = "PRE_ROLLOUT_READY"
+PRODUCTION_VERIFIED = "PRODUCTION_VERIFIED"
+PUBLICATION_VERIFIED = "PUBLICATION_VERIFIED"
+FULL_ACCEPTANCE_VERIFIED = "FULL_ACCEPTANCE_VERIFIED"
+
+STAGE_ORDER = (
+    ENGINEERING_READY,
+    NATIVE_READY,
+    LIVE_READY,
+    PRE_ROLLOUT_READY,
+    PRODUCTION_VERIFIED,
+    PUBLICATION_VERIFIED,
+    FULL_ACCEPTANCE_VERIFIED,
+)
+
+STATUS_PASS = "PASS"
+STATUS_PARTIAL = "PARTIAL"
+STATUS_FAIL = "FAIL"
+STATUS_NOT_TESTED = "NOT_TESTED"
+STATUS_BLOCKED_EXTERNAL = "BLOCKED_EXTERNAL"
+STATUS_WAIVED = "WAIVED_BY_OWNER"
+
+CRITERIA: dict[str, dict[str, Any]] = {
+    "A01": {"title": "Strict acceptance contract", "stage": ENGINEERING_READY, "accepts": (UNIT,)},
+    "A02": {"title": "Autonomous coding", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A03": {"title": "Research", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A04": {"title": "Web search quality", "stage": LIVE_READY, "accepts": (REAL_NETWORK, MODEL_DRIVEN)},
+    "A05": {"title": "Tor connection", "stage": ENGINEERING_READY, "accepts": (REAL_NETWORK,)},
+    "A06": {"title": "Tor Search through the product", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A07": {"title": "Tor Browser", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN, NATIVE_HOST)},
+    "A08": {"title": "Browser computer use", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A09": {"title": "Native Windows computer use", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A10": {"title": "Autonomous repair", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A11": {"title": "Security fixture", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A12": {"title": "Autonomous audit", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A13": {"title": "Memory across restart", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A14": {"title": "LIVE context compaction", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A15": {"title": "Long task over 30 minutes", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A16": {"title": "More than 50 necessary calls", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A17": {"title": "More than 20 files", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A18": {"title": "Effective policy, no artificial caps", "stage": ENGINEERING_READY, "accepts": (UNIT, NATIVE_HOST)},
+    "A19": {"title": "Standing permissions", "stage": NATIVE_READY, "accepts": (NATIVE_HOST, MODEL_DRIVEN)},
+    "A20": {"title": "File access modes", "stage": NATIVE_READY, "accepts": (NATIVE_HOST, MODEL_DRIVEN)},
+    "A21": {"title": "Self-provisioning of tools", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A22": {"title": "Attachment panel", "stage": ENGINEERING_READY, "accepts": (NATIVE_HOST,)},
+    "A23": {"title": "Real-model attachments", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A24": {"title": "Pause, Stop and Resume", "stage": NATIVE_READY, "accepts": (NATIVE_HOST, MODEL_DRIVEN)},
+    "A25": {"title": "LEVEL 7 restart", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
+    "A26": {"title": "Independent compute watchdog", "stage": LIVE_READY, "accepts": (REAL_NETWORK, PRODUCTION)},
+    "A27": {"title": "Finance policy", "stage": ENGINEERING_READY, "accepts": (UNIT, REAL_NETWORK)},
+    "A28": {"title": "Backup, migration and rollback", "stage": ENGINEERING_READY, "accepts": (UNIT, NATIVE_HOST)},
+    "A29": {"title": "Event history UI", "stage": NATIVE_READY, "accepts": (NATIVE_HOST,)},
+    "A30": {"title": "Post-install smoke", "stage": PRODUCTION_VERIFIED, "accepts": (PRODUCTION,)},
+    "A31": {"title": "Publication", "stage": PUBLICATION_VERIFIED, "accepts": (PUBLICATION,)},
+    "A32": {"title": "Installed product verification", "stage": PRODUCTION_VERIFIED, "accepts": (PRODUCTION,)},
+    "A33": {"title": "Zero VM interactions", "stage": ENGINEERING_READY, "accepts": (UNIT,)},
+}
+
+
+def stage_requirements(stage: str) -> list[str]:
+    """Every criterion required at `stage`: its own stage and all earlier ones."""
+    limit = STAGE_ORDER.index(stage)
+    return [
+        criterion_id
+        for criterion_id, criterion in CRITERIA.items()
+        if STAGE_ORDER.index(criterion["stage"]) <= limit
+    ]
+
+
+def evaluate_stages(
+    states: dict[str, dict[str, Any]], waivers: dict[str, str] | None = None
+) -> dict[str, Any]:
+    """One verdict per stage. A stage is PASS only when every required criterion really passed.
+
+    `states[id]` carries `status`, `evidence_type` and `detail`. A criterion that only has an
+    operator-assisted artifact can never satisfy a criterion that accepts MODEL_DRIVEN evidence,
+    and a waiver is honoured only when it was explicitly granted by the owner for that criterion.
+    """
+    waivers = waivers or {}
+    per_stage: dict[str, Any] = {}
+    for stage in STAGE_ORDER:
+        required = stage_requirements(stage)
+        failures: list[dict[str, Any]] = []
+        blocked = False
+        for criterion_id in required:
+            state = states.get(criterion_id) or {}
+            status = str(state.get("status") or STATUS_NOT_TESTED)
+            evidence_type = str(state.get("evidence_type") or "")
+            accepts = set(CRITERIA[criterion_id]["accepts"])
+            satisfied = status == STATUS_PASS and (not evidence_type or evidence_type in accepts)
+            if status == STATUS_PASS and evidence_type and evidence_type not in accepts:
+                failures.append(
+                    {
+                        "id": criterion_id,
+                        "status": "WRONG_EVIDENCE_TYPE",
+                        "evidence_type": evidence_type,
+                        "accepts": sorted(accepts),
+                    }
+                )
+                continue
+            if not satisfied and criterion_id in waivers:
+                satisfied = True
+            if status == STATUS_BLOCKED_EXTERNAL:
+                blocked = True
+            if not satisfied:
+                failures.append(
+                    {
+                        "id": criterion_id,
+                        "status": status,
+                        "evidence": state.get("evidence"),
+                        "detail": state.get("detail"),
+                    }
+                )
+        verdict = "PASS" if not failures else ("BLOCKED" if blocked else "NOT_READY")
+        per_stage[stage] = {
+            "verdict": verdict,
+            "required": len(required),
+            "failed": failures,
+        }
+    return per_stage
+
+
+def highest_stage(per_stage: dict[str, Any]) -> str:
+    """The last stage whose own requirement set is satisfied."""
+    reached = "NONE"
+    for stage in STAGE_ORDER:
+        if (per_stage.get(stage) or {}).get("verdict") == "PASS":
+            reached = stage
+        else:
+            break
+    return reached
+
+
 def evaluate(
     name: str, entry: dict, build: dict[str, str], *, expected_status: str = "COMPLETED"
 ) -> dict:
@@ -435,10 +589,12 @@ def level7_primary_checks(entry: dict) -> dict[str, bool]:
 
     The driver writes eleven booleans; trusting them is the same mistake as trusting a stored
     `verdict`. Every value here is derived from a PID, a task id, a Pod id, a journal count or a
-    test result that the run itself recorded.
+    test result that the run itself recorded — and the counters are required to *add up*, because
+    a new response after the restart only exists if the total grew by exactly that many.
     """
     final = entry.get("final") or {}
     before = entry.get("before_kill") or {}
+    events_before = entry.get("events_before_kill") or {}
     ledger = entry.get("ledger_before_kill") or {}
     after = entry.get("after_resume") or {}
     verification = entry.get("verification") or {}
@@ -446,26 +602,63 @@ def level7_primary_checks(entry: dict) -> dict[str, bool]:
     pod_after = str(entry.get("pod_after_restart") or "")
     previous_ids = {str(item) for item in ledger.get("tool_call_ids") or []}
     new_ids = [str(item) for item in after.get("new_tool_call_ids") or []]
+    killed_pid = int(entry.get("killed_pid") or 0)
+    new_pid = int(entry.get("new_pid") or 0)
+
+    def count(source: dict, key: str) -> int:
+        try:
+            return int(source.get(key) or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    responses_before = count(events_before, "MODEL_RESPONSE")
+    responses_after = count(after, "model_responses")
+    responses_total = count(entry, "model_responses_total")
+    tools_before = count(events_before, "TOOL_RESULT")
+    tools_after = count(after, "tool_results")
+    tools_total = count(entry, "tool_results_total")
+    completed_before = count(events_before, "COMPLETED")
+    completed_after = count(after, "completed")
+    completed_total = count(entry, "completed_events")
+    attempts = entry.get("attempts") or []
+    attempt_task = str((attempts[-1] or {}).get("task") or "") if attempts else ""
+    task_id = str(entry.get("task_id") or "")
+
     return {
-        "backend_process_killed": bool(int(entry.get("killed_pid") or 0))
-        and entry.get("old_pid_gone") is True,
-        "backend_really_restarted": bool(int(entry.get("new_pid") or 0))
+        "backend_process_killed": killed_pid > 0 and entry.get("old_pid_gone") is True,
+        "backend_really_restarted": new_pid > 0
+        and new_pid != killed_pid
         and entry.get("different_process") is True
         and entry.get("backend_back") is True,
+        "old_process_confirmed_gone": entry.get("old_pid_gone") is True
+        and entry.get("backend_dead_instant") is True,
         "same_task_id": entry.get("same_task") is True
-        and bool(entry.get("task_id"))
+        and bool(task_id)
+        and (not attempt_task or attempt_task == task_id)
         and bool((entry.get("after_restart_row") or {}).get("status")),
         "same_pod_adopted": bool(pod_before) and pod_before == pod_after,
-        "new_model_response_after_restart": int(after.get("model_responses") or 0) > 0,
-        "new_tool_result_after_restart": int(after.get("tool_results") or 0) > 0,
+        "new_model_response_after_restart": responses_after > 0,
+        "new_tool_result_after_restart": tools_after > 0,
         "new_tool_call_id_after_restart": bool(new_ids)
-        and all(item and item not in previous_ids for item in new_ids),
+        and all(item and item not in previous_ids for item in new_ids)
+        and len(set(new_ids)) == len(new_ids),
+        "counter_tallies_consistent": responses_total == responses_before + responses_after
+        and responses_total > 0
+        and tools_total == tools_before + tools_after
+        and tools_total > 0
+        and completed_total == completed_before + completed_after,
         "tests_passed": str(verification.get("tests") or "") == "passed",
         "evidence_ok": verification.get("evidence_ok") is True,
-        "exactly_one_completed": int(entry.get("completed_events") or 0) == 1,
+        "exactly_one_completed": completed_total == 1,
         "task_completed": str(final.get("status") or "") == "COMPLETED",
         "live_mode": str(entry.get("mode") or "") == "live",
-        "actions_before_kill": int(before.get("tool_calls_used") or 0) > 0,
+        # A `live_mode` flag is not proof that a real model answered. Requiring a positive number
+        # of responses, plus the tally invariant above, is. The model identity itself is bound
+        # through `backend_matches` (source digest and sidecar hash of the running build).
+        "live_mode_has_inference": str(entry.get("mode") or "") == "live"
+        and responses_total > 0
+        and responses_after > 0,
+        "actions_before_kill": count(before, "tool_calls_used") > 0,
     }
 
 

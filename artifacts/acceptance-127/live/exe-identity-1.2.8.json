@@ -1,0 +1,348 @@
+{
+ "ok": true,
+ "verdict": "IDENTITY_PROVEN",
+ "method": "full-file-pe-proof",
+ "reference": "apps\\desktop\\src-tauri\\target\\release\\alex-llm.exe",
+ "installed": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM\\alex-llm.exe",
+ "packaged": null,
+ "checks": [
+  {
+   "name": "size.equal",
+   "ok": true,
+   "detail": {
+    "reference": 6054912,
+    "candidate": 6054912
+   }
+  },
+  {
+   "name": "pe.reference_valid",
+   "ok": true,
+   "detail": {
+    "machine": 34404,
+    "sections": [
+     ".text",
+     ".rdata",
+     ".data",
+     ".pdata",
+     ".rsrc",
+     ".reloc"
+    ]
+   }
+  },
+  {
+   "name": "pe.candidate_valid",
+   "ok": true,
+   "detail": {
+    "machine": 34404,
+    "sections": [
+     ".text",
+     ".rdata",
+     ".data",
+     ".pdata",
+     ".rsrc",
+     ".reloc"
+    ]
+   }
+  },
+  {
+   "name": "pe.machine_equal",
+   "ok": true,
+   "detail": {
+    "reference": 34404,
+    "candidate": 34404
+   }
+  },
+  {
+   "name": "pe.section_table_equal",
+   "ok": true,
+   "detail": {
+    "reference": [
+     ".text",
+     ".rdata",
+     ".data",
+     ".pdata",
+     ".rsrc",
+     ".reloc"
+    ],
+    "candidate": [
+     ".text",
+     ".rdata",
+     ".data",
+     ".pdata",
+     ".rsrc",
+     ".reloc"
+    ]
+   }
+  },
+  {
+   "name": "sections.executable_identical",
+   "ok": true,
+   "detail": {
+    "changed": [],
+    "per_section": {
+     ".text": {
+      "ok": true,
+      "reference_sha256": "e0fb9f246ce2e130e8459c24460925bc04aa19618377c022f467abb262140395",
+      "candidate_sha256": "e0fb9f246ce2e130e8459c24460925bc04aa19618377c022f467abb262140395",
+      "raw_pointer": 1024,
+      "raw_size": 4624384,
+      "executable": true
+     },
+     ".rdata": {
+      "ok": false,
+      "reference_sha256": "83908e8191e7730d9976e0272d0fb96bf848b39c3b45d789a4c0109f2c218ebb",
+      "candidate_sha256": "487ccf6acf0c77900a7cee6ea655f017a6fadb373b156d30da9ce360d392a7c9",
+      "raw_pointer": 4625408,
+      "raw_size": 1297920,
+      "executable": false
+     },
+     ".data": {
+      "ok": true,
+      "reference_sha256": "56ea840a46c731ab1ce4bbe1031f0dd615cad9975efe5866c673d55a226a7f8c",
+      "candidate_sha256": "56ea840a46c731ab1ce4bbe1031f0dd615cad9975efe5866c673d55a226a7f8c",
+      "raw_pointer": 5923328,
+      "raw_size": 3072,
+      "executable": false
+     },
+     ".pdata": {
+      "ok": true,
+      "reference_sha256": "a63f4084670e68f3c6b9b0e143edcfa9410ddbab888574b3a65e907be33e32a6",
+      "candidate_sha256": "a63f4084670e68f3c6b9b0e143edcfa9410ddbab888574b3a65e907be33e32a6",
+      "raw_pointer": 5926400,
+      "raw_size": 95744,
+      "executable": false
+     },
+     ".rsrc": {
+      "ok": true,
+      "reference_sha256": "472b366093f80d3872625cc2c9cfece3fb18f552aa7ec6260986c51adc434568",
+      "candidate_sha256": "472b366093f80d3872625cc2c9cfece3fb18f552aa7ec6260986c51adc434568",
+      "raw_pointer": 6022144,
+      "raw_size": 11776,
+      "executable": false
+     },
+     ".reloc": {
+      "ok": true,
+      "reference_sha256": "bd635b3f574257ffc1b02ffb9d363996ab08172508332982dd086e60733222c8",
+      "candidate_sha256": "bd635b3f574257ffc1b02ffb9d363996ab08172508332982dd086e60733222c8",
+      "raw_pointer": 6033920,
+      "raw_size": 20992,
+      "executable": false
+     }
+    }
+   }
+  },
+  {
+   "name": "diff.count_bounded",
+   "ok": true,
+   "detail": {
+    "count": 3,
+    "max": 64
+   }
+  },
+  {
+   "name": "diff.explained_by_substitutions",
+   "ok": true,
+   "detail": {
+    "substitutions": [
+     {
+      "offset": 5537722,
+      "before_hex": "554e4b",
+      "after_hex": "4e5353",
+      "reference_observed": "554e4b",
+      "candidate_observed": "4e5353",
+      "section": ".rdata",
+      "ok": true
+     }
+    ],
+    "differing": 3
+   }
+  },
+  {
+   "name": "diff.sections_are_expected",
+   "ok": true,
+   "detail": {
+    "sections_touched": [
+     ".rdata"
+    ],
+    "allowed_sections": [],
+    "declared_sections": [
+     ".rdata"
+    ],
+    "unexpected": []
+   }
+  },
+  {
+   "name": "diff.no_unexplained_bytes",
+   "ok": true,
+   "detail": {
+    "differing": [
+     5537722,
+     5537723,
+     5537724
+    ],
+    "unexplained": [],
+    "unexplained_sections": []
+   }
+  },
+  {
+   "name": "sections.untouched_except_declared",
+   "ok": true,
+   "detail": {
+    "changed": [],
+    "declared": [
+     ".rdata"
+    ]
+   }
+  },
+  {
+   "name": "diff.offset_allowlist",
+   "ok": true,
+   "detail": {
+    "spans": [
+     {
+      "start": 5537722,
+      "end": 5537724
+     }
+    ]
+   }
+  },
+  {
+   "name": "sidecar.matches_manifest",
+   "ok": true,
+   "detail": {
+    "actual": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+    "expected": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115"
+   }
+  }
+ ],
+ "differing_offsets": [
+  5537722,
+  5537723,
+  5537724
+ ],
+ "diff_count": 3,
+ "spans": [
+  {
+   "start": 5537722,
+   "end": 5537724
+  }
+ ],
+ "sections_touched": [
+  ".rdata"
+ ],
+ "substitutions": [
+  {
+   "offset": 5537722,
+   "before_hex": "554e4b",
+   "after_hex": "4e5353",
+   "reference_observed": "554e4b",
+   "candidate_observed": "4e5353",
+   "section": ".rdata",
+   "ok": true
+  }
+ ],
+ "unexplained": [],
+ "per_section": {
+  ".text": {
+   "ok": true,
+   "reference_sha256": "e0fb9f246ce2e130e8459c24460925bc04aa19618377c022f467abb262140395",
+   "candidate_sha256": "e0fb9f246ce2e130e8459c24460925bc04aa19618377c022f467abb262140395",
+   "raw_pointer": 1024,
+   "raw_size": 4624384,
+   "executable": true
+  },
+  ".rdata": {
+   "ok": false,
+   "reference_sha256": "83908e8191e7730d9976e0272d0fb96bf848b39c3b45d789a4c0109f2c218ebb",
+   "candidate_sha256": "487ccf6acf0c77900a7cee6ea655f017a6fadb373b156d30da9ce360d392a7c9",
+   "raw_pointer": 4625408,
+   "raw_size": 1297920,
+   "executable": false
+  },
+  ".data": {
+   "ok": true,
+   "reference_sha256": "56ea840a46c731ab1ce4bbe1031f0dd615cad9975efe5866c673d55a226a7f8c",
+   "candidate_sha256": "56ea840a46c731ab1ce4bbe1031f0dd615cad9975efe5866c673d55a226a7f8c",
+   "raw_pointer": 5923328,
+   "raw_size": 3072,
+   "executable": false
+  },
+  ".pdata": {
+   "ok": true,
+   "reference_sha256": "a63f4084670e68f3c6b9b0e143edcfa9410ddbab888574b3a65e907be33e32a6",
+   "candidate_sha256": "a63f4084670e68f3c6b9b0e143edcfa9410ddbab888574b3a65e907be33e32a6",
+   "raw_pointer": 5926400,
+   "raw_size": 95744,
+   "executable": false
+  },
+  ".rsrc": {
+   "ok": true,
+   "reference_sha256": "472b366093f80d3872625cc2c9cfece3fb18f552aa7ec6260986c51adc434568",
+   "candidate_sha256": "472b366093f80d3872625cc2c9cfece3fb18f552aa7ec6260986c51adc434568",
+   "raw_pointer": 6022144,
+   "raw_size": 11776,
+   "executable": false
+  },
+  ".reloc": {
+   "ok": true,
+   "reference_sha256": "bd635b3f574257ffc1b02ffb9d363996ab08172508332982dd086e60733222c8",
+   "candidate_sha256": "bd635b3f574257ffc1b02ffb9d363996ab08172508332982dd086e60733222c8",
+   "raw_pointer": 6033920,
+   "raw_size": 20992,
+   "executable": false
+  }
+ },
+ "hashes": {
+  "reference": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+  "installed": "38cb9348ece702e22b4a6c0328264c52fabfef1cc519679744600c2897d81e51"
+ },
+ "pe": {
+  "machine": 34404,
+  "optional_magic": 523,
+  "checksum": 0,
+  "sections": [
+   {
+    "name": ".text",
+    "raw_pointer": 1024,
+    "raw_size": 4624384,
+    "executable": true,
+    "writable": false
+   },
+   {
+    "name": ".rdata",
+    "raw_pointer": 4625408,
+    "raw_size": 1297920,
+    "executable": false,
+    "writable": false
+   },
+   {
+    "name": ".data",
+    "raw_pointer": 5923328,
+    "raw_size": 3072,
+    "executable": false,
+    "writable": true
+   },
+   {
+    "name": ".pdata",
+    "raw_pointer": 5926400,
+    "raw_size": 95744,
+    "executable": false,
+    "writable": false
+   },
+   {
+    "name": ".rsrc",
+    "raw_pointer": 6022144,
+    "raw_size": 11776,
+    "executable": false,
+    "writable": false
+   },
+   {
+    "name": ".reloc",
+    "raw_pointer": 6033920,
+    "raw_size": 20992,
+    "executable": false,
+    "writable": false
+   }
+  ]
+ }
+}
