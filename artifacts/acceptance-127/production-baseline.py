@@ -6,9 +6,13 @@ import hashlib
 import json
 import os
 import sqlite3
+import sys
 from pathlib import Path
 
-DB = Path(os.path.expandvars(r"%LOCALAPPDATA%\Alex LLM\data\alex.db"))
+# An explicit path lets the rollout verify a rollback snapshot without touching production.
+DB = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
+    os.path.expandvars(r"%LOCALAPPDATA%\Alex LLM\data\alex.db")
+)
 URI = "file:" + DB.as_posix() + "?mode=ro"
 # Columns the application legitimately updates while it runs. Everything else is user content and
 # must survive an upgrade unchanged.

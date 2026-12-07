@@ -2,41 +2,60 @@
     "ok":  true,
     "verdict":  "ROLLBACK_REHEARSED",
     "restored_exe_matches":  true,
+    "restored_exe_is_pe":  true,
+    "restored_exe_version":  "1.2.7",
     "restored_db_value":  "ORIGINAL-DATA",
     "half_upgrade_marker_removed":  true,
+    "restored_health_version":  "1.2.7",
+    "real_binaries":  true,
     "report":  {
                    "kind":  "controlled production rollout",
                    "mode":  "rehearsal",
-                   "at":  "2026-12-06T23:27:26.5294201+09:00",
+                   "at":  "2026-12-07T19:22:33.8744319+09:00",
                    "checks":  [
                                   {
                                       "name":  "installer.exists",
                                       "ok":  true,
-                                      "detail":  "94903040 bytes"
+                                      "detail":  "94917220 bytes"
                                   },
                                   {
                                       "name":  "installer.sha256",
+                                      "ok":  false,
+                                      "detail":  "a3c153a35c4c234a798207d518ea1e7204956761d3c3733432c9c398a2c55075"
+                                  },
+                                  {
+                                      "name":  "installer.version_in_name",
                                       "ok":  true,
-                                      "detail":  "12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701"
+                                      "detail":  "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.8_x64-setup.exe"
                                   },
                                   {
                                       "name":  "rollback.point",
                                       "ok":  true,
-                                      "detail":  "20261206T000000Z sha256 f9e02a3c8731075a986e68b50aa6f2e328454667d694684ac96c3431a1f3890f"
+                                      "detail":  "20261207T000000Z version 1.2.7 snapshot d7a6c362dabdba74bb499652be081f82ac312d45b6a05e14eda421f5510a643c"
                                   },
                                   {
-                                      "name":  "rollback.program",
+                                      "name":  "rollback.version_match",
                                       "ok":  true,
-                                      "detail":  "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-rollback-rehearsal\\rollback\\20261206T000000Z\\program"
+                                      "detail":  "installed 1.2.7; rollback 1.2.7"
+                                  },
+                                  {
+                                      "name":  "rollback.program_path",
+                                      "ok":  true,
+                                      "detail":  "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-rollback-rehearsal\\rollback\\20261207T000000Z\\program"
+                                  },
+                                  {
+                                      "name":  "rollback.program_is_exe",
+                                      "ok":  true,
+                                      "detail":  "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-rollback-rehearsal\\rollback\\20261207T000000Z\\program\\alex-llm.exe"
                                   }
                               ],
                    "rehearsal":  {
-                                     "program_sha256":  "261a9faf41f601f0cc37e638af52c2f893f89f5db2fe5856b4b8de2850d20498",
-                                     "db_sha256":  "f9e02a3c8731075a986e68b50aa6f2e328454667d694684ac96c3431a1f3890f",
-                                     "expected_program_sha256":  "261a9faf41f601f0cc37e638af52c2f893f89f5db2fe5856b4b8de2850d20498",
-                                     "expected_db_sha256":  "f9e02a3c8731075a986e68b50aa6f2e328454667d694684ac96c3431a1f3890f"
+                                     "program_sha256":  "000bd4c8e3704f7e3c310748da44a562ccee1d0ba69dbbe48197405e8dbab84b",
+                                     "db_sha256":  "d7a6c362dabdba74bb499652be081f82ac312d45b6a05e14eda421f5510a643c",
+                                     "expected_program_sha256":  "000bd4c8e3704f7e3c310748da44a562ccee1d0ba69dbbe48197405e8dbab84b",
+                                     "expected_db_sha256":  "d7a6c362dabdba74bb499652be081f82ac312d45b6a05e14eda421f5510a643c"
                                  },
                    "verdict":  "ROLLBACK_REHEARSED"
                },
-    "at":  "2026-12-06T23:27:37.1854772+09:00"
+    "at":  "2026-12-07T19:22:57.3877650+09:00"
 }

@@ -15,10 +15,16 @@
 param(
   [switch]$Check,
   [switch]$Apply,
-  [string]$Installer = 'apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.7_x64-setup.exe',
-  [string]$ExpectSha256 = '12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701',
-  [string]$ExpectVersion = '1.2.7',
+  # An explicit release manifest is the authority for what is being rolled out. The defaults below
+  # exist only for an interactive check and are never used by the gated Apply.
+  [string]$Manifest = '',
+  [string]$Installer = 'apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.8_x64-setup.exe',
+  [string]$ExpectSha256 = '',
+  [string]$ExpectVersion = '1.2.8',
   [string]$ExpectAlembic = '0019',
+  # The commit the binaries were built from. A report/evidence commit made later must not
+  # invalidate an unchanged binary, and an actual code change must require a rebuild.
+  [string]$ProductCommit = '',
   [string]$OutFile = 'artifacts\acceptance-127\rollout-check.json',
   # Isolation for a native staging rehearsal. Empty means the real product/data paths.
   [string]$ProductDir = '',
@@ -28,10 +34,21 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$manifestDoc = $null
+if ($Manifest) {
+  $manifestPathIn = if ([System.IO.Path]::IsPathRooted($Manifest)) { $Manifest } else { Join-Path $repo $Manifest }
+  if (-not (Test-Path -LiteralPath $manifestPathIn)) { throw "release manifest not found: $manifestPathIn" }
+  $manifestDoc = Get-Content -LiteralPath $manifestPathIn -Raw | ConvertFrom-Json
+  if ($manifestDoc.installer.path) { $Installer = [string]$manifestDoc.installer.path }
+  if ($manifestDoc.installer.sha256) { $ExpectSha256 = [string]$manifestDoc.installer.sha256 }
+  if ($manifestDoc.version) { $ExpectVersion = [string]$manifestDoc.version }
+  if ($manifestDoc.alembic_head) { $ExpectAlembic = [string]$manifestDoc.alembic_head }
+  if ($manifestDoc.product_commit) { $ProductCommit = [string]$manifestDoc.product_commit }
+}
 $product = if ($ProductDir) { $ProductDir } else { Join-Path $env:LOCALAPPDATA 'Programs\Canalla LLM' }
 $data = if ($DataDir) { $DataDir } else { Join-Path $env:LOCALAPPDATA 'Alex LLM' }
 $db = Join-Path $data 'data\alex.db'
-$rollbackRoot = if ($RollbackRoot) { $RollbackRoot } else { Join-Path $data 'rollback-1.2.6' }
+$rollbackRoot = if ($RollbackRoot) { $RollbackRoot } else { Join-Path $data 'rollback-point' }
 $script:rehearsing = [bool]$RehearseRollback
 $py = Join-Path $repo 'apps\backend\.venv\Scripts\python.exe'
 $report = [ordered]@{
@@ -74,6 +91,65 @@ function Start-Product([string]$exePath) {
   return $null
 }
 
+function New-RollbackPoint {
+  # A verified point that describes the state *immediately before* this upgrade: the real program
+  # tree, a WAL-consistent database snapshot, the user's own document/task files and a manifest
+  # with hashes. If it cannot be created and verified, the upgrade is refused.
+  $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+  $point = Join-Path $rollbackRoot $stamp
+  $programCopy = Join-Path $point 'program'
+  $snap = Join-Path $point 'data\alex.db'
+  New-Item -ItemType Directory -Force -Path $point, (Split-Path -Parent $snap) | Out-Null
+  if (Test-Path -LiteralPath $product) {
+    Copy-Item -LiteralPath $product -Destination $programCopy -Recurse -Force
+  }
+  $snapshotInfo = & $py (Join-Path $repo 'artifacts\acceptance-127\snapshot_db.py') $db $snap 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 0) { throw ('snapshot_failed: ' + $snapshotInfo.Trim()) }
+  $info = $snapshotInfo | ConvertFrom-Json
+  if ($info.integrity -ne 'ok') { throw ('snapshot_not_verified: ' + $info.integrity) }
+  # The user's own files that the database rows point at. Never secrets, identity or the GGUF.
+  foreach ($name in @('documents', 'tasks')) {
+    $sourceDir = Join-Path $data $name
+    if (Test-Path -LiteralPath $sourceDir) {
+      Copy-Item -LiteralPath $sourceDir -Destination (Join-Path $point $name) -Recurse -Force
+    }
+  }
+  $journal = Join-Path $data 'host-journal.json'
+  if (Test-Path -LiteralPath $journal) {
+    Copy-Item -LiteralPath $journal -Destination $point -Force
+  }
+  $exe = Join-Path $programCopy 'alex-llm.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { throw 'rollback_program_missing' }
+  $exeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
+  $manifest = [ordered]@{
+    kind = 'local rollback point'
+    created_at = $stamp
+    verified = $true
+    contains_secrets = $false
+    contains_identity = $false
+    snapshot = [ordered]@{
+      path = $snap
+      bytes = $info.bytes
+      sha256 = $info.sha256
+      integrity = $info.integrity
+      counts = $info.counts
+      alembic = $info.alembic
+    }
+    program = [ordered]@{
+      path = $programCopy
+      version = ([string](Get-Item -LiteralPath $exe).VersionInfo.ProductVersion).Trim()
+      exe_sha256 = $exeHash
+    }
+  }
+  $manifestPathOut = Join-Path $point 'manifest.json'
+  $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPathOut -Encoding UTF8
+  # Verify what was written, not what we intended to write.
+  $written = Get-Content -LiteralPath $manifestPathOut -Raw | ConvertFrom-Json
+  $snapshotHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $point 'data\alex.db')).Hash.ToLower()
+  if ($snapshotHash -ne $written.snapshot.sha256) { throw 'rollback_snapshot_hash_mismatch' }
+  return [pscustomobject]@{ Path = $point; Manifest = $manifestPathOut; Snapshot = $snap; Sha256 = $snapshotHash }
+}
+
 function Restore-RollbackPoint([string]$reason) {
   Write-Output ('ROLLBACK_STARTED ' + $reason)
   $portFree = Stop-Product
@@ -110,14 +186,14 @@ function Restore-RollbackPoint([string]$reason) {
     $report.rehearsal = [ordered]@{
       program_sha256 = $programHash
       db_sha256 = $dbHash
-      expected_program_sha256 = if ($manifestPath) { $manifest.program.exe_sha256 } else { '' }
-      expected_db_sha256 = if ($manifestPath) { $manifest.snapshot.sha256 } else { '' }
+      expected_program_sha256 = if ($m) { $m.program.exe_sha256 } else { '' }
+      expected_db_sha256 = if ($m) { $m.snapshot.sha256 } else { '' }
     }
     $restored = $programRestored -and $dbRestored
-    if ($manifestPath) {
+    if ($m) {
       $restored = $restored -and
-        ($programHash -eq ([string]$manifest.program.exe_sha256)) -and
-        ($dbHash -eq ([string]$manifest.snapshot.sha256))
+        ($programHash -eq ([string]$m.program.exe_sha256)) -and
+        ($dbHash -eq ([string]$m.snapshot.sha256))
     }
     $report.verdict = if ($restored) { 'ROLLBACK_REHEARSED' } else { 'ROLLBACK_FAILED' }
     $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $outPath -Encoding UTF8
@@ -142,22 +218,63 @@ $installerPath = Join-Path $repo $Installer
 if (Test-Path -LiteralPath $installerPath) {
   $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $installerPath).Hash.ToLower()
   Add-Check 'installer.exists' $true ("{0} bytes" -f (Get-Item -LiteralPath $installerPath).Length)
-  Add-Check 'installer.sha256' ($sha -eq $ExpectSha256) $sha
+  Add-Check 'installer.sha256' ($ExpectSha256 -and $sha -eq $ExpectSha256) $sha
+  Add-Check 'installer.version_in_name' ($ExpectVersion -and ([System.IO.Path]::GetFileName($installerPath) -like "*$ExpectVersion*")) $installerPath
 } else {
   Add-Check 'installer.exists' $false $installerPath
 }
 
 # --- the rollback point ------------------------------------------------------------------------
-$manifestPath = Get-ChildItem -LiteralPath $rollbackRoot -Filter manifest.json -Recurse -ErrorAction SilentlyContinue |
-  Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if ($manifestPath) {
-  $manifest = Get-Content -LiteralPath $manifestPath.FullName -Raw | ConvertFrom-Json
-  $snapshot = $manifest.snapshot.path
-  $hashNow = if (Test-Path -LiteralPath $snapshot) { (Get-FileHash -Algorithm SHA256 -LiteralPath $snapshot).Hash.ToLower() } else { '' }
-  Add-Check 'rollback.point' ([bool]$snapshot -and $hashNow -eq $manifest.snapshot.sha256) ("{0} sha256 {1}" -f $manifestPath.Directory.Name, $hashNow)
-  Add-Check 'rollback.program' ((Test-Path -LiteralPath (Join-Path $manifest.program.path 'alex-llm.exe'))) $manifest.program.path
+# Not "the newest manifest by file mtime": the point must describe the currently installed version
+# and its snapshot must still hash to what the manifest claims. A stale or half-written directory
+# is never silently chosen.
+$installedExe = Join-Path $product 'alex-llm.exe'
+$installedVersion = if (Test-Path -LiteralPath $installedExe) { ([string](Get-Item -LiteralPath $installedExe).VersionInfo.ProductVersion).Trim() } else { '' }
+$manifestPath = $null
+$manifest = $null
+$chosen = $null
+$candidates = @()
+foreach ($file in (Get-ChildItem -LiteralPath $rollbackRoot -Filter manifest.json -Recurse -ErrorAction SilentlyContinue)) {
+  try { $candidate = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
+  $snapshot = [string]$candidate.snapshot.path
+  $snapshotHash = if ($snapshot -and (Test-Path -LiteralPath $snapshot)) { (Get-FileHash -Algorithm SHA256 -LiteralPath $snapshot).Hash.ToLower() } else { '' }
+  $version = [string]$candidate.program.version
+  $programExe = Join-Path ([string]$candidate.program.path) 'alex-llm.exe'
+  $programHash = if (Test-Path -LiteralPath $programExe) { (Get-FileHash -Algorithm SHA256 -LiteralPath $programExe).Hash.ToLower() } else { '' }
+  $candidates += [pscustomobject]@{
+    File = $file
+    Manifest = $candidate
+    SnapshotHash = $snapshotHash
+    Version = $version
+    ProgramHash = $programHash
+    SnapshotOk = ([bool]$snapshot -and $snapshotHash -eq ([string]$candidate.snapshot.sha256))
+    ProgramOk = ([bool]$programHash -and $programHash -eq ([string]$candidate.program.exe_sha256))
+    VersionOk = ($installedVersion -and $version -eq $installedVersion)
+  }
+}
+$chosen = $candidates | Where-Object { $_.SnapshotOk -and $_.ProgramOk -and $_.VersionOk } |
+  Sort-Object { [string]$_.Manifest.created_at } -Descending | Select-Object -First 1
+if (-not $chosen) {
+  # After a failed (or partially completed) upgrade the installed version no longer matches any
+  # point. The newest point whose snapshot and program still verify is the honest recovery target;
+  # the version difference is recorded rather than hidden.
+  $chosen = $candidates | Where-Object { $_.SnapshotOk -and $_.ProgramOk } |
+    Sort-Object { [string]$_.Manifest.created_at } -Descending | Select-Object -First 1
+}
+if ($chosen) {
+  $manifestPath = $chosen.File
+  $manifest = $chosen.Manifest
+  Add-Check 'rollback.point' ($chosen.SnapshotOk -and $chosen.ProgramOk) ("{0} version {1} snapshot {2}" -f $manifestPath.Directory.Name, $chosen.Version, $chosen.SnapshotHash)
+  Add-Check 'rollback.version_match' $chosen.VersionOk ("installed {0}; rollback {1}" -f $installedVersion, $chosen.Version)
+  $programRoot = [string]$chosen.Manifest.program.path
+  Add-Check 'rollback.program_path' ([bool]$programRoot) $programRoot
+  if ($programRoot) {
+    $programExe = Join-Path $programRoot 'alex-llm.exe'
+    $header = if (Test-Path -LiteralPath $programExe) { [System.IO.File]::ReadAllBytes($programExe)[0..1] } else { @() }
+    Add-Check 'rollback.program_is_exe' (($header.Length -eq 2) -and ($header[0] -eq 0x4D) -and ($header[1] -eq 0x5A)) $programExe
+  }
 } else {
-  Add-Check 'rollback.point' $false 'no manifest under rollback-1.2.6'
+  Add-Check 'rollback.point' $false ("no verified manifest for installed version {0} under {1}" -f $installedVersion, $rollbackRoot)
 }
 
 if ($RehearseRollback) {
@@ -226,8 +343,10 @@ $stageExe = Join-Path $env:TEMP 'canalla-127-stage\alex-llm.exe'
 $gateOut = Join-Path $repo 'artifacts\acceptance-127\rollout-gate.json'
 $gateArgs = @(
   (Join-Path $repo 'artifacts\acceptance-127\live\rollout_gate.py'),
-  '--repo', $repo, '--out', $gateOut
+  '--repo', $repo, '--out', $gateOut,
+  '--installer', $installerPath
 )
+if ($ProductCommit) { $gateArgs += @('--product-commit', $ProductCommit) }
 if (Test-Path -LiteralPath $stageExe) { $gateArgs += @('--stage-exe', $stageExe) }
 $gateText = & $py @gateArgs 2>&1 | Out-String
 $gateExit = $LASTEXITCODE
@@ -252,6 +371,22 @@ $portFree = Stop-Product
 if (-not $portFree) {
   Write-Output 'ROLLOUT_REFUSED: port 8000 still held'
   exit 3
+}
+
+# The point is created from the stopped, quiescent product: a consistent SQLite snapshot (WAL
+# included) and the real program tree. No verified point means no upgrade.
+try {
+  $point = New-RollbackPoint
+  $report.rollback_point = [ordered]@{
+    path = $point.Path
+    manifest = $point.Manifest
+    snapshot_sha256 = $point.Sha256
+  }
+} catch {
+  Write-Output ('ROLLOUT_REFUSED: ' + $_.Exception.Message)
+  $report.verdict = 'BLOCKED'
+  $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $outPath -Encoding UTF8
+  exit 7
 }
 
 $before = & $py (Join-Path $repo 'artifacts\acceptance-127\production-baseline.py') | ConvertFrom-Json
