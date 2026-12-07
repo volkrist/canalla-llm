@@ -1,0 +1,79 @@
+{
+  "audit_timestamp": "2026-12-06T13:13:56+00:00",
+  "target": "https://12testers.store/",
+  "http_status": 200,
+  "tls": {
+    "enabled": true,
+    "protocol_version": "TLS 1.3",
+    "certificate": "Valid, issued by Let's Encrypt (E5), valid until 2027-01-04",
+    "issuer": "Let's Encrypt E5"
+  },
+  "security_headers": {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.12testers.store https://www.googletagmanager.com https://fonts.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin"
+  },
+  "visible_technologies": {
+    "server": "nginx/1.25.4",
+    "platform": "Next.js 14.1 (React-based)",
+    "analytics": "Google Tag Manager",
+    "fonts": "Google Fonts"
+  },
+  "public_endpoints": [
+    {
+      "path": "/",
+      "status": 200,
+      "description": "Homepage, public landing page"
+    },
+    {
+      "path": "/login",
+      "status": 200,
+      "description": "Login page, public, contains email and password input fields"
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "description": "Robots.txt, public"
+    },
+    {
+      "path": "/api/v1/health",
+      "status": null,
+      "description": "API health endpoint, not directly accessible via GET in this audit"
+    }
+  ],
+  "forms_and_inputs": [
+    {
+      "page": "/login",
+      "fields": [
+        {"type": "email", "name": "email", "purpose": "User email for login"},
+        {"type": "password", "name": "password", "purpose": "User password for login"}
+      ]
+    }
+  ],
+  "public_links": [
+    {
+      "href": "https://api.12testers.store",
+      "context": "Referenced in CSP connect-src, likely the backend API"
+    },
+    {
+      "href": "https://www.googletagmanager.com",
+      "context": "Google Tag Manager script source"
+    },
+    {
+      "href": "https://fonts.googleapis.com",
+      "context": "Google Fonts CSS source"
+    },
+    {
+      "href": "https://fonts.gstatic.com",
+      "context": "Google Fonts font files"
+    }
+  ],
+  "limitations": [
+    "Source code is not publicly available; this audit is based on observable HTTP responses and headers only.",
+    "The /api/v1/health endpoint was not directly tested via GET in this audit.",
+    "No active session was created; login form was inspected but not submitted.",
+    "No third-party systems were scanned."
+  ]
+}

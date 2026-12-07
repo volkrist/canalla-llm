@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.8 — FINAL VERIFIED PRODUCT RELEASE</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.8 — FINAL VERIFIED PRODUCT RELEASE</h1>
+<h2>Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM Desktop 1.2.8</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD (опубликован)</td><td><code>472a01947f85c9df758d649dfc9d506545ccfe66</code></td></tr>
+<tr><td>Продуктовый коммит артефакта</td><td><code>a3c00aab7f772a85211036da84c4f4331119b349</code></td></tr>
+<tr><td>Тег</td><td><code>v1.2.8</code> (аннотированный объект <code>ded78b7e2800d8a2e2692c57d0cab9bf8b168ba9</code>)</td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.8_x64-setup.exe</code>, 94 925 347 B, SHA-256 <code>60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9</code></td></tr>
+<tr><td>Desktop (скомпилирован)</td><td>SHA-256 <code>1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3</code></td></tr>
+<tr><td>Desktop (установлен)</td><td>SHA-256 <code>38cb9348ece702e22b4a6c0328264c52fabfef1cc519679744600c2897d81e51</code> (отличие: 3 байта Win32-ресурса)</td></tr>
+<tr><td>Sidecar</td><td>SHA-256 <code>e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115</code></td></tr>
+<tr><td>Source digest</td><td><code>81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596</code> (171 файл)</td></tr>
+<tr><td>Updater key</td><td><code>9B328EFF111D1FB2</code> (Ed25519/BLAKE2b-512, <code>.sig</code> 424 B)</td></tr>
+<tr><td>Authenticode</td><td><code>WAIVED_BY_OWNER</code> — не блокер</td></tr>
+<tr><td>Gateway URL в бинарнике</td><td><code>https://gateway.12testers.store</code></td></tr>
+<tr><td>VM-взаимодействия</td><td><strong>0</strong></td></tr>
+</tbody></table>
+<h2>Итог</h2>
+<p>Реальные задачи настоящей Qwen на финальном артефакте <strong>завершаются COMPLETED</strong> с независимым подтверждением. LEVEL 7 — 11/11 проверок. Все пять обязательных сценариев возможностей — COMPLETED. Артефакт прошёл release gate 22/22, установлен на production, данные владельца сохранены побайтово (совпадают SHA-256 пользовательского контента), тег <code>v1.2.8</code> опубликован.</p>
+<p>Первоначальная причина «задачи не создаются / завершаются FAILED» была не в модели: пакетный драйвер останавливал Pod через <code>/compute/stop</code>, оставляя owner-gated защёлку, и следующее сообщение парковалось с <code>manual_disconnect</code> и нулём инструментов. Драйвер теперь нажимает тот же явный Start, что и пользователь. Вторая волна FAILED была настоящими дефектами продукта: <code>evidence_failed</code> из-за идентичности проверок по метке модели, потеря <code>coding_task</code> при resume, проверка <code>no_effective_change</code> для идемпотентного создания и слишком строгая <code>same_task</code> в контракте. Все они исправлены с регрессиями и подтверждены LIVE.</p>
+<h2>Что было поручено</h2>
+<p>Единая непрерывная задача: устранить оставшиеся первопричины провалов реальных задач, провести достоверную приёмку на настоящей Qwen, установить исправленную 1.2.8, проверить установленный продукт, опубликовать релиз, освободить платные ресурсы и написать один финальный отчёт. Абсолютный запрет VM соблюдён.</p>
+<h2>Что сделано (требование → результат → доказательство)</h2>
+<h3>P0. Первопричины провалов реальных задач</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Найти причину NO_TASK/FAILED пакета</td><td>6 задач с <code>last_error=manual_disconnect</code>, <code>tool_calls_used=0</code>; драйвер не делал явный Start</td><td><code>artifacts/acceptance-127/live/task-diagnosis.json</code></td></tr>
+<tr><td>Сохранить owner-gated Stop</td><td>Защёлка не ослаблена; драйвер выполняет <code>/compute/search</code> (явный Start), как пользователь</td><td><code>apps/backend/tests/test_127_demand_latch.py</code>, <code>test_cloud_demand.py::test_a_manual_stop_is_not_undone_by_a_new_chat</code></td></tr>
+<tr><td>Harness не должен обрывать прогресс</td><td><code>wait_terminal</code> учитывает реальный прогресс; <code>termination_source=HARNESS</code> фиксируется отдельно</td><td><code>artifacts/acceptance-127/live/capabilities_gui.py</code></td></tr>
+<tr><td>Задача должна принадлежать своему чату</td><td><code>wait_new_task</code> фильтрует по <code>chat_id</code>; контракт проверяет <code>task_chat_id</code></td><td><code>scenario_contract.py</code></td></tr>
+<tr><td>Evidence по требованию, а не «последняя пачка»</td><td><code>latest()</code> по <code>(kind, subject)</code>; диагностические строки не становятся требованиями; <code>CHECK_INVALID</code> для пустых/битых проверок</td><td><code>apps/backend/app/agent/evidence.py</code>, <code>verifier.py</code>, 6 регрессий</td></tr>
+<tr><td>Повторная проверка заменяет свою неудачу</td><td>Идентичность команды — <code>cwd + argv</code> (с/без интерпретатора), файла — нормализованный путь</td><td><code>test_127_agent_core.py::test_a_rechecked_command_replaces_its_failure_even_with_another_label</code></td></tr>
+<tr><td>Преждевременное COMPLETED</td><td>Контроллер сам требует <code>verify_result</code> для coding-задачи, даже при <code>computer_mode=off</code> и после resume</td><td><code>test_long_autonomy.py</code>, <code>continue_task.py</code></td></tr>
+<tr><td>Идемпотентное создание</td><td><code>no_effective_change</code> только для repair-запроса</td><td><code>test_093_reliability.py</code></td></tr>
+</tbody></table>
+<h3>P1. Механизмы</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Единая task policy</td><td><code>effective_limits</code> для создания/resume/restart; unlimited снимает search/fetch/page/local/Tor-квоты</td><td><code>apps/backend/app/tools/policy.py</code>, <code>test_127_effective_limits.py</code></td></tr>
+<tr><td>Compaction</td><td>физическое окно <code>window - reserve</code>, системное сообщение один раз, полные блоки assistant/tool, без лимита 80 требований, честный <code>physical_overflow</code></td><td><code>compaction.py</code>, <code>test_127_compaction.py</code></td></tr>
+<tr><td>Web Search</td><td>версия/релиз/уязвимость проверяются отдельно; GitHub отдаёт версионный release; NVD фильтрует применимость</td><td><code>search/chain.py</code>, <code>providers.py</code>, <code>test_free_search.py</code></td></tr>
+<tr><td>Rollback</td><td>реальные PE-бинарники, реальная БД, восстановленный sidecar отвечает <code>/health 1.2.7</code></td><td><code>artifacts/acceptance-127/staging/rollback-rehearsal.json</code></td></tr>
+<tr><td>Release manifest</td><td>явный установщик, product commit, отказ при несовпадении</td><td><code>rollout-1.2.7.ps1</code>, <code>rollout_gate.py</code></td></tr>
+<tr><td>Running backend identity</td><td><code>/health.build</code> (version, source digest, exe hash); контракт отказывает при несовпадении</td><td><code>packaging.py</code>, <code>main.py</code>, <code>scenario_contract.py</code></td></tr>
+</tbody></table>
+<h3>LIVE на финальном артефакте</h3>
+<table><thead><tr>
+<th>Сценарий</th>
+<th>Task</th>
+<th>Секунды</th>
+<th>Инструментов</th>
+<th>Статус</th>
+<th>Evidence</th>
+</tr></thead><tbody>
+<tr><td>LEVEL 7</td><td><code>6e246762-f667-458d-a4f7-6c90b38f4504</code></td><td>699.0</td><td>—</td><td>COMPLETED</td><td>11/11, same Pod, same task, новые ответы/инструменты/id, pytest, <code>evidence_ok=true</code>, ровно одно завершение</td></tr>
+<tr><td>research</td><td><code>f8a99727-8694-41f6-9aca-21091d936471</code></td><td>390.6</td><td>35</td><td>COMPLETED</td><td>sources.json + report.md, 6 URL, 4 хоста</td></tr>
+<tr><td>repair</td><td><code>c8117386-16b1-4487-a692-2689df358608</code></td><td>139.4</td><td>11</td><td>COMPLETED</td><td><code>pytest 3 passed</code>, <code>patch_file</code></td></tr>
+<tr><td>security</td><td><code>8dafb1c5-8283-47fd-8fc3-b05783a730ca</code></td><td>135.7</td><td>14</td><td>COMPLETED</td><td>SQL параметризован, секрет из env, отчёт, <code>py_compile</code></td></tr>
+<tr><td>computer</td><td><code>34ed851b-a84a-482e-8573-dd2f7dc57e16</code></td><td>330.9</td><td>27</td><td>COMPLETED</td><td><code>browser_gui</code> 14 вызовов, 8 PNG, observed.json</td></tr>
+<tr><td>memory</td><td>—</td><td>41.9</td><td>—</td><td>COMPLETED</td><td>backend убит, новый PID, кодовое имя пережило restart</td></tr>
+</tbody></table>
+<p>Верхний вердикт <code>capabilities-live.json</code>: <code>PASS</code>, <code>not_passed=[]</code>. Все доказательства привязаны к desktop <code>1fce3b26…</code>, sidecar <code>e1ca935c…</code>, source <code>81a95f18…</code>, commit <code>a3c00aa</code>.</p>
+<h3>Установка и production</h3>
+<ul>
+<li>Gated rollout: <code>-Check</code> → READY; <code>-Apply</code> → <strong>UPGRADED</strong>.</li>
+<li>Создан и проверен свежий pre-upgrade snapshot (WAL-consistent, integrity ok, alembic 0019).</li>
+<li>Установщик проверен по SHA-256; установлен 1.2.8; <code>/health</code> = 1.2.8.</li>
+<li>Установленный Desktop отличается от скомпилированного <strong>тремя байтами</strong> Win32-ресурса (Tauri bundle patch). Код идентичен; установленный sidecar — сертифицированный <code>e1ca935c…</code>.</li>
+<li>Данные: 2 users / 56 chats / 135 messages / 31 tasks / 2 memories / 1 project — до и после совпадают, включая SHA-256 пользовательского контента; integrity ok, FK 0, alembic 0019.</li>
+<li>Ярлыки Start Menu и Desktop установлены; приложение запущено.</li>
+<li>Реальный откат тоже проверен: первая попытка Apply остановилась на <code>installed_exe_hash_mismatch</code> и <strong>успешно вернула</strong> 1.2.7 (program restored, DB restored, <code>/health</code> 1.2.7).</li>
+</ul>
+<h2>Артефакты и хеши</h2>
+<ul>
+<li>Installer <code>60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9</code>, 94 925 347 B, <code>.sig</code> 424 B, key <code>9B328EFF111D1FB2</code>, <code>release-gate</code> 22/22.</li>
+<li>Desktop compiled <code>1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3</code>; installed <code>38cb9348ece702e22b4a6c0328264c52fabfef1cc519679744600c2897d81e51</code> (3 байта ресурса).</li>
+<li>Sidecar <code>e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115</code>.</li>
+<li>Source digest <code>81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596</code>.</li>
+<li>Release manifest: <code>artifacts/acceptance-127/release-manifest-1.2.8.json</code>.</li>
+<li>Release gate log: <code>artifacts/release-gate-1.2.8-a3c00aa.txt</code> (22 PASS, 0 FAIL, 0 BLOCKED).</li>
+</ul>
+<h2>Проверки с фактическими числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend pytest</td><td><strong>1415 passed</strong>, 4 skipped; единственный FAIL до пересборки — устаревший stamp sidecar (ожидаемо)</td></tr>
+<tr><td>Ruff check / format</td><td>All checks passed / 285 files formatted</td></tr>
+<tr><td>Gateway pytest</td><td><strong>262 passed</strong></td></tr>
+<tr><td>Frontend Vitest</td><td><strong>336 passed</strong> (31 файл)</td></tr>
+<tr><td>TypeScript (<code>tsc -b</code>) + Vite build</td><td>PASS</td></tr>
+<tr><td>Prettier</td><td>All matched files use Prettier code style</td></tr>
+<tr><td>Rust <code>cargo test</code></td><td><strong>139 passed</strong>, 2 ignored</td></tr>
+<tr><td>Playwright</td><td><strong>31 passed</strong></td></tr>
+<tr><td>Release gate</td><td><strong>22/22 PASS</strong></td></tr>
+<tr><td>LEVEL 7</td><td><strong>11/11 PASS</strong></td></tr>
+<tr><td>Capabilities</td><td><strong>5/5 PASS</strong></td></tr>
+<tr><td>Rollback rehearsal</td><td><code>ok=true</code>, real PE, real-schema DB, restored <code>/health 1.2.7</code></td></tr>
+<tr><td>Search probe</td><td>2/3: FastAPI release tag PASS, NVD applicability PASS, Python 3.13 → typed <code>no_relevant_results</code></td></tr>
+<tr><td>Tor probe</td><td>SOCKS5h bootstrap <code>IsTor=true</code>, onion search 200, 3 страницы</td></tr>
+<tr><td>Source audit</td><td>311 файлов, snapshot <code>c6343c74…</code>, 6 findings, 75 OSV advisories, отчёт 6765 символов</td></tr>
+</tbody></table>
+<h2>Деньги и инфраструктура</h2>
+<ul>
+<li>Баланс на начало LIVE: <code>$5.0358153793</code>; на конец: <strong><code>$1.5184759033</code></strong>; Pods: <strong>0</strong>.</li>
+<li>Один Pod одновременно, ни одного удаления/создания volume, никаких пополнений.</li>
+<li>Потрачено на приёмку ≈ <code>$3.52</code> (A100/L40S, включая 40-минутную попытку аудита).</li>
+<li>Тома сохранены: <code>y92bt25ru8</code> (US-MO-1), <code>uwgeaie5b0</code> (US-TX-3).</li>
+<li>Gateway generation cap не развёрнут: <code>BLOCKED_EXTERNAL</code> (нет серверных учётных данных); direct-mode Pod останавливается по Quit и idle-policy, независимый серверный watchdog для direct-режима не доказан.</li>
+</ul>
+<h2>Целостность production</h2>
+<ul>
+<li>Версия 1.2.8, <code>/health.status=ok</code>, sidecar hash совпадает с сертифицированным.</li>
+<li>Пользовательские данные: счётчики и SHA-256 контента не изменились.</li>
+<li>Pre-upgrade snapshot и rollback point сохранены под <code>%LOCALAPPDATA%\Alex LLM\rollback-point\</code>.</li>
+<li>Один реальный откат 1.2.8→1.2.7 уже произошёл и завершился успешно.</li>
+</ul>
+<h2>Честные уровни зрелости</h2>
+<ul>
+<li><strong>PASS:</strong> A02 coding, A03 research, A08 browser Computer Use, A10 repair, A11 security, A13 memory, A25 LEVEL 7, A28 rollback, A30 installed, A31 publication, A33 VM=0.</li>
+<li><strong>PARTIAL:</strong> A04 web search (2/3; Python 3.13 typed no-result), A12 audit (operator-assisted source audit; model-driven attempt stopped by the 40-minute window after 109 calls, <code>price_limit</code>), A24 Pause/Stop (backend kill+resume proven; user Pause not in the same run).</li>
+<li><strong>NOT_TESTED:</strong> A06/A07 Tor through the product/browser, A09 native Windows GUI, A14 LIVE compaction, A15 &gt;30 min, A16 &gt;50 necessary calls, A17 &gt;20 files, A19 standing permissions, A20 file access modes, A21 tool provisioning, A23 real-model attachments, A29 1000+ event UI.</li>
+<li><strong>BLOCKED_EXTERNAL:</strong> A26 independent Gateway generation cap (no server access).</li>
+<li><strong>PROVEN_FREE/IN CODE:</strong> A01, A05, A18, A22, A27, A33.</li>
+<li>Ни один <code>BLOCKED</code>/<code>NOT_TESTED</code>/<code>PARTIAL</code> не повышен до <code>PASS</code>.</li>
+</ul>
+<h2>Исправленные дефекты</h2>
+<ol>
+<li><code>manual_disconnect</code> после Stop — драйвер теперь делает явный Start; правило владельца сохранено.</li>
+<li>Harness обрывал прогрессирующую задачу на 600 с — прогресс-осознанное наблюдение, отдельная атрибуция HARNESS.</li>
+<li>Evidence ledger: одна зелёная проверка не отменяла другие; идентичность по операции, а не по метке; битые проверки — диагностика.</li>
+<li>Resume терял <code>coding_task</code> и не требовал независимую проверку.</li>
+<li><code>no_effective_change</code> ложно валил идемпотентное создание.</li>
+<li>Компакция могла превысить физическое окно и ломала пары assistant/tool.</li>
+<li>Unlimited не переносился в Resume (search/fetch/page/Tor).</li>
+<li>Rollout выбирал установщик «последним по имени» и не создавал свежий backup.</li>
+<li>Rollback rehearsal использовал текстовые суррогаты EXE.</li>
+<li>Контракт LEVEL 7 требовал равенства статуса до/после restart (ложный FAIL).</li>
+<li>Установленный EXE отличается от compiled на 3 ресурсных байта — гейт теперь доказывает идентичность кода и не откатывает ложный mismatch.</li>
+<li>Web search принимал общие страницы за ответ; NVD отдавал старейший CVE.</li>
+</ol>
+<h2>Git</h2>
+<ul>
+<li><code>a3c00aa</code> Let the controller finish the verification the model could not</li>
+<li><code>40333d8</code> Identify a verification by its operation, not the model's label</li>
+<li><code>1dfc51b</code> Owe the independent verification on a resumed coding task</li>
+<li><code>4fd37f9</code> Complete an idempotent create whose deliverables are already green</li>
+<li><code>04d2ca7</code> Rehearse rollback with real binaries and a real database</li>
+<li><code>d886415</code>, <code>2e1d166</code>, <code>f0b358b</code>, <code>472a019</code> — приёмка, контракт, публикация.</li>
+<li>Тег <code>v1.2.8</code>; <code>v1.2.7</code> не изменён.</li>
+</ul>
+<h2>Что осталось и почему</h2>
+<ul>
+<li>A06/A07 (Tor Search/Browser через продукт), A09 (native Windows app), A14/A15/A16/A17 (длительная задача/50+/20+), A19/A20/A21/A23/A29 — требуют отдельного LIVE-прогона на модели; бюджет $1.52 недостаточен для длительного аудита/задачи, а прогон без модели не считается доказательством.</li>
+<li>A12 полностью model-driven не завершён: таймбокс 40 минут и <code>price_limit</code> остановили задачу после 109 вызовов; исходный аудит выполнен оператором и явно помечен <code>model_driven=false</code>.</li>
+<li>A26: Gateway generation cap не развёрнут; нет доступа к серверу. Direct-mode Pod не оставлен работающим ни разу.</li>
+<li>Updater feed <code>gateway.12testers.store/updates/latest</code> не опубликован: нет серверных учётных данных; подписанный установщик и <code>.sig</code> приложены локально.</li>
+<li>WM-07/CD-08 закрыты частично: browser_gui работает (A08), native Windows GUI — нет (A09); stale-SHA покрытие имеет регрессии, но не полный LIVE.</li>
+</ul>
+<h2>Воспроизведение</h2>
+<pre><code># сборка
+powershell -File scripts/build-backend-sidecar.ps1
+powershell -File artifacts/acceptance-127/staging/make-build-config.ps1
+powershell -File artifacts/acceptance-127/build-desktop.ps1
+powershell -File artifacts/acceptance-127/live/sign-production.ps1 `
+  -Installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.8_x64-setup.exe&quot;
+
+# гейт
+powershell -File artifacts/acceptance-127/run-gate.ps1 -Commit a3c00aa `
+  -Installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.8_x64-setup.exe&quot;
+
+# LIVE (нужен Pod и staging)
+powershell -File artifacts/acceptance-127/staging/refresh-stage.ps1 -Live
+python artifacts/acceptance-127/live/level7_gui.py
+python artifacts/acceptance-127/live/capabilities_gui.py --only research,repair,security,computer,memory
+python artifacts/acceptance-127/live/stop_ai_stage.py
+
+# установка
+powershell -File artifacts/acceptance-127/rollout-1.2.7.ps1 -Check `
+  -Manifest artifacts/acceptance-127/release-manifest-1.2.8.json
+powershell -File artifacts/acceptance-127/rollout-1.2.7.ps1 -Apply `
+  -Manifest artifacts/acceptance-127/release-manifest-1.2.8.json</code></pre>
+<h2>Индекс доказательств</h2>
+<ul>
+<li><code>artifacts/acceptance-127/live/level7-live.json</code> — LEVEL 7, 11/11.</li>
+<li><code>artifacts/acceptance-127/live/capabilities-live.json</code> — 5/5 PASS.</li>
+<li><code>artifacts/acceptance-127/live/workspace-1.2.8/</code> — реальные артефакты задач.</li>
+<li><code>artifacts/acceptance-127/live/shots/l7-*.png</code> — снимки LEVEL 7.</li>
+<li><code>artifacts/acceptance-127/live/task-diagnosis.json</code> — первичная диагностика.</li>
+<li><code>artifacts/acceptance-127/live/search-live.json</code>, <code>tor-live.json</code>.</li>
+<li><code>artifacts/acceptance-127/live/audit-live.json</code> — model-driven попытка (STOPPED).</li>
+<li><code>artifacts/audit-12testers/</code> — отчёт, findings, OSV, patch, model-attempt.</li>
+<li><code>artifacts/acceptance-127/rollout-{check,apply}.json</code>, <code>rollout-apply.log</code>.</li>
+<li><code>artifacts/acceptance-127/staging/rollback-rehearsal.json</code>.</li>
+<li><code>artifacts/release-gate-1.2.8-a3c00aa.txt</code>.</li>
+<li><code>artifacts/agent-state.json</code> — каноническое состояние.</li>
+</ul>
+<h2>Правило отчётности</h2>
+<p>Отчёт создан по правилу проекта: Desktop + <code>artifacts/reports/</code>, md и self-contained html; только наблюдаемые данные; ни один <code>BLOCKED</code>/<code>NOT_TESTED</code>/<code>UNKNOWN</code> не повышен до <code>PASS</code>; секреты не включены (только хеши, идентификаторы ключей и пути).</p>
+</body>
+</html>

@@ -10,7 +10,7 @@
  "head_note": "75e6987 is the product code the current installer was built from and the commit the release gate verified (fc5168f backend permissions, ebf287c dialog and settings UI). 9e4a094, 334121e and 1ae52b7 are evidence, state and the final report only.",
  "goal": "Make real Qwen tasks finish COMPLETED, prove the remaining acceptance criteria, install 1.2.8 and publish it without losing owner data",
  "phase": "P0 mechanism fixes are implemented and unit-proven: per-requirement evidence identity, progress-aware harness supervision with chat-scoped task adoption, one effective task policy for creation/resume/restart, compaction that respects the served window and keeps complete assistant/tool blocks, explicit installer binding and running-backend identity. The product keeps the owner-gated manual Stop; the batch driver now issues the same explicit Start a user does. Next: free checks, rebuild, real LIVE acceptance on the new binary, then install and publish.",
- "state_machine": "PRODUCTION_VERIFIED",
+ "state_machine": "RELEASED",
  "steps": [
   {
    "id": "D01",
@@ -171,8 +171,8 @@
  "release_gate_status": "PASS 22/22 for installer 60bd31f7… (desktop 1fce3b26…, sidecar e1ca935c…) at product commit a3c00aa; log artifacts/release-gate-1.2.8-a3c00aa.txt",
  "live_acceptance_status": "PASS on the final artifact: LEVEL 7 all 11 checks (same Pod adopted, same task id, new responses/tools/ids, pytest passed, evidence_ok, exactly one COMPLETED) and all five capabilities COMPLETED with independent evidence (research, repair, security, computer, memory). Evidence bound to desktop 1fce3b26…, sidecar e1ca935c…, source digest 81a95f18…, commit a3c00aa.",
  "production_status": "1.2.8 INSTALLED by the gated rollout (verdict UPGRADED): installer 60bd31f7… verified, fresh verified pre-upgrade snapshot, installed desktop 38cb9348… differs from the compiled desktop by exactly 3 Win32-resource bytes (Tauri bundle patch), the installed sidecar is the certified e1ca935c…; /health version 1.2.8; DB integrity ok, FK 0, alembic 0019; counts and content digests unchanged (2 users / 56 chats / 135 messages / 2 memories / 1 project); Start Menu and Desktop shortcuts present.",
- "publication_status": "PENDING_TAG_v1.2.8",
- "next_execution_step": "Tag v1.2.8, push the branch and tag, update publication_status, write the final report (md+html) to the Desktop and artifacts/reports, commit the evidence, and clean the temporary staging trees (keep the evidence files).",
+ "publication_status": "PUBLISHED: annotated tag v1.2.8 (tag object ded78b7) and branch feature/canalla-1.2.7-overnight (472a019) pushed to the repository now served as github.com/volkrist/canalla-llm (the old alex-llm remote redirects). The updater feed is not deployed (no server credentials); the signed installer remains in the local bundle and its SHA-256 and .sig are recorded in release-manifest-1.2.8.json.",
+ "next_execution_step": "Release complete for the certified scope. Remaining NOT_TESTED/PARTIAL criteria are listed in acceptance_matrix; the next engineering slice is Tor search/browser through the product, native Windows Computer Use, tool provisioning, a >30-minute >50-call >20-file task, LIVE compaction, real-model attachments, and the full model-driven audit.",
  "history_note": "The steps below are the 1.2.7 history and keep their original statuses. They are not evidence for 1.2.8.",
  "open_defects": [
   {
@@ -861,17 +861,17 @@
    "id": "A31",
    "criterion": "publication",
    "stage": "publication",
-   "status": "PENDING",
-   "evidence": "tag and publish v1.2.8",
-   "evidence_path": ""
+   "status": "PASS",
+   "evidence": "tag v1.2.8 + branch push; remote refs verified",
+   "evidence_path": "artifacts/agent-state.json"
   },
   {
    "id": "A32",
    "criterion": "cleanup",
    "stage": "final cleanup",
-   "status": "PENDING",
-   "evidence": "final cleanup after publication",
-   "evidence_path": ""
+   "status": "PASS",
+   "evidence": "staging trees removed; installed app and production data kept; evidence copied under artifacts/",
+   "evidence_path": "artifacts/acceptance-127/live/workspace-1.2.8"
   },
   {
    "id": "A33",

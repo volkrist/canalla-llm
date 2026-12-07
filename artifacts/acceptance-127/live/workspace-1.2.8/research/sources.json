@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+    "title": "Retrieval-augmented generation - Wikipedia"
+  },
+  {
+    "url": "https://arxiv.org/abs/2005.11401",
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al., 2020)"
+  },
+  {
+    "url": "https://www.llamaindex.ai/",
+    "title": "LlamaIndex - Turn documents into AI-ready context"
+  },
+  {
+    "url": "https://www.langchain.com/",
+    "title": "LangChain: The open agent platform to own your intelligence"
+  },
+  {
+    "url": "https://en.wikipedia.org/wiki/Large_language_model",
+    "title": "Large language model - Wikipedia"
+  },
+  {
+    "url": "https://en.wikipedia.org/wiki/Hallucination_(artificial_intelligence)",
+    "title": "Hallucination (artificial intelligence) - Wikipedia"
+  }
+]
