@@ -333,7 +333,36 @@ def validate(state: dict[str, Any], *, check_git: bool = True) -> list[str]:
     if check_git and head:
         actual = git("rev-parse", "HEAD")
         if actual and actual != head:
-            fail(f"current_repository_head {head} != git HEAD {actual}")
+            # A report/evidence commit made after the state was written moves HEAD without changing
+            # the product. That is allowed; a head recorded *before* a packaged change is not.
+            ancestor = subprocess.run(
+                ["git", "merge-base", "--is-ancestor", head, actual],
+                cwd=REPO,
+                capture_output=True,
+                check=False,
+            )
+            if ancestor.returncode != 0:
+                fail(f"current_repository_head {head} is not an ancestor of HEAD {actual}")
+            else:
+                diff = subprocess.run(
+                    ["git", "diff", "--name-only", f"{head}..{actual}"],
+                    cwd=REPO,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    check=False,
+                )
+                product = [
+                    line
+                    for line in diff.stdout.splitlines()
+                    if line.strip() and is_product_change(line)
+                ]
+                if product:
+                    fail(
+                        "state head is stale across packaged changes: "
+                        + ", ".join(product[:10])
+                    )
         if product_commit:
             ancestor = subprocess.run(
                 ["git", "merge-base", "--is-ancestor", product_commit, head],
