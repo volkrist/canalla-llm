@@ -45,6 +45,9 @@ $env:ALEX_DEVICE_CREDENTIAL_TARGET = 'Canalla LLM/staging/127'
 $env:ALEX_RUNTIME_MODE = 'dev_owned'
 $env:ALEX_AI_MODE = 'direct'
 $env:ALEX_BACKEND_PYTHON = (Resolve-Path (Join-Path $repo 'apps\backend\.venv\Scripts\python.exe')).Path
+# The verifier's `command` check runs a real interpreter outside the packaged sidecar; without
+# this the controller honestly omits it instead of faking a pass.
+$env:ALEX_PYTHON = $env:ALEX_BACKEND_PYTHON
 $env:LLM_PROVIDER = 'llamacpp'
 $env:ALEX_WORKSPACE_ROOTS = (Join-Path $stage 'workspace')
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9243'

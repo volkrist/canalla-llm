@@ -173,6 +173,10 @@ async def continue_task(task_id: str, orchestrator, provider, *, host_online=Tru
     # LLM failure instead of being concluded before its answer exists.
     context.defer_conclusion = True
     context.assigned_device_id = snapshot.device_id
+    # Re-attach the controller state the original turn had. Without this a resumed task lost
+    # `coding_task`, so it no longer owed the independent verification: a real LEVEL 7 run came
+    # back COMPLETED with tests passed and `evidence_ok` null.
+    LocalTaskController().attach(context)
     history = _answer_history(task_id, snapshot.original)
     usage = {}
     try:

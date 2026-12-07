@@ -349,6 +349,57 @@ def test_a_finished_build_owes_an_independent_verification(tmp_path, client, aut
     assert by_kind["command"]["cwd"] == str(root)
 
 
+def test_an_independent_verification_is_owed_even_with_computer_off(tmp_path, client, auth):
+    """The verifier is a backend check, not a device action: Computer off must not hide it.
+
+    The LEVEL 7 run finished with tests passed and `evidence_ok` null because the forced
+    verification sat behind the `computer_mode == off` guard.
+    """
+    from app.tools.local.task import LocalTaskController
+
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    root = tmp_path / "plain"
+    root.mkdir()
+    written = root / "app.py"
+    written.write_text("x = 1\n", encoding="utf-8")
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=chat_id,
+            title="plain",
+            status=machine.EXECUTING,
+            original_user_request=f"Создай проект в {root} и запусти pytest",
+            tool_budget=40,
+            file_change_budget=20,
+            facts={
+                "scope": {"primary_root": str(root)},
+                "tests_passed": True,
+                "file_hashes": {str(written): "a" * 64},
+            },
+            verification={"tests": "passed"},
+            checkpoint={"commands": [{"tool": "run_python"}], "test_command": ["-m", "pytest", "-q"]},
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+
+        class _Context:
+            task_id = task.id
+            autonomous = True
+            coding_task = True
+            computer_mode = "off"
+            workspace = type(
+                "W", (), {"root": str(root), "test_command": ["-m", "pytest"], "test_via": "run_python"}
+            )()
+
+        forced = LocalTaskController().next_forced_action(_Context())
+
+    assert forced is not None, "the independent verification must still be owed"
+    assert forced[0] == "verify_result"
+
+
 def test_a_recorded_verification_is_not_forced_again(tmp_path, client, auth):
     """The model may verify itself; the controller does not repeat a fresh check."""
     from app.tools.local.task import LocalTaskController

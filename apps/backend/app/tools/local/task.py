@@ -1124,18 +1124,38 @@ class LocalTaskController:
             facts = row.facts or {}
             command = list(checkpoint_of(row).get("test_command") or workspace.test_command)
             via = checkpoint_of(row).get("test_via") or workspace.test_via
-            if getattr(context, "computer_mode", "off") == "off":
-                return None
             commands = checkpoint_of(row).get("commands") or []
             last_tool = commands[-1]["tool"] if commands else ""
-            write_tools = {"write_file", "patch_file", "create_directory"}
+            tests_ok = facts.get("tests_passed") is True and (row.verification or {}).get("tests") == "passed"
+            if (
+                context.coding_task
+                and tests_ok
+                and not facts.get("verification_recorded")
+                and not (row.verification or {}).get("agent")
+                and last_tool != "verify_result"
+            ):
+                # A green suite is necessary, not sufficient: the acceptance contract requires an
+                # *independent* verifier. This runs before the `computer_mode` guard because the
+                # verifier is a backend check, not a device action: a task with Computer off still
+                # owes it, and that guard used to make it unreachable.
+                checks = self._acceptance_checks(row, workspace)
+                if checks:
+                    return (
+                        "verify_result",
+                        {
+                            "checks": checks,
+                            "purpose": "Independent verification of the deliverable",
+                        },
+                    )
+            if getattr(context, "computer_mode", "off") == "off":
+                return None
             conflict_path = (facts or {}).get("conflict_path")
             if conflict_path and int(facts.get("conflict_retries") or 0) <= 3 and last_tool != "read_file":
                 return (
                     "read_file",
                     {"path": conflict_path, "purpose": "reread current file after stale patch"},
                 )
-            tests_ok = facts.get("tests_passed") is True and (row.verification or {}).get("tests") == "passed"
+            write_tools = {"write_file", "patch_file", "create_directory"}
             if not context.coding_task and facts.get("verification_stale"):
                 # A research/file task has no suite to run, but the deliverables it wrote still
                 # need a fresh independent check. Re-derive the checks from the newest digest of
