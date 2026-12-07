@@ -14,15 +14,26 @@ import pytest
 
 from app.tools.contracts import ToolError
 from app.tools.search import chain as chain_module
-from app.tools.search.chain import SearchOutcome, adapters_for, free_search, search_sources
+from app.tools.search.chain import (
+    SearchOutcome,
+    adapters_for,
+    free_search,
+    intent_of,
+    query_terms,
+    relevance,
+    search_sources,
+    subject_terms,
+)
 from app.tools.search.provider import WebFetchProvider, WebSearchProvider
 from app.tools.search.providers import (
     AdapterError,
     ArxivAdapter,
     GitHubAdapter,
     Hit,
+    NvdAdapter,
     StackExchangeAdapter,
     WikipediaAdapter,
+    _cve_affected,
 )
 from app.tools.tinyfish.web import FetchArgs, SearchArgs
 
@@ -252,6 +263,100 @@ def test_no_relevant_results_is_a_typed_answer_not_a_silent_empty():
     outcome = run(free_search("Python 3.13 release notes", adapters=[adapter]))
     assert outcome.sources == []
     assert "no_relevant_results" in outcome.errors
+
+
+def test_intent_separates_version_release_and_advisory():
+    assert intent_of("Python 3.13 release notes") == {
+        "version": "3.13",
+        "wants_release": True,
+        "wants_advisory": False,
+    }
+    assert intent_of("urllib3 2.2.1 CVE advisory")["wants_advisory"] is True
+    assert intent_of("what is retrieval augmented generation")["wants_release"] is False
+
+
+def test_a_different_version_is_not_an_answer():
+    terms = query_terms("Python 3.13 release notes")
+    subject = subject_terms("Python 3.13 release notes")
+    wrong = Hit(
+        "https://docs.python.org/3/whatsnew/3.12.html",
+        "What's New In Python 3.12 — Python 3.12 documentation",
+        "Release notes and changelog for Python 3.12",
+    )
+    right = Hit(
+        "https://docs.python.org/3/whatsnew/3.13.html",
+        "What's New In Python 3.13 — Python 3.13 documentation",
+        "Release notes and changelog for Python 3.13",
+    )
+    assert relevance(wrong, terms, recency=False, subject=subject, version="3.13", wants_release=True) == 0.0
+    assert relevance(right, terms, recency=False, subject=subject, version="3.13", wants_release=True) > 0
+
+
+def test_a_repository_home_is_not_a_release_answer():
+    terms = query_terms("FastAPI latest release changelog")
+    subject = subject_terms("FastAPI latest release changelog")
+    home = Hit(
+        "https://github.com/fastapi/fastapi",
+        "fastapi/fastapi",
+        "FastAPI framework, high performance, easy to learn, fast to code",
+    )
+    release = Hit(
+        "https://github.com/fastapi/fastapi/releases/tag/0.165.2",
+        "fastapi/fastapi 0.165.2",
+        "0.165.2 release notes and changelog",
+    )
+    assert relevance(home, terms, recency=True, subject=subject, wants_release=True) == 0.0
+    assert relevance(release, terms, recency=True, subject=subject, wants_release=True) > 0
+
+
+def test_an_advisory_without_an_identifier_is_not_an_answer():
+    terms = query_terms("urllib3 CVE vulnerability advisory")
+    subject = subject_terms("urllib3 CVE vulnerability advisory")
+    blog = Hit(
+        "https://example.com/blog/urllib3",
+        "urllib3 vulnerability explained",
+        "A general discussion with no advisory identifier",
+    )
+    record = Hit(
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-44431",
+        "CVE-2026-44431 HIGH",
+        "urllib3 before 2.2.2 allows header injection",
+    )
+    assert relevance(blog, terms, recency=False, subject=subject, wants_advisory=True) == 0.0
+    assert relevance(record, terms, recency=False, subject=subject, wants_advisory=True) > 0
+
+
+def test_nvd_applicability_reads_the_record_ranges():
+    row = {
+        "cve": {
+            "configurations": [
+                {
+                    "nodes": [
+                        {
+                            "cpeMatch": [
+                                {
+                                    "vulnerable": True,
+                                    "criteria": "cpe:2.3:a:python:urllib3:*:*:*:*:*:*:*:*",
+                                    "versionStartIncluding": "2.0.0",
+                                    "versionEndExcluding": "2.2.2",
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+    assert _cve_affected(row, "2.2.1") is True
+    assert _cve_affected(row, "2.2.3") is False
+    assert _cve_affected(row, "1.26.0") is False
+    assert _cve_affected(row, "") is False
+
+
+def test_nvd_keeps_the_version_for_applicability_but_drops_the_instruction():
+    adapter = NvdAdapter()
+    prepared = adapter.prepare_query("urllib3 2.2.1 CVE vulnerability advisory", [])
+    assert prepared == "urllib3 2.2.1"
 
 
 def test_search_sources_uses_tinyfish_when_a_key_exists(monkeypatch):

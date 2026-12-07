@@ -82,6 +82,51 @@ def parse_query(query: str) -> tuple[str, list[str]]:
     return cleaned or (query or "").strip(), [site for site in sites if site]
 
 
+VERSION = re.compile(r"\b(?:v)?(\d+\.\d+(?:\.\d+){0,2})\b")
+CVE = re.compile(r"cve-\d{4}-\d{4,7}", re.IGNORECASE)
+RELEASE_INTENT = re.compile(
+    r"(?i)\b(latest|release notes?|releases?|changelog|what'?s new|whatsnew|изменени[еяй])\b"
+)
+ADVISORY_INTENT = re.compile(r"(?i)\b(cve|vulnerab\w*|advisory|advisories|уязвим\w*)\b")
+
+
+def intent_of(query: str) -> dict:
+    """What the query is asking for, beyond its words."""
+    match = VERSION.search(query or "")
+    return {
+        "version": match.group(1) if match else "",
+        "wants_release": bool(RELEASE_INTENT.search(query or "")),
+        "wants_advisory": bool(ADVISORY_INTENT.search(query or "")),
+    }
+
+
+def _version_named(text: str, version: str) -> bool:
+    """The asked-for version, allowing the dotted and the squashed spelling.
+
+    `3.13` appears literally on the docs page; some release URLs spell it `python-3130`. Both name
+    the same release, and a different version (3.12) must not pass because it shares "python".
+    """
+    lowered = text.lower()
+    if version.lower() in lowered:
+        return True
+    squashed = version.replace(".", "")
+    return len(squashed) >= 3 and squashed in lowered
+
+
+def _release_page(text: str, url: str) -> bool:
+    lowered_url = (url or "").lower()
+    if any(
+        marker in lowered_url for marker in ("/releases", "/release/", "/changelog", "/whatsnew", "/news/")
+    ):
+        return True
+    if any(marker in text for marker in ("changelog", "release notes", "what's new")):
+        return True
+    # A concrete version tag in the title ("fastapi 0.115.0") is a release identity too.
+    if re.search(r"\bv?\d+\.\d+\.\d+\b", text):
+        return True
+    return False
+
+
 def query_terms(query: str) -> set[str]:
     return {
         token.lower()
@@ -104,12 +149,29 @@ def subject_terms(query: str) -> set[str]:
     return set(terms[:2])
 
 
-def relevance(hit: Hit, terms: set[str], *, recency: bool, subject: set[str] | None = None) -> float:
+def relevance(
+    hit: Hit,
+    terms: set[str],
+    *,
+    recency: bool,
+    subject: set[str] | None = None,
+    version: str = "",
+    wants_release: bool = False,
+    wants_advisory: bool = False,
+) -> float:
     """How much of the question the hit actually answers.
 
     The old chain treated any non-empty provider answer as success. A page that shares one
     ambiguous word with the query is not evidence for the question, so a hit with no term
     overlap is dropped and the domain/preferred-source and recency signals order the rest.
+
+    Three intents are checked explicitly because a term-overlap score cannot tell them apart:
+
+    * a versioned question must name that version (the Python 3.13 query returned a generic
+      downloads page and documentation for a different version);
+    * a "latest release" question must reach a release/changelog page or a concrete tag (the
+      FastAPI question returned the repository home and unrelated projects);
+    * a vulnerability question must name an advisory identifier (one old CVE is not an answer).
     """
     if not terms:
         return 1.0
@@ -120,6 +182,17 @@ def relevance(hit: Hit, terms: set[str], *, recency: bool, subject: set[str] | N
         return 0.0
     host = (urlsplit(hit.url).hostname or "").lower()
     is_primary = any(host == item or host.endswith("." + item) for item in PRIMARY_HOSTS)
+    if wants_advisory:
+        advisory = CVE.search(text) is not None or any(
+            host == item or host.endswith("." + item)
+            for item in ("nvd.nist.gov", "osv.dev", "cve.org", "cve.mitre.org")
+        )
+        if not advisory:
+            return 0.0
+    if version and not wants_advisory and not _version_named(text, version):
+        return 0.0
+    if wants_release and not _release_page(text, hit.url):
+        return 0.0
     # One shared word out of a multi-word technical question is an ambiguity, not an answer.
     # "Python 3.13 release notes" must not accept a Burmese python or a comedy troupe because
     # each contains "Python". A primary source that names the actual subject is the exception:
@@ -245,6 +318,7 @@ async def free_search(
     outcome = SearchOutcome()
     terms = query_terms(clean_query)
     subject = subject_terms(clean_query)
+    intent = intent_of(clean_query)
     recency = bool(RECENCY.search(clean_query))
     scored: list[tuple[float, int, Hit]] = []
     seen: set[str] = set()
@@ -259,7 +333,15 @@ async def free_search(
         for position, hit in enumerate(result):
             if not _host_allowed(hit.url, allowed, exclude or []):
                 continue
-            score = relevance(hit, terms, recency=recency, subject=subject)
+            score = relevance(
+                hit,
+                terms,
+                recency=recency,
+                subject=subject,
+                version=intent["version"],
+                wants_release=intent["wants_release"],
+                wants_advisory=intent["wants_advisory"],
+            )
             if score <= 0:
                 continue
             key = canonical_url(hit.url)

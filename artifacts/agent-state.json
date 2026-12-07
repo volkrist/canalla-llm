@@ -172,7 +172,7 @@
  "live_acceptance_status": "FAIL. LEVEL 7 LIVE PASS belongs to desktop 141b9753… (commit c1f27c1), not to the final artifact. The final capability batch produced STOPPED/WAITING_LLM tasks with manual_disconnect and 0 calls; research/repair/security were stopped by the harness at 600 s and computer never reached a terminal state.",
  "production_status": "UNTOUCHED: 1.2.7 installed; 2 users / 56 chats / 135 messages / 31 tasks / 2 memories; integrity ok; FK 0; alembic 0019",
  "publication_status": "NOT_PUBLISHED",
- "next_execution_step": "Run the free checks (backend pytest, ruff, gateway pytest, vitest, tsc, prettier, vite, playwright, cargo), rebuild the sidecar/Desktop/NSIS with ALEX_GATEWAY_URL set, sign with the updater key, run the release gate, then execute the real model-driven acceptance (level7_gui + capabilities_gui, one Pod), install 1.2.8 over 1.2.7 with a verified backup, verify the installed product, and publish the v1.2.8 tag.",
+ "next_execution_step": "Free checks are green; rebuild the sidecar/Desktop/NSIS with ALEX_GATEWAY_URL=https://gateway.12testers.store, sign with the updater key, run the release gate with an explicit release manifest, then run LEVEL 7 and the capability batch on the new binary (one Pod), install 1.2.8 with a verified pre-upgrade snapshot, verify the installed product, publish v1.2.8 and clean up.",
  "history_note": "The steps below are the 1.2.7 history and keep their original statuses. They are not evidence for 1.2.8.",
  "open_defects": [
   {
@@ -255,8 +255,14 @@
   },
   {
    "id": "D09",
-   "status": "OPEN",
-   "what": "rollback rehearsal uses text surrogate EXE; rollout defaults are 1.2.7"
+   "status": "FIXED",
+   "what": "rollback rehearsal uses text surrogate EXE; rollout defaults are 1.2.7",
+   "resolution": "rollout-1.2.7.ps1 takes a release manifest, selects the rollback point by installed version and verified hashes, creates a fresh verified point before Apply and fails closed; rollback-rehearsal.ps1 restores real PE binaries and a real-schema WAL-consistent database, then launches the restored sidecar and checks its own /health version.",
+   "evidence": [
+    "artifacts/acceptance-127/rollout-1.2.7.ps1",
+    "artifacts/acceptance-127/staging/rollback-rehearsal.ps1",
+    "artifacts/acceptance-127/staging/rollback-rehearsal.json"
+   ]
   },
   {
    "id": "D10",
@@ -266,7 +272,7 @@
   {
    "id": "D11",
    "status": "NOT_PROVEN",
-   "what": "Tor/Computer Use/toolchain/audit live through the product"
+   "what": "Tor search/browser, native Windows Computer Use, toolchain provisioning, long task, attachments-with-real-model, audit still need model-driven LIVE proof"
   },
   {
    "id": "D12",
@@ -636,15 +642,17 @@
    "id": "A04",
    "criterion": "current web search",
    "stage": "real network",
-   "status": "PROVEN_FREE",
-   "evidence": ""
+   "status": "PARTIAL",
+   "evidence": "search-live.json: FastAPI -> /releases/tag/0.165.2 with release notes; urllib3 -> NVD CVE-2026-44431 with applicability stated; Python 3.13 -> typed no_relevant_results because Bing RSS is not query-specific here and the GitHub API answered 403 (shared-IP rate limit). No false PASS.",
+   "evidence_path": "artifacts/acceptance-127/live/search-live.json"
   },
   {
    "id": "A05",
    "criterion": "Tor connection",
    "stage": "native host",
    "status": "PROVEN_FREE",
-   "evidence": ""
+   "evidence": "tor_probe.py: real SOCKS5h bootstrap and onion fetch",
+   "evidence_path": "artifacts/acceptance-127/live/tor-live.json"
   },
   {
    "id": "A06",
@@ -735,7 +743,8 @@
    "criterion": "unlimited and Resume",
    "stage": "pre-release engineering",
    "status": "PROVEN_IN_CODE",
-   "evidence": ""
+   "evidence": "effective_limits is the single policy for creation/resume/restart; 5 regressions",
+   "evidence_path": "apps/backend/tests/test_127_effective_limits.py"
   },
   {
    "id": "A19",
@@ -763,7 +772,8 @@
    "criterion": "attachment lifecycle",
    "stage": "native host",
    "status": "PROVEN_FREE",
-   "evidence": ""
+   "evidence": "native attach probe: ok, 20 cycles, 0 failures",
+   "evidence_path": "artifacts/acceptance-127/live/attach-probe.json"
   },
   {
    "id": "A23",
@@ -798,14 +808,16 @@
    "criterion": "backup and migration",
    "stage": "pre-release engineering",
    "status": "PROVEN_FREE",
-   "evidence": ""
+   "evidence": "WAL-consistent snapshot + verified restore",
+   "evidence_path": "artifacts/acceptance-127/staging/rollback-rehearsal.json"
   },
   {
    "id": "A28",
    "criterion": "rollback",
    "stage": "native host",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PROVEN_FREE",
+   "evidence": "real PE binaries, real-schema DB, restored sidecar answers /health 1.2.7",
+   "evidence_path": "artifacts/acceptance-127/staging/rollback-rehearsal.json"
   },
   {
    "id": "A29",
@@ -840,7 +852,8 @@
    "criterion": "VM interactions = 0",
    "stage": "all stages",
    "status": "PROVEN_BY_POLICY",
-   "evidence": ""
+   "evidence": "no virtualization tool was started or queried",
+   "evidence_path": "docs/AI-HANDOFF.md"
   }
  ]
 }

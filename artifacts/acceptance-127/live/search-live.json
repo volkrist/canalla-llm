@@ -1,193 +1,44 @@
 {
- "started_at": "2026-12-06T14:18:03+00:00",
+ "started_at": "2026-12-07T10:27:07+00:00",
  "cases": {
   "technical_topic": {
-   "query": "Python 3.13 release notes site:python.org",
+   "query": "Python 3.13 release notes",
    "cleaned_query": "Python 3.13 release notes",
-   "site_filter": [
-    "python.org"
+   "site_filter": [],
+   "providers": [],
+   "errors": [
+    "no_relevant_results"
    ],
-   "providers": [
-    "bing"
-   ],
-   "errors": [],
-   "sources": [
-    {
-     "url": "https://www.python.org/downloads/",
-     "final_url": "https://www.python.org/downloads/",
-     "title": "Download Python | Python.org",
-     "excerpt": "Starting with the Python 3.11.0, Python 3.10.7, and Python 3.9.14 releases, CPython release artifacts are signed with Sigstore. See our dedicated Sigstore Information page for how it works.",
-     "publisher": "www.python.org",
-     "published_at": null,
-     "position": 2,
-     "retrieval": "search",
-     "provider": "bing"
-    },
-    {
-     "url": "https://docs.python.org/",
-     "final_url": "https://docs.python.org/",
-     "title": "Python 3.15.2 documentation",
-     "excerpt": "This page is licensed under the Python Software Foundation License Version 2. Examples, recipes, and other code in the documentation are additionally licensed under the Zero Clause BSD License.",
-     "publisher": "docs.python.org",
-     "published_at": null,
-     "position": 3,
-     "retrieval": "search",
-     "provider": "bing"
-    },
-    {
-     "url": "https://docs.python.org/ko/3/tutorial/index.html",
-     "final_url": "https://docs.python.org/ko/3/tutorial/index.html",
-     "title": "파이썬 자습서 — Python 3.15.2 문서",
-     "excerpt": "It helps to have a Python interpreter handy for hands-on experience, but all examples are self-contained, so the tutorial can be read off-line as well. For a description of standard objects and modules, see Python built-ins reference and The Python standard library.",
-     "publisher": "docs.python.org",
-     "published_at": null,
-     "position": 5,
-     "retrieval": "search",
-     "provider": "bing"
-    },
-    {
-     "url": "https://www.python.org/",
-     "final_url": "https://www.python.org/",
-     "title": "Welcome to Python.org",
-     "excerpt": "The mission of the Python Software Foundation is to promote, protect, and advance the Python programming language, and to support and facilitate the growth of a diverse and international community of Python programmers.",
-     "publisher": "www.python.org",
-     "published_at": null,
-     "position": 1,
-     "retrieval": "search",
-     "provider": "bing"
-    }
-   ],
-   "relevant": [
-    {
-     "url": "https://www.python.org/downloads/",
-     "overlap": [
-      "python",
-      "release"
-     ]
-    },
-    {
-     "url": "https://docs.python.org/",
-     "overlap": [
-      "python"
-     ]
-    },
-    {
-     "url": "https://docs.python.org/ko/3/tutorial/index.html",
-     "overlap": [
-      "python"
-     ]
-    },
-    {
-     "url": "https://www.python.org/",
-     "overlap": [
-      "python"
-     ]
-    }
-   ],
-   "primary_first": true,
+   "sources": [],
+   "relevant": [],
+   "primary_first": false,
    "site_respected": true,
-   "ok": true,
-   "fetched": {
-    "url": "https://www.python.org/downloads/",
-    "chars": 223966,
-    "head": "<!doctype html>\n<html class=\"no-js\" lang=\"en\" dir=\"ltr\">\n\n<head>\n    \n    <script defer\n            file-types=\"bz2,chm,dmg,exe,gz,json,msi,msix,pdf,pkg,tgz,xz,zip\"\n            data-domain=\"python.org\"\n            src=\"https://analytics.python.org/js/script.file-downloads.outbound-links.js\"></script>\n    \n\n    <meta charset=\"utf-8\">\n\n    <meta name=\"application-name\" content=\"Python.org\">\n    <met",
-    "contains_query_term": true
-   }
+   "ok": false
   },
   "product_changes": {
-   "query": "FastAPI latest release changelog release notes site:github.com",
+   "query": "FastAPI latest release changelog release notes",
    "cleaned_query": "FastAPI latest release changelog release notes",
-   "site_filter": [
-    "github.com"
-   ],
+   "site_filter": [],
    "providers": [
     "github"
    ],
    "errors": [],
    "sources": [
     {
-     "url": "https://github.com/fastapi/fastapi",
-     "final_url": "https://github.com/fastapi/fastapi",
-     "title": "fastapi/fastapi",
-     "excerpt": "FastAPI framework, high performance, easy to learn, fast to code, ready for production (stars=105287, language=Python)",
+     "url": "https://github.com/fastapi/fastapi/releases/tag/0.165.2",
+     "final_url": "https://github.com/fastapi/fastapi/releases/tag/0.165.2",
+     "title": "fastapi/fastapi 0.165.2",
+     "excerpt": "0.165.2 > FastAPI includes an official skill that helps coding agents use new features and recommended patterns for your installed version. Install it with `uvx library-skills` in your project. See [Develop with AI](https://fastapi.tiangolo.com/ai-development/).\r\n\r\n### Fixes\r\n\r\n* 🐛 Fix OpenTelemetry 1.46 logging compatibility. PR [#16881](https://github.com/fastapi/fastapi/pull/16881) by [@tiangolo](https",
      "publisher": "github.com",
-     "published_at": "2026-12-06",
-     "position": 1,
-     "retrieval": "search",
-     "provider": "github"
-    },
-    {
-     "url": "https://github.com/fastapi/full-stack-fastapi-template",
-     "final_url": "https://github.com/fastapi/full-stack-fastapi-template",
-     "title": "fastapi/full-stack-fastapi-template",
-     "excerpt": "Full-stack web application template with FastAPI, React, SQLModel, PostgreSQL, Vite, Tailwind CSS, shadcn/ui, FastAPI Cloud, and Docker Compose. (stars=46427, language=TypeScript)",
-     "publisher": "github.com",
-     "published_at": "2026-12-06",
-     "position": 2,
-     "retrieval": "search",
-     "provider": "github"
-    },
-    {
-     "url": "https://github.com/zhanymkanov/fastapi-best-practices",
-     "final_url": "https://github.com/zhanymkanov/fastapi-best-practices",
-     "title": "zhanymkanov/fastapi-best-practices",
-     "excerpt": "FastAPI Best Practices and Conventions we used at our startup (stars=18378, language=None)",
-     "publisher": "github.com",
-     "published_at": "2026-12-06",
-     "position": 3,
-     "retrieval": "search",
-     "provider": "github"
-    },
-    {
-     "url": "https://github.com/tadata-org/fastapi_mcp",
-     "final_url": "https://github.com/tadata-org/fastapi_mcp",
-     "title": "tadata-org/fastapi_mcp",
-     "excerpt": "Expose your FastAPI endpoints as Model Context Protocol (MCP) tools, with Auth! (stars=12035, language=Python)",
-     "publisher": "github.com",
-     "published_at": "2026-12-06",
-     "position": 4,
-     "retrieval": "search",
-     "provider": "github"
-    },
-    {
-     "url": "https://github.com/mjhea0/awesome-fastapi",
-     "final_url": "https://github.com/mjhea0/awesome-fastapi",
-     "title": "mjhea0/awesome-fastapi",
-     "excerpt": "A curated list of awesome things related to FastAPI (stars=11809, language=None)",
-     "publisher": "github.com",
-     "published_at": "2026-12-06",
-     "position": 5,
+     "published_at": "2026-12-05",
+     "position": 0,
      "retrieval": "search",
      "provider": "github"
     }
    ],
    "relevant": [
     {
-     "url": "https://github.com/fastapi/fastapi",
-     "overlap": [
-      "fastapi"
-     ]
-    },
-    {
-     "url": "https://github.com/fastapi/full-stack-fastapi-template",
-     "overlap": [
-      "fastapi"
-     ]
-    },
-    {
-     "url": "https://github.com/zhanymkanov/fastapi-best-practices",
-     "overlap": [
-      "fastapi"
-     ]
-    },
-    {
-     "url": "https://github.com/tadata-org/fastapi_mcp",
-     "overlap": [
-      "fastapi"
-     ]
-    },
-    {
-     "url": "https://github.com/mjhea0/awesome-fastapi",
+     "url": "https://github.com/fastapi/fastapi/releases/tag/0.165.2",
      "overlap": [
       "fastapi"
      ]
@@ -196,16 +47,17 @@
    "primary_first": true,
    "site_respected": true,
    "ok": true,
+   "release_page": true,
    "fetched": {
-    "url": "https://github.com/fastapi/fastapi",
-    "chars": 404680,
-    "head": "\n\n\n\n  \n\n<!DOCTYPE html>\n<html\n  lang=\"en\"\n  \n  data-color-mode=\"auto\" data-light-theme=\"light\" data-dark-theme=\"dark\"\n  data-a11y-animated-images=\"system\" data-a11y-link-underlines=\"true\"\n  data-css-features=\"site_disable_smooth_scrolling\"\n  >\n\n\n\n\n  <head>\n    <meta charset=\"utf-8\">\n  <link rel=\"dns-prefetch\" href=\"https://github.githubassets.com\">\n  <link rel=\"dns-prefetch\" href=\"https://avatars.",
+    "url": "https://github.com/fastapi/fastapi/releases/tag/0.165.2",
+    "chars": 157637,
+    "head": "\n\n\n\n\n  \n\n<!DOCTYPE html>\n<html\n  lang=\"en\"\n  \n  data-color-mode=\"auto\" data-light-theme=\"light\" data-dark-theme=\"dark\"\n  data-a11y-animated-images=\"system\" data-a11y-link-underlines=\"true\"\n  data-css-features=\"site_disable_smooth_scrolling\"\n  >\n\n\n\n\n  <head>\n    <meta charset=\"utf-8\">\n  <link rel=\"dns-prefetch\" href=\"https://github.githubassets.com\">\n  <link rel=\"dns-prefetch\" href=\"https://avatars",
     "contains_query_term": true
    }
   },
   "dependency_advisory": {
-   "query": "urllib3 CVE vulnerability advisory",
-   "cleaned_query": "urllib3 CVE vulnerability advisory",
+   "query": "urllib3 2.2.1 CVE vulnerability advisory",
+   "cleaned_query": "urllib3 2.2.1 CVE vulnerability advisory",
    "site_filter": [],
    "providers": [
     "nvd"
@@ -213,25 +65,96 @@
    "errors": [],
    "sources": [
     {
-     "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-37891",
-     "final_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-37891",
-     "title": "CVE-2024-37891 MEDIUM",
-     "excerpt": " urllib3 is a user-friendly HTTP client library for Python. When using urllib3's proxy support with `ProxyManager`, the `Proxy-Authorization` header is only sent to the configured proxy, as expected. However, when sending HTTP requests *without* using urllib3's proxy support, it's possible to accidentally configure the `Proxy-Authorization` header even though it won't have any effect as the request is not using a forwarding proxy or a tunneling proxy. In those cases, urllib3 doesn't treat the `Proxy-Authorization` HTTP header as one carrying authentication material and thus doesn't strip the header on cross-origin redirects. Because this is a highly unlikely scenario, we believe the severity of this vulnerability is low for almost all users. Out of an abundance of caution urllib3 will automatically strip the `Proxy-Authorization` header during cross-origin redirects to avoid the small chance that users are doing this on accident. Users should use urllib3's proxy support or disable automatic redirects to achieve safe processing of the `Proxy-Authorization` header, but we still decided to strip the header by default in order to further protect users who aren't using the correct approach. We believe the number of usages affected by this advisory is low. It requires all of the following to be true to be exploited: 1. Setting the `Proxy-Authorization` header without using urllib3's built-in proxy support. 2. Not disabling HTTP redirects. 3. Either not using an HTTPS origin server ",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44431",
+     "final_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44431",
+     "title": "CVE-2026-44431 MEDIUM",
+     "excerpt": "urllib3 is an HTTP client library for Python. From 1.23 to before 2.7.0, cross-origin redirects followed from the low-level API via ProxyManager.connection_from_url().urlopen(..., assert_same_host=False) still forward these sensitive headers. This vulnerability is fixed in 2.7.0.",
      "publisher": "nvd.nist.gov",
-     "published_at": "2024-06-17",
+     "published_at": "2026-05-13",
+     "position": 3,
+     "retrieval": "search",
+     "provider": "nvd"
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-97687",
+     "final_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-97687",
+     "title": "CVE-2026-97687 HIGH",
+     "excerpt": "urllib3 is an HTTP client library for Python. From 1.26.0 until 2.8.0, the proxy_ssl_context, proxy_assert_hostname, proxy_assert_fingerprint, ssl_context, cert_reqs, verify_mode, use_forwarding_for_https=True, and CERT_NONE configuration paths fail to remain separated because target-server TLS settings are incorrectly applied to the HTTPS proxy connection. The trigger is that an application uses an HTTPS proxy and configures target-server TLS settings that must remain separate from the proxy TLS handshake, including HTTPS forwarding with target-specific identity or credentials. Applying cert_reqs=CERT_NONE can overwrite proxy_ssl_context.verify_mode in place, and the mutation persists so later connections reusing the same context may connect to the HTTPS proxy without certificate verification. The attack mechanism is that an attacker intercepts and impersonates the HTTPS proxy after the effective proxy policy accepts the attacker's certificate. The impact is that the attacker can observe or modify forwarded traffic or receive a target TLS client certificate, while CONNECT tunneling still preserves the separate end-to-end target TLS connection. This issue is fixed in version 2.8.0.",
+     "publisher": "nvd.nist.gov",
+     "published_at": "2026-09-29",
      "position": 1,
+     "retrieval": "search",
+     "provider": "nvd"
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-97689",
+     "final_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-97689",
+     "title": "CVE-2026-97689 HIGH",
+     "excerpt": "urllib3 is an HTTP client library for Python. From 1.10.3 until 2.8.0, the HTTPResponse.read_chunked and HTTPResponse.stream methods can allocate unbounded memory because the streaming chunk parser buffers the chunk-size field until newline or EOF without a length bound. The trigger is that a malicious server returns Transfer-Encoding: chunked followed by a very long run of bytes without a newline. The attack mechanism is that a malicious HTTP server sends a very long unterminated chunk-size line. The impact is that unbounded memory allocation can exhaust the client process. This issue is fixed in version 2.8.0.",
+     "publisher": "nvd.nist.gov",
+     "published_at": "2026-09-29",
+     "position": 2,
+     "retrieval": "search",
+     "provider": "nvd"
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-21441",
+     "final_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-21441",
+     "title": "CVE-2026-21441 HIGH",
+     "excerpt": "urllib3 is an HTTP client library for Python. urllib3's streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. urllib3 can perform decoding or decompression based on the HTTP `Content-Encoding` header (e.g., `gzip`, `deflate`, `br`, or `zstd`). When using the streaming API, the library decompresses only the necessary bytes, enabling partial content consumption. Starting in version 1.22 and prior to version 2.6.3, for HTTP redirect responses, the library would read the entire response body to drain the connection and decompress the content unnecessarily. This decompression occurred even before any read methods were called, and configured read limits did not restrict the amount of decompressed data. As a result, there was no safeguard against decompression bombs. A malicious server could exploit this to trigger excessive resource consumption on the client. Applications and libraries are affected when they stream content from untrusted sources by setting `preload_content=False` when they do not disable redirects. Users should upgrade to at least urllib3 v2.6.3, in which the library does not decode content of redirect responses when `preload_content=False`. If upgrading is not immediately possible, disable redirects by setting `redirect=False` for requests to untrusted source.",
+     "publisher": "nvd.nist.gov",
+     "published_at": "2026-01-07",
+     "position": 4,
+     "retrieval": "search",
+     "provider": "nvd"
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-66471",
+     "final_url": "https://nvd.nist.gov/vuln/detail/CVE-2025-66471",
+     "title": "CVE-2025-66471 HIGH",
+     "excerpt": "urllib3 is a user-friendly HTTP client library for Python. Starting in version 1.0 and prior to 2.6.0, the Streaming API improperly handles highly compressed data. urllib3's streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When streaming a compressed response, urllib3 can perform decoding or decompression based on the HTTP Content-Encoding header (e.g., gzip, deflate, br, or zstd). The library must read compressed data from the network and decompress it until the requested chunk size is met. Any resulting decompressed data that exceeds the requested amount is held in an internal buffer for the next read operation. The decompression logic could cause urllib3 to fully decode a small amount of highly compressed data in a single operation. This can result in excessive resource consumption (high CPU usage and massive memory allocation for the decompressed data.",
+     "publisher": "nvd.nist.gov",
+     "published_at": "2025-12-05",
+     "position": 5,
      "retrieval": "search",
      "provider": "nvd"
     }
    ],
    "relevant": [
     {
-     "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-37891",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44431",
      "overlap": [
-      "advisory",
       "cve",
       "urllib3",
       "vulnerability"
+     ]
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-97687",
+     "overlap": [
+      "cve",
+      "urllib3"
+     ]
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-97689",
+     "overlap": [
+      "cve",
+      "urllib3"
+     ]
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-21441",
+     "overlap": [
+      "cve",
+      "urllib3"
+     ]
+    },
+    {
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-66471",
+     "overlap": [
+      "cve",
+      "urllib3"
      ]
     }
    ],
@@ -239,13 +162,17 @@
    "site_respected": true,
    "ok": true,
    "fetched": {
-    "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-37891",
-    "chars": 7950,
-    "head": "{\"resultsPerPage\":1,\"startIndex\":0,\"totalResults\":1,\"format\":\"NVD_CVE\",\"version\":\"2.0\",\"timestamp\":\"2026-12-06T14:18:13.820\",\"vulnerabilities\":[{\"cve\":{\"id\":\"CVE-2024-37891\",\"sourceIdentifier\":\"security-advisories@github.com\",\"published\":\"2024-06-17T20:15:13.450\",\"lastModified\":\"2026-06-17T07:38:59.980\",\"vulnStatus\":\"Analyzed\",\"cveTags\":[],\"descriptions\":[{\"lang\":\"en\",\"value\":\" urllib3 is a user-f",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44431",
+    "chars": 4212,
+    "head": "{\"resultsPerPage\":1,\"startIndex\":0,\"totalResults\":1,\"format\":\"NVD_CVE\",\"version\":\"2.0\",\"timestamp\":\"2026-12-07T10:27:16.197\",\"vulnerabilities\":[{\"cve\":{\"id\":\"CVE-2026-44431\",\"sourceIdentifier\":\"security-advisories@github.com\",\"published\":\"2026-05-13T16:16:57.150\",\"lastModified\":\"2026-11-11T20:10:00.273\",\"vulnStatus\":\"Modified\",\"cveTags\":[],\"descriptions\":[{\"lang\":\"en\",\"value\":\"urllib3 is an HTTP c",
     "contains_query_term": true
-   }
+   },
+   "cve_ids": [
+    "CVE-2026-44431"
+   ],
+   "page_states_applicability": true
   }
  },
- "finished_at": "2026-12-06T14:18:13+00:00",
- "ok": true
+ "finished_at": "2026-12-07T10:27:16+00:00",
+ "ok": false
 }

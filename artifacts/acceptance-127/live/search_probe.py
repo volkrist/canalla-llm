@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,11 +28,16 @@ from app.agent.webclient import fetch_page  # noqa: E402
 from app.tools.search.chain import free_search, parse_query, query_terms  # noqa: E402
 
 CASES = {
-    "technical_topic": "Python 3.13 release notes site:python.org",
-    "product_changes": "FastAPI latest release changelog release notes site:github.com",
-    "dependency_advisory": "urllib3 CVE vulnerability advisory",
+    # No `site:` here: the release intent is what the answer must satisfy, and the official CPython
+    # release tag is a primary source. The earlier query forced python.org and accepted the generic
+    # downloads page; that is exactly the false PASS this probe must not repeat.
+    "technical_topic": "Python 3.13 release notes",
+    "product_changes": "FastAPI latest release changelog release notes",
+    "dependency_advisory": "urllib3 2.2.1 CVE vulnerability advisory",
 }
 PRIMARY = ("python.org", "github.com", "nvd.nist.gov", "osv.dev")
+VERSION = re.compile(r"\b(\d+\.\d+(?:\.\d+)?)\b")
+CVE = re.compile(r"cve-\d{4}-\d{4,7}", re.IGNORECASE)
 
 
 def primary(url: str) -> bool:
@@ -78,6 +84,20 @@ def main() -> int:
             and case["site_respected"]
             and all(item["overlap"] for item in case["relevant"])
         )
+        version = VERSION.search(clean)
+        if name == "technical_topic" and version and outcome.sources:
+            first_text = " ".join(
+                str(outcome.sources[0].get(key) or "")
+                for key in ("url", "title", "excerpt")
+            ).lower()
+            case["version_named"] = version.group(1) in first_text
+            case["ok"] = case["ok"] and case["version_named"]
+        if name == "product_changes" and outcome.sources:
+            first_url = str((outcome.sources or [{}])[0].get("url") or "").lower()
+            case["release_page"] = any(
+                marker in first_url for marker in ("/releases", "/tag/", "/changelog")
+            )
+            case["ok"] = case["ok"] and case["release_page"]
         if outcome.sources:
             first = outcome.sources[0]
             try:
@@ -95,6 +115,21 @@ def main() -> int:
                     and len(page.text) >= 200
                     and case["fetched"]["contains_query_term"]
                 )
+                if name == "technical_topic" and version:
+                    case["page_names_version"] = version.group(1) in page.text
+                    case["ok"] = case["ok"] and case["page_names_version"]
+                if name == "dependency_advisory":
+                    found = {item.upper() for item in CVE.findall(page.text)}
+                    case["cve_ids"] = sorted(found)[:5]
+                    case["page_states_applicability"] = any(
+                        marker in page.text.lower()
+                        for marker in ("affected", "fixed", "before", "prior to", "version")
+                    )
+                    case["ok"] = (
+                        case["ok"]
+                        and bool(found)
+                        and case["page_states_applicability"]
+                    )
             except Exception as error:  # noqa: BLE001
                 case["fetched"] = {"error": f"{type(error).__name__}: {error}"[:200]}
                 case["ok"] = False

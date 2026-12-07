@@ -26,6 +26,7 @@ import httpx
 from ...agent.webclient import USER_AGENT
 
 MAX_BODY = 1_000_000
+VERSION_HINT = re.compile(r"\b(\d+\.\d+(?:\.\d+)?)\b")
 TAG = re.compile(r"<[^>]+>")
 SPACE = re.compile(r"\s+")
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
@@ -316,6 +317,70 @@ class BingRssAdapter(SearchAdapter):
         return hits
 
 
+def _version_tuple(value: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", value)[:4])
+
+
+def _in_range(version: str, match: dict) -> bool:
+    current = _version_tuple(version)
+    if not current:
+        return False
+    start = _version_tuple(str(match.get("versionStartIncluding") or ""))
+    start_ex = _version_tuple(str(match.get("versionStartExcluding") or ""))
+    end = _version_tuple(str(match.get("versionEndIncluding") or ""))
+    end_ex = _version_tuple(str(match.get("versionEndExcluding") or ""))
+    if start and current < start:
+        return False
+    if start_ex and current <= start_ex:
+        return False
+    if end and current > end:
+        return False
+    if end_ex and current >= end_ex:
+        return False
+    return bool(start or start_ex or end or end_ex)
+
+
+def _cve_affected(row: dict, version: str) -> bool:
+    """Does this record's own configuration cover the installed version?
+
+    One old CVE is not an answer to "is 2.2.1 affected". The record has to say so itself, either
+    by naming the version or by a CPE range that contains it.
+    """
+    cve = (row.get("cve") or {}) if isinstance(row, dict) else {}
+    if not version:
+        return False
+    for item in cve.get("descriptions") or []:
+        if isinstance(item, dict) and version in str(item.get("value") or ""):
+            return True
+        if isinstance(item, dict) and re.search(
+            rf"(?:before|prior to|through|up to|<=|<)\s*v?{re.escape(version)}",
+            str(item.get("value") or ""),
+            re.IGNORECASE,
+        ):
+            return True
+    for configuration in cve.get("configurations") or []:
+        if not isinstance(configuration, dict):
+            continue
+        for node in configuration.get("nodes") or []:
+            if not isinstance(node, dict):
+                continue
+            for match in node.get("cpeMatch") or []:
+                if not isinstance(match, dict) or match.get("vulnerable") is False:
+                    continue
+                if _in_range(version, match):
+                    return True
+    return False
+
+
+def _invert_date(value: str) -> int:
+    """Newest published first inside each applicability bucket."""
+    digits = re.sub(r"\D", "", value)[:14]
+    try:
+        return -int(digits.ljust(14, "0"))
+    except ValueError:
+        return 0
+
+
 class NvdAdapter(SearchAdapter):
     """Official CVE records for the security-advisory scenario.
 
@@ -327,12 +392,27 @@ class NvdAdapter(SearchAdapter):
     kinds = frozenset({"web", "news"})
     timeout = 15.0
 
+    def prepare_query(self, query: str, sites: list[str] | None = None) -> str:
+        # Keep the version: `search` uses it to separate advisories that actually affect the
+        # installed release from the historical ones the index returns first.
+        cleaned = re.sub(
+            r"(?i)\b(latest|release notes?|changelog|vulnerability|advisory|advisories|cve)\b",
+            " ",
+            query or "",
+        )
+        return re.sub(r"\s+", " ", cleaned).strip() or query
+
     async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
+        wanted = VERSION_HINT.search(query or "")
+        installed = wanted.group(1) if wanted else ""
+        keyword = re.sub(r"\s+", " ", VERSION_HINT.sub(" ", query or "")).strip() or query
         response = await self._get(
             "https://services.nvd.nist.gov/rest/json/cves/2.0",
             {
-                "keywordSearch": query,
-                "resultsPerPage": str(max(1, min(top, 20))),
+                "keywordSearch": keyword,
+                # One page is not an exhaustive list; ask for enough records to find the ones
+                # that apply to the installed version instead of the oldest historical entries.
+                "resultsPerPage": "100",
                 "noRejected": "",
             },
         )
@@ -341,6 +421,14 @@ class NvdAdapter(SearchAdapter):
         except ValueError:
             raise AdapterError("malformed") from None
         rows = (payload.get("vulnerabilities") or []) if isinstance(payload, dict) else []
+        # Applicable first, then the most recent; never the accidental oldest record.
+        rows = sorted(
+            rows,
+            key=lambda row: (
+                0 if _cve_affected(row, installed) else 1,
+                _invert_date(str(((row.get("cve") or {}).get("published") or ""))),
+            ),
+        )
         hits: list[Hit] = []
         for index, row in enumerate(rows[:top]):
             cve = (row.get("cve") or {}) if isinstance(row, dict) else {}
@@ -396,16 +484,36 @@ class GitHubAdapter(SearchAdapter):
             for token in re.findall(r"[A-Za-z0-9][A-Za-z0-9._+-]*", query or "")
             if len(token) >= 2
             and token.lower()
-            not in {"latest", "release", "releases", "changelog", "notes", "note", "site", "www"}
+            not in {
+                "latest",
+                "release",
+                "releases",
+                "changelog",
+                "notes",
+                "note",
+                "site",
+                "www",
+                "cve",
+                "vulnerability",
+                "advisory",
+            }
         ]
         return " ".join(words[:3]) or query
 
     async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
+        # A version token is a release target, not part of a repository name: `q=Python 3.13`
+        # matched unrelated playground repositories instead of `python/cpython`. The repository
+        # query keeps the product name; the version is used to pick the matching release below.
+        wanted = VERSION_HINT.search(query or "")
+        repo_query = re.sub(r"\s+", " ", VERSION_HINT.sub(" ", query or "")).strip() or query
         response = await self._get(
             "https://api.github.com/search/repositories",
             {
-                "q": query,
+                "q": repo_query,
                 "per_page": str(max(1, min(top, 10))),
+                # Best-ranked by stars, not by an arbitrary recency order: the canonical project
+                # for a product name (`python/cpython`) must be reachable.
+                "sort": "stars",
                 "order": "desc",
             },
             headers={"Accept": "application/vnd.github+json"},
@@ -416,6 +524,60 @@ class GitHubAdapter(SearchAdapter):
             raise AdapterError("malformed") from None
         rows = (payload.get("items") or []) if isinstance(payload, dict) else []
         hits: list[Hit] = []
+        # A repository home page is not a release answer. When the best match has a latest
+        # release, the release page (tag, date, notes) is the hit the question actually asks for.
+        # One extra request, only when a repository matched.
+        release_hits: list[Hit] = []
+        if rows and isinstance(rows[0], dict):
+            full_name = str(rows[0].get("full_name") or "")
+            if full_name:
+                wanted = VERSION_HINT.search(query or "")
+                wanted_version = wanted.group(1) if wanted else ""
+                release = None
+                try:
+                    if wanted_version:
+                        # "Python 3.13 release notes" must not answer with the repository's newest
+                        # release (3.14). List the releases and take the one whose tag names the
+                        # asked-for version.
+                        listed = await self._get(
+                            f"https://api.github.com/repos/{full_name}/releases",
+                            {"per_page": "50"},
+                            headers={"Accept": "application/vnd.github+json"},
+                        )
+                        candidates = listed.json()
+                        if isinstance(candidates, list):
+                            for item in candidates:
+                                if not isinstance(item, dict):
+                                    continue
+                                tag = str(item.get("tag_name") or item.get("name") or "")
+                                if wanted_version in tag:
+                                    release = item
+                                    break
+                    if release is None:
+                        release_response = await self._get(
+                            f"https://api.github.com/repos/{full_name}/releases/latest",
+                            {},
+                            headers={"Accept": "application/vnd.github+json"},
+                        )
+                        release = release_response.json()
+                except (AdapterError, ValueError):
+                    release = None
+                if isinstance(release, dict) and release.get("html_url"):
+                    tag = str(release.get("tag_name") or release.get("name") or "")
+                    release_hits.append(
+                        Hit(
+                            url=str(release["html_url"]),
+                            title=f"{full_name} {tag}".strip()[:300],
+                            excerpt=(
+                                f"{str(release.get('name') or '')[:200]} "
+                                f"{str(release.get('body') or '')[:400]}"
+                            ).strip(),
+                            publisher="github.com",
+                            published_at=str(release.get("published_at") or "")[:10] or None,
+                            position=0,
+                            provider=self.name,
+                        )
+                    )
         for index, row in enumerate(rows[:top]):
             if not isinstance(row, dict):
                 continue
@@ -436,7 +598,7 @@ class GitHubAdapter(SearchAdapter):
                     provider=self.name,
                 )
             )
-        return hits
+        return release_hits + hits
 
 
 ADAPTERS: tuple[type[SearchAdapter], ...] = (
