@@ -348,7 +348,12 @@ def evaluate(
         "backend_matches": str((entry.get("backend") or {}).get("source_digest") or "")
         == str(build.get("source_digest") or "")
         and str((entry.get("backend") or {}).get("version") or "")
-        == str(build.get("version") or ""),
+        == str(build.get("version") or "")
+        and (
+            not (entry.get("backend") or {}).get("backend_exe_sha256")
+            or str((entry.get("backend") or {}).get("backend_exe_sha256"))
+            == str(build.get("sidecar_sha256") or "")
+        ),
         "not_stale": entry.get("stale") is not True,
         "no_replay": entry.get("replay_detected") is not True,
     }
