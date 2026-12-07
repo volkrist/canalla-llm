@@ -78,8 +78,21 @@ def _locator(page, step: GuiStep):
 def run_gui(
     url: str, steps: list[GuiStep], *, screenshot_dir: str = "", headless: bool = True
 ) -> dict[str, Any]:
-    """Run the script in one browser session and return every observed state."""
-    from playwright.sync_api import sync_playwright
+    """Run the script in one browser session and return every observed state.
+
+    A missing driver or browser is *data for the agent*, not a provider crash: returning the typed
+    reason lets it choose another tool, and the executor no longer collapses it into the opaque
+    `provider_unavailable`.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception as error:  # noqa: BLE001 - a missing bundle is a real, reportable state
+        return {
+            "ok": False,
+            "error": f"gui_unavailable:{type(error).__name__}:{str(error)[:200]}",
+            "steps": [],
+            "console_errors": [],
+        }
 
     results: list[StepResult] = []
     console_errors: list[str] = []
@@ -87,23 +100,31 @@ def run_gui(
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
 
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=headless)
-        page = browser.new_page()
-        page.on(
-            "console",
-            lambda message: console_errors.append(message.text) if message.type == "error" else None,
-        )
-        try:
-            page.goto(url, wait_until="domcontentloaded", timeout=20000)
-            results.append(_observe(page, "goto", "", shots, 1, console_errors))
-            for index, step in enumerate(steps, start=2):
-                result = _perform(page, step, shots, index, console_errors)
-                results.append(result)
-                if not result.ok:
-                    break
-        finally:
-            browser.close()
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=headless)
+            try:
+                page = browser.new_page()
+                page.on(
+                    "console",
+                    lambda message: console_errors.append(message.text) if message.type == "error" else None,
+                )
+                page.goto(url, wait_until="domcontentloaded", timeout=20000)
+                results.append(_observe(page, "goto", "", shots, 1, console_errors))
+                for index, step in enumerate(steps, start=2):
+                    result = _perform(page, step, shots, index, console_errors)
+                    results.append(result)
+                    if not result.ok:
+                        break
+            finally:
+                browser.close()
+    except Exception as error:  # noqa: BLE001 - typed for the agent, never a silent pass
+        return {
+            "ok": False,
+            "error": f"gui_unavailable:{type(error).__name__}:{str(error)[:240]}",
+            "steps": [item.public() for item in results],
+            "console_errors": console_errors[:10],
+        }
     return {
         "ok": bool(results) and all(item.ok for item in results),
         "steps": [item.public() for item in results],

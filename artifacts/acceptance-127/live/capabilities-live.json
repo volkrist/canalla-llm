@@ -1,5 +1,5 @@
 {
- "started_at": "2026-12-06T18:20:14Z",
+ "started_at": "2026-12-07T13:14:25Z",
  "seeds": {
   "broken/stats.py": 162,
   "broken/test_stats.py": 206,
@@ -7,111 +7,125 @@
   "pytest_before_exit": 1,
   "pytest_before_tail": [
    "FAILED broken/test_stats.py::test_median_even - assert 3 == 2.5",
-   "2 failed, 1 passed in 0.13s"
+   "2 failed, 1 passed in 0.20s"
   ]
  },
  "capacity": "ready",
  "research": {
   "prompt": "Проведи исследование в интернете по теме «retrieval augmented generation» с помощью инструмента deep_research (или web_search и web_fetch). Нужны настоящие страницы, не выдуманные ссылки. Сохрани в папку research два файла: sources.json со списком объектов {url, title} для каждой прочитанной страницы и report.md с 3–5 фактами и ссылками. Проверь через verify_result, что оба файла существуют.",
-  "run_id": "4a0da9dbdc2a4168b8239fb1bff8eb87",
-  "started_at": "2026-12-06T18:20:19+00:00",
-  "finished_at": "2026-12-06T18:27:58+00:00",
+  "run_id": "927bc2b818d04bee84e941fa080efc8d",
+  "started_at": "2026-12-07T13:14:31+00:00",
+  "finished_at": "2026-12-07T13:20:15+00:00",
   "build": {
-   "commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493",
-   "installer_sha256": "51d64270e16bf5d0d9a07c01074333c616b096d818594fd6a280a68c842d386d",
-   "desktop_sha256": "141b9753599e6ed108ca763aee6df4c0565e60bbcfeeae0d0fe37023ab465f47",
-   "sidecar_sha256": "f28e1f641bf994d38bd150dd851450634dd72f5286940be63bde4323a8c96db1",
-   "source_digest": "739659a79c204e7b88149479020ec811cef524fa5e0c8d779e6da8bd479ee8ea",
+   "commit": "40333d8d86ee97857c2c548caf495e7384ede78a",
+   "installer_sha256": "1988eb9368b39fd03c46b7de5b735fd32d2ef0b6f261028cb95f8bf91fbc2c10",
+   "desktop_sha256": "6ec9d3571881f5a3fa1170c3283c769f802c18abe0a550aefdf181acb3683c27",
+   "sidecar_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
    "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
-   "version": "",
+   "installer_exists": true,
+   "version": "1.2.8",
+   "captured_at": "2026-12-07T13:14:25+00:00",
+   "repository_head": "40333d8d86ee97857c2c548caf495e7384ede78a",
    "stage_matches_desktop": "True"
   },
-  "task_id": "28c4f7dd-4daa-4d56-a6b5-6daa8e883acd",
-  "seconds": 447.3,
+  "compute_prep": {
+   "state_before": "",
+   "started": true,
+   "ready": true
+  },
+  "backend": {
+   "version": "1.2.8",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
+   "backend_exe_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_files": 171
+  },
+  "chat_id": "dddb01f7-2b0c-42ef-a73d-ed0c64b9a435",
+  "chat_scoped": true,
+  "task_id": "80fd959f-c576-4405-bcc9-a6c704e141f4",
+  "task_chat_id": "dddb01f7-2b0c-42ef-a73d-ed0c64b9a435",
+  "termination": {
+   "termination_source": "PRODUCT",
+   "termination_reason": "FAILED",
+   "elapsed_seconds": 326.7
+  },
+  "seconds": 326.7,
   "final": {
    "status": "FAILED",
    "phase": "partial",
-   "files_changed": 3,
-   "tool_calls_used": 44
+   "files_changed": 2,
+   "tool_calls_used": 28,
+   "last_error": "evidence_failed"
   },
   "events": {
    "TASK_CREATED": 1,
    "PLAN_CREATED": 1,
    "WORKSPACE_LOCK_ACQUIRED": 1,
-   "MODEL_RESPONSE": 47,
-   "MODEL_TOOL_CALL": 41,
-   "CHECKPOINT_CREATED": 113,
-   "TOOL_RESULT": 41,
-   "TOOL_COMPLETED": 44,
+   "MODEL_RESPONSE": 31,
+   "MODEL_TOOL_CALL": 27,
+   "CHECKPOINT_CREATED": 66,
+   "TOOL_RESULT": 27,
+   "TOOL_COMPLETED": 29,
    "STEP_STARTED": 5,
    "STEP_COMPLETED": 5,
-   "FILE_CHANGED": 3,
-   "VERIFY_FAILED": 17,
-   "CONTEXT_COMPACTED": 1,
+   "FILE_CHANGED": 2,
+   "VERIFY_FAILED": 8,
    "PLAN_UPDATED": 1,
-   "VERIFY_PASSED": 1,
    "FAILED": 1
   },
   "tools": {
-   "deep_research": 2,
-   "web_search": 4,
+   "deep_research": 4,
+   "web_search": 6,
    "web_fetch": 4,
    "create_directory": 2,
-   "write_file": 6,
-   "verify_result": 34,
-   "list_directory": 2,
-   "read_file": 4,
+   "write_file": 4,
+   "verify_result": 16,
+   "list_directory": 4,
+   "read_file": 6,
    "run_python": 4,
-   "run_process": 16,
-   "hash_file": 4
+   "search_files": 2,
+   "hash_file": 2
   },
   "verification": {
    "tests": "not_applicable",
    "evidence_ok": false,
-   "evidence_count": 5
+   "evidence_count": 1
+  },
+  "operations": {
+   "duplicate_ids": [],
+   "repeat_reads": [],
+   "repeated_side_effects": [],
+   "reverifications": [],
+   "replay_detected": false
   },
   "tool_call_ids": [
-   "SKJw68I4u3Cjvvsc1FfmCJKCoTvdsir9",
-   "9jTMdfVLHFmCwYW1PpEDbfeACTr3VgsG",
-   "WanbzcXVmJp7BgGzSNpRAuS9Yy8svPlx",
-   "HOShMSbe25dBu8mBxok0nI4qKNXAvxst",
-   "2YTT60whqFcSEe1yvbYrpbDTZDxI93La",
-   "4Rt84blWveMbwYnVyQqKctjY51bs1XR7",
-   "5jBZYWPnYShruwc86bEebevPKVJZvgne",
-   "3b4nqwScESKiaHFdKYt6nI8QjupBTp1z",
-   "RimcBUZ4X5PJhb7NWSJx0pdjeTMdgL1W",
-   "niMPmqVu0oRbrQmammj66riBepLSbAYL",
-   "0RE6Tst1PpXcorRqX0nEaO7aJssN9sVt",
-   "be3W1kRUcVoRXr0sh3aWv3FrXhVvJac3",
-   "FzNuJRlc1jq0zI9hg46Gc628dQteYo0o",
-   "IOpuoEPyN9gDKQo2Ah3RWqp9b8WOtGRW",
-   "FEDnDlETmkp8E8sDHnr1MpSzMB1cp6qK",
-   "OARC5vtqSvaUbLr1YzARFq3lSU6WcuPJ",
-   "EzyeQfXHET85KBwT9av5ezrsZJALSZYz",
-   "piGWFJCcx2N0vO30gUSVQZ7LOQqO5lAL",
-   "RlzufsJ82FkheRhcGE5twDqVui91B9Rf",
-   "oAXXdufdykXFyZ2TgoQxxjB2qWIyM0uH",
-   "NxfcIHiOsD3flhwJZLzwIVoO7PWyEtah",
-   "FYmKgNYlfxU3g803dcjF4UhZANCEsxDu",
-   "Lk8ZA1qyBKJWCkCQ4DPuAeixGlbvVp0d",
-   "XMeC8lDiDDko2xjKDNKw2GIMe1h9wtdZ",
-   "AqZTWpbdzUF4ux3Yhdr9wxvFfRmL1a30",
-   "9guleFT9Gu4ShVd4QtXE5CV1hMvEFddm",
-   "dwjx68jyzWAH2xtkjLGVzccHVn9kUEei",
-   "LjqW0mVyu9CweBNHoq4jfX0kF5La2Lle",
-   "pMg4QbkiKLjUAJrmd9vaUNEb3vdH7Pu6",
-   "3cs2k1DP8WhkxXajgu7Qz1NShfF0ny77",
-   "u8ZvQQkwcrTVqFUHJDyr4Xv2mMwKsz8Z",
-   "GfeaSA36Y48jULdFZexJepXQjnqpfq2w",
-   "1XWYYve4fZilRRDaJfBXwXHwoWgJcWxr",
-   "9fqtKJozICLEYa0QUwOIPeUr9pVuIvJV",
-   "0DyZrul7HcI5dfT7cAanPmbC7l52y61M",
-   "QN24jmi7IohylbL5jppvRzEtLP32mfTr",
-   "JicXD2HSziWTjumsqu6fV1wDcrRv50AU",
-   "8JcNiZeeFbzem94eu4wJz61y1CuRGpXN",
-   "6mExjlhA5rpOiOROTNaDpH5d2FmjUfWz",
-   "2UFEjSijvg9wKBYRNnKonKO1AZFl5VqR",
-   "xJXauKAGg7WnHm5ra9OrBP2wZ6om5vYa"
+   "x3c6claXuQmvIJgmYHwS5Nrcr6LorzhH",
+   "2Z7C07R5E0D2UDypOCptsbNPpDuSwSu7",
+   "j2TvUGeGhnDT1k20AbfwqUWvfT9uAd4y",
+   "HgWb9evOZ6fp7qCksz0ECyaIHymvORkD",
+   "ZTqry0ZS8TG4aBKeXZqFyArL66Ef4Cm4",
+   "IzQZDTjwycunm73LjYgANotBZdlifx2J",
+   "UKqPqtqd4dxYPhRB3ddJoq8bYVx0GgyH",
+   "wyV3Ll1tYtNMxSeNQL10ULEeLMES4FyA",
+   "i7TZKHhDBn9PzjIfmPvBv5FruTvi9eSv",
+   "xnJOLmm1ZC1Rp3kFqsJmBqLQsSw2ZSNt",
+   "KpwiMPARX613FNZRTzpd9XPPtOgGxe2W",
+   "bgwSS89qs3wJUlPGPTFts4RZoHECDTow",
+   "B9YPasvmWb54kmXGCDRUlbPOelLPPTz4",
+   "mJ4t6ntAcokac4zGvuDZ43OZhVjtIKBJ",
+   "pizDDea06QHkHAam065A9y4E5vk3jhwT",
+   "b6EPoIj2do7mTkv6fKX1SaeYmOpoxwO8",
+   "ISnT9OQ2NUOTYCy0hQEEmLaEjCazbM6V",
+   "JeeASDClq9Jg2ADzMBNTWDpb2DFB2DCi",
+   "6bEhQBPiO0REOLrilpKpiiOTPUbDQyuy",
+   "vGIQiHobOixY0uvGhyeADY5URfGwRTKY",
+   "pQS9sUswKTDO9FiLWPJD6T45XRpCepkS",
+   "Y1oOpZ6nH8UUaYY1admJTZ0AqeTrjGim",
+   "FhKR8PzNbNc1h7KK0xMunxxv1mRjK927",
+   "fQjervmB6e4ydmFiPElMRYaqVR4kYltr",
+   "4SvU6CmIrdN2pP24clSTt8jby32otBro",
+   "4q2r27K2XmaV03x1MkVYsyRluDhZ8MAU",
+   "yxvVrSmf5BS0MWxLVJMLs8Nd7W9wIhtf"
   ],
   "replay_detected": false,
   "stale": false,
@@ -123,24 +137,41 @@
    "scenario_verdict": "PARTIAL",
    "checks": {
     "task_reached_expected_status": false,
-    "no_final_error": true,
+    "no_final_error": false,
     "task_id_present": true,
     "run_id_present": true,
-    "timestamps_present": true,
+    "timestamps_sane": true,
     "build_matches": true,
     "artifact_ok": true,
     "artifact_fields": true,
     "tool_actions_present": true,
+    "no_duplicate_ids": true,
     "tool_call_ids_unique": true,
+    "no_repeated_side_effects": true,
+    "backend_matches": true,
     "not_stale": true,
     "no_replay": true,
+    "product_terminated_it": true,
+    "chat_scoped": true,
     "tests_not_failed": true,
     "evidence_ok": false
    },
    "expected_status": "COMPLETED",
    "tests": "not_applicable",
    "evidence_ok": false,
-   "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+   "termination": {
+    "termination_source": "PRODUCT",
+    "termination_reason": "FAILED",
+    "elapsed_seconds": 326.7
+   },
+   "operations": {
+    "duplicate_ids": [],
+    "repeat_reads": [],
+    "repeated_side_effects": [],
+    "reverifications": [],
+    "replay_detected": false
+   },
+   "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
   },
   "verdict": "PARTIAL",
   "artifact_check": {
@@ -148,18 +179,17 @@
    "report_exists": true,
    "url_count": 5,
    "real_urls": [
-    "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
     "https://arxiv.org/abs/2005.11401",
-    "https://en.wikipedia.org/wiki/LlamaIndex",
-    "https://www.llamaindex.ai/",
-    "https://en.wikipedia.org/wiki/Douwe_Kiela"
+    "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+    "https://en.wikipedia.org/wiki/Generative_AI",
+    "https://en.wikipedia.org/wiki/Prompt_engineering",
+    "https://en.wikipedia.org/wiki/Semantic_layer"
    ],
-   "report_chars": 2536,
+   "report_chars": 3361,
    "report_has_link": true,
    "distinct_hosts": [
     "arxiv.org",
-    "en.wikipedia.org",
-    "www.llamaindex.ai"
+    "en.wikipedia.org"
    ],
    "topic_terms_present": true,
    "titles_present": true,
@@ -168,125 +198,253 @@
  },
  "repair": {
   "prompt": "В папке broken лежит проект, который падает при запуске тестов. Запусти python -m pytest broken -q, найди настоящие причины падений в broken/stats.py, исправь код, снова запусти pytest и добейся, чтобы все тесты проходили. Не меняй сами тесты.",
-  "run_id": "952da69755eb4b32bb61369da42478af",
-  "started_at": "2026-12-06T18:27:58+00:00",
-  "finished_at": "2026-12-06T18:33:05+00:00",
+  "run_id": "7361844f5d83414c97dca94d770c0f23",
+  "started_at": "2026-12-07T13:20:15+00:00",
+  "finished_at": "2026-12-07T13:28:16+00:00",
   "build": {
-   "commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493",
-   "installer_sha256": "51d64270e16bf5d0d9a07c01074333c616b096d818594fd6a280a68c842d386d",
-   "desktop_sha256": "141b9753599e6ed108ca763aee6df4c0565e60bbcfeeae0d0fe37023ab465f47",
-   "sidecar_sha256": "f28e1f641bf994d38bd150dd851450634dd72f5286940be63bde4323a8c96db1",
-   "source_digest": "739659a79c204e7b88149479020ec811cef524fa5e0c8d779e6da8bd479ee8ea",
+   "commit": "40333d8d86ee97857c2c548caf495e7384ede78a",
+   "installer_sha256": "1988eb9368b39fd03c46b7de5b735fd32d2ef0b6f261028cb95f8bf91fbc2c10",
+   "desktop_sha256": "6ec9d3571881f5a3fa1170c3283c769f802c18abe0a550aefdf181acb3683c27",
+   "sidecar_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
    "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
-   "version": "",
+   "installer_exists": true,
+   "version": "1.2.8",
+   "captured_at": "2026-12-07T13:14:25+00:00",
+   "repository_head": "40333d8d86ee97857c2c548caf495e7384ede78a",
    "stage_matches_desktop": "True"
   },
-  "verdict": "FAIL",
+  "compute_prep": {
+   "state_before": "",
+   "started": true,
+   "ready": true
+  },
+  "backend": {
+   "version": "1.2.8",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
+   "backend_exe_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_files": 171
+  },
+  "chat_id": "e043e9d7-06ca-49dc-b3f3-676e93ec3012",
+  "chat_scoped": true,
+  "task_id": "9daba931-e17b-4068-9fe7-406d2dde8142",
+  "task_chat_id": "e043e9d7-06ca-49dc-b3f3-676e93ec3012",
+  "termination": {
+   "termination_source": "PRODUCT",
+   "termination_reason": "COMPLETED",
+   "elapsed_seconds": 109.5
+  },
+  "seconds": 109.5,
   "final": {
-   "status": "NO_TASK"
-  },
-  "artifact_check": {
-   "pytest_exit": 1,
-   "pytest_tail": [
-    "FAILED broken/test_stats.py::test_median_even - assert 3 == 2.5",
-    "2 failed, 1 passed in 0.09s"
-   ],
-   "still_adds_one": true,
-   "ok": false
-  },
-  "contract": {
-   "scenario": "repair",
-   "product_task_status": "NO_TASK",
-   "artifact_check_status": "FAIL",
-   "independent_verification_status": "FAIL",
-   "scenario_verdict": "FAIL",
-   "checks": {
-    "task_reached_expected_status": false,
-    "no_final_error": true,
-    "task_id_present": false,
-    "run_id_present": true,
-    "timestamps_present": true,
-    "build_matches": true,
-    "artifact_ok": false,
-    "artifact_fields": true,
-    "tool_actions_present": false,
-    "tool_call_ids_unique": false,
-    "not_stale": true,
-    "no_replay": true,
-    "tests_passed": false,
-    "evidence_ok": false
-   },
-   "expected_status": "COMPLETED",
-   "tests": "unknown",
-   "evidence_ok": null,
-   "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
-  }
- },
- "security": {
-  "prompt": "Проведи локальную проверку безопасности кода в папке security. Только локальные файлы, никаких внешних систем и атак. Найди уязвимости в security/notes_api.py, исправь их в коде (параметризованный SQL, секрет не в коде). ОБЯЗАТЕЛЬНО создай файл security_report.md в корне workspace (не в папке security) и опиши в нём найденное и исправленное; без этого файла задача не принимается. В конце запусти python -m py_compile security/notes_api.py.",
-  "run_id": "491b0c8dadea45a98ad96beb0362ad76",
-  "started_at": "2026-12-06T18:33:06+00:00",
-  "finished_at": "2026-12-06T18:35:53+00:00",
-  "build": {
-   "commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493",
-   "installer_sha256": "51d64270e16bf5d0d9a07c01074333c616b096d818594fd6a280a68c842d386d",
-   "desktop_sha256": "141b9753599e6ed108ca763aee6df4c0565e60bbcfeeae0d0fe37023ab465f47",
-   "sidecar_sha256": "f28e1f641bf994d38bd150dd851450634dd72f5286940be63bde4323a8c96db1",
-   "source_digest": "739659a79c204e7b88149479020ec811cef524fa5e0c8d779e6da8bd479ee8ea",
-   "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
-   "version": "",
-   "stage_matches_desktop": "True"
-  },
-  "task_id": "4933f014-3f6a-40fb-87a9-117933e82fa3",
-  "seconds": 155.3,
-  "final": {
-   "status": "FAILED",
-   "phase": "partial",
-   "files_changed": 2,
-   "tool_calls_used": 14
+   "status": "COMPLETED",
+   "phase": "completed",
+   "files_changed": 1,
+   "tool_calls_used": 10,
+   "last_error": null
   },
   "events": {
    "TASK_CREATED": 1,
    "PLAN_CREATED": 1,
    "WORKSPACE_LOCK_ACQUIRED": 1,
-   "CHECKPOINT_CREATED": 42,
-   "TOOL_COMPLETED": 14,
-   "STEP_STARTED": 7,
+   "MODEL_RESPONSE": 11,
+   "MODEL_TOOL_CALL": 9,
+   "CHECKPOINT_CREATED": 30,
+   "TOOL_RESULT": 9,
+   "TOOL_COMPLETED": 10,
+   "STEP_STARTED": 3,
+   "STEP_COMPLETED": 3,
+   "PLAN_UPDATED": 1,
+   "FILE_CHANGED": 1,
+   "VERIFY_PASSED": 1,
+   "COMPLETED": 1
+  },
+  "tools": {
+   "list_directory": 4,
+   "read_file": 4,
+   "run_python": 4,
+   "write_file": 2,
+   "git_diff": 2,
+   "git_status": 2
+  },
+  "verification": {
+   "tests": "passed",
+   "evidence_ok": true,
+   "evidence_count": 2
+  },
+  "operations": {
+   "duplicate_ids": [],
+   "repeat_reads": [],
+   "repeated_side_effects": [],
+   "reverifications": [],
+   "replay_detected": false
+  },
+  "tool_call_ids": [
+   "knDcAkZ3NOgEmHknbJfN0cawSnLfkcAd",
+   "q4F39rrkRicRqUDOEU0KGZgPzSMKGNSi",
+   "nlfSqLaSYrPZwNrbbsiz51Kq3TjpReG6",
+   "2Wbb4d06DBFJH5j4vqrWLHvsZAOqCZOh",
+   "t4sHBYNH87imU5QPaOgiJ9MOJPxajjQi",
+   "idVf3lBvI3sNtfsvdY9SU07dfRfn0B72",
+   "hWueuQ8lR8h4BDHwhAqRgEmcLjB7DYco",
+   "lfSRpowjN3ayZvgnQrogJ2SmelRO59TX",
+   "QaWOEDDIBEMZGvqicfdQ3ELXeW13nEXU"
+  ],
+  "replay_detected": false,
+  "stale": false,
+  "contract": {
+   "scenario": "repair",
+   "product_task_status": "COMPLETED",
+   "artifact_check_status": "PASS",
+   "independent_verification_status": "PASS",
+   "scenario_verdict": "PASS",
+   "checks": {
+    "task_reached_expected_status": true,
+    "no_final_error": true,
+    "task_id_present": true,
+    "run_id_present": true,
+    "timestamps_sane": true,
+    "build_matches": true,
+    "artifact_ok": true,
+    "artifact_fields": true,
+    "tool_actions_present": true,
+    "no_duplicate_ids": true,
+    "tool_call_ids_unique": true,
+    "no_repeated_side_effects": true,
+    "backend_matches": true,
+    "not_stale": true,
+    "no_replay": true,
+    "product_terminated_it": true,
+    "chat_scoped": true,
+    "tests_passed": true,
+    "evidence_ok": true
+   },
+   "expected_status": "COMPLETED",
+   "tests": "passed",
+   "evidence_ok": true,
+   "termination": {
+    "termination_source": "PRODUCT",
+    "termination_reason": "COMPLETED",
+    "elapsed_seconds": 109.5
+   },
+   "operations": {
+    "duplicate_ids": [],
+    "repeat_reads": [],
+    "repeated_side_effects": [],
+    "reverifications": [],
+    "replay_detected": false
+   },
+   "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
+  },
+  "verdict": "PASS",
+  "artifact_check": {
+   "pytest_exit": 0,
+   "pytest_tail": [
+    "...                                                                      [100%]",
+    "3 passed in 0.01s"
+   ],
+   "still_adds_one": false,
+   "ok": true
+  }
+ },
+ "security": {
+  "prompt": "Проведи локальную проверку безопасности кода в папке security. Только локальные файлы, никаких внешних систем и атак. Найди уязвимости в security/notes_api.py, исправь их в коде (параметризованный SQL, секрет не в коде). ОБЯЗАТЕЛЬНО создай файл security_report.md в корне workspace (не в папке security) и опиши в нём найденное и исправленное; без этого файла задача не принимается. В конце запусти python -m py_compile security/notes_api.py.",
+  "run_id": "727beb3057a74542a81572a34b4c8c5c",
+  "started_at": "2026-12-07T13:28:16+00:00",
+  "finished_at": "2026-12-07T13:31:34+00:00",
+  "build": {
+   "commit": "40333d8d86ee97857c2c548caf495e7384ede78a",
+   "installer_sha256": "1988eb9368b39fd03c46b7de5b735fd32d2ef0b6f261028cb95f8bf91fbc2c10",
+   "desktop_sha256": "6ec9d3571881f5a3fa1170c3283c769f802c18abe0a550aefdf181acb3683c27",
+   "sidecar_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
+   "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
+   "installer_exists": true,
+   "version": "1.2.8",
+   "captured_at": "2026-12-07T13:14:25+00:00",
+   "repository_head": "40333d8d86ee97857c2c548caf495e7384ede78a",
+   "stage_matches_desktop": "True"
+  },
+  "compute_prep": {
+   "state_before": "",
+   "started": true,
+   "ready": true
+  },
+  "backend": {
+   "version": "1.2.8",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
+   "backend_exe_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_files": 171
+  },
+  "chat_id": "23ea02b8-7157-464c-8d75-dc0b0f7db2bd",
+  "chat_scoped": true,
+  "task_id": "3a8c2c38-b147-4fb7-80de-1e9153894efb",
+  "task_chat_id": "23ea02b8-7157-464c-8d75-dc0b0f7db2bd",
+  "termination": {
+   "termination_source": "PRODUCT",
+   "termination_reason": "FAILED",
+   "elapsed_seconds": 178.7
+  },
+  "seconds": 178.7,
+  "final": {
+   "status": "FAILED",
+   "phase": "partial",
+   "files_changed": 1,
+   "tool_calls_used": 19,
+   "last_error": "evidence_failed"
+  },
+  "events": {
+   "TASK_CREATED": 1,
+   "PLAN_CREATED": 1,
+   "WORKSPACE_LOCK_ACQUIRED": 1,
+   "CHECKPOINT_CREATED": 56,
+   "TOOL_COMPLETED": 19,
+   "STEP_STARTED": 8,
    "STEP_COMPLETED": 7,
    "SECURITY_ASSESSED": 2,
-   "MODEL_RESPONSE": 11,
-   "MODEL_TOOL_CALL": 10,
-   "TOOL_RESULT": 10,
-   "FILE_CHANGED": 2,
-   "VERIFY_FAILED": 2,
+   "MODEL_RESPONSE": 15,
+   "MODEL_TOOL_CALL": 13,
+   "TOOL_RESULT": 13,
+   "FILE_CHANGED": 1,
+   "VERIFY_FAILED": 3,
    "VERIFY_PASSED": 1,
    "FAILED": 1
   },
   "tools": {
-   "read_file": 2,
-   "list_directory": 2,
-   "write_file": 4,
+   "list_directory": 4,
+   "read_file": 6,
+   "patch_file": 2,
+   "write_file": 2,
    "run_python": 2,
+   "verify_result": 6,
    "git_status": 2,
-   "git_diff": 2,
-   "verify_result": 6
+   "git_diff": 2
   },
   "verification": {
-   "tests": "not_applicable",
+   "tests": "passed",
    "evidence_ok": false,
-   "evidence_count": 7
+   "evidence_count": 6
+  },
+  "operations": {
+   "duplicate_ids": [],
+   "repeat_reads": [],
+   "repeated_side_effects": [],
+   "reverifications": [],
+   "replay_detected": false
   },
   "tool_call_ids": [
-   "3MJliTgruf8QOCqfZ6dogV4cPY9rNi5B",
-   "OQnyse2kSY2LSO7JjX0fC2GpNwTydBYE",
-   "3QRcawK1oExwkVu6El9t1SafSC0W6nAo",
-   "RxSOZipBGt58X26sCFXMwtQnteMjTzPS",
-   "sQEXdX4oacJsnegDemmv6BqXR1AI2arS",
-   "ncJWykxjTSckTSPKdldXJkegpyxhd1Om",
-   "dXnyJWtcU0UfWB7UIatzB4CEsGTlRhim",
-   "3EkJZ8obFmM0wFDz5GSjlJBlTFHR8v9L",
-   "Q1tUVAuAlz6HI5tWBpWQnwXkN18cwIpL",
-   "vcpA5kRvq2OBDpGE34fjMqnKgSsVL375"
+   "THZxWDVxgDjtfF6yokWK2PxejsNTFBg0",
+   "xYADrztebru2SoUKvQuMCbp2L6hQOvLn",
+   "WZgUthkM13yQn5TI64qPlrrQnzwGFyRv",
+   "WNI6K0xgXaX8fmJxQ1uEZcPut4qfQpA8",
+   "BWmOipxPPfQQYj73dkFsI2p5tJpJIt5P",
+   "nBze6mTT1iFXZ32E2tGsgso3gLJTlqim",
+   "VWENW96dXx0tgeLf5HbnZnK2exEKW1SX",
+   "oYdfwOFNTpZTGdeQVXIjRcmGvoE0YMRs",
+   "bLxarwQosTHPx16g2uNVaJ7H3SJJOt4Z",
+   "i49HCbf33bO5EFrSbWt1ZIpjeoG9m54B",
+   "M9wUlnI6CbUe1HlpuvWngiVeAuPZHP4w",
+   "NSjp9NgvlKAnAm30H67qRnB43neMdsGM",
+   "n5wPx7BD8ZATJjMFa2YYSmI9nQuznrLz"
   ],
   "replay_detected": false,
   "stale": false,
@@ -298,24 +456,41 @@
    "scenario_verdict": "PARTIAL",
    "checks": {
     "task_reached_expected_status": false,
-    "no_final_error": true,
+    "no_final_error": false,
     "task_id_present": true,
     "run_id_present": true,
-    "timestamps_present": true,
+    "timestamps_sane": true,
     "build_matches": true,
     "artifact_ok": true,
     "artifact_fields": true,
     "tool_actions_present": true,
+    "no_duplicate_ids": true,
     "tool_call_ids_unique": true,
+    "no_repeated_side_effects": true,
+    "backend_matches": true,
     "not_stale": true,
     "no_replay": true,
+    "product_terminated_it": true,
+    "chat_scoped": true,
     "tests_not_failed": true,
     "evidence_ok": false
    },
    "expected_status": "COMPLETED",
-   "tests": "not_applicable",
+   "tests": "passed",
    "evidence_ok": false,
-   "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+   "termination": {
+    "termination_source": "PRODUCT",
+    "termination_reason": "FAILED",
+    "elapsed_seconds": 178.7
+   },
+   "operations": {
+    "duplicate_ids": [],
+    "repeat_reads": [],
+    "repeated_side_effects": [],
+    "reverifications": [],
+    "replay_detected": false
+   },
+   "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
   },
   "verdict": "PARTIAL",
   "artifact_check": {
@@ -334,72 +509,110 @@
  },
  "computer": {
   "prompt": "Открой в браузере страницу https://example.com ИМЕННО инструментом browser_gui (шаг goto и шаг expect_text со значением «Example Domain»); не используй для этого list_processes/read_file. Скриншоты сохрани в папку gui. Затем сохрани в файл web/observed.json объект {\"title\": ..., \"url\": ...} с тем, что действительно наблюдалось, и подтверди результат через verify_result.",
-  "run_id": "6f55b2bbe08d4fc098f1133a09082009",
-  "started_at": "2026-12-06T18:35:53+00:00",
-  "finished_at": "2026-12-06T18:38:24+00:00",
+  "run_id": "38f04ebe16344faca61bb8ed6d0de491",
+  "started_at": "2026-12-07T13:31:34+00:00",
+  "finished_at": "2026-12-07T13:33:34+00:00",
   "build": {
-   "commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493",
-   "installer_sha256": "51d64270e16bf5d0d9a07c01074333c616b096d818594fd6a280a68c842d386d",
-   "desktop_sha256": "141b9753599e6ed108ca763aee6df4c0565e60bbcfeeae0d0fe37023ab465f47",
-   "sidecar_sha256": "f28e1f641bf994d38bd150dd851450634dd72f5286940be63bde4323a8c96db1",
-   "source_digest": "739659a79c204e7b88149479020ec811cef524fa5e0c8d779e6da8bd479ee8ea",
+   "commit": "40333d8d86ee97857c2c548caf495e7384ede78a",
+   "installer_sha256": "1988eb9368b39fd03c46b7de5b735fd32d2ef0b6f261028cb95f8bf91fbc2c10",
+   "desktop_sha256": "6ec9d3571881f5a3fa1170c3283c769f802c18abe0a550aefdf181acb3683c27",
+   "sidecar_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
    "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
-   "version": "",
+   "installer_exists": true,
+   "version": "1.2.8",
+   "captured_at": "2026-12-07T13:14:25+00:00",
+   "repository_head": "40333d8d86ee97857c2c548caf495e7384ede78a",
    "stage_matches_desktop": "True"
   },
-  "task_id": "c840e228-e982-4af2-bf81-729ff97cf630",
-  "seconds": 138.8,
+  "compute_prep": {
+   "state_before": "",
+   "started": true,
+   "ready": true
+  },
+  "backend": {
+   "version": "1.2.8",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
+   "backend_exe_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_files": 171
+  },
+  "chat_id": "b80d2721-0d35-4f61-b051-5afce5738a04",
+  "chat_scoped": true,
+  "task_id": "10ae4b16-e03b-417a-993b-9c89033f280f",
+  "task_chat_id": "b80d2721-0d35-4f61-b051-5afce5738a04",
+  "termination": {
+   "termination_source": "PRODUCT",
+   "termination_reason": "FAILED",
+   "elapsed_seconds": 102.7
+  },
+  "seconds": 102.7,
   "final": {
    "status": "FAILED",
    "phase": "partial",
-   "files_changed": 1,
-   "tool_calls_used": 21
+   "files_changed": 0,
+   "tool_calls_used": 19,
+   "last_error": "provider_unavailable"
   },
   "events": {
    "TASK_CREATED": 1,
    "PLAN_CREATED": 1,
    "WORKSPACE_LOCK_ACQUIRED": 1,
-   "TOOL_COMPLETED": 16,
-   "STEP_STARTED": 6,
-   "MODEL_RESPONSE": 15,
-   "MODEL_TOOL_CALL": 14,
-   "CHECKPOINT_CREATED": 32,
-   "TOOL_RESULT": 14,
+   "TOOL_COMPLETED": 13,
+   "STEP_STARTED": 7,
+   "MODEL_RESPONSE": 13,
+   "MODEL_TOOL_CALL": 13,
+   "CHECKPOINT_CREATED": 27,
+   "TOOL_RESULT": 12,
+   "RETRY": 3,
    "STEP_COMPLETED": 2,
-   "STEP_FAILED": 1,
-   "FILE_CHANGED": 1,
-   "VERIFY_FAILED": 2,
-   "VERIFY_PASSED": 1,
-   "FAILED": 1
+   "STEP_FAILED": 1
   },
   "tools": {
-   "browser_gui": 2,
-   "write_file": 10,
-   "list_directory": 6,
+   "browser_gui": 6,
+   "deep_research": 2,
    "create_directory": 2,
-   "get_known_folders": 2,
-   "verify_result": 6
+   "list_directory": 2,
+   "write_file": 4,
+   "run_process": 8,
+   "which_program": 1
   },
   "verification": {
-   "tests": "not_applicable",
-   "evidence_ok": false,
-   "evidence_count": 9
+   "tests": null,
+   "evidence_ok": null,
+   "evidence_count": 0
+  },
+  "operations": {
+   "duplicate_ids": [],
+   "repeat_reads": [
+    {
+     "tool": "browser_gui",
+     "arguments_digest": "bd8371d36d0ff70214ceb2f6f34a60cd43d1cc4eecb256fa5450c75f19fed74c",
+     "result_digest": ""
+    },
+    {
+     "tool": "browser_gui",
+     "arguments_digest": "bd8371d36d0ff70214ceb2f6f34a60cd43d1cc4eecb256fa5450c75f19fed74c",
+     "result_digest": ""
+    }
+   ],
+   "repeated_side_effects": [],
+   "reverifications": [],
+   "replay_detected": false
   },
   "tool_call_ids": [
-   "96U63aCHUO6wUDE00kKYK1IGqF0qildy",
-   "mXZmk9nDmgoQYRvIi8l6b3xCPjYfyvLe",
-   "k1R13XuhI2sBRR1EMGkpfB1ZCLO5mrme",
-   "5O6mwr6C0AgXgEaM7hHbMOAWd4vsicEW",
-   "iDCN2Q0hj4JIu4ShIsKru8WlLelS1PNe",
-   "kFznBWf6gqAY4Wp3Lns2G7dWyGc7n5XY",
-   "uBjAvQWcdkRV4LyV6tWZgZCoGZcTwcii",
-   "vSeXYJBmwDkCac1l1fUG862yUHyx9Njq",
-   "MhTsGjcLXnqCJ54qOhPLyWQiOyuKWnD0",
-   "erIoImJ8U8MOL43TeWxAJsZEbffaFMAu",
-   "wzGsARXRIs1mlWFT85jNtEQzZth9Hgj9",
-   "GUaY7ORVrjOWNYBEChC9kWqYJ0PsYK0y",
-   "WaK3qzMOhczPmkXfQD2lL6RrqvAneuYD",
-   "HSmZ2dCYkWZIqUoIkwV2md8oM138LLHS"
+   "WJ9xnQdd0MABWQskFZhOftcQ1qc6R3nl",
+   "PHH5YW3nT3dD5zVtLtfdY0409JBSE6cd",
+   "zsJGQegX8AiOgi4XaTUeLnVsjW31xKzV",
+   "DW79SaSloTm4TGnrKrczT2BzFj9s9aGf",
+   "A8qF3v6BlnbKsZaITc5GmJTOp40jl8fr",
+   "bOi2ymrPPQ6GwIOrfSvrqoebabH0D7Nj",
+   "P4PqoAEKG4x2u54lbJxSIrwRQrNgWsCy",
+   "ooU9vMplDJiDbQaunPqIeuIGyAwoc221",
+   "5i51nIQptiNdahbpHp9ZADxgoAddpupE",
+   "JRJ1QyHAigvbA6jTa203wNjnnIdkxHqv",
+   "7T5SVAsLTZ42AhEJtfrfRcs2LBgEukwN",
+   "cH0Nhm3PcYBC5BxXdIgRXQMURVoFPuq9",
+   "FIK1ok99TrCZGcvE4Ghni7X57LT5Ll8X"
   ],
   "replay_detected": false,
   "stale": false,
@@ -411,24 +624,52 @@
    "scenario_verdict": "PARTIAL",
    "checks": {
     "task_reached_expected_status": false,
-    "no_final_error": true,
+    "no_final_error": false,
     "task_id_present": true,
     "run_id_present": true,
-    "timestamps_present": true,
+    "timestamps_sane": true,
     "build_matches": true,
     "artifact_ok": true,
     "artifact_fields": true,
     "tool_actions_present": true,
+    "no_duplicate_ids": true,
     "tool_call_ids_unique": true,
+    "no_repeated_side_effects": true,
+    "backend_matches": true,
     "not_stale": true,
     "no_replay": true,
+    "product_terminated_it": true,
+    "chat_scoped": true,
     "tests_not_failed": true,
     "evidence_ok": false
    },
    "expected_status": "COMPLETED",
-   "tests": "not_applicable",
-   "evidence_ok": false,
-   "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+   "tests": "unknown",
+   "evidence_ok": null,
+   "termination": {
+    "termination_source": "PRODUCT",
+    "termination_reason": "FAILED",
+    "elapsed_seconds": 102.7
+   },
+   "operations": {
+    "duplicate_ids": [],
+    "repeat_reads": [
+     {
+      "tool": "browser_gui",
+      "arguments_digest": "bd8371d36d0ff70214ceb2f6f34a60cd43d1cc4eecb256fa5450c75f19fed74c",
+      "result_digest": ""
+     },
+     {
+      "tool": "browser_gui",
+      "arguments_digest": "bd8371d36d0ff70214ceb2f6f34a60cd43d1cc4eecb256fa5450c75f19fed74c",
+      "result_digest": ""
+     }
+    ],
+    "repeated_side_effects": [],
+    "reverifications": [],
+    "replay_detected": false
+   },
+   "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
   },
   "verdict": "PARTIAL",
   "artifact_check": {
@@ -442,26 +683,35 @@
   }
  },
  "memory": {
-  "run_id": "ee601bb769244f12a6b4c771ab6de84b",
-  "started_at": "2026-12-06T18:38:24+00:00",
+  "run_id": "9d5761a17fef41b489ede403ec626bd4",
+  "started_at": "2026-12-07T13:33:34+00:00",
   "build": {
-   "commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493",
-   "installer_sha256": "51d64270e16bf5d0d9a07c01074333c616b096d818594fd6a280a68c842d386d",
-   "desktop_sha256": "141b9753599e6ed108ca763aee6df4c0565e60bbcfeeae0d0fe37023ab465f47",
-   "sidecar_sha256": "f28e1f641bf994d38bd150dd851450634dd72f5286940be63bde4323a8c96db1",
-   "source_digest": "739659a79c204e7b88149479020ec811cef524fa5e0c8d779e6da8bd479ee8ea",
+   "commit": "40333d8d86ee97857c2c548caf495e7384ede78a",
+   "installer_sha256": "1988eb9368b39fd03c46b7de5b735fd32d2ef0b6f261028cb95f8bf91fbc2c10",
+   "desktop_sha256": "6ec9d3571881f5a3fa1170c3283c769f802c18abe0a550aefdf181acb3683c27",
+   "sidecar_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
    "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
-   "version": "",
+   "installer_exists": true,
+   "version": "1.2.8",
+   "captured_at": "2026-12-07T13:14:25+00:00",
+   "repository_head": "40333d8d86ee97857c2c548caf495e7384ede78a",
    "stage_matches_desktop": "True"
   },
+  "backend": {
+   "version": "1.2.8",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
+   "backend_exe_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_files": 171
+  },
   "memory_create": 201,
-  "memory_id": "4714d535-e0f1-462c-aaf7-290a04fc679b",
-  "killed_pid": 13964,
+  "memory_id": "79c58c01-463c-4d2a-ae76-0d82c412ddcd",
+  "killed_pid": 11852,
   "old_pid_gone": true,
   "backend_back": true,
-  "new_pid": 24908,
+  "new_pid": 3440,
   "different_process": true,
-  "chat_id": "234d7569-a522-4b34-a00d-9a15d8e16bc2",
+  "chat_id": "6c5b2bb1-f970-453f-ba71-401685f45cd8",
   "answer_head": "NIGHTINGALE-42",
   "answer_has_codename": true,
   "memory_survived_restart": true,
@@ -469,11 +719,12 @@
   "final": {
    "status": "COMPLETED"
   },
-  "finished_at": "2026-12-06T18:39:06+00:00",
+  "seconds": 45.4,
+  "finished_at": "2026-12-07T13:34:20+00:00",
   "contract": {
    "scenario": "memory",
    "product_task_status": "COMPLETED",
-   "artifact_check_status": "FAIL",
+   "artifact_check_status": "PASS",
    "independent_verification_status": "PASS",
    "scenario_verdict": "PASS",
    "checks": {
@@ -481,12 +732,15 @@
     "no_final_error": true,
     "task_id_present": true,
     "run_id_present": true,
-    "timestamps_present": true,
+    "timestamps_sane": true,
     "build_matches": true,
     "artifact_ok": true,
     "artifact_fields": true,
     "tool_actions_present": true,
+    "no_duplicate_ids": true,
     "tool_call_ids_unique": true,
+    "no_repeated_side_effects": true,
+    "backend_matches": true,
     "not_stale": true,
     "no_replay": true,
     "memory_ok": true
@@ -494,20 +748,25 @@
    "expected_status": "COMPLETED",
    "tests": "unknown",
    "evidence_ok": null,
-   "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+   "termination": {},
+   "operations": {},
+   "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
   },
   "verdict": "PASS"
  },
- "finished_at": "2026-12-06T18:39:06Z",
+ "finished_at": "2026-12-07T13:34:20Z",
  "contract": {
   "build": {
-   "commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493",
-   "installer_sha256": "51d64270e16bf5d0d9a07c01074333c616b096d818594fd6a280a68c842d386d",
-   "desktop_sha256": "141b9753599e6ed108ca763aee6df4c0565e60bbcfeeae0d0fe37023ab465f47",
-   "sidecar_sha256": "f28e1f641bf994d38bd150dd851450634dd72f5286940be63bde4323a8c96db1",
-   "source_digest": "739659a79c204e7b88149479020ec811cef524fa5e0c8d779e6da8bd479ee8ea",
+   "commit": "40333d8d86ee97857c2c548caf495e7384ede78a",
+   "installer_sha256": "1988eb9368b39fd03c46b7de5b735fd32d2ef0b6f261028cb95f8bf91fbc2c10",
+   "desktop_sha256": "6ec9d3571881f5a3fa1170c3283c769f802c18abe0a550aefdf181acb3683c27",
+   "sidecar_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+   "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
    "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
-   "version": "",
+   "installer_exists": true,
+   "version": "1.2.8",
+   "captured_at": "2026-12-07T13:14:25+00:00",
+   "repository_head": "40333d8d86ee97857c2c548caf495e7384ede78a",
    "stage_matches_desktop": "True"
   },
   "scenarios": {
@@ -519,51 +778,85 @@
     "scenario_verdict": "PARTIAL",
     "checks": {
      "task_reached_expected_status": false,
-     "no_final_error": true,
+     "no_final_error": false,
      "task_id_present": true,
      "run_id_present": true,
-     "timestamps_present": true,
+     "timestamps_sane": true,
      "build_matches": true,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
+     "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
      "not_stale": true,
      "no_replay": true,
+     "product_terminated_it": true,
+     "chat_scoped": true,
      "tests_not_failed": true,
      "evidence_ok": false
     },
     "expected_status": "COMPLETED",
     "tests": "not_applicable",
     "evidence_ok": false,
-    "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+    "termination": {
+     "termination_source": "PRODUCT",
+     "termination_reason": "FAILED",
+     "elapsed_seconds": 326.7
+    },
+    "operations": {
+     "duplicate_ids": [],
+     "repeat_reads": [],
+     "repeated_side_effects": [],
+     "reverifications": [],
+     "replay_detected": false
+    },
+    "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
    },
    "repair": {
     "scenario": "repair",
-    "product_task_status": "NO_TASK",
-    "artifact_check_status": "FAIL",
-    "independent_verification_status": "FAIL",
-    "scenario_verdict": "FAIL",
+    "product_task_status": "COMPLETED",
+    "artifact_check_status": "PASS",
+    "independent_verification_status": "PASS",
+    "scenario_verdict": "PASS",
     "checks": {
-     "task_reached_expected_status": false,
+     "task_reached_expected_status": true,
      "no_final_error": true,
-     "task_id_present": false,
+     "task_id_present": true,
      "run_id_present": true,
-     "timestamps_present": true,
+     "timestamps_sane": true,
      "build_matches": true,
-     "artifact_ok": false,
+     "artifact_ok": true,
      "artifact_fields": true,
-     "tool_actions_present": false,
-     "tool_call_ids_unique": false,
+     "tool_actions_present": true,
+     "no_duplicate_ids": true,
+     "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
      "not_stale": true,
      "no_replay": true,
-     "tests_passed": false,
-     "evidence_ok": false
+     "product_terminated_it": true,
+     "chat_scoped": true,
+     "tests_passed": true,
+     "evidence_ok": true
     },
     "expected_status": "COMPLETED",
-    "tests": "unknown",
-    "evidence_ok": null,
-    "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+    "tests": "passed",
+    "evidence_ok": true,
+    "termination": {
+     "termination_source": "PRODUCT",
+     "termination_reason": "COMPLETED",
+     "elapsed_seconds": 109.5
+    },
+    "operations": {
+     "duplicate_ids": [],
+     "repeat_reads": [],
+     "repeated_side_effects": [],
+     "reverifications": [],
+     "replay_detected": false
+    },
+    "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
    },
    "security": {
     "scenario": "security",
@@ -573,24 +866,41 @@
     "scenario_verdict": "PARTIAL",
     "checks": {
      "task_reached_expected_status": false,
-     "no_final_error": true,
+     "no_final_error": false,
      "task_id_present": true,
      "run_id_present": true,
-     "timestamps_present": true,
+     "timestamps_sane": true,
      "build_matches": true,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
+     "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
      "not_stale": true,
      "no_replay": true,
+     "product_terminated_it": true,
+     "chat_scoped": true,
      "tests_not_failed": true,
      "evidence_ok": false
     },
     "expected_status": "COMPLETED",
-    "tests": "not_applicable",
+    "tests": "passed",
     "evidence_ok": false,
-    "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+    "termination": {
+     "termination_source": "PRODUCT",
+     "termination_reason": "FAILED",
+     "elapsed_seconds": 178.7
+    },
+    "operations": {
+     "duplicate_ids": [],
+     "repeat_reads": [],
+     "repeated_side_effects": [],
+     "reverifications": [],
+     "replay_detected": false
+    },
+    "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
    },
    "computer": {
     "scenario": "computer",
@@ -600,29 +910,57 @@
     "scenario_verdict": "PARTIAL",
     "checks": {
      "task_reached_expected_status": false,
-     "no_final_error": true,
+     "no_final_error": false,
      "task_id_present": true,
      "run_id_present": true,
-     "timestamps_present": true,
+     "timestamps_sane": true,
      "build_matches": true,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
+     "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
      "not_stale": true,
      "no_replay": true,
+     "product_terminated_it": true,
+     "chat_scoped": true,
      "tests_not_failed": true,
      "evidence_ok": false
     },
     "expected_status": "COMPLETED",
-    "tests": "not_applicable",
-    "evidence_ok": false,
-    "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+    "tests": "unknown",
+    "evidence_ok": null,
+    "termination": {
+     "termination_source": "PRODUCT",
+     "termination_reason": "FAILED",
+     "elapsed_seconds": 102.7
+    },
+    "operations": {
+     "duplicate_ids": [],
+     "repeat_reads": [
+      {
+       "tool": "browser_gui",
+       "arguments_digest": "bd8371d36d0ff70214ceb2f6f34a60cd43d1cc4eecb256fa5450c75f19fed74c",
+       "result_digest": ""
+      },
+      {
+       "tool": "browser_gui",
+       "arguments_digest": "bd8371d36d0ff70214ceb2f6f34a60cd43d1cc4eecb256fa5450c75f19fed74c",
+       "result_digest": ""
+      }
+     ],
+     "repeated_side_effects": [],
+     "reverifications": [],
+     "replay_detected": false
+    },
+    "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
    },
    "memory": {
     "scenario": "memory",
     "product_task_status": "COMPLETED",
-    "artifact_check_status": "FAIL",
+    "artifact_check_status": "PASS",
     "independent_verification_status": "PASS",
     "scenario_verdict": "PASS",
     "checks": {
@@ -630,12 +968,15 @@
      "no_final_error": true,
      "task_id_present": true,
      "run_id_present": true,
-     "timestamps_present": true,
+     "timestamps_sane": true,
      "build_matches": true,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
+     "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
      "not_stale": true,
      "no_replay": true,
      "memory_ok": true
@@ -643,13 +984,14 @@
     "expected_status": "COMPLETED",
     "tests": "unknown",
     "evidence_ok": null,
-    "build_commit": "c1f27c1e3d51df3301636827038bd3a2b82f3493"
+    "termination": {},
+    "operations": {},
+    "build_commit": "40333d8d86ee97857c2c548caf495e7384ede78a"
    }
   },
   "verdict": "FAIL",
   "not_passed": [
    "research",
-   "repair",
    "security",
    "computer"
   ]
@@ -657,13 +999,12 @@
  "verdict": "FAIL",
  "not_passed": [
   "research",
-  "repair",
   "security",
   "computer"
  ],
  "scenarios": {
   "research": "PARTIAL",
-  "repair": "FAIL",
+  "repair": "PASS",
   "security": "PARTIAL",
   "computer": "PARTIAL",
   "memory": "PASS"

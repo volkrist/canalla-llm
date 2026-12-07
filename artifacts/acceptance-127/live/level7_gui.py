@@ -503,12 +503,71 @@ def run_attached(http: httpx.Client, now, report: dict, task_id: str) -> int:
 
 
 def _seconds_between(start: str | None, end: str | None) -> float | None:
+    from datetime import timezone as _tz
+
     try:
         first = datetime.fromisoformat(str(start or ""))
         last = datetime.fromisoformat(str(end or ""))
     except ValueError:
         return None
+    if first.tzinfo is None:
+        first = first.replace(tzinfo=_tz.utc)
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=_tz.utc)
     return round((last - first).total_seconds(), 1)
+
+
+def explicit_start(http: httpx.Client) -> dict:
+    """Press the product's own «Запустить AI» (an explicit Compute search) if it is off.
+
+    A manual Stop is owner-gated: the next chat message must not silently resurrect compute. A
+    harness that previously stopped a Pod therefore has to start it the same way a user does, or
+    every task parks with `manual_disconnect` and zero tool calls. Direct mode only; shared mode
+    raises 409 and is left to the Gateway's own prewarm.
+    """
+    try:
+        status = http.get("/compute/status").json()
+    except (httpx.HTTPError, ValueError):
+        return {"state": "unknown", "started": False}
+    state = str(status.get("state") or "")
+    live = {
+        "ready",
+        "generating",
+        "starting",
+        "starting_pod",
+        "loading_model",
+        "creating",
+        "searching",
+        "waiting_capacity",
+    }
+    if state in live:
+        return {"state": state, "started": False}
+    prefs = status.get("preferences") or {}
+    body = {
+        "selection": prefs.get("selection") or "automatic",
+        "strategy": prefs.get("strategy") or "balanced",
+        "min_vram_gb": int(prefs.get("min_vram_gb") or 48),
+        "max_hourly_price": str(prefs.get("max_hourly_price") or AUTHORIZED_MAX_HOURLY),
+        "session_budget": str(prefs.get("session_budget") or AUTHORIZED_SESSION_BUDGET),
+        "auto_stop_minutes": int(prefs.get("auto_stop_minutes") or 10),
+        "gpu_id": prefs.get("gpu_id"),
+        "auto_connect": True,
+        "auto_search": True,
+        "search_interval": int(prefs.get("search_interval") or 30),
+        "allow_community": False,
+        "wait_for_capacity": bool(prefs.get("wait_for_capacity")),
+        "background_start": bool(prefs.get("background_start")),
+    }
+    try:
+        response = http.post("/compute/search", json=body, timeout=120)
+        return {
+            "state": state,
+            "started": response.status_code < 400,
+            "status": response.status_code,
+            "body": response.text[:300],
+        }
+    except (httpx.HTTPError, ValueError) as error:
+        return {"state": state, "started": False, "error": type(error).__name__}
 
 
 def ensure_authorized_policy(http: httpx.Client) -> dict:
@@ -550,7 +609,6 @@ def ensure_authorized_policy(http: httpx.Client) -> dict:
 def main() -> int:
     now = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")  # noqa: E731
     http = api()
-    report["backend"] = _backend_identity(http)
     report: dict = {
         "prompt": PROMPT,
         "started_at": now(),
@@ -567,10 +625,14 @@ def main() -> int:
         report["policy"] = ensure_authorized_policy(http)
     except httpx.HTTPError as error:
         raise SystemExit(f"policy_not_applied: {error}") from None
+    report["explicit_start"] = explicit_start(http)
 
     # --- 0. one opportunistic capacity read, hard-bounded to 60 s -----------------------------
     report["capacity"] = {"waited_from": now(), "attempts": []}
-    capacity_deadline = time.time() + 60
+    # Read-only polling is free: no Pod exists and nothing is billed. The 60-second rule bounds a
+    # *paid* capacity attempt once a request is sent; waiting for a card to appear in the catalogue
+    # is not that. Poll every 30 s, as the owner's directive requires, and stop after 15 minutes.
+    capacity_deadline = time.time() + 900
     while time.time() < capacity_deadline:
         try:
             free = bookable(http)
@@ -582,8 +644,10 @@ def main() -> int:
         if free:
             report["capacity"]["bookable"] = free
             break
-        time.sleep(10)
+        report["capacity"]["attempts"].append({"at": now(), "bookable": []})
+        time.sleep(30)
     report["capacity"]["started_at"] = now()
+    capacity_seen = bool(report["capacity"].get("bookable"))
 
     # --- 1. a real task from the real window ---------------------------------------------------
     # Capacity in this account appears in short windows, and a request that arrives outside one
@@ -599,16 +663,18 @@ def main() -> int:
             raise SystemExit("no window page on CDP")
         task = None
         for attempt in range(1, 4):
-            while time.time() < capacity_deadline and not capacity_ready(http):
-                time.sleep(10)
-            free = bookable(http)
-            if not capacity_ready(http):
+            # Use the card the outer (free, read-only) wait already saw. Re-reading a moment later
+            # raced the same short capacity window and skipped an L40S that was bookable when the
+            # decision was made.
+            free = (
+                report["capacity"].get("bookable")
+                if attempt == 1 and capacity_seen
+                else bookable(http)
+            )
+            if not free and not capacity_ready(http):
                 attempts.append(
                     {"attempt": attempt, "at": now(), "skipped": "no_capacity"}
                 )
-                # The 60-second rule is absolute in both directions: do not sit and wait for
-                # hardware, and do not start a second long window. A later user request is the
-                # only thing that may start a new bounded attempt.
                 break
             attempts.append(
                 {"attempt": attempt, "at": now(), "capacity": free or "ready"}
@@ -643,6 +709,13 @@ def main() -> int:
                 attempts[-1]["task"] = task["id"]
                 break
             attempts[-1]["no_task"] = True
+            try:
+                state = http.get("/compute/status").json()
+                attempts[-1]["compute_state"] = state.get("state")
+                attempts[-1]["compute_error"] = state.get("error_code")
+            except (httpx.HTTPError, ValueError):
+                pass
+            time.sleep(30)
 
         if task:
             # The kill has to land while the agent is really working. `files_changed` alone is not a

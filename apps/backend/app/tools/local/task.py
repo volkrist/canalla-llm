@@ -1176,7 +1176,7 @@ class LocalTaskController:
                         checks.append({"kind": "file_sha256", "target": path, "expected": digest})
                     if len(checks) >= 12:
                         break
-                if checks and last_tool != "verify_result":
+                if checks and (last_tool != "verify_result" or not facts.get("verification_recorded")):
                     return (
                         "verify_result",
                         {

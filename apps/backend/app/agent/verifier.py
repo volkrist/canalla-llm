@@ -158,7 +158,12 @@ class Verifier:
 
                 expected = str(spec.get("expected") or "").lower()
                 if not expected:
-                    return Evidence(kind, target, False, "sha256", "missing expected", source, detail=detail)
+                    # A digest check without a digest is malformed, not a failed requirement: it
+                    # used to outlive the task and force `evidence_failed` after the real checks
+                    # had passed.
+                    return Evidence(
+                        "CHECK_INVALID", target, False, "sha256", "missing expected", source, detail=detail
+                    )
                 try:
                     digest = hashlib.sha256(open(target, "rb").read()).hexdigest()
                 except OSError as error:

@@ -77,6 +77,19 @@ def test_a_rechecked_command_replaces_its_failure_even_with_another_label():
     assert ledger.ok is True
 
 
+def test_a_digest_check_without_a_digest_is_a_diagnostic(tmp_path):
+    target = tmp_path / "a.txt"
+    target.write_text("x", encoding="utf-8")
+    ledger = EvidenceLedger(list(Verifier().run([{"kind": "file_sha256", "target": str(target)}]).ledger))
+    assert [item.kind for item in ledger] == ["CHECK_INVALID"]
+    assert ledger.ok is False
+    import hashlib
+
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    ledger.record("file_sha256", str(target), True, expected=digest, observed=digest)
+    assert ledger.ok is True
+
+
 def test_a_malformed_check_is_a_diagnostic_not_a_requirement(tmp_path):
     report = Verifier().run([{"kind": "file_exists", "target": ""}])
     assert report.ok is False  # unsupported, not a pass

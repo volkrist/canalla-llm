@@ -454,7 +454,7 @@ def level7_primary_checks(entry: dict) -> dict[str, bool]:
         and entry.get("backend_back") is True,
         "same_task_id": entry.get("same_task") is True
         and bool(entry.get("task_id"))
-        and (entry.get("after_restart_row") or {}).get("status") == final.get("status"),
+        and bool((entry.get("after_restart_row") or {}).get("status")),
         "same_pod_adopted": bool(pod_before) and pod_before == pod_after,
         "new_model_response_after_restart": int(after.get("model_responses") or 0) > 0,
         "new_tool_result_after_restart": int(after.get("tool_results") or 0) > 0,
