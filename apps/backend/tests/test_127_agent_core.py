@@ -49,6 +49,54 @@ def test_a_repaired_check_is_not_stuck_failed():
     assert ledger.ok is False
 
 
+def test_a_rechecked_command_replaces_its_failure_even_with_another_label():
+    """Identity is the operation, not the label the model happened to choose.
+
+    Live: the first pytest check had target `-m pytest -q` and failed; the corrected check used an
+    empty label with the same argv and passed. The stale failure ended the task as
+    `evidence_failed` after the suite was green.
+    """
+    ledger = EvidenceLedger()
+    ledger.record(
+        "command",
+        "-m pytest -q",
+        False,
+        expected="exit 0",
+        observed="exit 1",
+        detail={"argv": ["python", "-m", "pytest", "-q"], "cwd": r"C:\work"},
+    )
+    assert ledger.ok is False
+    ledger.record(
+        "command",
+        "",
+        True,
+        expected="exit 0",
+        observed="exit 0",
+        detail={"argv": ["-m", "pytest", "-q"], "cwd": r"C:\work"},
+    )
+    assert ledger.ok is True
+
+
+def test_a_malformed_check_is_a_diagnostic_not_a_requirement(tmp_path):
+    report = Verifier().run([{"kind": "file_exists", "target": ""}])
+    assert report.ok is False  # unsupported, not a pass
+    assert [item.kind for item in report.ledger] == ["CHECK_INVALID"]
+    assert report.ledger.ok is False  # no requirement was actually checked
+    ledger = EvidenceLedger(list(report.ledger))
+    ledger.record("file_exists", str(tmp_path / "a.txt"), True, observed="exists")
+    assert ledger.ok is True, "the malformed row must not outlive the real check"
+
+
+def test_a_file_path_spelling_is_one_requirement(tmp_path):
+    ledger = EvidenceLedger()
+    path = tmp_path / "a.txt"
+    other_spelling = str(path).replace(os.sep, os.sep * 2, 1)
+    assert other_spelling != str(path)
+    ledger.record("file_exists", other_spelling, False, observed="missing")
+    ledger.record("file_exists", str(path), True, observed="exists")
+    assert ledger.ok is True
+
+
 # ----------------------------------------------------------------------------- verifier
 def test_verifier_checks_real_files_and_digests(tmp_path):
     target = tmp_path / "out.txt"

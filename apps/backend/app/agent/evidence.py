@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Iterable
+
+FILE_KINDS = frozenset({"file_exists", "file_sha256", "file_contains"})
 
 
 def utcnow() -> str:
@@ -59,6 +62,36 @@ class Evidence:
     def digest(self) -> str:
         material = f"{self.kind}\x00{self.target}\x00{self.expected}\x00{self.observed}"
         return hashlib.sha256(material.encode("utf-8", "replace")).hexdigest()
+
+    @property
+    def subject(self) -> str:
+        """What requirement this record is about, independent of the label the model chose.
+
+        A repeated check must replace its own earlier failure even when the model spells the
+        target differently: the same pytest invocation once had target `-m pytest -q` and later
+        an empty label with the same argv, and the stale failure kept the task FAILED after the
+        suite passed. Command identity is (cwd, argv); file identity is the normalized path.
+        """
+        detail = self.detail or {}
+        if self.kind == "command":
+            argv = list(detail.get("argv") or [])
+            cwd = str(detail.get("cwd") or "")
+            if argv:
+                parts = [str(part) for part in argv]
+                # The same test run may be declared with or without the interpreter in argv;
+                # that is the same requirement, not two.
+                if parts and os.path.basename(parts[0]).lower().startswith("python"):
+                    parts = parts[1:]
+                joined = " ".join(parts)
+                location = os.path.normcase(os.path.abspath(cwd)) if cwd else ""
+                return f"{location}|{joined}"
+            return self.target
+        if self.kind in FILE_KINDS and self.target:
+            try:
+                return os.path.normcase(os.path.abspath(self.target))
+            except (OSError, ValueError):
+                return self.target
+        return self.target
 
 
 # Rows that describe the *shape* of a verification attempt, not a requirement to satisfy.
@@ -117,26 +150,28 @@ class EvidenceLedger:
             self.add(item)
 
     def latest(self) -> list[Evidence]:
-        """The newest record per (kind, target).
+        """The newest record per (kind, subject).
 
         The ledger is a history on purpose, but completion must not be poisoned by an attempt that
         was repaired: a file that was missing and exists now is present. A live build verified its
         app 8/8 after fixing it and was still refused because three earlier checks had failed.
+        The subject (not the model's label) is what makes a re-check a replacement.
         """
         newest: dict[tuple[str, str], Evidence] = {}
         for item in self._items:
-            newest[(item.kind, item.target)] = item
+            newest[(item.kind, item.subject)] = item
         return list(newest.values())
 
     @property
     def ok(self) -> bool:
         """Every current *requirement* passed; history is not the verdict.
 
-        `latest()` keeps the newest record per (kind, target), so a repaired check replaces its
+        `latest()` keeps the newest record per (kind, subject), so a repaired check replaces its
         own failure and no unrelated pass can retire another requirement. Diagnostic rows
-        (malformed/refused checks) stay in the audit trail without becoming requirements.
+        (malformed/refused checks, or a requirement with no subject at all) stay in the audit
+        trail without becoming requirements.
         """
-        latest = [item for item in self.latest() if item.kind not in DIAGNOSTIC_KINDS]
+        latest = [item for item in self.latest() if item.kind not in DIAGNOSTIC_KINDS and item.subject]
         return bool(latest) and all(item.ok for item in latest)
 
     def by_kind(self, *kinds: str) -> list[Evidence]:
@@ -187,9 +222,15 @@ def merge_into_task(row, ledger: EvidenceLedger) -> dict[str, Any]:
     verification["evidence_summary"] = existing.summary()
     verification["evidence_ok"] = current_ok
     verification["requirements"] = [
-        {"kind": item.kind, "target": item.target, "ok": item.ok, "at": item.at}
+        {
+            "kind": item.kind,
+            "target": item.target,
+            "subject": item.subject,
+            "ok": item.ok,
+            "at": item.at,
+        }
         for item in existing.latest()
-        if item.kind not in DIAGNOSTIC_KINDS
+        if item.kind not in DIAGNOSTIC_KINDS and item.subject
     ]
     row.verification = verification
     return verification

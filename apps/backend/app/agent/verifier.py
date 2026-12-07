@@ -30,6 +30,20 @@ from typing import Any, Callable, Iterable
 from .evidence import Evidence, EvidenceLedger
 
 DEFAULT_TIMEOUT = 30.0
+# Kinds where an empty target is not a failed requirement, it is a malformed check. Keeping it as
+# the kind itself made an eternal failure that no later correct check could replace.
+REQUIRES_TARGET = frozenset(
+    {
+        "file_exists",
+        "file_sha256",
+        "file_contains",
+        "process_alive",
+        "port_open",
+        "http_ok",
+        "db_row",
+        "window_present",
+    }
+)
 
 
 class ProbeUnavailable(RuntimeError):
@@ -119,6 +133,10 @@ class Verifier:
         detail = dict(spec.get("detail") or {})
         if not kind:
             return Evidence("CHECK_INVALID", target, False, "kind", "missing", source, detail=detail)
+        if kind in REQUIRES_TARGET and not target:
+            return Evidence("CHECK_INVALID", target, False, "target", "missing", source, detail=detail)
+        if kind == "command" and not (spec.get("argv") or target):
+            return Evidence("CHECK_INVALID", target, False, "argv", "missing", source, detail=detail)
 
         try:
             if kind == "file_exists":
@@ -224,7 +242,13 @@ class Verifier:
                     f"exit {expected_code}",
                     observed,
                     source,
-                    detail={**detail, "stdout": completed.stdout[-2000:], "stderr": completed.stderr[-2000:]},
+                    detail={
+                        **detail,
+                        "argv": [str(part) for part in argv],
+                        "cwd": cwd,
+                        "stdout": completed.stdout[-2000:],
+                        "stderr": completed.stderr[-2000:],
+                    },
                 )
 
             if kind == "db_row":
