@@ -1,0 +1,308 @@
+[
+ {
+  "task": {
+   "id": "97f423a5-9cc1-4461-bbc4-e85d4dae382a",
+   "chat_id": "f029ced2-d1d7-4554-8f38-fa9df84843cf",
+   "title": "Проведи локальную проверку безопасности кода в папке security. Только локальные ",
+   "status": "WAITING_LLM",
+   "current_step": "",
+   "last_error": "manual_disconnect",
+   "tool_calls_used": 0,
+   "files_changed": 0,
+   "started_at": "2026-12-06 19:45:31.350435",
+   "finished_at": null
+  },
+  "steps": [],
+  "verification": {
+   "tests": null,
+   "evidence_ok": null,
+   "evidence_summary": null,
+   "agent": null,
+   "failed": []
+  },
+  "facts": {
+   "verification_stale": null,
+   "verification_recorded": null,
+   "tests_passed": null,
+   "baseline_tests": null,
+   "source_count": null,
+   "last_failures": null,
+   "metrics": null
+  },
+  "runs": [],
+  "events_tail": [
+   {
+    "kind": "TASK_CREATED",
+    "payload": "{\"reason\": \"manual_disconnect\"}",
+    "at": "2026-12-06 19:45:31.350435"
+   },
+   {
+    "kind": "WAITING_LLM",
+    "payload": "{\"code\": \"manual_disconnect\", \"attempt\": \"1\"}",
+    "at": "2026-12-06 19:45:31.351442"
+   }
+  ],
+  "event_counts": {
+   "TASK_CREATED": 1,
+   "WAITING_LLM": 1
+  }
+ },
+ {
+  "task": {
+   "id": "704719ec-6529-47f7-90da-96ee324c28cb",
+   "chat_id": "f029ced2-d1d7-4554-8f38-fa9df84843cf",
+   "title": "Проведи локальную проверку безопасности кода в папке security. Только локальные ",
+   "status": "STOPPED",
+   "current_step": "",
+   "last_error": "manual_disconnect",
+   "tool_calls_used": 0,
+   "files_changed": 0,
+   "started_at": "2026-12-06 19:35:25.596244",
+   "finished_at": "2026-12-06 19:45:28.982244"
+  },
+  "steps": [],
+  "verification": {
+   "tests": null,
+   "evidence_ok": null,
+   "evidence_summary": null,
+   "agent": null,
+   "failed": []
+  },
+  "facts": {
+   "verification_stale": null,
+   "verification_recorded": null,
+   "tests_passed": null,
+   "baseline_tests": null,
+   "source_count": null,
+   "last_failures": null,
+   "metrics": null
+  },
+  "runs": [],
+  "events_tail": [
+   {
+    "kind": "TASK_CREATED",
+    "payload": "{\"reason\": \"manual_disconnect\"}",
+    "at": "2026-12-06 19:35:25.597243"
+   },
+   {
+    "kind": "WAITING_LLM",
+    "payload": "{\"code\": \"manual_disconnect\", \"attempt\": \"1\"}",
+    "at": "2026-12-06 19:35:25.598241"
+   },
+   {
+    "kind": "STOPPED",
+    "payload": "{}",
+    "at": "2026-12-06 19:45:28.984249"
+   }
+  ],
+  "event_counts": {
+   "STOPPED": 1,
+   "TASK_CREATED": 1,
+   "WAITING_LLM": 1
+  }
+ },
+ {
+  "task": {
+   "id": "3a455fc9-f572-4e37-8a74-afef01bd75f6",
+   "chat_id": "65591cdb-cbd9-4900-9987-0303d787f118",
+   "title": "В папке broken лежит проект, который падает при запуске тестов. Запусти python -",
+   "status": "WAITING_LLM",
+   "current_step": "",
+   "last_error": "manual_disconnect",
+   "tool_calls_used": 0,
+   "files_changed": 0,
+   "started_at": "2026-12-06 19:25:16.621693",
+   "finished_at": null
+  },
+  "steps": [],
+  "verification": {
+   "tests": null,
+   "evidence_ok": null,
+   "evidence_summary": null,
+   "agent": null,
+   "failed": []
+  },
+  "facts": {
+   "verification_stale": null,
+   "verification_recorded": null,
+   "tests_passed": null,
+   "baseline_tests": null,
+   "source_count": null,
+   "last_failures": null,
+   "metrics": null
+  },
+  "runs": [],
+  "events_tail": [
+   {
+    "kind": "TASK_CREATED",
+    "payload": "{\"reason\": \"manual_disconnect\"}",
+    "at": "2026-12-06 19:25:16.621693"
+   },
+   {
+    "kind": "WAITING_LLM",
+    "payload": "{\"code\": \"manual_disconnect\", \"attempt\": \"1\"}",
+    "at": "2026-12-06 19:25:16.622686"
+   }
+  ],
+  "event_counts": {
+   "TASK_CREATED": 1,
+   "WAITING_LLM": 1
+  }
+ },
+ {
+  "task": {
+   "id": "78135f51-d6ea-47ef-afc8-46d5fe51c38f",
+   "chat_id": "65591cdb-cbd9-4900-9987-0303d787f118",
+   "title": "В папке broken лежит проект, который падает при запуске тестов. Запусти python -",
+   "status": "STOPPED",
+   "current_step": "",
+   "last_error": "manual_disconnect",
+   "tool_calls_used": 0,
+   "files_changed": 0,
+   "started_at": "2026-12-06 19:15:10.790538",
+   "finished_at": "2026-12-06 19:25:13.789805"
+  },
+  "steps": [],
+  "verification": {
+   "tests": null,
+   "evidence_ok": null,
+   "evidence_summary": null,
+   "agent": null,
+   "failed": []
+  },
+  "facts": {
+   "verification_stale": null,
+   "verification_recorded": null,
+   "tests_passed": null,
+   "baseline_tests": null,
+   "source_count": null,
+   "last_failures": null,
+   "metrics": null
+  },
+  "runs": [],
+  "events_tail": [
+   {
+    "kind": "TASK_CREATED",
+    "payload": "{\"reason\": \"manual_disconnect\"}",
+    "at": "2026-12-06 19:15:10.790538"
+   },
+   {
+    "kind": "WAITING_LLM",
+    "payload": "{\"code\": \"manual_disconnect\", \"attempt\": \"1\"}",
+    "at": "2026-12-06 19:15:10.791538"
+   },
+   {
+    "kind": "STOPPED",
+    "payload": "{}",
+    "at": "2026-12-06 19:25:13.790769"
+   }
+  ],
+  "event_counts": {
+   "STOPPED": 1,
+   "TASK_CREATED": 1,
+   "WAITING_LLM": 1
+  }
+ },
+ {
+  "task": {
+   "id": "300ac0c4-d9ab-4e49-9b4e-d95ff22ee1d4",
+   "chat_id": "abdf03e0-6c01-42a5-9dc2-0fb7b1f95360",
+   "title": "Проведи исследование в интернете по теме «retrieval augmented generation» с помо",
+   "status": "WAITING_LLM",
+   "current_step": "",
+   "last_error": "manual_disconnect",
+   "tool_calls_used": 0,
+   "files_changed": 0,
+   "started_at": "2026-12-06 19:05:03.499667",
+   "finished_at": null
+  },
+  "steps": [],
+  "verification": {
+   "tests": null,
+   "evidence_ok": null,
+   "evidence_summary": null,
+   "agent": null,
+   "failed": []
+  },
+  "facts": {
+   "verification_stale": null,
+   "verification_recorded": null,
+   "tests_passed": null,
+   "baseline_tests": null,
+   "source_count": null,
+   "last_failures": null,
+   "metrics": null
+  },
+  "runs": [],
+  "events_tail": [
+   {
+    "kind": "TASK_CREATED",
+    "payload": "{\"reason\": \"manual_disconnect\"}",
+    "at": "2026-12-06 19:05:03.499667"
+   },
+   {
+    "kind": "WAITING_LLM",
+    "payload": "{\"code\": \"manual_disconnect\", \"attempt\": \"1\"}",
+    "at": "2026-12-06 19:05:03.500667"
+   }
+  ],
+  "event_counts": {
+   "TASK_CREATED": 1,
+   "WAITING_LLM": 1
+  }
+ },
+ {
+  "task": {
+   "id": "ef148205-50d1-45fa-837c-7892040093cc",
+   "chat_id": "abdf03e0-6c01-42a5-9dc2-0fb7b1f95360",
+   "title": "Проведи исследование в интернете по теме «retrieval augmented generation» с помо",
+   "status": "STOPPED",
+   "current_step": "",
+   "last_error": "manual_disconnect",
+   "tool_calls_used": 0,
+   "files_changed": 0,
+   "started_at": "2026-12-06 18:54:57.393529",
+   "finished_at": "2026-12-06 19:05:00.566646"
+  },
+  "steps": [],
+  "verification": {
+   "tests": null,
+   "evidence_ok": null,
+   "evidence_summary": null,
+   "agent": null,
+   "failed": []
+  },
+  "facts": {
+   "verification_stale": null,
+   "verification_recorded": null,
+   "tests_passed": null,
+   "baseline_tests": null,
+   "source_count": null,
+   "last_failures": null,
+   "metrics": null
+  },
+  "runs": [],
+  "events_tail": [
+   {
+    "kind": "TASK_CREATED",
+    "payload": "{\"reason\": \"manual_disconnect\"}",
+    "at": "2026-12-06 18:54:57.394495"
+   },
+   {
+    "kind": "WAITING_LLM",
+    "payload": "{\"code\": \"manual_disconnect\", \"attempt\": \"1\"}",
+    "at": "2026-12-06 18:54:57.396496"
+   },
+   {
+    "kind": "STOPPED",
+    "payload": "{}",
+    "at": "2026-12-06 19:05:00.568644"
+   }
+  ],
+  "event_counts": {
+   "STOPPED": 1,
+   "TASK_CREATED": 1,
+   "WAITING_LLM": 1
+  }
+ }
+]

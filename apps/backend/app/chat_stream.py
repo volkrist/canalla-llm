@@ -17,7 +17,7 @@ from .models import Chat, Message, MessageContext, now
 from .providers import LLMError
 from .schemas import MessageOut
 from .tools.executor import ExecutionContext
-from .tools.policy import ToolLimits, preferences
+from .tools.policy import effective_limits, preferences
 from .tools.registry import make_orchestrator
 
 logger = logging.getLogger(__name__)
@@ -304,66 +304,16 @@ async def stream_response(
                 or effective_web_mode != "off"
                 or effective_computer_mode != "off"
             )
-            # A task-scale turn follows the owner's own limits. ``None`` means no fixed limit:
-            # the counter still needs a number, so the turn gets a sentinel that no real task can
-            # reach and that is never shown to the user. Chat turns keep their small budget.
-            UNBOUNDED = 10**9
-            task_tools = getattr(prefs, "task_max_tools", None)
-            task_seconds = getattr(prefs, "task_max_seconds", None)
-            task_files = getattr(prefs, "task_max_files", None)
-            if tool_task:
-                max_calls = task_tools if task_tools is not None else UNBOUNDED
-                max_seconds = task_seconds if task_seconds is not None else UNBOUNDED
-                hard_calls = max_calls
-                max_files_changed = task_files if task_files is not None else UNBOUNDED
-            else:
-                max_calls = min(settings.tools_max_calls, settings.tools_hard_max_calls)
-                max_seconds = settings.tools_max_seconds
-                hard_calls = settings.tools_hard_max_calls
-                max_files_changed = settings.tools_max_files_changed
-            if torish:
-                max_calls = max(max_calls, settings.tools_max_tor_calls)
-            max_search = settings.tools_task_max_search if tool_task else settings.tools_max_search
-            max_fetch = settings.tools_task_max_fetch if tool_task else settings.tools_max_fetch
-            max_pages = (
-                min(settings.tools_task_max_pages, settings.tools_task_hard_pages)
-                if tool_task
-                else settings.tools_max_pages
-            )
-            # "No fixed limit" must mean the whole task, not only its call counter. Five searches
-            # or thirty-six pages used to end a legitimate investigation while the owner had
-            # explicitly asked for no limit. The per-operation bounds (one request timeout, one
-            # page size, one provider rate limit) still apply, and the no-progress checks remain.
-            if tool_task and task_tools is None and task_seconds is None and task_files is None:
-                max_search = UNBOUNDED
-                max_fetch = UNBOUNDED
-                max_pages = UNBOUNDED
+            # A task-scale turn follows the owner's own limits, through the one policy shared with
+            # resume and restart: None means no fixed limit, and no counter, search/fetch/page or
+            # Tor quota may quietly reintroduce one. Chat turns keep their small budget.
+            limits = effective_limits(prefs, settings, tool_task=tool_task, torish=torish)
 
             tool_context = ExecutionContext(
                 user.id,
                 chat_id,
                 assistant_id,
-                ToolLimits(
-                    max_calls=max_calls,
-                    max_search=max_search,
-                    max_fetch=max_fetch,
-                    max_pages=max_pages,
-                    max_chars=settings.tools_max_chars,
-                    max_seconds=max_seconds,
-                    max_local_calls=max(settings.tools_max_local_calls, max_calls),
-                    max_files_changed=max_files_changed,
-                    max_file_bytes=settings.tools_max_file_bytes,
-                    max_process_seconds=settings.tools_max_process_seconds,
-                    hard_max_calls=hard_calls,
-                    max_tor_search=settings.tools_max_tor_search,
-                    max_tor_fetch=settings.tools_max_tor_fetch,
-                    max_tor_pages=settings.tools_max_tor_pages,
-                    max_tor_calls=settings.tools_max_tor_calls,
-                    max_tor_follow=settings.tools_max_tor_follow,
-                    max_tor_depth=settings.tools_max_tor_depth,
-                    max_tor_candidates=settings.tools_max_tor_candidates,
-                    max_tor_seconds=settings.tools_max_tor_seconds,
-                ),
+                limits,
                 emit,
                 mode=effective_web_mode,
                 computer_mode=effective_computer_mode,

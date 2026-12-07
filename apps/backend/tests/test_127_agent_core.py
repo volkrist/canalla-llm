@@ -331,3 +331,60 @@ def test_a_later_green_verification_retires_an_earlier_invalid_check():
     assert row.verification["evidence_ok"] is True
     assert row.verification["evidence_summary"]["failed"] == 1, "history is kept for audit"
     assert row.verification["evidence_summary"]["ok"] == 2
+
+
+def test_a_green_check_does_not_retire_another_requirement():
+    """Requirement identity: test A stays failed until A itself is re-checked green."""
+    from types import SimpleNamespace
+
+    from app.agent.evidence import merge_into_task
+
+    row = SimpleNamespace(verification={})
+    first = EvidenceLedger()
+    first.record("file_exists", "a.py", False, observed="missing", source="verifier")
+    merge_into_task(row, first)
+    assert row.verification["evidence_ok"] is False
+
+    # A different requirement passes; that must not retire A.
+    second = EvidenceLedger()
+    second.record("file_exists", "b.py", True, observed="exists=True", source="verifier")
+    merge_into_task(row, second)
+    assert row.verification["evidence_ok"] is False
+
+    # Only A's own re-check can retire A.
+    third = EvidenceLedger()
+    third.record("file_exists", "a.py", True, observed="exists=True", source="verifier")
+    merge_into_task(row, third)
+    assert row.verification["evidence_ok"] is True
+    requirements = {(item["target"], item["ok"]) for item in row.verification["requirements"]}
+    assert ("a.py", True) in requirements and ("b.py", True) in requirements
+
+
+def test_a_check_of_the_wrong_target_does_not_close_a_requirement():
+    from types import SimpleNamespace
+
+    from app.agent.evidence import merge_into_task
+
+    row = SimpleNamespace(verification={})
+    first = EvidenceLedger()
+    first.record("file_sha256", "report.md", False, expected="a", observed="b")
+    merge_into_task(row, first)
+
+    wrong = EvidenceLedger()
+    wrong.record("file_sha256", "other.md", True, expected="c", observed="c")
+    merge_into_task(row, wrong)
+    assert row.verification["evidence_ok"] is False
+
+
+def test_diagnostic_rows_alone_are_not_a_verification():
+    from types import SimpleNamespace
+
+    from app.agent.evidence import merge_into_task
+
+    row = SimpleNamespace(verification={})
+    ledger = EvidenceLedger()
+    ledger.record("CHECK_INVALID", "", False, expected="kind", observed="missing")
+    ledger.record("CHECK_REFUSED", "C:/outside", False, expected="inside", observed="outside")
+    merge_into_task(row, ledger)
+    assert row.verification["evidence_ok"] is False
+    assert row.verification["requirements"] == []

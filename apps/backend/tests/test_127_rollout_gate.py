@@ -25,6 +25,9 @@ BUILD = {
     "desktop_sha256": "desktop",
     "sidecar_sha256": "sidecar",
     "source_digest": "digest",
+    "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
+    "installer_exists": True,
+    "version": "1.2.8",
 }
 
 
@@ -32,14 +35,30 @@ def scenario(name: str) -> dict:
     entry = {
         "run_id": f"run-{name}",
         "task_id": f"task-{name}",
+        "chat_id": f"chat-{name}",
+        "chat_scoped": True,
+        "task_chat_id": f"chat-{name}",
         "started_at": "2026-12-06T12:00:00Z",
         "finished_at": "2026-12-06T12:05:00Z",
+        "seconds": 300.0,
         "tools": {"web_search": 1},
         "tool_call_ids": ["a", "b"],
+        "operations": {
+            "duplicate_ids": [],
+            "repeated_side_effects": [],
+            "repeat_reads": [],
+            "reverifications": [],
+            "replay_detected": False,
+        },
+        "termination": {
+            "termination_source": "PRODUCT",
+            "termination_reason": "COMPLETED",
+        },
         "final": {"status": "COMPLETED"},
         "verification": {"tests": "not_applicable", "evidence_ok": True},
         "artifact_check": {"ok": True},
         "build": dict(BUILD),
+        "backend": {"version": "1.2.8", "source_digest": "digest"},
     }
     if name == "research":
         entry["artifact_check"].update({"sources_exists": True, "report_exists": True})
@@ -59,6 +78,30 @@ def valid_evidence() -> dict[str, dict]:
     level7 = {
         "run_id": "run-l7",
         "build": dict(BUILD),
+        "started_at": "2026-12-06T12:00:00Z",
+        "finished_at": "2026-12-06T12:10:00Z",
+        "seconds": 600.0,
+        "task_id": "task-l7",
+        "mode": "live",
+        "backend": {"version": "1.2.8", "source_digest": "digest"},
+        "killed_pid": 111,
+        "old_pid_gone": True,
+        "new_pid": 222,
+        "different_process": True,
+        "backend_back": True,
+        "pod_before_kill": "pod-1",
+        "pod_after_restart": "pod-1",
+        "before_kill": {"tool_calls_used": 3},
+        "ledger_before_kill": {"tool_call_ids": ["a"]},
+        "after_restart_row": {"status": "COMPLETED"},
+        "after_resume": {
+            "model_responses": 1,
+            "tool_results": 1,
+            "new_tool_call_ids": ["b"],
+        },
+        "completed_events": 1,
+        "same_task": True,
+        "verification": {"tests": "passed", "evidence_ok": True},
         "final": {"status": "COMPLETED"},
         "checks": {
             "backend_process_killed": True,
@@ -108,6 +151,57 @@ def test_a_stored_pass_on_a_failed_task_is_blocked(tmp_path):
     assert result["verdict"] != "READY"
 
 
+def test_a_stopped_task_with_a_perfect_artifact_is_blocked(tmp_path):
+    evidence = valid_evidence()
+    evidence["capabilities"]["security"]["final"] = {"status": "STOPPED"}
+    evidence["capabilities"]["security"]["termination"] = {
+        "termination_source": "PRODUCT",
+        "termination_reason": "STOPPED",
+    }
+    result = run(tmp_path, evidence)
+    assert blocked(result, "scenario.security")
+
+
+def test_a_harness_terminated_task_is_blocked(tmp_path):
+    evidence = valid_evidence()
+    evidence["capabilities"]["research"]["termination"] = {
+        "termination_source": "HARNESS",
+        "termination_reason": "NO_PROGRESS",
+    }
+    result = run(tmp_path, evidence)
+    assert blocked(result, "scenario.research")
+
+
+def test_a_missing_task_is_blocked(tmp_path):
+    evidence = valid_evidence()
+    entry = evidence["capabilities"]["computer"]
+    entry["final"] = {"status": "NO_TASK"}
+    entry["task_id"] = ""
+    entry["termination"] = {
+        "termination_source": "HARNESS",
+        "termination_reason": "NO_TASK",
+    }
+    result = run(tmp_path, evidence)
+    assert blocked(result, "scenario.computer")
+
+
+def test_a_repeated_side_effect_is_blocked(tmp_path):
+    evidence = valid_evidence()
+    entry = evidence["capabilities"]["repair"]
+    entry["operations"]["repeated_side_effects"] = [{"tool": "write_file"}]
+    entry["operations"]["replay_detected"] = True
+    result = run(tmp_path, evidence)
+    assert blocked(result, "scenario.repair")
+
+
+def test_a_task_from_another_chat_is_blocked(tmp_path):
+    evidence = valid_evidence()
+    evidence["capabilities"]["memory"] = evidence["capabilities"]["memory"]
+    evidence["capabilities"]["research"]["task_chat_id"] = "chat-other"
+    result = run(tmp_path, evidence)
+    assert blocked(result, "scenario.research")
+
+
 def test_a_different_build_is_blocked(tmp_path):
     evidence = valid_evidence()
     evidence["capabilities"]["repair"]["build"] = {**BUILD, "sidecar_sha256": "other"}
@@ -146,7 +240,15 @@ def test_missing_evidence_ok_is_blocked(tmp_path):
 
 def test_a_missing_level7_check_is_blocked(tmp_path):
     evidence = valid_evidence()
-    evidence["level7"]["checks"]["same_pod_adopted"] = False
+    evidence["level7"]["pod_after_restart"] = "pod-2"
+    result = run(tmp_path, evidence)
+    assert blocked(result, "scenario.level7")
+
+
+def test_a_stored_level7_pass_without_primary_evidence_is_blocked(tmp_path):
+    evidence = valid_evidence()
+    for field in ("killed_pid", "new_pid", "pod_before_kill", "pod_after_restart"):
+        evidence["level7"].pop(field, None)
     result = run(tmp_path, evidence)
     assert blocked(result, "scenario.level7")
 

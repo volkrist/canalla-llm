@@ -25,8 +25,13 @@ DEFAULT_THRESHOLD = 0.8
 # Keep the newest exchanges verbatim after the summary: they are the immediate working set.
 KEEP_TAIL = 2
 # The tail of the action log that travels in the prompt. The full log stays in `tool_runs`; the
-# controller's replay guard reads that table, not this excerpt.
+# controller's replay guard reads that table, not this excerpt. The summary also carries an index of
+# every artifact digest and the total count, so no earlier result is unreachable merely because it
+# fell out of this window.
 ACTION_LOG_TAIL = 60
+# A hard stop for pathological evidence lists in the prompt. It is not a task quota: the full set
+# stays in the checkpoint and in `tool_runs`; the summary names the total.
+INDEX_LIMIT = 400
 SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
 BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 
@@ -65,6 +70,8 @@ class Compaction:
     request_preserved: bool = True
     sections_truncated: list[str] = field(default_factory=list)
     action_log_total: int = 0
+    physical_window_tokens: int = 0
+    physical_overflow: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -77,6 +84,8 @@ class Compaction:
             "request_preserved": self.request_preserved,
             "sections_truncated": list(self.sections_truncated),
             "action_log_total": self.action_log_total,
+            "physical_window_tokens": self.physical_window_tokens,
+            "physical_overflow": self.physical_overflow,
         }
 
 
@@ -110,7 +119,12 @@ def _completed_tools(db, task_id: str) -> tuple[list[dict], int]:
 
 
 def _requirements(text: str) -> list[str]:
-    """A structured checklist from the owner's own words, never a paraphrase."""
+    """A structured checklist from the owner's own words, never a paraphrase.
+
+    There is deliberately no fixed cap: 80 lines was an arbitrary number, and a request with 81
+    requirements lost the last one. The physical window is respected by the summary budget below,
+    which keeps the request intact and names any section it had to leave out.
+    """
     rows: list[str] = []
     for line in (text or "").splitlines():
         trimmed = line.strip()
@@ -122,45 +136,68 @@ def _requirements(text: str) -> list[str]:
             rows.extend(part.strip() for part in SENTENCE.split(trimmed) if part.strip())
         else:
             rows.append(trimmed)
-    return rows[:80]
+    return rows
 
 
 def _valid_tail(messages: list[dict], keep_tail: int) -> list[dict]:
     """The newest messages in an order the provider accepts.
 
-    A tool message is only valid after the assistant message that declared its tool_call_id.
-    Dropping an assistant while keeping its tool result makes the next request malformed, so a
-    leading tool message is removed and an assistant whose results are missing is dropped too.
+    An assistant message that declares several tool calls must be followed by a result for
+    *every* declared id. Keeping the assistant and only some of its results is as malformed as
+    keeping an orphan result, so an incomplete block is dropped whole. A tool message is only
+    kept after the assistant that declared its id.
     """
     tail = [
         message
         for message in messages[-max(1, keep_tail) :]
         if message.get("role") in {"assistant", "tool", "user"}
     ]
-    while tail and tail[0].get("role") == "tool":
-        tail.pop(0)
     valid: list[dict] = []
-    declared: set[str] = set()
-    for message in tail:
+    index = 0
+    while index < len(tail):
+        message = tail[index]
         role = message.get("role")
-        if role == "assistant":
-            declared = {str(call.get("id") or "") for call in message.get("tool_calls") or []}
-            valid.append(message)
-        elif role == "tool":
-            call_id = str(message.get("tool_call_id") or "")
-            if declared and (not call_id or call_id in declared):
-                valid.append(message)
-            # A result without its declaring assistant is not a valid provider message.
-        else:
-            declared = set()
-            valid.append(message)
+        if role == "tool":
+            # An orphan result: its declaring assistant was outside the kept tail.
+            index += 1
+            continue
+        if role == "assistant" and message.get("tool_calls"):
+            declared = [str(call.get("id") or "") for call in message.get("tool_calls") or []]
+            block = [message]
+            answered: set[str] = set()
+            cursor = index + 1
+            while cursor < len(tail) and tail[cursor].get("role") == "tool":
+                call_id = str(tail[cursor].get("tool_call_id") or "")
+                if call_id and call_id in declared and call_id not in answered:
+                    answered.add(call_id)
+                    block.append(tail[cursor])
+                cursor += 1
+            if declared and all(call_id and call_id in answered for call_id in declared):
+                valid.extend(block)
+            index = cursor
+            continue
+        valid.append(message)
+        index += 1
     return valid
 
 
 def summarise(
-    db, context, *, messages=None, keep_tail: int = KEEP_TAIL, max_chars: int = 24000
+    db,
+    context,
+    *,
+    messages=None,
+    keep_tail: int = KEEP_TAIL,
+    max_chars: int = 24000,
+    window_tokens: int = 0,
+    reserve_tokens: int = 0,
 ) -> Compaction | None:
-    """Build the replacement transcript. `None` when there is no task to summarise."""
+    """Build the replacement transcript. `None` when there is no task to summarise.
+
+    `window_tokens` is the *served* context window llama.cpp was started with, and
+    `reserve_tokens` is the room generation needs. When both are given the summary is bounded by
+    the physical request size, not only by a character budget, so compaction cannot produce a
+    request the model will refuse.
+    """
     from ..models import LocalTask
 
     task = db.get(LocalTask, getattr(context, "task_id", None) or "")
@@ -195,6 +232,7 @@ def summarise(
     # The request is the one thing that is never shortened. If it alone is larger than the
     # budget, the budget grows: dropping the owner's requirements is not a safe compaction.
     budget = max(int(max_chars), len(request) + 4000)
+    physical_overflow = False
 
     def section(title: str, rows: list[str]) -> list[str]:
         return ["", f"{title}:"] + rows
@@ -231,7 +269,19 @@ def summarise(
         head += section("VERIFIED FACTS", [f"- {item}" for item in verified])
     if hashes:
         head += section(
-            "ARTIFACT HASHES", [f"- {path}: {digest}" for path, digest in list(hashes.items())[-20:]]
+            "ARTIFACT HASHES",
+            [f"- {path}: {digest}" for path, digest in list(hashes.items())[-INDEX_LIMIT:]],
+        )
+    if action_total:
+        # A pointer, not the whole journal: every earlier result remains retrievable from its own
+        # artifact or from `tool_runs` for this task id, even when the excerpt below omits it.
+        head += section(
+            "RESULTS INDEX",
+            [
+                f"- {action_total} completed tool run(s); the excerpt below is the newest {len(tools)}",
+                f"- full journal: tool_runs where task_id={task.id}",
+                f"- artifact digests above cover {len(hashes)} file(s)",
+            ],
         )
 
     optional: list[list[str]] = []
@@ -266,6 +316,23 @@ def summarise(
 
     # Keep the mandatory sections whole and add optional ones while they fit. A section that does
     # not fit is named in `sections_truncated`, so the summary is honest about the reduction.
+    messages = list(messages or [])
+    head_message = [messages[0]] if messages and messages[0].get("role") == "system" else []
+    # The system message is carried once, as the head; it must not also appear in the tail.
+    tail = _valid_tail(messages[1:] if head_message else messages, keep_tail)
+    if window_tokens > 0:
+        # The physical request is system + summary + kept tail. Generation needs its own room.
+        # The character estimate is conservative and labelled as an estimate, never a tokenizer.
+        physical_chars = max(2000, (int(window_tokens) - max(0, int(reserve_tokens))) * CHARS_PER_TOKEN)
+        cap = max(2000, physical_chars - content_chars(head_message) - content_chars(tail))
+        if budget > cap:
+            budget = cap
+            if len(request) + 4000 > cap:
+                # The request itself does not fit the served window. It is still kept whole (it
+                # stays durable on the task row); the overflow is recorded rather than hidden.
+                physical_overflow = True
+                budget = max(cap, len(request) + 4000)
+                truncated.append("physical_window_exceeded")
     body = list(head)
     for block in optional:
         candidate = body + block
@@ -281,9 +348,6 @@ def summarise(
         text = text[:budget]
         truncated.append("summary_tail")
 
-    messages = list(messages or [])
-    head_message = [messages[0]] if messages and messages[0].get("role") == "system" else []
-    tail = _valid_tail(messages, keep_tail)
     replacement = head_message + [{"role": "user", "content": text}] + tail
     before = content_chars(messages)
     after = content_chars(replacement)
@@ -297,4 +361,6 @@ def summarise(
         request_preserved=True,
         sections_truncated=truncated,
         action_log_total=action_total,
+        physical_window_tokens=int(window_tokens or 0),
+        physical_overflow=physical_overflow,
     )

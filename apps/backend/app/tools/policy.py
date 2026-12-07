@@ -305,6 +305,93 @@ class ToolLimits:
         self.tor_browser += tor_browsing
 
 
+# A task-scale turn with no owner limit used to get a sentinel that no real task could reach.
+# ``None`` means "no fixed limit"; `UNBOUNDED` is only the counter's shape and is never shown to
+# the user. Kept module-level so the chat path, a resume and a restart cannot disagree.
+UNBOUNDED = 10**9
+
+
+def effective_limits(prefs, settings, *, tool_task: bool, torish: bool = False) -> "ToolLimits":
+    """The one task policy: creation, resume and restart all come through here.
+
+    A resumed turn used to construct `ToolLimits` with only the call/second/file counters, so
+    every other quota fell back to the dataclass defaults — 3 searches, 3 fetches, 10 pages,
+    24 local calls and 12 Tor calls — even when the owner had explicitly chosen unlimited. The
+    same policy is now derived once, from the same preferences, whatever started the turn.
+    """
+    task_tools = getattr(prefs, "task_max_tools", None)
+    task_seconds = getattr(prefs, "task_max_seconds", None)
+    task_files = getattr(prefs, "task_max_files", None)
+    if tool_task:
+        max_calls = task_tools if task_tools is not None else UNBOUNDED
+        max_seconds = task_seconds if task_seconds is not None else UNBOUNDED
+        hard_calls = max_calls
+        max_files_changed = task_files if task_files is not None else UNBOUNDED
+    else:
+        max_calls = min(settings.tools_max_calls, settings.tools_hard_max_calls)
+        max_seconds = settings.tools_max_seconds
+        hard_calls = settings.tools_hard_max_calls
+        max_files_changed = settings.tools_max_files_changed
+    if torish:
+        max_calls = max(max_calls, settings.tools_max_tor_calls)
+    max_search = settings.tools_task_max_search if tool_task else settings.tools_max_search
+    max_fetch = settings.tools_task_max_fetch if tool_task else settings.tools_max_fetch
+    max_pages = (
+        min(settings.tools_task_max_pages, settings.tools_task_hard_pages)
+        if tool_task
+        else settings.tools_max_pages
+    )
+    max_tor_search = settings.tools_max_tor_search
+    max_tor_fetch = settings.tools_max_tor_fetch
+    max_tor_pages = settings.tools_max_tor_pages
+    max_tor_calls = settings.tools_max_tor_calls
+    max_tor_browser = 8
+    hard_tor_search = max_tor_search
+    hard_tor_fetch = max_tor_fetch
+    hard_tor_calls = max_tor_calls
+    hard_tor_browser = max_tor_browser
+    max_tor_seconds = float(settings.tools_max_tor_seconds)
+    hard_tor_seconds = 300.0
+    unlimited = tool_task and task_tools is None and task_seconds is None and task_files is None
+    if unlimited:
+        # "No fixed limit" is the whole task, not only its call counter: five searches, twelve
+        # fetches or twelve Tor calls used to end a legitimate investigation. Per-request
+        # timeouts, one page size, provider rate limits, depth/candidate bounds and the
+        # no-progress checks all still apply — they are operation bounds, not task quotas.
+        max_search = max_fetch = max_pages = UNBOUNDED
+        max_tor_search = max_tor_fetch = max_tor_pages = UNBOUNDED
+        max_tor_calls = max_tor_browser = UNBOUNDED
+        hard_tor_search = hard_tor_fetch = hard_tor_calls = hard_tor_browser = UNBOUNDED
+        max_tor_seconds = hard_tor_seconds = float(max_seconds)
+    return ToolLimits(
+        max_calls=max_calls,
+        max_search=max_search,
+        max_fetch=max_fetch,
+        max_pages=max_pages,
+        max_chars=settings.tools_max_chars,
+        max_seconds=max_seconds,
+        max_local_calls=max(settings.tools_max_local_calls, max_calls),
+        max_files_changed=max_files_changed,
+        max_file_bytes=settings.tools_max_file_bytes,
+        max_process_seconds=settings.tools_max_process_seconds,
+        hard_max_calls=hard_calls,
+        max_tor_search=max_tor_search,
+        max_tor_fetch=max_tor_fetch,
+        max_tor_pages=max_tor_pages,
+        max_tor_calls=max_tor_calls,
+        max_tor_follow=settings.tools_max_tor_follow,
+        max_tor_depth=settings.tools_max_tor_depth,
+        max_tor_candidates=settings.tools_max_tor_candidates,
+        max_tor_seconds=max_tor_seconds,
+        max_tor_browser=max_tor_browser,
+        hard_tor_search=hard_tor_search,
+        hard_tor_fetch=hard_tor_fetch,
+        hard_tor_calls=hard_tor_calls,
+        hard_tor_seconds=hard_tor_seconds,
+        hard_tor_browser=hard_tor_browser,
+    )
+
+
 def network_channel(definition) -> str | None:
     if definition.capability in NETWORK_TOR:
         return "tor"

@@ -46,6 +46,7 @@ def evaluate_evidence(
     build: dict[str, str],
     evidence_dir: Path,
     stage_exe: Path | None = None,
+    product_commit: str | None = None,
 ) -> dict:
     """Recompute the whole gate from raw evidence. Never reads a stored verdict as truth."""
     checks: list[dict] = []
@@ -58,6 +59,29 @@ def evaluate_evidence(
         all(str(build.get(field) or "") for field in contract.BUILD_FIELDS),
         {field: build.get(field) for field in contract.BUILD_FIELDS},
     )
+    # The installer is the artifact that reaches production. It must be the explicit file, exist,
+    # and carry the version this gate is certifying. Picking "the last file in the bundle folder"
+    # once bound a 1.2.8 run to a stale 1.2.7 installer.
+    add(
+        "build.installer_present",
+        bool(build.get("installer_exists")) and bool(build.get("installer_name")),
+        {
+            "name": build.get("installer_name"),
+            "sha256": build.get("installer_sha256"),
+        },
+    )
+    version = str(build.get("version") or "")
+    add(
+        "build.installer_version",
+        bool(version) and version in str(build.get("installer_name") or ""),
+        {"version": version, "name": build.get("installer_name")},
+    )
+    if product_commit:
+        add(
+            "build.product_commit",
+            str(build.get("commit") or "") == str(product_commit),
+            {"expected": product_commit, "build": build.get("commit")},
+        )
 
     capability_doc = _load(evidence_dir / EVIDENCE["capabilities"])
     if capability_doc is None:
@@ -121,26 +145,51 @@ def evaluate_evidence(
         )
 
     blocked = [check["name"] for check in checks if not check["ok"]]
+    evidence_commit = subprocess_commit(evidence_dir)
     return {
         "verdict": "READY" if not blocked else "BLOCKED",
         "build": build,
+        # Recorded for audit only: a later report/evidence commit never invalidates binaries that
+        # did not change, and it is never a gate condition.
+        "evidence_commit": evidence_commit,
         "checks": checks,
         "blocked": blocked,
     }
+
+
+def subprocess_commit(path: Path) -> str:
+    import subprocess
+
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip()
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", default=str(HERE.parents[2]))
     parser.add_argument("--stage-exe", default="")
+    parser.add_argument("--installer", default="")
+    parser.add_argument("--product-commit", default="")
     parser.add_argument("--out", default="")
     args = parser.parse_args(argv)
 
     repo = Path(args.repo).resolve()
     stage_exe = Path(args.stage_exe) if args.stage_exe else None
-    build = contract.load_build(repo)
+    installer = Path(args.installer) if args.installer else None
+    build = contract.load_build(
+        repo, installer=installer, product_commit=args.product_commit or None
+    )
     result = evaluate_evidence(
-        build, repo / "artifacts" / "acceptance-127" / "live", stage_exe
+        build,
+        repo / "artifacts" / "acceptance-127" / "live",
+        stage_exe,
+        product_commit=args.product_commit or None,
     )
     text = json.dumps(result, ensure_ascii=False, indent=1, default=str)
     if args.out:

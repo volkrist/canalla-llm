@@ -287,12 +287,17 @@ async def llm_error(request, error):
 
 @app.get("/health")
 async def health():
+    from .packaging import build_info
+
     return {
         "status": "ok",
         "provider": settings.llm_provider,
         "llm_ready": await app.state.provider.health(),
         "product": PRODUCT,
         "version": VERSION,
+        # Which binary is answering. Non-secret hashes only, so an acceptance run can bind its
+        # evidence to the sidecar it actually talked to instead of the one on disk.
+        "build": build_info(),
         "runtime_protocol_version": RUNTIME_PROTOCOL_VERSION,
         "instance": os.environ.get("ALEX_BACKEND_INSTANCE") or None,
     }

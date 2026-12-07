@@ -61,6 +61,12 @@ class Evidence:
         return hashlib.sha256(material.encode("utf-8", "replace")).hexdigest()
 
 
+# Rows that describe the *shape* of a verification attempt, not a requirement to satisfy.
+# A malformed check or a check aimed outside the authorized scope is kept in the audit trail, but
+# it must not become an immortal failed requirement after the real checks have been re-run.
+DIAGNOSTIC_KINDS = frozenset({"CHECK_INVALID", "CHECK_REFUSED"})
+
+
 class EvidenceLedger:
     """An ordered set of evidence records, deduplicated by (kind, target, observed)."""
 
@@ -124,7 +130,14 @@ class EvidenceLedger:
 
     @property
     def ok(self) -> bool:
-        return bool(self._items) and all(item.ok for item in self.latest())
+        """Every current *requirement* passed; history is not the verdict.
+
+        `latest()` keeps the newest record per (kind, target), so a repaired check replaces its
+        own failure and no unrelated pass can retire another requirement. Diagnostic rows
+        (malformed/refused checks) stay in the audit trail without becoming requirements.
+        """
+        latest = [item for item in self.latest() if item.kind not in DIAGNOSTIC_KINDS]
+        return bool(latest) and all(item.ok for item in latest)
 
     def by_kind(self, *kinds: str) -> list[Evidence]:
         wanted = set(kinds)
@@ -164,15 +177,19 @@ def merge_into_task(row, ledger: EvidenceLedger) -> dict[str, Any]:
     """
     verification = dict(getattr(row, "verification", None) or {})
     existing = EvidenceLedger.from_list(verification.get("evidence") or [])
-    # `evidence_ok` describes the **current** independent verification, not the whole history.
-    # An invalid check from an earlier attempt used to poison the task forever: the model then
-    # verified its four real checks successfully, the controller recorded `VERIFY_PASSED`, and the
-    # task still ended FAILED with `evidence_failed`. The history stays for audit; the verdict is
-    # the newest attempt's.
-    current_ok = ledger.ok if len(ledger) else bool(verification.get("evidence_ok"))
+    previous_ok = bool(verification.get("evidence_ok"))
     existing.extend(ledger)
+    # The verdict is the merged newest record *per requirement*. A green check for one target
+    # retires only that target's failure; another mandatory failure stays failed until its own
+    # (kind, target) is checked green. Diagnostic rows never become requirements.
+    current_ok = existing.ok if len(ledger) else previous_ok
     verification["evidence"] = existing.to_list()
     verification["evidence_summary"] = existing.summary()
     verification["evidence_ok"] = current_ok
+    verification["requirements"] = [
+        {"kind": item.kind, "target": item.target, "ok": item.ok, "at": item.at}
+        for item in existing.latest()
+        if item.kind not in DIAGNOSTIC_KINDS
+    ]
     row.verification = verification
     return verification

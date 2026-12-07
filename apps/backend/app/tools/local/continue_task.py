@@ -6,13 +6,14 @@ from types import SimpleNamespace
 
 from sqlalchemy import select
 
+from ...config import get_settings
 from ...context_builder import ContextBuilder
 from ...database import SessionLocal
 from ...models import Chat, Message, User, now
 from ...providers import LLMError
 from ..executor import ExecutionContext
 from ..models import LocalTask
-from ..policy import ToolLimits, preferences
+from ..policy import effective_limits, preferences
 from . import machine
 from .facts import bump_metric
 from .journal import append_event
@@ -142,23 +143,21 @@ async def continue_task(task_id: str, orchestrator, provider, *, host_online=Tru
         events.append((event, value))
         await _emit(event, value)
 
-    # A resumed task keeps the owner's own limits: None means no fixed limit, so the resumed turn
-    # must not invent 40 calls either. That old `min(budget, 40)` is exactly why a resumed long
-    # task stopped again on the first tool.
-    UNBOUNDED = 10**9
-    calls = snapshot.budget if snapshot.budget is not None else UNBOUNDED
-    seconds = snapshot.seconds if snapshot.seconds is not None else UNBOUNDED
-    files = snapshot.files if snapshot.files is not None else UNBOUNDED
+    # A resumed task keeps the owner's own limits, through the *same* policy the original turn
+    # used: None means no fixed limit, so neither the call counter nor the search/fetch/page/Tor
+    # quotas may fall back to a dataclass default. That old fallback is why a resumed unlimited
+    # task stopped again on its fourth search.
+    limits = effective_limits(
+        snapshot.settings,
+        get_settings(),
+        tool_task=True,
+        torish=bool(getattr(snapshot.settings, "tor_enabled", False)),
+    )
     context = ExecutionContext(
         snapshot.user_id,
         snapshot.chat_id,
         snapshot.generation_id,
-        ToolLimits(
-            max_calls=calls,
-            hard_max_calls=calls,
-            max_seconds=seconds,
-            max_files_changed=files,
-        ),
+        limits,
         capture,
         mode="off",
         computer_mode=snapshot.computer_mode,

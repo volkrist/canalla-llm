@@ -670,6 +670,10 @@ class ToolOrchestrator:
                             context,
                             messages=planning,
                             max_chars=max(6000, budget),
+                            window_tokens=window,
+                            # The planner needs room to emit a tool call; 2048 tokens is the
+                            # adapter's own ceiling (`PLANNER_MAX_TOKENS`).
+                            reserve_tokens=2048,
                         )
                         if compacted is not None:
                             append_event(

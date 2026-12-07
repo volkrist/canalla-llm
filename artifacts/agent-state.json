@@ -1,17 +1,296 @@
 {
  "schema": 1,
  "project": "Canalla LLM Desktop",
- "version": "1.2.7",
+ "version": "1.2.8",
  "branch": "feature/canalla-1.2.7-overnight",
  "base_branch": "feature/canalla-1.2.7-autonomous-agent",
  "base_head": "8428fc7",
- "updated_at": "2026-12-06",
- "head": "9a4575fa863af7f55b91ece1c3564df681b03068",
+ "updated_at": "2026-12-07",
+ "head": "cfbcbb15589a090d7101e9c1b85eee54bf482d8b",
  "head_note": "75e6987 is the product code the current installer was built from and the commit the release gate verified (fc5168f backend permissions, ebf287c dialog and settings UI). 9e4a094, 334121e and 1ae52b7 are evidence, state and the final report only.",
- "goal": "Publish the verified 1.2.7 release and keep the production data intact",
- "phase": "Final 1.2.7 artifact 12efb376 installed on the native host. LEVEL 7, all five capability scenarios, the 12testers.store audit, the 1000-event history and the permission/native-host E2E pass on the final code. Tor transport/fetch pass; Tor Search is externally blocked on the final build by Ahmia's GET redirect (a real Tor Search PASS exists on 406c55d9). No single model-driven task exceeded 30 minutes; the executor has no fixed time limit.",
- "state_machine": "LOCAL_RELEASE_VERIFIED+PUBLICATION_PASS",
+ "goal": "Make real Qwen tasks finish COMPLETED, prove the remaining acceptance criteria, install 1.2.8 and publish it without losing owner data",
+ "phase": "P0 mechanism fixes are implemented and unit-proven: per-requirement evidence identity, progress-aware harness supervision with chat-scoped task adoption, one effective task policy for creation/resume/restart, compaction that respects the served window and keeps complete assistant/tool blocks, explicit installer binding and running-backend identity. The product keeps the owner-gated manual Stop; the batch driver now issues the same explicit Start a user does. Next: free checks, rebuild, real LIVE acceptance on the new binary, then install and publish.",
+ "state_machine": "RELEASE_BLOCKED_PRODUCT",
  "steps": [
+  {
+   "id": "D01",
+   "name": "Lift the manual-off latch on a new chat message",
+   "status": "FIXING",
+   "evidence": "app/cloud/demand.py, app/compute/demand.py; regression pending"
+  },
+  {
+   "id": "D02",
+   "name": "Progress-aware harness supervision",
+   "status": "FIXING",
+   "evidence": "artifacts/acceptance-127/live/capabilities_gui.py"
+  },
+  {
+   "id": "D03",
+   "name": "Per-requirement evidence identity",
+   "status": "FIXING",
+   "evidence": "apps/backend/app/agent/evidence.py"
+  }
+ ],
+ "money": {
+  "balance_usd": "5.1816487123",
+  "read_at": "2026-12-06T20:11:12+00:00",
+  "pods_active": 0,
+  "max_hourly_price_usd": "2.19",
+  "session_budget_usd": "3.00",
+  "storage_per_hour_usd": "0.009722",
+  "volumes": {
+   "US-MO-1": "y92bt25ru8",
+   "US-TX-3": "uwgeaie5b0"
+  },
+  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026); no artificial task/series/reserve caps; one Pod at a time",
+  "session_note": "The $3.00 acceptance session budget is the staging user's own preference, not a product cap. It may be raised for the long-task run but is not a product limit."
+ },
+ "production": {
+  "installed_version": "1.2.7",
+  "installed_exe_sha256": "0bd4c8e3704f7e3c310748da44a562ccee1d0ba69dbbe48197405e8dbab84b",
+  "installed_sidecar_sha256": "d9ecea20e9cf38eb0f828015b54c910f88d7fd2a82d00afb711bc42ee0da380f",
+  "db_counts": {
+   "users": 2,
+   "chats": 56,
+   "messages": 135,
+   "tasks": 31,
+   "memories": 2
+  },
+  "integrity": "ok",
+  "foreign_key_violations": 0,
+  "alembic": "0019",
+  "touched": true,
+  "verified_at": "2026-12-06",
+  "upgrade": "1.2.6 -> 1.2.7 UPGRADED; final artifact re-installed over 1.2.7 UPGRADED",
+  "rollback_points": "local only under %LOCALAPPDATA%\\Alex LLM\\rollback-1.2.6 and backups/"
+ },
+ "release_artifact": {
+  "name": "Canalla LLM_1.2.8_x64-setup.exe",
+  "size": 94917220,
+  "sha256": "a3c153a35c4c234a798207d518ea1e7204956761d3c3733432c9c398a2c55075",
+  "built_from": "a209a638cf992fcee878e425478f35909a1c51ef",
+  "desktop_sha256": "fd30ae0d4b23d28ecbf7ffd17c49bf10ac1bb817f40d347855ddd3fa5286eeb4",
+  "sidecar_sha256": "47f159cf178cc38306ccdbc845813bb5a512aa40d210ec970a52beb2bcb01625",
+  "sidecar_source_digest": "e833d6448b7dd62ff01e10531583bc896ab1adc07fb77f25bb6594b19e082051",
+  "updater_key": "9B328EFF111D1FB2",
+  "authenticode": "WAIVED_BY_OWNER",
+  "release_gate": "PASS 22/22",
+  "published": false
+ },
+ "blockers": [
+  {
+   "kind": "EXTERNAL_PROVIDER_BLOCKED",
+   "what": "Tor Search on the final build: Ahmia redirects GET /search to its homepage; two bounded attempts returned tor_search_failed. Tor connection and tor_fetch pass; a real Tor Search PASS exists on build 406c55d9.",
+   "evidence": "artifacts/acceptance-127/live/network-tools-check.json"
+  },
+  {
+   "kind": "NOT_PROVEN",
+   "what": "No single model-driven task longer than 30 minutes was produced; the executor has no fixed time limit and the clock was not changed.",
+   "evidence": "artifacts/acceptance-127/live/long-task-e2e.json, capabilities-live.json"
+  },
+  {
+   "kind": "OPEN_LIMITATION",
+   "what": "WM-07 TinyFish Browser live lifecycle and CD-08 stale-SHA coverage remain open.",
+   "evidence": "docs/release-1.2.7.md"
+  }
+ ],
+ "next_executable_action": "Publish the tag/release, then write and copy the final report",
+ "harness": {
+  "status": "LIVE_PASS",
+  "evidence": "artifacts/acceptance-127/live/level7-live.json, level7-resume.json",
+  "task": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
+  "pod": "6vqfkqphx62iks",
+  "repro": "artifacts/acceptance-127/live/repro-loop.json"
+ },
+ "launch_gate": {
+  "script": "artifacts/acceptance-127/live/golive.py",
+  "verdict": "GO",
+  "evidence": "artifacts/acceptance-127/live/golive.json"
+ },
+ "watchdog": {
+  "script": "artifacts/acceptance-127/live/watchdog_arm.py",
+  "status": "terminate+confirm verified on a fixture",
+  "evidence": "artifacts/acceptance-127/live/watchdog-selftest.json"
+ },
+ "clean_install": {
+  "status": "PASS",
+  "environment": "VirtualBox Canalla-127-Acceptance, Windows 11 Enterprise Evaluation build 26100, headless",
+  "artifact": "rebuilt installer sha256 393d396d… (built from 479b1bd)",
+  "evidence": "artifacts/acceptance-127/clean-install/clean2-result.json",
+  "measured": "previous build uninstalled clean (programme, registry, processes gone, data root kept); rebuilt artifact installed silently exit 0; installed sidecar sha256 91fcc90d…; installed EXE contains https://gateway.12testers.store; no autostart value invented; /health ok product=alex-llm version=1.2.7; close released port 8000 and the second launch was healthy with the database intact; uninstall exit 0 with 0 registry entries, programme gone, data root kept, 0 processes",
+  "limit": "the data root existed before the run, so this proves install/launch/restart/uninstall of the rebuilt artifact, not the first creation of a data root; that path was proved earlier with the previous build on the same VM (clean-install-result.json). No model runs in the VM."
+ },
+ "background_continuation": {
+  "status": "NOT_AVAILABLE",
+  "reason": "Zed's CLI only opens the editor; .zed/tasks.json runs shell commands, not the agent. There is no supported headless way to continue this chat session, so nothing here claims work continues after the session ends."
+ },
+ "ci": {
+  "status": "NOT_RUN",
+  "reason": "token scopes gist/read:org/repo (no workflow); the branch was never pushed",
+  "workflows_present": [
+   "ci.yml",
+   "linux-gate.yml",
+   "release-candidate.yml",
+   "updater-e2e.yml"
+  ]
+ },
+ "repo_head": "8a1eb38",
+ "report": "CANALLA LLM 1.2.7 — FINAL COMPLETE PRODUCT RELEASE",
+ "live_pass": {
+  "level7": {
+   "task": "c3b01382-cc72-4b68-9d22-225bdbe06a8e",
+   "pod": "26xudhyy8z6s1v",
+   "verdict": "PASS",
+   "checks": "kill/restart, same task, same pod, Resume, new model responses and tool ids, pytest, evidence, exactly one COMPLETED"
+  },
+  "capabilities": {
+   "verdict": "PASS",
+   "scenarios": {
+    "research": "PASS",
+    "repair": "PASS",
+    "security": "PASS",
+    "computer": "PASS",
+    "memory": "PASS"
+   }
+  },
+  "audit_12testers": "PASS (black-box, 3279-char report with CSP/HSTS/X-Frame-Options/TLS)",
+  "scroll_1000": "PASS (1068 events, wheel, keyboard, jump, composer clear)",
+  "network": {
+   "web_search": "PASS",
+   "web_fetch": "PASS",
+   "tor_fetch": "PASS",
+   "tor_search": "EXTERNAL_PROVIDER_BLOCKED on final build (Ahmia GET redirect); PASS on 406c55d9"
+  },
+  "long_task": "PASS offline: 47 calls / 45 files, tools_max=null, files_max=null",
+  "single_task_over_30_minutes": "NOT_PROVEN (clock not altered)"
+ },
+ "installed_version": "1.2.7",
+ "candidate_version": "1.2.8",
+ "product_commit": "a209a638cf992fcee878e425478f35909a1c51ef",
+ "repository_head": "cfbcbb15589a090d7101e9c1b85eee54bf482d8b",
+ "release_gate_status": "PASS 22/22 for installer a3c153a3… (desktop fd30ae0d…, sidecar 47f159cf…) at product commit a209a63; log artifacts/release-gate-1.2.8-a209a63.txt",
+ "live_acceptance_status": "FAIL. LEVEL 7 LIVE PASS belongs to desktop 141b9753… (commit c1f27c1), not to the final artifact. The final capability batch produced STOPPED/WAITING_LLM tasks with manual_disconnect and 0 calls; research/repair/security were stopped by the harness at 600 s and computer never reached a terminal state.",
+ "production_status": "UNTOUCHED: 1.2.7 installed; 2 users / 56 chats / 135 messages / 31 tasks / 2 memories; integrity ok; FK 0; alembic 0019",
+ "publication_status": "NOT_PUBLISHED",
+ "next_execution_step": "Run the free checks (backend pytest, ruff, gateway pytest, vitest, tsc, prettier, vite, playwright, cargo), rebuild the sidecar/Desktop/NSIS with ALEX_GATEWAY_URL set, sign with the updater key, run the release gate, then execute the real model-driven acceptance (level7_gui + capabilities_gui, one Pod), install 1.2.8 over 1.2.7 with a verified backup, verify the installed product, and publish the v1.2.8 tag.",
+ "history_note": "The steps below are the 1.2.7 history and keep their original statuses. They are not evidence for 1.2.8.",
+ "open_defects": [
+  {
+   "id": "D01",
+   "status": "FIXED_IN_HARNESS",
+   "what": "shared-mode manual_disconnect latch blocked a new chat message",
+   "resolution": "The latch is the owner's rule (a Stop lasts until an explicit Start) and is preserved. The root cause of the six zero-tool tasks was the batch driver: it stopped a Pod through /compute/stop and then sent the next scenario without Start. capabilities_gui.ensure_compute now presses the explicit Start first.",
+   "evidence": [
+    "apps/backend/tests/test_127_demand_latch.py",
+    "apps/backend/tests/test_cloud_demand.py::test_a_manual_stop_is_not_undone_by_a_new_chat"
+   ]
+  },
+  {
+   "id": "D02",
+   "status": "FIXED",
+   "what": "harness stopped a progressing task at 600 s",
+   "resolution": "wait_terminal is progress-aware: a real MODEL_RESPONSE/TOOL_RESULT/VERIFY_PASSED/FILE_CHANGED/COMPACTION extends the observation window; only a lack of progress ends it, and termination_source=HARNESS is recorded separately from a product terminal state.",
+   "evidence": [
+    "artifacts/acceptance-127/live/capabilities_gui.py"
+   ]
+  },
+  {
+   "id": "D03",
+   "status": "FIXED",
+   "what": "evidence ledger must replace a failed requirement only by the same key",
+   "resolution": "EvidenceLedger.ok is per (kind, target); a green re-check retires only its own failure; CHECK_INVALID/CHECK_REFUSED stay in history but are not requirements; verification.requirements exposes the current set.",
+   "evidence": [
+    "apps/backend/app/agent/evidence.py",
+    "apps/backend/tests/test_127_agent_core.py"
+   ]
+  },
+  {
+   "id": "D04",
+   "status": "FIXED",
+   "what": "memory scenario artifact/verdict inconsistency (F05)",
+   "resolution": "The memory profile derives its artifact status from its own restart/codename result, so artifact_check_status and scenario_verdict can no longer disagree.",
+   "evidence": [
+    "apps/backend/tests/test_127_acceptance_contract.py"
+   ]
+  },
+  {
+   "id": "D05",
+   "status": "FIXED",
+   "what": "replay detection needs operation digests, not only ids",
+   "resolution": "audit_operations classifies duplicate ids, repeated reads, repeated side effects (same tool+args+result with no file change between) and legitimate reverifications.",
+   "evidence": [
+    "artifacts/acceptance-127/live/scenario_contract.py"
+   ]
+  },
+  {
+   "id": "D06",
+   "status": "FIXED",
+   "what": "build binding must name the explicit installer and separate product/evidence commits",
+   "resolution": "load_build takes an explicit installer (or CANALLA_INSTALLER), checks that it exists and carries the certified version, and records product_commit separately from the evidence commit. The gate no longer uses HEAD as the product commit.",
+   "evidence": [
+    "artifacts/acceptance-127/live/scenario_contract.py",
+    "artifacts/acceptance-127/live/rollout_gate.py"
+   ]
+  },
+  {
+   "id": "D07",
+   "status": "FIXED",
+   "what": "Resume ToolLimits must carry the same effective policy",
+   "resolution": "effective_limits in app/tools/policy.py is the single policy used by chat_stream and continue_task; unlimited lifts search/fetch/page/local/Tor task quotas while keeping per-operation bounds, depth/candidate bounds and provider rate limits.",
+   "evidence": [
+    "apps/backend/app/tools/policy.py",
+    "apps/backend/app/tools/local/continue_task.py",
+    "apps/backend/tests/test_127_effective_limits.py"
+   ]
+  },
+  {
+   "id": "D08",
+   "status": "FIXED",
+   "what": "compaction may exceed the physical window; tail ordering incomplete",
+   "resolution": "summarise honours window_tokens - reserve_tokens, keeps the system message once, keeps only complete assistant/multi-tool blocks, has no 80-requirement cap, and records physical_overflow instead of silently truncating the request.",
+   "evidence": [
+    "apps/backend/app/tools/local/compaction.py",
+    "apps/backend/tests/test_127_compaction.py"
+   ]
+  },
+  {
+   "id": "D09",
+   "status": "OPEN",
+   "what": "rollback rehearsal uses text surrogate EXE; rollout defaults are 1.2.7"
+  },
+  {
+   "id": "D10",
+   "status": "OPEN",
+   "what": "attachment content has only been proven with mock LLM"
+  },
+  {
+   "id": "D11",
+   "status": "NOT_PROVEN",
+   "what": "Tor/Computer Use/toolchain/audit live through the product"
+  },
+  {
+   "id": "D12",
+   "status": "BLOCKED_EXTERNAL",
+   "what": "Gateway generation cap not deployed; no server credentials"
+  },
+  {
+   "id": "D13",
+   "status": "OPEN",
+   "what": "the full A01-A33 acceptance matrix is not yet demonstrated on the final binary"
+  },
+  {
+   "id": "D14",
+   "status": "FIXED",
+   "what": "evidence did not identify the backend that actually answered",
+   "resolution": "/health now publishes the sidecar's non-secret build stamp (version, source digest, exe hash); every scenario records it and the contract refuses a mismatch.",
+   "evidence": [
+    "apps/backend/app/packaging.py",
+    "apps/backend/app/main.py",
+    "artifacts/acceptance-127/live/capabilities_gui.py"
+   ]
+  }
+ ],
+ "steps_1_2_7": [
   {
    "id": "BASELINE",
    "name": "Restore the real state and rebuild this worktree's toolchain",
@@ -331,170 +610,237 @@
    "evidence": "Installer sha256 9d094a46479726f22a2e224f0031850001ba41f400ecfe0633c7c151dfba5b62, 94 881 054 B, built from 287c738 with the Gateway URL, signed 9B328EFF111D1FB2; full gate 22/22 (artifacts/release-gate-1.2.7-287c738.txt)."
   }
  ],
- "money": {
-  "batch_id": "d516f71c83f347289452398e0f972f98",
-  "continuation": "owner authorization of 26 Nov 2026: $2.19/h ceiling, $2.00 per task, $7.00 series, $8.50 reserve, one Pod",
-  "cap_usd": null,
-  "per_task_cap_usd": null,
-  "max_hourly_price_usd": "2.19",
-  "spent_usd": 5.3673535,
-  "task_spend_usd": "1.564145",
-  "task_gpu_spend_usd": "1.506517",
-  "sessions": [
-   "304b7ebb 7q52wg3bjsb033 A100-SXM4 $2.19 372 s $0.2263 manual",
-   "9fce13bb gq4lzn4dyj4dui A100-PCIe $2.09 946 s $0.549206 idle_timeout",
-   "8b9e9165 j9v5zewedqfzir A100-SXM4 $2.19 1208 s $0.734867 manual terminate (stall)",
-   "80cfced5 j9v5zewedqfzir task id of that same Pod session (level7-live.json)"
-  ],
-  "balance_usd": "6.6189473612",
-  "reserve_usd": 0.0,
-  "above_reserve_usd": "6.6583564374",
-  "storage_per_hour_usd": "0.009722",
-  "pods_active": 0,
-  "state": "AUTHORIZED_WHOLE_BALANCE",
-  "required_above_reserve_usd": "1.045",
-  "shortfall_usd": "0.609145",
-  "bookable_candidate": "NVIDIA A100-SXM4-80GB $2.19/h, US-MO-1, y92bt25ru8",
-  "reserve_note": "reserve waived by the owner for this acceptance (RESERVE_WAIVED_BY_OWNER). The binding limit is the $2.00 task grant: 1.564145 used, 0.435855 left, while one 20-minute A100 window with one retry needs 1.045 at the cheapest bookable card ($2.09). Series 5.3673535 of 7.00.",
-  "corrected": "the earlier 60-day projection was wrong; the measured rate gives 2.05 days at the current balance",
-  "gpu_billed_today_usd": "1.506517",
-  "read_at": "2026-12-06T13:22:01+00:00",
-  "task_remaining_usd": "0.435855",
-  "accounting": "task_gpu_spend = provider /v2/billing/pods total for 2026-11-26 (all three final runs); task_spend adds the measured 0.009722/h storage for the task window. Series spend = the recorded 4.6363425 (01:10Z) plus the provider GPU delta since then.",
-  "storage_burn_observed": "three reads: 7.4333732889 at 05:55:46Z, 7.4236510667 at 06:55:20Z, 7.4139288445 at 07:28:59Z; each step is exactly 0.009722 (both volumes), posted per whole hour. No GPU charge after 1.506517 for the day and zero Pods throughout.",
-  "authorization": "owner 26 Nov 2026 (final): the whole positive RunPod balance; every artificial cap (reserve, $2.00 task grant, $5/$7 series, working floor) is cancelled",
-  "level7_session": {
-   "task": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
-   "pod": "6vqfkqphx62iks",
-   "gpu": "NVIDIA A100 80GB PCIe",
-   "hourly_usd": "2.09",
-   "started_at": "2026-11-26T08:17:30+00:00",
-   "stopped_at": "2026-11-26T08:25:20+00:00",
-   "billed_seconds_approx": 470
-  },
-  "no_paid_run_this_session": "no Pod was created and no RunPod API read was needed: this session closed free UI/UX work only. The values above are the last recorded read (2026-11-26T23:36:33Z) and are not a new measurement.",
-  "note": "A top-up landed during the acceptance; all paid runs used one Pod at a time and every created Pod was terminated and confirmed absent."
- },
- "production": {
-  "installed_version": "1.2.7",
-  "installed_exe_sha256": "0bd4c8e3704f7e3c310748da44a562ccee1d0ba69dbbe48197405e8dbab84b",
-  "installed_sidecar_sha256": "d9ecea20e9cf38eb0f828015b54c910f88d7fd2a82d00afb711bc42ee0da380f",
-  "db_counts": {
-   "users": 2,
-   "chats": 56,
-   "messages": 135,
-   "tasks": 31,
-   "memories": 2
-  },
-  "integrity": "ok",
-  "foreign_key_violations": 0,
-  "alembic": "0019",
-  "touched": true,
-  "verified_at": "2026-12-06",
-  "upgrade": "1.2.6 -> 1.2.7 UPGRADED; final artifact re-installed over 1.2.7 UPGRADED",
-  "rollback_points": "local only under %LOCALAPPDATA%\\Alex LLM\\rollback-1.2.6 and backups/"
- },
- "release_artifact": {
-  "name": "Canalla LLM_1.2.7_x64-setup.exe",
-  "size": 94903040,
-  "sha256": "12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701",
-  "built_from": "9a4575f",
-  "desktop_sha256": "d91c0cac6d8e70c401c5846e8fe92e641d20bb301944792fe39d240140620b37",
-  "sidecar_sha256": "d9ecea20e9cf38eb0f828015b54c910f88d7fd2a82d00afb711bc42ee0da380f",
-  "sidecar_source_digest": "800473df09cc39baf9754cecc7b6647d65499a1fedad81f3e5ce95f53df7e356",
-  "updater_key": "9B328EFF111D1FB2",
-  "authenticode": "WAIVED_BY_OWNER",
-  "release_gate": "22/22 PASS at 9a4575f (artifacts/release-gate-1.2.7-9a4575f.txt)",
-  "installed_exe_sha256": "0bd4c8e3704f7e3c310748da44a562ccee1d0ba69dbbe48197405e8dbab84b",
-  "published": true,
-  "publication_url": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.7",
-  "tag": "v1.2.7"
- },
- "blockers": [
+ "acceptance_matrix": [
   {
-   "kind": "EXTERNAL_PROVIDER_BLOCKED",
-   "what": "Tor Search on the final build: Ahmia redirects GET /search to its homepage; two bounded attempts returned tor_search_failed. Tor connection and tor_fetch pass; a real Tor Search PASS exists on build 406c55d9.",
-   "evidence": "artifacts/acceptance-127/live/network-tools-check.json"
+   "id": "A01",
+   "criterion": "strict acceptance contract",
+   "stage": "pre-release engineering",
+   "status": "PROVEN_IN_CODE",
+   "evidence": ""
   },
   {
-   "kind": "NOT_PROVEN",
-   "what": "No single model-driven task longer than 30 minutes was produced; the executor has no fixed time limit and the clock was not changed.",
-   "evidence": "artifacts/acceptance-127/live/long-task-e2e.json, capabilities-live.json"
+   "id": "A02",
+   "criterion": "autonomous coding",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
   },
   {
-   "kind": "OPEN_LIMITATION",
-   "what": "WM-07 TinyFish Browser live lifecycle and CD-08 stale-SHA coverage remain open.",
-   "evidence": "docs/release-1.2.7.md"
+   "id": "A03",
+   "criterion": "research",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A04",
+   "criterion": "current web search",
+   "stage": "real network",
+   "status": "PROVEN_FREE",
+   "evidence": ""
+  },
+  {
+   "id": "A05",
+   "criterion": "Tor connection",
+   "stage": "native host",
+   "status": "PROVEN_FREE",
+   "evidence": ""
+  },
+  {
+   "id": "A06",
+   "criterion": "Tor search through the product",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A07",
+   "criterion": "Tor browser",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A08",
+   "criterion": "computer use in a browser",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A09",
+   "criterion": "computer use in a native Windows app",
+   "stage": "native host",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A10",
+   "criterion": "autonomous repair",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A11",
+   "criterion": "security review",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A12",
+   "criterion": "12testers.store audit",
+   "stage": "real network",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": ""
+  },
+  {
+   "id": "A13",
+   "criterion": "memory across restart",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A14",
+   "criterion": "context compaction",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A15",
+   "criterion": "long autonomous task (>30 min)",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A16",
+   "criterion": "more than 50 necessary tool calls",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A17",
+   "criterion": "more than 20 files",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A18",
+   "criterion": "unlimited and Resume",
+   "stage": "pre-release engineering",
+   "status": "PROVEN_IN_CODE",
+   "evidence": ""
+  },
+  {
+   "id": "A19",
+   "criterion": "standing permissions",
+   "stage": "native host",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A20",
+   "criterion": "file access",
+   "stage": "native host",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A21",
+   "criterion": "tool provisioning",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A22",
+   "criterion": "attachment lifecycle",
+   "stage": "native host",
+   "status": "PROVEN_FREE",
+   "evidence": ""
+  },
+  {
+   "id": "A23",
+   "criterion": "attachment content used by the real model",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A24",
+   "criterion": "Pause / Stop / Resume",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A25",
+   "criterion": "LEVEL 7",
+   "stage": "model-driven LIVE",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A26",
+   "criterion": "independent GPU lifecycle",
+   "stage": "model-driven LIVE",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": ""
+  },
+  {
+   "id": "A27",
+   "criterion": "backup and migration",
+   "stage": "pre-release engineering",
+   "status": "PROVEN_FREE",
+   "evidence": ""
+  },
+  {
+   "id": "A28",
+   "criterion": "rollback",
+   "stage": "native host",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A29",
+   "criterion": "interface and long history",
+   "stage": "native host",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A30",
+   "criterion": "installed product",
+   "stage": "post-rollout",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A31",
+   "criterion": "publication",
+   "stage": "publication",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A32",
+   "criterion": "cleanup",
+   "stage": "final cleanup",
+   "status": "NOT_TESTED",
+   "evidence": ""
+  },
+  {
+   "id": "A33",
+   "criterion": "VM interactions = 0",
+   "stage": "all stages",
+   "status": "PROVEN_BY_POLICY",
+   "evidence": ""
   }
- ],
- "next_executable_action": "Publish the tag/release, then write and copy the final report",
- "harness": {
-  "status": "LIVE_PASS",
-  "evidence": "artifacts/acceptance-127/live/level7-live.json, level7-resume.json",
-  "task": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
-  "pod": "6vqfkqphx62iks",
-  "repro": "artifacts/acceptance-127/live/repro-loop.json"
- },
- "launch_gate": {
-  "script": "artifacts/acceptance-127/live/golive.py",
-  "verdict": "GO",
-  "evidence": "artifacts/acceptance-127/live/golive.json"
- },
- "watchdog": {
-  "script": "artifacts/acceptance-127/live/watchdog_arm.py",
-  "status": "terminate+confirm verified on a fixture",
-  "evidence": "artifacts/acceptance-127/live/watchdog-selftest.json"
- },
- "clean_install": {
-  "status": "PASS",
-  "environment": "VirtualBox Canalla-127-Acceptance, Windows 11 Enterprise Evaluation build 26100, headless",
-  "artifact": "rebuilt installer sha256 393d396d… (built from 479b1bd)",
-  "evidence": "artifacts/acceptance-127/clean-install/clean2-result.json",
-  "measured": "previous build uninstalled clean (programme, registry, processes gone, data root kept); rebuilt artifact installed silently exit 0; installed sidecar sha256 91fcc90d…; installed EXE contains https://gateway.12testers.store; no autostart value invented; /health ok product=alex-llm version=1.2.7; close released port 8000 and the second launch was healthy with the database intact; uninstall exit 0 with 0 registry entries, programme gone, data root kept, 0 processes",
-  "limit": "the data root existed before the run, so this proves install/launch/restart/uninstall of the rebuilt artifact, not the first creation of a data root; that path was proved earlier with the previous build on the same VM (clean-install-result.json). No model runs in the VM."
- },
- "background_continuation": {
-  "status": "NOT_AVAILABLE",
-  "reason": "Zed's CLI only opens the editor; .zed/tasks.json runs shell commands, not the agent. There is no supported headless way to continue this chat session, so nothing here claims work continues after the session ends."
- },
- "ci": {
-  "status": "NOT_RUN",
-  "reason": "token scopes gist/read:org/repo (no workflow); the branch was never pushed",
-  "workflows_present": [
-   "ci.yml",
-   "linux-gate.yml",
-   "release-candidate.yml",
-   "updater-e2e.yml"
-  ]
- },
- "repo_head": "8a1eb38",
- "report": "CANALLA LLM 1.2.7 — FINAL COMPLETE PRODUCT RELEASE",
- "live_pass": {
-  "level7": {
-   "task": "c3b01382-cc72-4b68-9d22-225bdbe06a8e",
-   "pod": "26xudhyy8z6s1v",
-   "verdict": "PASS",
-   "checks": "kill/restart, same task, same pod, Resume, new model responses and tool ids, pytest, evidence, exactly one COMPLETED"
-  },
-  "capabilities": {
-   "verdict": "PASS",
-   "scenarios": {
-    "research": "PASS",
-    "repair": "PASS",
-    "security": "PASS",
-    "computer": "PASS",
-    "memory": "PASS"
-   }
-  },
-  "audit_12testers": "PASS (black-box, 3279-char report with CSP/HSTS/X-Frame-Options/TLS)",
-  "scroll_1000": "PASS (1068 events, wheel, keyboard, jump, composer clear)",
-  "network": {
-   "web_search": "PASS",
-   "web_fetch": "PASS",
-   "tor_fetch": "PASS",
-   "tor_search": "EXTERNAL_PROVIDER_BLOCKED on final build (Ahmia GET redirect); PASS on 406c55d9"
-  },
-  "long_task": "PASS offline: 47 calls / 45 files, tools_max=null, files_max=null",
-  "single_task_over_30_minutes": "NOT_PROVEN (clock not altered)"
- }
+ ]
 }

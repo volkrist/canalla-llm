@@ -170,3 +170,128 @@ def test_the_summary_reports_the_full_action_log_total(client, auth):
     assert compacted is not None
     assert compacted.action_log_total == 3
     assert compacted.token_estimate == "chars/3"
+
+
+def test_an_assistant_with_multiple_calls_keeps_only_complete_blocks(client, auth):
+    """A partial multi-call block is malformed for the provider: drop it whole."""
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    task_id = _seed(chat_id, user_id)
+    planning = [
+        {"role": "system", "content": "policy"},
+        {
+            "role": "assistant",
+            "content": "two calls",
+            "tool_calls": [{"id": "call-1"}, {"id": "call-2"}],
+        },
+        {"role": "tool", "tool_call_id": "call-1", "content": "one"},
+    ]
+    with SessionLocal() as db:
+        compacted = summarise(
+            db, SimpleNamespace(task_id=task_id, secrets=()), messages=planning, keep_tail=3
+        )
+    assert compacted is not None
+    roles = [message["role"] for message in compacted.messages]
+    assert "assistant" not in roles
+    assert "tool" not in roles
+
+
+def test_a_complete_multi_call_block_is_kept(client, auth):
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    task_id = _seed(chat_id, user_id)
+    planning = [
+        {"role": "system", "content": "policy"},
+        {
+            "role": "assistant",
+            "content": "two calls",
+            "tool_calls": [{"id": "call-1"}, {"id": "call-2"}],
+        },
+        {"role": "tool", "tool_call_id": "call-1", "content": "one"},
+        {"role": "tool", "tool_call_id": "call-2", "content": "two"},
+    ]
+    with SessionLocal() as db:
+        compacted = summarise(
+            db, SimpleNamespace(task_id=task_id, secrets=()), messages=planning, keep_tail=4
+        )
+    assert compacted is not None
+    assert [m["role"] for m in compacted.messages] == ["system", "user", "assistant", "tool", "tool"]
+
+
+def test_no_fixed_cap_drops_a_requirement(client, auth):
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    request = "\n".join(f"- Требование {index}" for index in range(120))
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=chat_id,
+            title="Many requirements",
+            status=machine.EXECUTING,
+            original_user_request=request,
+            facts={},
+            checkpoint={},
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        compacted = summarise(
+            db, SimpleNamespace(task_id=task.id, secrets=()), messages=[{"role": "user", "content": "x"}]
+        )
+    assert compacted is not None
+    text = "\n".join(str(message.get("content") or "") for message in compacted.messages)
+    assert "Требование 119" in text
+    assert "Требование 0" in text
+
+
+def test_the_physical_window_is_respected(client, auth):
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    task_id = _seed(chat_id, user_id)
+    with SessionLocal() as db:
+        compacted = summarise(
+            db,
+            SimpleNamespace(task_id=task_id, secrets=()),
+            messages=[{"role": "system", "content": "p" * 1000}, {"role": "user", "content": "x" * 10}],
+            window_tokens=1024,
+            reserve_tokens=2048,
+        )
+    assert compacted is not None
+    assert compacted.physical_window_tokens == 1024
+    assert compacted.after_chars <= 1000 + 4046 + 1200
+
+
+def test_a_request_larger_than_the_window_is_kept_and_flagged(client, auth):
+    headers = auth()
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+    request = "x" * 20000
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=chat_id,
+            title="Huge request",
+            status=machine.EXECUTING,
+            original_user_request=request,
+            facts={},
+            checkpoint={},
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        compacted = summarise(
+            db,
+            SimpleNamespace(task_id=task.id, secrets=()),
+            messages=[{"role": "user", "content": "y"}],
+            window_tokens=1024,
+            reserve_tokens=2048,
+        )
+    assert compacted is not None
+    assert compacted.physical_overflow is True
+    assert "physical_window_exceeded" in compacted.sections_truncated
+    text = "\n".join(str(message.get("content") or "") for message in compacted.messages)
+    assert request in text

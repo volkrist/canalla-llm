@@ -37,7 +37,20 @@ STAGE = Path(os.environ.get("TEMP", "")) / "canalla-127-stage"
 WORKSPACE = STAGE / "workspace"
 OUT = HERE / "capabilities-live.json"
 CODENAME = "NIGHTINGALE-42"
+PROGRESS_KINDS = {
+    "MODEL_RESPONSE",
+    "TOOL_RESULT",
+    "STEP_COMPLETED",
+    "VERIFY_PASSED",
+    "FILE_CHANGED",
+    "CONTEXT_COMPACTED",
+    "PLAN_UPDATED",
+}
+WAITING_STATES = {"WAITING_LLM", "WAITING_DEVICE", "WAITING_CONFIRMATION", "WAITING_WORKSPACE"}
 BUILD = contract.load_build(REPO, STAGE / "alex-llm.exe")
+# How long a *progressing* task may run before the harness gives up. The product's own task budget
+# is authoritative; this is only the outer observation window, and it is progress-aware.
+LIVE_WINDOW_SECONDS = 3600
 
 
 def now_iso() -> str:
@@ -172,8 +185,106 @@ def fresh_chat(page) -> None:
     page.wait_for_timeout(2500)
 
 
+def chat_snapshot(http: httpx.Client) -> dict[str, str]:
+    """The chats that existed before a send, so the new one can be identified by identity."""
+    try:
+        rows = http.get("/chats", params={"limit": 100}).json()
+    except httpx.HTTPError:
+        return {}
+    return {str(row.get("id")): str(row.get("updated_at") or "") for row in rows}
+
+
+def backend_identity(http: httpx.Client) -> dict:
+    """Which sidecar answered, from its own non-secret build stamp."""
+    try:
+        payload = http.get("/health").json()
+    except (httpx.HTTPError, ValueError):
+        return {}
+    return dict(payload.get("build") or {})
+
+
+def ensure_compute(http: httpx.Client, page=None, seconds: float = 600) -> dict:
+    """Press «Запустить AI» exactly as a user would, then wait for a reachable model.
+
+    A manual Stop is owner-gated by design: the next chat message must not silently resurrect
+    compute the owner stopped. A batch driver that stopped a Pod after its previous scenario
+    therefore has to start AI itself. Without this, every later message parked with
+    `manual_disconnect` and zero tool calls — the failure a previous report misread as a product
+    FAILED.
+    """
+    state = ""
+    try:
+        payload = http.get("/cloud/status").json()
+        state = str(((payload.get("compute") or {}).get("state")) or state)
+    except (httpx.HTTPError, ValueError):
+        pass
+    live_states = {
+        "ready",
+        "generating",
+        "starting_pod",
+        "loading_model",
+        "creating",
+        "searching",
+        "waiting_capacity",
+        "starting",
+    }
+    started = False
+    if state not in live_states:
+        try:
+            http.post("/cloud/compute/ensure", json={}, timeout=90)
+            started = True
+        except (httpx.HTTPError, ValueError):
+            pass
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if page is not None:
+            l7.click_allow(page)
+        try:
+            if http.get("/llm/status").json().get("available"):
+                return {"state_before": state, "started": started, "ready": True}
+        except (httpx.HTTPError, ValueError):
+            pass
+        time.sleep(5)
+    return {"state_before": state, "started": started, "ready": False}
+
+
+def wait_new_chat(
+    http: httpx.Client, before: dict[str, str], seconds: float, page=None
+) -> str:
+    """The chat the new user message landed in — not merely the newest task on the machine.
+
+    Picking any new task was how a scenario could adopt a task from another chat (and how a
+    repair batch reported NO_TASK while a task existed elsewhere). The send is a user action on
+    one chat; that chat is the only one whose task may be adopted.
+    """
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if page is not None:
+            l7.click_allow(page)
+        try:
+            rows = http.get("/chats", params={"limit": 100}).json()
+        except httpx.HTTPError:
+            time.sleep(2)
+            continue
+        changed = [
+            row
+            for row in rows
+            if str(row.get("id")) not in before
+            or str(row.get("updated_at") or "") > str(before.get(str(row.get("id")), ""))
+        ]
+        if changed:
+            changed.sort(key=lambda row: str(row.get("updated_at") or ""), reverse=True)
+            return str(changed[0].get("id") or "")
+        time.sleep(2)
+    return ""
+
+
 def wait_new_task(
-    http: httpx.Client, before: set[str], seconds: float, page=None
+    http: httpx.Client,
+    before: set[str],
+    chat_id: str,
+    seconds: float,
+    page=None,
 ) -> dict | None:
     deadline = time.time() + seconds
     while time.time() < deadline:
@@ -181,8 +292,11 @@ def wait_new_task(
         # LEVEL 7 driver clicked it; this batch did not, so every scenario timed out silently.
         if page is not None:
             l7.click_allow(page)
+        params: dict[str, object] = {"limit": 30}
+        if chat_id:
+            params["chat_id"] = chat_id
         try:
-            rows = http.get("/tasks", params={"limit": 30}).json()
+            rows = http.get("/tasks", params=params).json()
         except httpx.HTTPError:
             time.sleep(3)
             continue
@@ -193,23 +307,66 @@ def wait_new_task(
     return None
 
 
-def wait_terminal(http: httpx.Client, task_id: str, seconds: float, page=None) -> dict:
+def wait_terminal(
+    http: httpx.Client,
+    task_id: str,
+    seconds: float,
+    page=None,
+    progress_grace: float = 420,
+) -> tuple[dict, dict]:
+    """Wait for a product terminal state, or for a *lack of progress* — never a fixed clock.
+
+    A progressing task is allowed to run for the whole user-granted window. A task that only
+    emits heartbeats is not progress. The result says who ended the observation (`PRODUCT` or
+    `HARNESS`) and why, so a test timeout can never be reported as a product completion.
+    """
     deadline = time.time() + seconds
+    last_signature = None
+    last_progress = time.time()
     row: dict = {}
     while time.time() < deadline:
-        # A task that needs write_file/run_process stops at a permission card. The LEVEL 7 driver
-        # clicks allow; this batch must do the same or every scenario times out on the dialog.
         if page is not None:
             l7.click_allow(page)
         try:
-            row = http.get(f"/tasks/{task_id}").json()
+            detail = http.get(
+                f"/tasks/{task_id}", params={"include_events": "true"}
+            ).json()
         except httpx.HTTPError:
             time.sleep(4)
             continue
-        if row.get("status") in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
-            return row
+        row = detail
+        status = detail.get("status")
+        if status in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
+            return detail, {
+                "termination_source": "PRODUCT",
+                "termination_reason": status,
+                "elapsed_seconds": round(seconds - (deadline - time.time()), 1),
+            }
+        events = detail.get("events") or []
+        signature = (
+            len(events),
+            sum(1 for event in events if event.get("kind") in PROGRESS_KINDS),
+        )
+        if signature != last_signature:
+            last_signature = signature
+            last_progress = time.time()
+        idle = time.time() - last_progress
+        grace = progress_grace * 2 if status in WAITING_STATES else progress_grace
+        if idle > grace:
+            return detail, {
+                "termination_source": "HARNESS",
+                "termination_reason": "NO_PROGRESS",
+                "last_product_status": status,
+                "idle_seconds": round(idle, 1),
+                "events": len(events),
+            }
         time.sleep(4)
-    return row
+    return row, {
+        "termination_source": "HARNESS",
+        "termination_reason": "TIMEOUT",
+        "last_product_status": row.get("status"),
+        "window_seconds": seconds,
+    }
 
 
 def run_scenario(
@@ -218,53 +375,66 @@ def run_scenario(
     print(f"[{name}] sending", flush=True)
     run_id = uuid.uuid4().hex
     started_at = now_iso()
-    # A send while the pod is still loading parks the task, and the old 120 s window judged it
-    # before it existed. Wait for a reachable model (bounded) so the task starts immediately.
-    ready_deadline = time.time() + 300
-    while time.time() < ready_deadline:
-        try:
-            if http.get("/llm/status").json().get("available"):
-                break
-        except httpx.HTTPError:
-            pass
-        l7.click_allow(page)
-        time.sleep(5)
+    # An explicit Start first: a scenario must never depend on a latch another batch left behind.
+    compute_prep = ensure_compute(http, page)
     before = {row["id"] for row in http.get("/tasks", params={"limit": 30}).json()}
+    chats_before = chat_snapshot(http)
     fresh_chat(page)
     l7.send(page, prompt)
-    task = wait_new_task(http, before, 300, page)
+    chat_id = wait_new_chat(http, chats_before, 120, page)
+    task = wait_new_task(http, before, chat_id, 300, page)
     if task is None:
         # A send that raced the previous turn's final stream can be swallowed by the busy
         # composer. One new user request (never an automatic loop) is the honest retry.
+        chats_before = chat_snapshot(http)
         fresh_chat(page)
         l7.send(page, prompt)
-        task = wait_new_task(http, before, 300, page)
+        chat_id = wait_new_chat(http, chats_before, 120, page) or chat_id
+        task = wait_new_task(http, before, chat_id, 300, page)
     entry: dict = {
         "prompt": prompt,
         "run_id": run_id,
         "started_at": started_at,
         "finished_at": now_iso(),
         "build": BUILD,
+        "compute_prep": compute_prep,
+        "backend": backend_identity(http),
+        "chat_id": chat_id,
+        "chat_scoped": bool(chat_id),
     }
     if not task:
-        entry.update({"verdict": contract.FAIL, "final": {"status": "NO_TASK"}})
+        entry.update(
+            {
+                "verdict": contract.FAIL,
+                "final": {"status": "NO_TASK"},
+                "termination": {
+                    "termination_source": "HARNESS",
+                    "termination_reason": "NO_TASK",
+                },
+            }
+        )
         return entry
     task_id = task["id"]
     entry["task_id"] = task_id
+    entry["task_chat_id"] = task.get("chat_id")
     started = time.time()
-    row = wait_terminal(http, task_id, seconds, page)
-    if row.get("status") not in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
+    row, termination = wait_terminal(http, task_id, seconds, page)
+    if termination.get("termination_source") == "HARNESS":
         # One slow scenario must not wedge the rest of the batch: stop it and let its artifact
-        # check decide. A stop is a user action, not a silent kill of the whole run.
+        # check decide. The stop is attributed to the harness, never presented as the product
+        # finishing on its own.
         try:
             http.post(f"/tasks/{task_id}/stop")
         except httpx.HTTPError:
             pass
-        row = wait_terminal(http, task_id, 30, page)
+        row, stopped = wait_terminal(http, task_id, 30, page)
+        termination.setdefault("stop_status", stopped.get("termination_reason"))
+    entry["termination"] = termination
     entry["seconds"] = round(time.time() - started, 1)
     entry["final"] = {
         k: row.get(k) for k in ("status", "phase", "files_changed", "tool_calls_used")
     }
+    entry["final"]["last_error"] = row.get("last_error")
     detail = http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json()
     events = detail.get("events") or []
     entry["events"] = dict(Counter(e["kind"] for e in events))
@@ -280,8 +450,10 @@ def run_scenario(
         "evidence_ok": verification.get("evidence_ok"),
         "evidence_count": len(verification.get("evidence") or []),
     }
-    # The tool-call ids come from the product's own MODEL_TOOL_CALL events. A repeated id is not a
-    # new execution; the contract treats it as replay, not progress.
+    # The tool-call ids come from the product's own MODEL_TOOL_CALL events. A unique id is not
+    # enough: the same irreversible operation re-issued under a new id is still a replay, so the
+    # contract compares (tool, arguments digest, result digest) and the file changes between them.
+    entry["operations"] = contract.audit_operations(events)
     model_calls = [e for e in events if e.get("kind") == "MODEL_TOOL_CALL"]
     ids = [
         str((e.get("payload") or {}).get("tool_call_id") or "")
@@ -289,7 +461,7 @@ def run_scenario(
         if (e.get("payload") or {}).get("tool_call_id")
     ]
     entry["tool_call_ids"] = ids
-    entry["replay_detected"] = len(ids) != len(set(ids))
+    entry["replay_detected"] = bool(entry["operations"].get("replay_detected"))
     entry["stale"] = verification.get("tests") == "stale"
     entry["finished_at"] = now_iso()
     contract_result = contract.evaluate(name, entry, BUILD)
@@ -476,7 +648,13 @@ def finalize(name: str, entry: dict) -> dict:
 
 def memory_scenario(http: httpx.Client, page) -> dict:
     """Store a fact, restart the backend, then ask for it: memory must survive the restart."""
-    out: dict = {"run_id": uuid.uuid4().hex, "started_at": now_iso(), "build": BUILD}
+    out: dict = {
+        "run_id": uuid.uuid4().hex,
+        "started_at": now_iso(),
+        "build": BUILD,
+        "backend": backend_identity(http),
+    }
+    started = time.time()
     created = http.post(
         "/memory",
         json={
@@ -493,6 +671,7 @@ def memory_scenario(http: httpx.Client, page) -> dict:
     if created.status_code != 201:
         out["ok"] = False
         out["final"] = {"status": "FAILED"}
+        out["seconds"] = round(time.time() - started, 1)
         out["finished_at"] = now_iso()
         return out
 
@@ -515,6 +694,7 @@ def memory_scenario(http: httpx.Client, page) -> dict:
     if not out["backend_back"]:
         out["ok"] = False
         out["final"] = {"status": "FAILED"}
+        out["seconds"] = round(time.time() - started, 1)
         out["finished_at"] = now_iso()
         return out
 
@@ -581,6 +761,7 @@ def memory_scenario(http: httpx.Client, page) -> dict:
         and out["answer_has_codename"]
     )
     out["final"] = {"status": "COMPLETED" if out["ok"] else "FAILED"}
+    out["seconds"] = round(time.time() - started, 1)
     out["finished_at"] = now_iso()
     return out
 
@@ -623,7 +804,7 @@ def main() -> int:
                 report["memory"] = finalize("memory", memory_scenario(http, page))
                 print(f"[memory] {report['memory'].get('ok')}", flush=True)
                 continue
-            report[name] = run_scenario(http, page, name, PROMPTS[name], 600)
+            report[name] = run_scenario(http, page, name, PROMPTS[name], LIVE_WINDOW_SECONDS)
             report[name]["artifact_check"] = CHECKS[name]()
             report[name] = finalize(name, report[name])
             print(

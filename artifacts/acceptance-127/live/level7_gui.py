@@ -39,14 +39,12 @@ BUILD = contract.load_build(
 EMAIL = "staging-owner-127@example.com"
 PASSWORD = "stage-password-127"
 # The owner's final authorization of 26 Nov 2026: at most $2.19/hour, one Pod, and the real
-# balance is the only cumulative limit. The app's session budget is a product preference, not an
-# acceptance cap: it is set high enough that a 40-minute window cannot be stopped mid-generation,
-# and still well below the balance read by the gate.
+# balance is the only cumulative limit. There is deliberately **no** separate acceptance session
+# cap: the $2/$3/$5/$7/$8.50 caps were cancelled, and a long task must not be stopped by a test
+# constant. The technical maximum is used, so the Gateway's balance/one-Pod rules and the
+# independent watchdog are the real limits.
 AUTHORIZED_MAX_HOURLY = Decimal("2.19")
-# The real RunPod balance is the only cumulative limit (owner, 26 Nov 2026). A top-up landed
-# during this acceptance ($10.71 live), so the session is bounded well below it rather than at the
-# $0.72 that was sized for the pre-top-up $0.78; the watchdog still caps wall clock.
-AUTHORIZED_SESSION_BUDGET = Decimal("3.00")
+AUTHORIZED_SESSION_BUDGET = Decimal("1000")
 PROMPT = (
     "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл "
     "test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат."
@@ -84,6 +82,15 @@ def healthy(timeout: float = 3.0) -> bool:
         return httpx.get(f"{API}/health", timeout=timeout).status_code == 200
     except httpx.HTTPError:
         return False
+
+
+def _backend_identity(http: httpx.Client) -> dict:
+    """The non-secret build identity of the sidecar that answered."""
+    try:
+        payload = http.get("/health").json()
+    except (httpx.HTTPError, ValueError):
+        return {}
+    return dict(payload.get("build") or {})
 
 
 def wait_health(seconds: int) -> bool:
@@ -278,6 +285,7 @@ def finish_after_kill(http: httpx.Client, now, report: dict, task_id: str) -> in
         return 1
 
     fresh = api()
+    report["backend"] = _backend_identity(fresh)
     report["pod_after_restart"] = pod_id(fresh)
     report["same_pod"] = report["pod_after_restart"] == report["pod_before_kill"]
     row = get_json(fresh, f"/tasks/{task_id}")
@@ -400,6 +408,9 @@ def finish_after_kill(http: httpx.Client, now, report: dict, task_id: str) -> in
     report["checks"] = checks
     report["final"] = {"status": detail.get("status")}
     report["finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    measured = _seconds_between(report.get("started_at"), report["finished_at"])
+    if measured is not None:
+        report["seconds"] = measured
     # The stored PASS string is not the authority: the shared contract recomputes it from the raw
     # checks, the build binding and the product's terminal status.
     result = contract.evaluate_level7(report, BUILD)
@@ -491,6 +502,15 @@ def run_attached(http: httpx.Client, now, report: dict, task_id: str) -> int:
     return finish_after_kill(http, now, report, task_id)
 
 
+def _seconds_between(start: str | None, end: str | None) -> float | None:
+    try:
+        first = datetime.fromisoformat(str(start or ""))
+        last = datetime.fromisoformat(str(end or ""))
+    except ValueError:
+        return None
+    return round((last - first).total_seconds(), 1)
+
+
 def ensure_authorized_policy(http: httpx.Client) -> dict:
     """Apply the owner's authorized window through the product's own preferences API.
 
@@ -530,11 +550,13 @@ def ensure_authorized_policy(http: httpx.Client) -> dict:
 def main() -> int:
     now = lambda: datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")  # noqa: E731
     http = api()
+    report["backend"] = _backend_identity(http)
     report: dict = {
         "prompt": PROMPT,
         "started_at": now(),
         "run_id": uuid.uuid4().hex,
         "build": BUILD,
+        "backend": _backend_identity(http),
     }
     attach = os.environ.get("LEVEL7_TASK_ID", "").strip()
     if attach:
@@ -946,6 +968,9 @@ def main() -> int:
     report["checks"] = checks
     report["final"] = {"status": detail.get("status")}
     report["finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    measured = _seconds_between(report.get("started_at"), report["finished_at"])
+    if measured is not None:
+        report["seconds"] = measured
     # The stored PASS string is not the authority: the shared contract recomputes it from the raw
     # checks, the build binding and the product's terminal status.
     result = contract.evaluate_level7(report, BUILD)
