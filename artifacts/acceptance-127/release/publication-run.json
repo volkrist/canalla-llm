@@ -1,0 +1,90 @@
+{
+ "tag": "v1.2.8",
+ "repository": "volkrist/canalla-llm",
+ "checked_at": "2026-12-07T22:09:17+00:00",
+ "release_url": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.8",
+ "steps": {
+  "SOURCE_PUSHED": {
+   "ok": true,
+   "status": "PUSHED",
+   "detail": {
+    "local": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0",
+    "remote": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0"
+   }
+  },
+  "TAG_PUBLISHED": {
+   "ok": true,
+   "status": "PUSHED",
+   "detail": {
+    "ref": "ded78b7e2800d8a2e2692c57d0cab9bf8b168ba9\trefs/tags/v1.2.8"
+   }
+  },
+  "GITHUB_RELEASE_CREATED": {
+   "ok": true,
+   "status": "PUBLISHED",
+   "detail": {
+    "url": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.8",
+    "assets": [
+     "Canalla.LLM_1.2.8_x64-setup.exe",
+     "Canalla.LLM_1.2.8_x64-setup.exe.sig",
+     "RELEASE_NOTES-1.2.8.md",
+     "SHA256SUMS",
+     "release-manifest-1.2.8.json"
+    ]
+   }
+  },
+  "INSTALLER_ASSET_PUBLISHED": {
+   "ok": true,
+   "status": "PUBLISHED",
+   "detail": {
+    "name": "Canalla.LLM_1.2.8_x64-setup.exe",
+    "size": 94925347,
+    "digest": "sha256:60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9"
+   }
+  },
+  "SIGNATURE_ASSET_PUBLISHED": {
+   "ok": true,
+   "status": "PUBLISHED",
+   "detail": {
+    "name": "Canalla.LLM_1.2.8_x64-setup.exe.sig",
+    "size": 424,
+    "digest": "sha256:659e25968ac1a9095da788e1f2df189abed53989c02e7454d23f1e9ae53ba3fd"
+   }
+  },
+  "DOWNLOAD_VERIFIED": {
+   "ok": true,
+   "status": "VERIFIED",
+   "detail": {
+    "sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+    "expected_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+    "bytes": 94925347,
+    "signature_verified": true,
+    "key_id_matches": true,
+    "trusted_comment": "trusted comment: timestamp:1796651849\tfile:Canalla LLM_1.2.8_x64-setup.exe"
+   }
+  },
+  "UPDATER_FEED_PUBLISHED": {
+   "ok": false,
+   "status": "NOT_PUBLISHED",
+   "detail": {
+    "http_status": 204,
+    "served_version": null,
+    "note": "the feed answers but does not offer 1.2.8"
+   }
+  },
+  "UPDATE_FLOW_VERIFIED": {
+   "ok": false,
+   "status": "BLOCKED_EXTERNAL",
+   "detail": {
+    "reason": "the live feed serves 1.2.6 and offers no 1.2.8 update; publishing a new feed entry requires server-side deployment access"
+   }
+  }
+ },
+ "open_defects": [
+  {
+   "id": "PUB-UPDATER-FEED",
+   "status": "BLOCKED_EXTERNAL",
+   "reason": "NOT_PUBLISHED"
+  }
+ ]
+}

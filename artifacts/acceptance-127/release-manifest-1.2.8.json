@@ -7,13 +7,33 @@
  "installer": {
   "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.8_x64-setup.exe",
   "sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
-  "bytes": 94925347
+  "bytes": 94925347,
+  "signature_file": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.8_x64-setup.exe.sig",
+  "signature_key_id": "9B328EFF111D1FB2"
  },
  "desktop": {
-  "sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3"
+  "sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+  "compiled_desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+  "packaged_desktop_sha256": null,
+  "packaged_desktop_status": "NOT_EXTRACTED",
+  "packaged_desktop_note": "The NSIS payload is LZMA-compressed and no NSIS extractor is installed on this host. The installed image is instead proven by a full-file PE comparison against the compiled image: every section is hashed, and the only differing bytes are a declared bundler constant.",
+  "expected_installed_desktop_sha256": "38cb9348ece702e22b4a6c0328264c52fabfef1cc519679744600c2897d81e51",
+  "identity_method": "full-file-pe-proof",
+  "identity_evidence": "artifacts/acceptance-127/live/exe-identity-1.2.8.json",
+  "bundler_substitutions": [
+   {
+    "offset": 5537722,
+    "before_hex": "554e4b",
+    "after_hex": "4e5353",
+    "section": ".rdata",
+    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS"
+   }
+  ]
  },
  "sidecar": {
-  "sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115"
+  "sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "packaged_sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "packaged_sidecar_note": "The NSIS script copies the sidecar verbatim (File directive), so the built and packaged hashes are the same file."
  },
  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
  "updater": {

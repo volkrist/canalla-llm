@@ -423,30 +423,52 @@ $exeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
 Write-Output ('INSTALLED_EXE ' + $exeHash)
 $report.installed_exe_hash = $exeHash
 $report.expected_desktop_hash = $desktopHash
-if ($desktopHash -and $exeHash -ne $desktopHash) {
-  # Tauri patches the bundled EXE's Win32 resource (bundle type / installer metadata) after the
-  # compiler writes target/release. The installed image is therefore the same code with a tiny
-  # resource difference. Prove that: compare only the resource tail and refuse anything larger.
-  $targetPath = Join-Path $repo 'apps\desktop\src-tauri\target\release\alex-llm.exe'
-  $diff = -1
-  if (Test-Path -LiteralPath $targetPath) {
-    $installedBytes = [System.IO.File]::ReadAllBytes($exe)
-    $targetBytes = [System.IO.File]::ReadAllBytes($targetPath)
-    if ($targetBytes.Length -eq $installedBytes.Length) {
-      $start = [Math]::Max(0, $installedBytes.Length - 1048576)
-      $diff = 0
-      for ($i = $start; $i -lt $installedBytes.Length; $i++) {
-        if ($installedBytes[$i] -ne $targetBytes[$i]) { $diff++ }
-      }
-    }
-  }
-  $report.installed_exe_diff_bytes = $diff
-  if ($diff -lt 0 -or $diff -gt 64) {
-    Restore-RollbackPoint 'installed_exe_hash_mismatch'
-    exit 4
-  }
-  Add-Check 'installed.bundle_patch' $true ("{0} resource byte(s) differ; code identity preserved" -f $diff)
+
+# Identity is not "the same size and a small number of differences in the last megabyte". The
+# verifier reads both files completely, parses the PE headers, hashes every section and requires
+# every differing byte to be a declared, verified bundler substitution. An unexplained byte in
+# .text, .data, .rdata or the headers refuses the upgrade.
+$identityScript = Join-Path $repo 'artifacts\acceptance-127\live\verify_exe_identity.py'
+$referenceExe = Join-Path $repo 'apps\desktop\src-tauri\target\release\alex-llm.exe'
+$identityOut = Join-Path $repo 'artifacts\acceptance-127\installed-identity.json'
+$identityArgs = @($identityScript, '--reference', $referenceExe, '--installed', $exe, '--out', $identityOut)
+if ($desktopHash) { $identityArgs += @('--expected-reference-sha256', [string]$desktopHash) }
+if ($manifestDoc -and $manifestDoc.desktop.expected_installed_sha256) {
+  $identityArgs += @('--expected-installed-sha256', [string]$manifestDoc.desktop.expected_installed_sha256)
 }
+if ($manifestDoc -and $manifestDoc.desktop.bundler_substitutions) {
+  foreach ($substitution in $manifestDoc.desktop.bundler_substitutions) {
+    $identityArgs += @(
+      '--substitution',
+      ('{0}:{1}:{2}' -f $substitution.offset, $substitution.before_hex, $substitution.after_hex)
+    )
+  }
+}
+$installedSidecar = Join-Path $product 'sidecar\alex-backend\alex-backend.exe'
+if (Test-Path -LiteralPath $installedSidecar) {
+  $identityArgs += @('--sidecar', $installedSidecar)
+  if ($manifestDoc -and $manifestDoc.sidecar.sha256) {
+    $identityArgs += @('--expected-sidecar-sha256', [string]$manifestDoc.sidecar.sha256)
+  }
+}
+if (-not (Test-Path -LiteralPath $referenceExe)) {
+  Restore-RollbackPoint 'compiled_reference_missing'
+  exit 4
+}
+& $py @identityArgs | Out-Null
+$identityExit = $LASTEXITCODE
+$identity = if (Test-Path -LiteralPath $identityOut) {
+  Get-Content -LiteralPath $identityOut -Raw | ConvertFrom-Json
+} else { $null }
+$report.installed_identity = $identity
+if ($identityExit -ne 0 -or -not $identity -or -not $identity.ok) {
+  Restore-RollbackPoint 'installed_exe_identity_unproven'
+  exit 4
+}
+Add-Check 'installed.identity' $true (
+  'method ' + $identity.method + '; ' + $identity.diff_count + ' declared byte(s) at ' +
+  (($identity.differing_offsets | ForEach-Object { $_ }) -join ',')
+)
 
 $health = Start-Product $exe
 if (-not $health) {

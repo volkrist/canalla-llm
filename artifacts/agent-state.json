@@ -1,885 +1,403 @@
 {
- "schema": 1,
+ "schema": 2,
  "project": "Canalla LLM Desktop",
- "version": "1.2.8",
+ "updated_at": "2026-12-07T22:36:36+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "base_branch": "feature/canalla-1.2.7-autonomous-agent",
- "base_head": "8428fc7",
- "updated_at": "2026-12-07",
- "head": "cfbcbb15589a090d7101e9c1b85eee54bf482d8b",
- "head_note": "75e6987 is the product code the current installer was built from and the commit the release gate verified (fc5168f backend permissions, ebf287c dialog and settings UI). 9e4a094, 334121e and 1ae52b7 are evidence, state and the final report only.",
- "goal": "Make real Qwen tasks finish COMPLETED, prove the remaining acceptance criteria, install 1.2.8 and publish it without losing owner data",
- "phase": "P0 mechanism fixes are implemented and unit-proven: per-requirement evidence identity, progress-aware harness supervision with chat-scoped task adoption, one effective task policy for creation/resume/restart, compaction that respects the served window and keeps complete assistant/tool blocks, explicit installer binding and running-backend identity. The product keeps the owner-gated manual Stop; the batch driver now issues the same explicit Start a user does. Next: free checks, rebuild, real LIVE acceptance on the new binary, then install and publish.",
- "state_machine": "RELEASED",
- "steps": [
-  {
-   "id": "D01",
-   "name": "Lift the manual-off latch on a new chat message",
-   "status": "FIXING",
-   "evidence": "app/cloud/demand.py, app/compute/demand.py; regression pending"
+ "current_repository_head": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0",
+ "current_product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+ "installed_version": "1.2.8",
+ "installed_build_identity": {
+  "version": "1.2.8",
+  "desktop_sha256": "38cb9348ece702e22b4a6c0328264c52fabfef1cc519679744600c2897d81e51",
+  "sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
+  "rollout_verdict": "UPGRADED",
+  "verified_at": "2026-12-08T00:55:19.3940559+09:00"
+ },
+ "candidate_version": "1.2.8",
+ "candidate_build_identity": {
+  "version": "1.2.8",
+  "product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+  "installer_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+  "installer_bytes": 94925347,
+  "compiled_desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+  "expected_installed_desktop_sha256": "38cb9348ece702e22b4a6c0328264c52fabfef1cc519679744600c2897d81e51",
+  "packaged_sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "bundler_substitutions": [
+   {
+    "offset": 5537722,
+    "before_hex": "554e4b",
+    "after_hex": "4e5353",
+    "section": ".rdata",
+    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS"
+   }
+  ],
+  "alembic_head": "0019",
+  "tag": "v1.2.8"
+ },
+ "historical_release": {
+  "v1.2.7": {
+   "tag": "v1.2.7",
+   "status": "RELEASED",
+   "note": "kept with its original evidence; never retagged"
   },
-  {
-   "id": "D02",
-   "name": "Progress-aware harness supervision",
-   "status": "FIXING",
-   "evidence": "artifacts/acceptance-127/live/capabilities_gui.py"
+  "v1.2.8": {
+   "tag": "v1.2.8",
+   "product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+   "state": "SOURCE_AND_TAG_ONLY",
+   "note": "the tag exists; whether the release assets exist is read from publication_status"
   },
-  {
-   "id": "D03",
-   "name": "Per-requirement evidence identity",
-   "status": "FIXING",
-   "evidence": "apps/backend/app/agent/evidence.py"
-  }
- ],
- "money": {
-  "balance_usd": "5.1816487123",
-  "read_at": "2026-12-06T20:11:12+00:00",
-  "pods_active": 0,
-  "max_hourly_price_usd": "2.19",
-  "session_budget_usd": "3.00",
-  "storage_per_hour_usd": "0.009722",
-  "volumes": {
-   "US-MO-1": "y92bt25ru8",
-   "US-TX-3": "uwgeaie5b0"
+  "previous_balance_usd": "5.1816487123",
+  "previous_balance_note": "historical measurement; never current money"
+ },
+ "current_acceptance_matrix": {
+  "source": "artifacts\\acceptance-127\\live\\gate-current.json",
+  "highest_stage": "ENGINEERING_READY",
+  "stages": {
+   "ENGINEERING_READY": "PASS",
+   "NATIVE_READY": "NOT_READY",
+   "LIVE_READY": "NOT_READY",
+   "PRE_ROLLOUT_READY": "NOT_READY",
+   "PRODUCTION_VERIFIED": "NOT_READY",
+   "PUBLICATION_VERIFIED": "NOT_READY",
+   "FULL_ACCEPTANCE_VERIFIED": "NOT_READY"
   },
-  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026); no artificial task/series/reserve caps; one Pod at a time",
-  "session_note": "The $3.00 acceptance session budget is the staging user's own preference, not a product cap. It may be raised for the long-task run but is not a product limit."
- },
- "production": {
-  "installed_version": "1.2.7",
-  "installed_exe_sha256": "0bd4c8e3704f7e3c310748da44a562ccee1d0ba69dbbe48197405e8dbab84b",
-  "installed_sidecar_sha256": "d9ecea20e9cf38eb0f828015b54c910f88d7fd2a82d00afb711bc42ee0da380f",
-  "db_counts": {
-   "users": 2,
-   "chats": 56,
-   "messages": 135,
-   "tasks": 31,
-   "memories": 2
-  },
-  "integrity": "ok",
-  "foreign_key_violations": 0,
-  "alembic": "0019",
-  "touched": true,
-  "verified_at": "2026-12-06",
-  "upgrade": "1.2.6 -> 1.2.7 UPGRADED; final artifact re-installed over 1.2.7 UPGRADED",
-  "rollback_points": "local only under %LOCALAPPDATA%\\Alex LLM\\rollback-1.2.6 and backups/"
- },
- "release_artifact": {
-  "name": "Canalla LLM_1.2.8_x64-setup.exe",
-  "size": 94917220,
-  "sha256": "a3c153a35c4c234a798207d518ea1e7204956761d3c3733432c9c398a2c55075",
-  "built_from": "a209a638cf992fcee878e425478f35909a1c51ef",
-  "desktop_sha256": "fd30ae0d4b23d28ecbf7ffd17c49bf10ac1bb817f40d347855ddd3fa5286eeb4",
-  "sidecar_sha256": "47f159cf178cc38306ccdbc845813bb5a512aa40d210ec970a52beb2bcb01625",
-  "sidecar_source_digest": "e833d6448b7dd62ff01e10531583bc896ab1adc07fb77f25bb6594b19e082051",
-  "updater_key": "9B328EFF111D1FB2",
-  "authenticode": "WAIVED_BY_OWNER",
-  "release_gate": "PASS 22/22",
-  "published": false
- },
- "blockers": [
-  {
-   "kind": "EXTERNAL_PROVIDER_BLOCKED",
-   "what": "Tor Search on the final build: Ahmia redirects GET /search to its homepage; two bounded attempts returned tor_search_failed. Tor connection and tor_fetch pass; a real Tor Search PASS exists on build 406c55d9.",
-   "evidence": "artifacts/acceptance-127/live/network-tools-check.json"
-  },
-  {
-   "kind": "NOT_PROVEN",
-   "what": "No single model-driven task longer than 30 minutes was produced; the executor has no fixed time limit and the clock was not changed.",
-   "evidence": "artifacts/acceptance-127/live/long-task-e2e.json, capabilities-live.json"
-  },
-  {
-   "kind": "OPEN_LIMITATION",
-   "what": "WM-07 TinyFish Browser live lifecycle and CD-08 stale-SHA coverage remain open.",
-   "evidence": "docs/release-1.2.7.md"
-  }
- ],
- "next_executable_action": "Publish the tag/release, then write and copy the final report",
- "harness": {
-  "status": "LIVE_PASS",
-  "evidence": "artifacts/acceptance-127/live/level7-live.json, level7-resume.json",
-  "task": "12f53b3f-9930-4203-9a41-0ec2887ae9ff",
-  "pod": "6vqfkqphx62iks",
-  "repro": "artifacts/acceptance-127/live/repro-loop.json"
- },
- "launch_gate": {
-  "script": "artifacts/acceptance-127/live/golive.py",
-  "verdict": "GO",
-  "evidence": "artifacts/acceptance-127/live/golive.json"
- },
- "watchdog": {
-  "script": "artifacts/acceptance-127/live/watchdog_arm.py",
-  "status": "terminate+confirm verified on a fixture",
-  "evidence": "artifacts/acceptance-127/live/watchdog-selftest.json"
- },
- "clean_install": {
-  "status": "PASS",
-  "environment": "VirtualBox Canalla-127-Acceptance, Windows 11 Enterprise Evaluation build 26100, headless",
-  "artifact": "rebuilt installer sha256 393d396d… (built from 479b1bd)",
-  "evidence": "artifacts/acceptance-127/clean-install/clean2-result.json",
-  "measured": "previous build uninstalled clean (programme, registry, processes gone, data root kept); rebuilt artifact installed silently exit 0; installed sidecar sha256 91fcc90d…; installed EXE contains https://gateway.12testers.store; no autostart value invented; /health ok product=alex-llm version=1.2.7; close released port 8000 and the second launch was healthy with the database intact; uninstall exit 0 with 0 registry entries, programme gone, data root kept, 0 processes",
-  "limit": "the data root existed before the run, so this proves install/launch/restart/uninstall of the rebuilt artifact, not the first creation of a data root; that path was proved earlier with the previous build on the same VM (clean-install-result.json). No model runs in the VM."
- },
- "background_continuation": {
-  "status": "NOT_AVAILABLE",
-  "reason": "Zed's CLI only opens the editor; .zed/tasks.json runs shell commands, not the agent. There is no supported headless way to continue this chat session, so nothing here claims work continues after the session ends."
- },
- "ci": {
-  "status": "NOT_RUN",
-  "reason": "token scopes gist/read:org/repo (no workflow); the branch was never pushed",
-  "workflows_present": [
-   "ci.yml",
-   "linux-gate.yml",
-   "release-candidate.yml",
-   "updater-e2e.yml"
-  ]
- },
- "repo_head": "8a1eb38",
- "report": "CANALLA LLM 1.2.7 — FINAL COMPLETE PRODUCT RELEASE",
- "live_pass": {
-  "level7": {
-   "task": "c3b01382-cc72-4b68-9d22-225bdbe06a8e",
-   "pod": "26xudhyy8z6s1v",
-   "verdict": "PASS",
-   "checks": "kill/restart, same task, same pod, Resume, new model responses and tool ids, pytest, evidence, exactly one COMPLETED"
-  },
-  "capabilities": {
-   "verdict": "PASS",
-   "scenarios": {
-    "research": "PASS",
-    "repair": "PASS",
-    "security": "PASS",
-    "computer": "PASS",
-    "memory": "PASS"
+  "criteria": {
+   "A01": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\gate-selftest.json",
+    "evidence_type": "UNIT"
+   },
+   "A02": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A03": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A04": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A05": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A06": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A07": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A08": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A09": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A10": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A11": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A12": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
+    "evidence_type": "OPERATOR"
+   },
+   "A13": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A14": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A15": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A16": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A17": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A18": {
+    "status": "PASS",
+    "evidence": "apps/backend/app/agent/policy.py",
+    "evidence_type": "UNIT"
+   },
+   "A19": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A20": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A21": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A22": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\attach-probe.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A23": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A24": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A25": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A26": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A27": {
+    "status": "PASS",
+    "evidence": "artifacts/finance-state.json",
+    "evidence_type": "UNIT"
+   },
+   "A28": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A29": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\scroll-1000.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A30": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
+    "evidence_type": "PRODUCTION"
+   },
+   "A31": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
+    "evidence_type": "PUBLICATION"
+   },
+   "A32": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\exe-identity-1.2.8.json",
+    "evidence_type": "PRODUCTION"
+   },
+   "A33": {
+    "status": "PASS",
+    "evidence": "docs/AI-HANDOFF.md",
+    "evidence_type": "UNIT"
    }
   },
-  "audit_12testers": "PASS (black-box, 3279-char report with CSP/HSTS/X-Frame-Options/TLS)",
-  "scroll_1000": "PASS (1068 events, wheel, keyboard, jump, composer clear)",
-  "network": {
-   "web_search": "PASS",
-   "web_fetch": "PASS",
-   "tor_fetch": "PASS",
-   "tor_search": "EXTERNAL_PROVIDER_BLOCKED on final build (Ahmia GET redirect); PASS on 406c55d9"
-  },
-  "long_task": "PASS offline: 47 calls / 45 files, tools_max=null, files_max=null",
-  "single_task_over_30_minutes": "NOT_PROVEN (clock not altered)"
+  "not_passed": [
+   "A04",
+   "A06",
+   "A07",
+   "A09",
+   "A12",
+   "A14",
+   "A15",
+   "A16",
+   "A17",
+   "A19",
+   "A20",
+   "A21",
+   "A23",
+   "A24",
+   "A26",
+   "A31"
+  ]
  },
- "installed_version": "1.2.8",
- "candidate_version": "1.2.8",
- "product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
- "repository_head": "cfbcbb15589a090d7101e9c1b85eee54bf482d8b",
- "release_gate_status": "PASS 22/22 for installer 60bd31f7… (desktop 1fce3b26…, sidecar e1ca935c…) at product commit a3c00aa; log artifacts/release-gate-1.2.8-a3c00aa.txt",
- "live_acceptance_status": "PASS on the final artifact: LEVEL 7 all 11 checks (same Pod adopted, same task id, new responses/tools/ids, pytest passed, evidence_ok, exactly one COMPLETED) and all five capabilities COMPLETED with independent evidence (research, repair, security, computer, memory). Evidence bound to desktop 1fce3b26…, sidecar e1ca935c…, source digest 81a95f18…, commit a3c00aa.",
- "production_status": "1.2.8 INSTALLED by the gated rollout (verdict UPGRADED): installer 60bd31f7… verified, fresh verified pre-upgrade snapshot, installed desktop 38cb9348… differs from the compiled desktop by exactly 3 Win32-resource bytes (Tauri bundle patch), the installed sidecar is the certified e1ca935c…; /health version 1.2.8; DB integrity ok, FK 0, alembic 0019; counts and content digests unchanged (2 users / 56 chats / 135 messages / 2 memories / 1 project); Start Menu and Desktop shortcuts present.",
- "publication_status": "PUBLISHED: annotated tag v1.2.8 (tag object ded78b7) and branch feature/canalla-1.2.7-overnight (472a019) pushed to the repository now served as github.com/volkrist/canalla-llm (the old alex-llm remote redirects). The updater feed is not deployed (no server credentials); the signed installer remains in the local bundle and its SHA-256 and .sig are recorded in release-manifest-1.2.8.json.",
- "next_execution_step": "Release complete for the certified scope. Remaining NOT_TESTED/PARTIAL criteria are listed in acceptance_matrix; the next engineering slice is Tor search/browser through the product, native Windows Computer Use, tool provisioning, a >30-minute >50-call >20-file task, LIVE compaction, real-model attachments, and the full model-driven audit.",
- "history_note": "The steps below are the 1.2.7 history and keep their original statuses. They are not evidence for 1.2.8.",
+ "current_finance": {
+  "source": "artifacts\\finance-state.json",
+  "read_at": "2026-12-07T22:09:29+00:00",
+  "balance_usd": "1.4476425701",
+  "pods_active": 0,
+  "volumes": [
+   {
+    "id": "uwgeaie5b0",
+    "name": "orcarouter-storage",
+    "size_gb": 50,
+    "type": "STANDARD",
+    "datacenter": null
+   },
+   {
+    "id": "y92bt25ru8",
+    "name": "orcarouter-storage-mo1",
+    "size_gb": 50,
+    "type": "STANDARD",
+    "datacenter": null
+   }
+  ],
+  "storage_per_hour_usd": "0.009722",
+  "max_hourly_price_usd": "2.19",
+  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)"
+ },
+ "production_status": {
+  "installed_version": "1.2.8",
+  "health": {
+   "status": "ok",
+   "provider": "llamacpp",
+   "llm_ready": false,
+   "product": "alex-llm",
+   "version": "1.2.8",
+   "build": {
+    "version": "1.2.8",
+    "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
+    "backend_exe_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+    "source_files": 171
+   },
+   "runtime_protocol_version": 1,
+   "instance": "f014f047380a899e948791981b62ed23"
+  },
+  "data_preserved": true,
+  "alembic": "0019",
+  "integrity": "ok",
+  "foreign_key_violations": 0,
+  "verdict": "UPGRADED"
+ },
+ "publication_status": {
+  "source": "artifacts\\acceptance-127\\live\\publication.json",
+  "steps": {
+   "SOURCE_PUSHED": {
+    "ok": true,
+    "status": "PUSHED",
+    "detail": {
+     "local": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0",
+     "remote": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0"
+    }
+   },
+   "TAG_PUBLISHED": {
+    "ok": true,
+    "status": "PUSHED",
+    "detail": {
+     "ref": "ded78b7e2800d8a2e2692c57d0cab9bf8b168ba9\trefs/tags/v1.2.8"
+    }
+   },
+   "GITHUB_RELEASE_CREATED": {
+    "ok": true,
+    "status": "PUBLISHED",
+    "detail": {
+     "url": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.8",
+     "assets": [
+      "Canalla.LLM_1.2.8_x64-setup.exe",
+      "Canalla.LLM_1.2.8_x64-setup.exe.sig",
+      "RELEASE_NOTES-1.2.8.md",
+      "SHA256SUMS",
+      "release-manifest-1.2.8.json"
+     ]
+    }
+   },
+   "INSTALLER_ASSET_PUBLISHED": {
+    "ok": true,
+    "status": "PUBLISHED",
+    "detail": {
+     "name": "Canalla.LLM_1.2.8_x64-setup.exe",
+     "size": 94925347,
+     "digest": "sha256:60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9"
+    }
+   },
+   "SIGNATURE_ASSET_PUBLISHED": {
+    "ok": true,
+    "status": "PUBLISHED",
+    "detail": {
+     "name": "Canalla.LLM_1.2.8_x64-setup.exe.sig",
+     "size": 424,
+     "digest": "sha256:659e25968ac1a9095da788e1f2df189abed53989c02e7454d23f1e9ae53ba3fd"
+    }
+   },
+   "DOWNLOAD_VERIFIED": {
+    "ok": true,
+    "status": "VERIFIED",
+    "detail": {
+     "sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+     "expected_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+     "bytes": 94925347,
+     "signature_verified": true,
+     "key_id_matches": true,
+     "trusted_comment": "trusted comment: timestamp:1796651849\tfile:Canalla LLM_1.2.8_x64-setup.exe"
+    }
+   },
+   "UPDATER_FEED_PUBLISHED": {
+    "ok": false,
+    "status": "NOT_PUBLISHED",
+    "detail": {
+     "http_status": 204,
+     "served_version": null,
+     "note": "the feed answers but does not offer 1.2.8"
+    }
+   },
+   "UPDATE_FLOW_VERIFIED": {
+    "ok": false,
+    "status": "BLOCKED_EXTERNAL",
+    "detail": {
+     "reason": "the live feed serves 1.2.6 and offers no 1.2.8 update; publishing a new feed entry requires server-side deployment access"
+    }
+   }
+  },
+  "assets_complete": true,
+  "tag_exists": true,
+  "note": null
+ },
+ "updater_status": {
+  "feed": "NOT_PUBLISHED",
+  "key_id": "9B328EFF111D1FB2",
+  "signature_required": true
+ },
  "open_defects": [
   {
-   "id": "D01",
-   "status": "FIXED_IN_HARNESS",
-   "what": "shared-mode manual_disconnect latch blocked a new chat message",
-   "resolution": "The latch is the owner's rule (a Stop lasts until an explicit Start) and is preserved. The root cause of the six zero-tool tasks was the batch driver: it stopped a Pod through /compute/stop and then sent the next scenario without Start. capabilities_gui.ensure_compute now presses the explicit Start first.",
-   "evidence": [
-    "apps/backend/tests/test_127_demand_latch.py",
-    "apps/backend/tests/test_cloud_demand.py::test_a_manual_stop_is_not_undone_by_a_new_chat"
-   ]
-  },
-  {
-   "id": "D02",
-   "status": "FIXED",
-   "what": "harness stopped a progressing task at 600 s",
-   "resolution": "wait_terminal is progress-aware: a real MODEL_RESPONSE/TOOL_RESULT/VERIFY_PASSED/FILE_CHANGED/COMPACTION extends the observation window; only a lack of progress ends it, and termination_source=HARNESS is recorded separately from a product terminal state.",
-   "evidence": [
-    "artifacts/acceptance-127/live/capabilities_gui.py"
-   ]
-  },
-  {
-   "id": "D03",
-   "status": "FIXED",
-   "what": "evidence ledger must replace a failed requirement only by the same key",
-   "resolution": "EvidenceLedger.ok is per (kind, target); a green re-check retires only its own failure; CHECK_INVALID/CHECK_REFUSED stay in history but are not requirements; verification.requirements exposes the current set.",
-   "evidence": [
-    "apps/backend/app/agent/evidence.py",
-    "apps/backend/tests/test_127_agent_core.py"
-   ]
-  },
-  {
-   "id": "D04",
-   "status": "FIXED",
-   "what": "memory scenario artifact/verdict inconsistency (F05)",
-   "resolution": "The memory profile derives its artifact status from its own restart/codename result, so artifact_check_status and scenario_verdict can no longer disagree.",
-   "evidence": [
-    "apps/backend/tests/test_127_acceptance_contract.py"
-   ]
-  },
-  {
-   "id": "D05",
-   "status": "FIXED",
-   "what": "replay detection needs operation digests, not only ids",
-   "resolution": "audit_operations classifies duplicate ids, repeated reads, repeated side effects (same tool+args+result with no file change between) and legitimate reverifications.",
-   "evidence": [
-    "artifacts/acceptance-127/live/scenario_contract.py"
-   ]
-  },
-  {
-   "id": "D06",
-   "status": "FIXED",
-   "what": "build binding must name the explicit installer and separate product/evidence commits",
-   "resolution": "load_build takes an explicit installer (or CANALLA_INSTALLER), checks that it exists and carries the certified version, and records product_commit separately from the evidence commit. The gate no longer uses HEAD as the product commit.",
-   "evidence": [
-    "artifacts/acceptance-127/live/scenario_contract.py",
-    "artifacts/acceptance-127/live/rollout_gate.py"
-   ]
-  },
-  {
-   "id": "D07",
-   "status": "FIXED",
-   "what": "Resume ToolLimits must carry the same effective policy",
-   "resolution": "effective_limits in app/tools/policy.py is the single policy used by chat_stream and continue_task; unlimited lifts search/fetch/page/local/Tor task quotas while keeping per-operation bounds, depth/candidate bounds and provider rate limits.",
-   "evidence": [
-    "apps/backend/app/tools/policy.py",
-    "apps/backend/app/tools/local/continue_task.py",
-    "apps/backend/tests/test_127_effective_limits.py"
-   ]
-  },
-  {
-   "id": "D08",
-   "status": "FIXED",
-   "what": "compaction may exceed the physical window; tail ordering incomplete",
-   "resolution": "summarise honours window_tokens - reserve_tokens, keeps the system message once, keeps only complete assistant/multi-tool blocks, has no 80-requirement cap, and records physical_overflow instead of silently truncating the request.",
-   "evidence": [
-    "apps/backend/app/tools/local/compaction.py",
-    "apps/backend/tests/test_127_compaction.py"
-   ]
-  },
-  {
-   "id": "D09",
-   "status": "FIXED",
-   "what": "rollback rehearsal uses text surrogate EXE; rollout defaults are 1.2.7",
-   "resolution": "rollout-1.2.7.ps1 takes a release manifest, selects the rollback point by installed version and verified hashes, creates a fresh verified point before Apply and fails closed; rollback-rehearsal.ps1 restores real PE binaries and a real-schema WAL-consistent database, then launches the restored sidecar and checks its own /health version.",
-   "evidence": [
-    "artifacts/acceptance-127/rollout-1.2.7.ps1",
-    "artifacts/acceptance-127/staging/rollback-rehearsal.ps1",
-    "artifacts/acceptance-127/staging/rollback-rehearsal.json"
-   ]
-  },
-  {
-   "id": "D10",
-   "status": "NOT_TESTED",
-   "what": "attachment content with the real model was not exercised; the native panel lifecycle is proven"
-  },
-  {
-   "id": "D11",
-   "status": "NOT_PROVEN",
-   "what": "Tor search/browser, native Windows Computer Use, tool provisioning, long task, LLM attachments and the full model-driven audit remain not tested on the final artifact"
-  },
-  {
-   "id": "D12",
+   "id": "PUB-UPDATER-FEED",
    "status": "BLOCKED_EXTERNAL",
-   "what": "Gateway generation cap not deployed; no server credentials"
-  },
-  {
-   "id": "D13",
-   "status": "PARTIAL",
-   "what": "A01-A33: core acceptance (A02/A03/A08/A10/A11/A13/A25/A28/A30) passes on the final artifact; A04/A12/A24 are PARTIAL; the remaining LIVE criteria are listed as NOT_TESTED"
-  },
-  {
-   "id": "D14",
-   "status": "FIXED",
-   "what": "evidence did not identify the backend that actually answered",
-   "resolution": "/health now publishes the sidecar's non-secret build stamp (version, source digest, exe hash); every scenario records it and the contract refuses a mismatch.",
-   "evidence": [
-    "apps/backend/app/packaging.py",
-    "apps/backend/app/main.py",
-    "artifacts/acceptance-127/live/capabilities_gui.py"
-   ]
+   "reason": "NOT_PUBLISHED"
   }
  ],
- "steps_1_2_7": [
-  {
-   "id": "BASELINE",
-   "name": "Restore the real state and rebuild this worktree's toolchain",
-   "status": "PASS",
-   "evidence": "ozone-daisy was detached at v1.2.0; moved to 8428fc7 and branched feature/canalla-1.2.7-overnight; Python 3.12.9 venv from requirements.lock; targeted suite 70 passed"
-  },
-  {
-   "id": "STAGING",
-   "name": "Real Canalla window on an isolated data root",
-   "status": "PASS",
-   "evidence": "release alex-llm.exe with its own data root, device dir, credential target, ports and workspace; owner registration, streamed markdown, copy button"
-  },
-  {
-   "id": "STAGING-TASK",
-   "name": "TaskDesk through the window's own tool loop",
-   "status": "PASS",
-   "evidence": "task 35e037cd: COMPLETED, 4 real files, real pytest (.pytest_cache), verification.tests=passed, 2 independent checks, panel Завершено"
-  },
-  {
-   "id": "STAGING-RECOVERY",
-   "name": "Backend killed mid-task and resumed from the window",
-   "status": "PASS",
-   "evidence": "task 40022d76: backend PID killed and confirmed dead, panel itself showed Прервано + Resume (no manual reload), same task id, COMPLETED, tests passed"
-  },
-  {
-   "id": "ALWAYS-READY",
-   "name": "Backend killed during boot",
-   "status": "PASS",
-   "evidence": "boot race: backend child killed during startup, window showed the honest error with Повторить запуск, then finished booting by itself; composer ready in 64.7 s"
-  },
-  {
-   "id": "NEGATIVES",
-   "name": "LEVEL 7 negative scenarios",
-   "status": "PASS",
-   "evidence": "18-row matrix mapped to tests; test_127_step_accounting (4) and test_127_level7_negative_matrix (4: corrupt checkpoint, double resume, finished resume, observation); backend suite green"
-  },
-  {
-   "id": "FIX-LEASE",
-   "name": "Compute lease contention no longer kills a generation",
-   "status": "PASS",
-   "evidence": "operation(wait_seconds) with a 12 s bounded default; monitor keeps 0; 7 tests in tests/test_127_compute_lease.py"
-  },
-  {
-   "id": "FIX-EMPTY",
-   "name": "A failed turn never stores an empty assistant message",
-   "status": "PASS",
-   "evidence": "typed failure text in chat_stream; 4 tests; verified in the real window: stored row status=error content=Ответ модели прервался…"
-  },
-  {
-   "id": "FIX-FILES",
-   "name": "Process tools count the files they really changed",
-   "status": "PASS",
-   "evidence": "workspace_diff snapshot; 11 tests; executor glue returns files_source=workspace_diff"
-  },
-  {
-   "id": "FIX-RECOVERY",
-   "name": "Recovery no longer kills its own slow boot",
-   "status": "PASS",
-   "evidence": "beb449b: escalation to restart requires an error state; live-verified by 2485c5ab restarting itself with a different pid and keeping the pod"
-  },
-  {
-   "id": "STAGING-HEAD",
-   "name": "Desktop staging at the fixed HEAD",
-   "status": "PASS",
-   "evidence": "gui-d-check chat/down/back; gui-task 4 files counter 4 + honest failure panel; gui-recovery killed pid 24080, same task id, resume; gui-restore history restored"
-  },
-  {
-   "id": "LIVE",
-   "name": "Real Qwen, kill, restart, resume",
-   "status": "PASS",
-   "evidence": "task 12f53b3f-9930-4203-9a41-0ec2887ae9ff on pod 6vqfkqphx62iks (NVIDIA A100 80GB PCIe $2.09/h, US-MO-1, real Qwen orcarouter-qwen38-27b-q5km): 2 executed TOOL_RESULTs, then backend PID 8240 killed (old_pid_gone, dead instant), a different PID 15264 came back on the same Pod and the same task id; the GUI Resume was accepted; after it 5 new MODEL_RESPONSE, 3 new TOOL_RESULT, 3 new tool_call_id (WdxKzqbWD9IsXBimkxficDFfTnzlyEu8, 2U6qtA8lKB59pkkI5nqQUM8MoekaXuP3, d9HkICCzbGhp8T9VdlUOpl9fYQSVo7Ir), real pytest passed, evidence_ok, exactly one COMPLETED; independent verify_chain PASS on 10 checks; Pod stopped by the product and GET /v2/pods is []"
-  },
-  {
-   "id": "LIVE-CAPACITY",
-   "name": "Both datacenters and both Network Volumes",
-   "status": "PASS",
-   "evidence": "US-TX-3/uwgeaie5b0 50 GB and US-MO-1/y92bt25ru8 50 GB confirmed; TX-3 has no compatible stock, MO-1 books L40S in short windows"
-  },
-  {
-   "id": "ARTIFACT",
-   "name": "Installer at the built commit",
-   "status": "PASS",
-   "evidence": "rebuilt from 479b1bd: setup.exe sha256 393d396d… 95 291 567 B, alex-llm.exe ac2231b4…, sidecar 91fcc90d…, updater key 9B328EFF111D1FB2; verify-artifact 8/8 PASS; candidate release gate 22/22 PASS (0 FAIL, 0 BLOCKED)"
-  },
-  {
-   "id": "GATE-ARTIFACT",
-   "name": "The artifact check means what it says",
-   "status": "PASS",
-   "evidence": "artifact.commit now compares packaged paths (apps/ minus tests, build outputs, deps and the separate gateway) instead of raw HEAD equality; 3 regression tests; self-test PASS; verify-artifact 8/8"
-  },
-  {
-   "id": "CLEAN-INSTALL",
-   "name": "NSIS install on a genuinely clean Windows",
-   "status": "PASS",
-   "evidence": "VirtualBox Canalla-127-Acceptance: fresh Windows 11 Enterprise Evaluation 26100 (no programme, no data root, 0 registry entries); installer fetched by SHA-256 into the guest; exit 0; v1.2.7; registry + shortcut + Start Menu; health ok; DB created; window 'Canalla LLM'; owner onboarding reached the workspace; restart kept the database; uninstall removed the programme and registry, preserved the data root, left no process"
-  },
-  {
-   "id": "LEGACY-MONITOR",
-   "name": "The legacy GPU monitor is fixed and fenced",
-   "status": "PASS",
-   "evidence": "NameError rdir in automatic_live() fixed; paid pass needs CANALLA_LEGACY_MONITOR=1; 5 tests; Task Scheduler entry Disabled"
-  },
-  {
-   "id": "FIX-FINANCE",
-   "name": "The finance report survives a day with no GPU spend",
-   "status": "PASS",
-   "evidence": "sum() over an empty generator returned int 0 and crashed .quantize() on the first day without billing rows; day_total() now always returns Decimal; 3 tests in apps/backend/tests/test_127_finance_now.py"
-  },
-  {
-   "id": "FINANCE-POLICY",
-   "name": "One authorized policy instead of three sets of limits",
-   "status": "PASS",
-   "evidence": "finance_policy.py enforces $2.19/h, $2.00 per task, $7.00 series, $8.50 reserve and one Pod; preflight/arming/gate import it; 7 tests incl. the exact $0.616220339 shortfall; level7_gui applies the preference through PUT /compute/preferences and fails closed; golive now prices the manifest's A100 instead of an unbookable catalogue A40"
-  },
-  {
-   "id": "FIX-HEALTH",
-   "name": "/health is a liveness answer, not a model probe",
-   "status": "PASS",
-   "evidence": "LlamaCppProvider.health() returns a cached _ready and refreshes in the background (READY_TTL_SECONDS=2.0, single-flight, never raises); status() keeps the fresh probe. Root cause of the ~50 s restart loop: the 400 ms desktop probe raced a 5 s model probe, so the supervisor killed a healthy backend. 4 tests in tests/test_127_health_liveness.py; free repro repro-loop.json: one kill, exactly one restart, 330 s stable; supervisor-trace.json: in the live window the backend stayed up 1098 s (18.3 min) with an active generation, and both watchdog_restart events are real child exits (the harness kill at 04:08:28 and the end of the run at 04:26:52), never a health verdict"
-  },
-  {
-   "id": "BUILD-GATEWAY-ENV",
-   "name": "A cached compile can no longer ship an EXE without the Gateway URL",
-   "status": "PASS",
-   "evidence": "build.rs now emits cargo:rerun-if-env-changed=ALEX_GATEWAY_URL; the 1.2.0 defect (bundled EXE without the bare Gateway URL) cannot recur silently. Verified by a full cargo clean -p alex-llm + npx tauri build of the release binary"
-  },
-  {
-   "id": "REBUILD-SIGNED",
-   "name": "Rebuilt and re-signed the 1.2.7 installer from the fixed code",
-   "status": "PASS",
-   "evidence": "sidecar + staged runtime + npx tauri build + sign-production.ps1 (key id 9B328EFF111D1FB2, password read from Credential Manager, never printed); SHA256SUMS-1.2.7.txt updated; Authenticode WAIVED_BY_OWNER"
-  },
-  {
-   "id": "FINANCE-POLICY-ONCE",
-   "name": "One money policy even in the read-only finance report",
-   "status": "PASS",
-   "evidence": "finance_now.py carried its own RESERVE = 8.50 and priced GPU hours at 1.09 after the owner waived the reserve and authorized 2.19; it now imports RESERVE_USD / MAX_HOURLY_PRICE_USD from finance_policy. Regression test added, 4 tests in tests/test_127_finance_now.py"
-  },
-  {
-   "id": "CLEAN-INSTALL-REBUILT",
-   "name": "The rebuilt installer installs, runs and uninstalls on a clean Windows",
-   "status": "PASS",
-   "evidence": "clean2-result.json / clean2.log: uninstall the leftover build, install 393d396d…, health ok 1.2.7, restart keeps the database, uninstall leaves 0 registry entries and 0 processes, data root preserved, Gateway URL present in the installed EXE, no autostart value created"
-  },
-  {
-   "id": "FIX-LOCK",
-   "name": "An interrupted task releases its workspace lock",
-   "status": "PASS",
-   "evidence": "recover_interrupted and sweep_stalled now release the locks of exactly the tasks they interrupt (a paused/waiting task keeps its reservation). Found on 26 Nov 2026 when a task interrupted by the previous session blocked the whole LEVEL 7 run in WAITING_WORKSPACE forever. 5 tests in tests/test_127_workspace_lock_reclaim.py"
-  },
-  {
-   "id": "REBUILD-2",
-   "name": "Installer rebuilt from the lock fix, with the Gateway URL baked",
-   "status": "PASS",
-   "evidence": "sidecar 23629169 B sha256 6314b3b0…, source_digest a527c701…; setup.exe 95309216 B sha256 43c05459…; updater key 9B328EFF111D1FB2; the first rebuild lacked the Gateway URL (ALEX_GATEWAY_URL was not set) and verify-artifact caught it, so it was rebuilt with the variable set"
-  },
-  {
-   "id": "CLEAN-REBUILT-2",
-   "name": "The shipped installer installs, runs and uninstalls on the clean VM",
-   "status": "PASS",
-   "evidence": "clean2-result.json: clean guest, install exit 0, installed sidecar 6314b3b0…, Gateway URL in the installed bytes, /health ok 1.2.7, restart keeps the database, uninstall leaves 0 registry entries and 0 processes, data root preserved"
-  },
-  {
-   "id": "FIX-APPROVAL-DIALOG",
-   "name": "«Разрешить один раз» really answers and the panel closes",
-   "status": "PASS",
-   "evidence": "ToolActivity marked the decision from the POST response and hid the answered row immediately, so the panel no longer waits for a poll. The confirm route is idempotent for an answered allow (200 already:true) instead of 409, and the API surfaces the typed code instead of 'Ошибка запроса (409)'. e2e/permissions.spec.ts: 2 real-browser flows pass, including the worst case where the run list keeps reporting waiting_confirmation."
-  },
-  {
-   "id": "PERMISSIONS-MODEL",
-   "name": "A saved choice is a scoped, revocable rule — not a blanket yes",
-   "status": "PASS",
-   "evidence": "permissions.py + migration 0018: rule = (user, normalised workspace, exact tool, target host); CRITICAL, other workspace, other tool and another host never inherit it; revoke keeps the row and applies immediately. A parked task is resumed (READY + auto_continue) when no live turn consumed the approval in 3 s, and the exact payload is granted to it once for 15 min. 19 tests in tests/test_127_permissions.py."
-  },
-  {
-   "id": "AUTONOMY-MODES",
-   "name": "Three persisted modes and GPU auto-start in Settings",
-   "status": "PASS",
-   "evidence": "autonomy_mode ask/remember/trusted in tool_preferences is read by the executor and its revalidation (ask ignores saved rules immediately); trusted moves computer_mode; ComputePreferences.auto_start skips the click but records the same last_confirmed_* audit as a click. Settings → «Автономность и разрешения» lists rules, revokes one or all, edits the price/session/auto-stop bounds and shows the deployment's volumes read-only. e2e/settings-permissions.spec.ts passes."
-  },
-  {
-   "id": "TESTS-FREE-2",
-   "name": "Every free suite on the final tree",
-   "status": "PASS",
-   "evidence": "backend 1306 passed, 4 skipped (12 migration-head pins updated to 0018, the T4L end-to-end and two confirmation contract tests updated); gateway 262; Rust 137 passed, 2 ignored; Vitest 334; Playwright 28 (incl. the 3 new); ruff check and ruff format --check clean; prettier clean; tsc clean; vite build ok"
-  },
-  {
-   "id": "GATE-3",
-   "name": "The rebuilt installer against the final product code",
-   "status": "PASS",
-   "evidence": "sidecar bfa25f00… source_digest 9199732a…; setup.exe 95313307 B sha256 7ece3315…; updater key 9B328EFF111D1FB2; verify-artifact 8/8; candidate gate 22/22 with 0 FAIL and 0 BLOCKED (cargo present), log artifacts/release-gate-1.2.7-75e6987.txt"
-  },
-  {
-   "id": "CLEAN-VM-3",
-   "name": "The final artifact on the clean Windows 11 VM",
-   "status": "PASS_WITH_ONE_UNPROVEN_STEP",
-   "evidence": "install exit 0, installed exe f58c2cde… v1.2.7, installed sidecar bfa25f00… (same as the build), Gateway URL in the installed bytes, registry + shortcut + Start Menu, first-run /health ok 1.2.7 with the real 0017 -> 0018 migration and a pre-upgrade backup, uninstall exit 0 with 0 registry entries and 0 leftover processes and the data root preserved. The force-kill relaunch step saw no /health inside the harness window and is NOT_PROVEN (clean2-result.json); the counter-evidence is relaunch-diag.ps1 (packaged backend healthy in 4 s after a force-kill) and always-ready.mjs in the gate."
-  },
-  {
-   "id": "GUI-PERMISSIONS",
-   "name": "The new settings section in the real Tauri window",
-   "status": "PASS",
-   "evidence": "permissions_gui.py over CDP on the shipped bundle (staged binary 71467131…): the section renders, remember -> ask -> remember each read back from GET /tools/preferences, GPU auto_start False -> True read back from GET /compute/preferences, the volume note comes from the deployment policy; screenshot permissions-gui-result.png, result JSON alongside"
-  },
-  {
-   "id": "GATE-4",
-   "name": "Release gate on the shipped installer, after the session start",
-   "status": "PASS",
-   "evidence": "22 steps, 0 FAIL, 0 BLOCKED on Canalla LLM_1.2.7_x64-setup.exe sha256 94ce9ddf… (artifacts/release-gate-1.2.7-e40c373.txt); Playwright 28/28 standalone."
-  },
-  {
-   "id": "HOST-RELAUNCH",
-   "name": "Native-host force-kill and relaunch, no VM",
-   "status": "PASS",
-   "evidence": "HOST_RELAUNCH_PASS: healthy in ~10 s, sidecar gone in 0.1 s after a force-kill, relaunch healthy in 7 s, third launch in 7 s, migration ran once, 4 backup files (artifacts/acceptance-127/clean-install/host-relaunch.log)."
-  },
-  {
-   "id": "MIGRATION-REHEARSAL",
-   "name": "0016 -> 0018 on a copy of production",
-   "status": "PASS",
-   "evidence": "Copy sha256 5a4c3e7f…; 120/120 messages and 54/54 chats identical row by row; 2 users, 30 tasks, 1 project, 2 memories; integrity ok; fk 0; second start does not re-migrate (artifacts/acceptance-127/migration-rehearsal.json)."
-  },
-  {
-   "id": "ROLLBACK-POINT",
-   "name": "A verified 1.2.6 rollback point",
-   "status": "PASS",
-   "evidence": "%LOCALAPPDATA%\\Alex LLM\\rollback-1.2.6\\20261128T105003Z: data/alex.db sha256 5a4c3e7f… with verified counts, program copy of 1.2.6 (21b50e46…), manifest.json; local only, never committed."
-  },
-  {
-   "id": "LIVE-STAGE-FIX",
-   "name": "Live staging starts healthy again",
-   "status": "PASS",
-   "evidence": "launch-stage Stop-Stage now stops `python -m app.runtime_entry` too, auto_live runs the launcher from the repo root; live-start-check.json: -Live healthy in 7.6 s, no Pod, 0 pods in GET /v2/pods, GPU spend today $0."
-  },
-  {
-   "id": "FIX-RUNS-VISIBILITY",
-   "name": "A run created outside the window's stream reaches the open chat",
-   "status": "PASS",
-   "evidence": "useChat re-reads /tools/runs every 5 s for the open chat (visible window, no live stream, digest-guarded); e2e/permissions.spec.ts gains a late-run case; Vitest/tsc/prettier clean; Playwright permissions spec 3/3. Found because a parked task resumed by the backend could wait in WAITING_CONFIRMATION with no dialog on screen."
-  },
-  {
-   "id": "PERMISSIONS-HOST-E2E",
-   "name": "The permission dialog chain in the real Tauri window",
-   "status": "PASS",
-   "evidence": "permissions-e2e-host.json: allow-once closes the dialog, completes the tool and writes the file; remember on a run without a workspace runs the tool, stores no rule and says so honestly; the next call asks again; cancel writes nothing."
-  },
-  {
-   "id": "PERMISSIONS-TASK-E2E",
-   "name": "Task-scoped remember, autonomy and revocation",
-   "status": "PASS",
-   "evidence": "permissions-task-e2e.json: task A asks once per remembered tool (write_file, create_directory) and completes; task B in a new chat asks for neither and completes; revoking brings the dialogs back; a trusted workspace completes with 12 tool calls and 0 dialogs."
-  },
-  {
-   "id": "HOST-DUPLICATE-EXECUTOR",
-   "name": "One device must have one host executor",
-   "status": "PASS",
-   "evidence": "host_result_unknown came from running alex-host-loop.exe next to the window's own Computer service on the same device credential; stopping the extra loop made every task complete. Harness fault, not a product defect; documented so the next run does not repeat it."
-  },
-  {
-   "id": "GATE-5",
-   "name": "The rebuilt installer, gated and signed",
-   "status": "PASS",
-   "evidence": "Built from 279145f with ALEX_GATEWAY_URL baked in; signer key 9B328EFF111D1FB2; verify-artifact 8/8; full candidate gate 22 steps, 0 FAIL, 0 BLOCKED on sha256 42716e4c… (artifacts/release-gate-1.2.7-279145f.txt). The gate must be launched with the backend venv interpreter; the system Python 3.14 has neither ruff nor a compatible FastAPI."
-  },
-  {
-   "id": "PERMISSIONS-FINAL-BINARY",
-   "name": "Both permission harnesses on the artifact's own binary",
-   "status": "PASS",
-   "evidence": "Staged alex-llm.exe cd86b0e3… (the 279145f build): explicit-run chain PASS, and the task chain PASS - task A one dialog per remembered tool, task B none, revocation asks again, trusted workspace 12 tool calls with 0 dialogs."
-  },
-  {
-   "id": "ROLLBACK-POINT-2",
-   "name": "A fresh, restore-tested rollback point",
-   "status": "PASS",
-   "evidence": "Production bytes had changed since 10:50Z (content identical: 2 users, 54 chats, 120 messages, 30 tasks, 1 project, 2 memories). New point 20261128T153124Z: alex.db sha256 5ebc948e… created through SQLite's online backup API, verified counts, 1.2.6 program copy 21b50e46…; rollback-restore-check.json copies it elsewhere, opens it and gets the same counts, integrity ok, fk 0, alembic 0016."
-  },
-  {
-   "id": "UNLIMITED-TASKS",
-   "name": "A task no longer stops at 40 calls / 20 files / 30 minutes",
-   "status": "PASS",
-   "evidence": "Migration 0019 makes the task budgets nullable; NULL means no fixed limit. Settings exposes all four limits with a 'no fixed limit' switch; status prints real counts; the resumed turn no longer re-caps at 40. Real window, long_task_e2e.json: 47 tool calls, 45 files, COMPLETED, tools_max/files_max/seconds_max all null. Backend 1318 passed / 4 skipped."
-  },
-  {
-   "id": "CATEGORY-PERMISSIONS",
-   "name": "One approval covers a category of ordinary action",
-   "status": "PASS",
-   "evidence": "tool_permissions.kind (0019) + category_of + covering_rule. The same long run answered one 'write' category and 46 write/create calls ran without another dialog; SENSITIVE, CRITICAL, credential and system actions never inherit a category rule; a cwd outside the workspace is refused."
-  },
-  {
-   "id": "PATH-ERRORS-AND-MODES",
-   "name": "Path refusals say why; file access is an explicit owner mode",
-   "status": "PASS",
-   "evidence": "path_not_absolute / path_parent_traversal / path_unc / path_invalid replace one generic sentence; access_mode workspace|selected|all_user_files persists in tool_preferences and widens only ordinary actions. Tests in test_127_unlimited_limits.py; all_user_files still refuses SENSITIVE."
-  },
-  {
-   "id": "TOR-SEARCH-DEFAULT",
-   "name": "Tor Search is configured instead of saying 'not configured'",
-   "status": "PASS (unit) / NOT_TESTED (live Tor)",
-   "evidence": "A lawful default provider (Ahmia, SOCKS5h only) replaces the empty list; an operator file or an explicit env list still wins. The live Tor request was not executed in this block."
-  },
-  {
-   "id": "EVENT-HISTORY-SCROLL",
-   "name": "A long event history scrolls in its own panel",
-   "status": "PASS",
-   "evidence": "Max-height, own scrollbar, keyboard focus, auto-scroll only while pinned, and a 'К последнему событию' button; Vitest 334 and the Playwright suite pass."
-  },
-  {
-   "id": "MIGRATION-0019",
-   "name": "0016 -> 0019 on a copy of production",
-   "status": "PASS",
-   "evidence": "migration-rehearsal.json: 135 messages and 56 chats identical row by row, 2 users, 31 tasks, integrity ok, fk 0, second start does not re-migrate, pre-upgrade backup created."
-  },
-  {
-   "id": "GATE-6",
-   "name": "The rebuilt installer for this block",
-   "status": "PASS",
-   "evidence": "Installer sha256 9d094a46479726f22a2e224f0031850001ba41f400ecfe0633c7c151dfba5b62, 94 881 054 B, built from 287c738 with the Gateway URL, signed 9B328EFF111D1FB2; full gate 22/22 (artifacts/release-gate-1.2.7-287c738.txt)."
-  }
- ],
- "acceptance_matrix": [
-  {
-   "id": "A01",
-   "criterion": "strict acceptance contract",
-   "stage": "pre-release engineering",
-   "status": "PROVEN_IN_CODE",
-   "evidence": "strict contract + 46 negative/positive regressions",
-   "evidence_path": "apps/backend/tests/test_127_acceptance_contract.py"
-  },
-  {
-   "id": "A02",
-   "criterion": "autonomous coding",
-   "stage": "model-driven LIVE",
-   "status": "PASS",
-   "evidence": "repair COMPLETED, pytest 3 passed, patch_file",
-   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
-  },
-  {
-   "id": "A03",
-   "criterion": "research",
-   "stage": "model-driven LIVE",
-   "status": "PASS",
-   "evidence": "research COMPLETED, deep_research + 10 fetches, 2 deliverables",
-   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
-  },
-  {
-   "id": "A04",
-   "criterion": "current web search",
-   "stage": "real network",
-   "status": "PARTIAL",
-   "evidence": "search probe 2/3: FastAPI release tag and NVD applicability pass; Python 3.13 typed no_relevant_results (Bing RSS not query-specific, GitHub API rate-limited)",
-   "evidence_path": "artifacts/acceptance-127/live/search-live.json"
-  },
-  {
-   "id": "A05",
-   "criterion": "Tor connection",
-   "stage": "native host",
-   "status": "PROVEN_FREE",
-   "evidence": "real SOCKS5h bootstrap and onion fetch",
-   "evidence_path": "artifacts/acceptance-127/live/tor-live.json"
-  },
-  {
-   "id": "A06",
-   "criterion": "Tor search through the product",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "no model-driven Tor search on the final artifact",
-   "evidence_path": ""
-  },
-  {
-   "id": "A07",
-   "criterion": "Tor browser",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "no model-driven Tor Browser on the final artifact",
-   "evidence_path": ""
-  },
-  {
-   "id": "A08",
-   "criterion": "computer use in a browser",
-   "stage": "model-driven LIVE",
-   "status": "PASS",
-   "evidence": "computer task COMPLETED via browser_gui (14 calls), 8 screenshots + observed.json",
-   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
-  },
-  {
-   "id": "A09",
-   "criterion": "computer use in a native Windows app",
-   "stage": "native host",
-   "status": "NOT_TESTED",
-   "evidence": "native Windows application GUI not driven by the model",
-   "evidence_path": ""
-  },
-  {
-   "id": "A10",
-   "criterion": "autonomous repair",
-   "stage": "model-driven LIVE",
-   "status": "PASS",
-   "evidence": "repair COMPLETED, real pytest",
-   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
-  },
-  {
-   "id": "A11",
-   "criterion": "security review",
-   "stage": "model-driven LIVE",
-   "status": "PASS",
-   "evidence": "security COMPLETED, fixed SQL/secret, report, py_compile",
-   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
-  },
-  {
-   "id": "A12",
-   "criterion": "12testers.store audit",
-   "stage": "real network",
-   "status": "PARTIAL",
-   "evidence": "operator-assisted source audit: 311 files, 6 findings, 75 OSV advisories; model-driven attempt STOPPED by the 40-minute window after 109 calls",
-   "evidence_path": "artifacts/audit-12testers/report.md"
-  },
-  {
-   "id": "A13",
-   "criterion": "memory across restart",
-   "stage": "model-driven LIVE",
-   "status": "PASS",
-   "evidence": "memory survived a forced backend restart and answered the codename",
-   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
-  },
-  {
-   "id": "A14",
-   "criterion": "context compaction",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "no LIVE compaction on the final artifact",
-   "evidence_path": ""
-  },
-  {
-   "id": "A15",
-   "criterion": "long autonomous task (>30 min)",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "no >30-minute single task on the final artifact",
-   "evidence_path": ""
-  },
-  {
-   "id": "A16",
-   "criterion": "more than 50 necessary tool calls",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "no >50-necessary-call task on the final artifact (the audit reached 109 calls but was not completed)",
-   "evidence_path": ""
-  },
-  {
-   "id": "A17",
-   "criterion": "more than 20 files",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "no >20-file task on the final artifact",
-   "evidence_path": ""
-  },
-  {
-   "id": "A18",
-   "criterion": "unlimited and Resume",
-   "stage": "pre-release engineering",
-   "status": "PROVEN_IN_CODE",
-   "evidence": "one effective policy for creation/resume/restart; 5 regressions",
-   "evidence_path": "apps/backend/tests/test_127_effective_limits.py"
-  },
-  {
-   "id": "A19",
-   "criterion": "standing permissions",
-   "stage": "native host",
-   "status": "NOT_TESTED",
-   "evidence": "standing permission categories not exercised end-to-end",
-   "evidence_path": ""
-  },
-  {
-   "id": "A20",
-   "criterion": "file access",
-   "stage": "native host",
-   "status": "NOT_TESTED",
-   "evidence": "production workspace access modes not exercised",
-   "evidence_path": ""
-  },
-  {
-   "id": "A21",
-   "criterion": "tool provisioning",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "no model-driven tool provisioning on the final artifact",
-   "evidence_path": ""
-  },
-  {
-   "id": "A22",
-   "criterion": "attachment lifecycle",
-   "stage": "native host",
-   "status": "PROVEN_FREE",
-   "evidence": "native attach probe ok, 20 cycles",
-   "evidence_path": "artifacts/acceptance-127/live/attach-probe.json"
-  },
-  {
-   "id": "A23",
-   "criterion": "attachment content used by the real model",
-   "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": "attachment content with the real model not run",
-   "evidence_path": ""
-  },
-  {
-   "id": "A24",
-   "criterion": "Pause / Stop / Resume",
-   "stage": "model-driven LIVE",
-   "status": "PARTIAL",
-   "evidence": "backend kill + resume proven (LEVEL 7); user Pause/Stop not in that run",
-   "evidence_path": "artifacts/acceptance-127/live/level7-live.json"
-  },
-  {
-   "id": "A25",
-   "criterion": "LEVEL 7",
-   "stage": "model-driven LIVE",
-   "status": "PASS",
-   "evidence": "LEVEL 7 all 11 checks on the final artifact",
-   "evidence_path": "artifacts/acceptance-127/live/level7-live.json"
-  },
-  {
-   "id": "A26",
-   "criterion": "independent GPU lifecycle",
-   "stage": "model-driven LIVE",
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "Gateway generation cap not deployed; no server credentials; direct-mode Pod is stopped on Quit and by the idle policy",
-   "evidence_path": ""
-  },
-  {
-   "id": "A27",
-   "criterion": "backup and migration",
-   "stage": "pre-release engineering",
-   "status": "PROVEN_FREE",
-   "evidence": "pre-upgrade snapshot created and verified by Apply; backup suite green",
-   "evidence_path": "artifacts/acceptance-127/rollout-apply.json"
-  },
-  {
-   "id": "A28",
-   "criterion": "rollback",
-   "stage": "native host",
-   "status": "PASS",
-   "evidence": "real rollback: installed_exe_hash_mismatch restored real 1.2.7 binaries and DB (health 1.2.7); rehearsal with real PE + real DB + restored sidecar health",
-   "evidence_path": "artifacts/acceptance-127/staging/rollback-rehearsal.json"
-  },
-  {
-   "id": "A29",
-   "criterion": "interface and long history",
-   "stage": "native host",
-   "status": "NOT_TESTED",
-   "evidence": "1000+ event history and composer interactions not re-run on the installed build",
-   "evidence_path": ""
-  },
-  {
-   "id": "A30",
-   "criterion": "installed product",
-   "stage": "post-rollout",
-   "status": "PASS",
-   "evidence": "1.2.8 installed, /health 1.2.8, data preserved, shortcuts",
-   "evidence_path": "artifacts/acceptance-127/rollout-apply.json"
-  },
-  {
-   "id": "A31",
-   "criterion": "publication",
-   "stage": "publication",
-   "status": "PASS",
-   "evidence": "tag v1.2.8 + branch push; remote refs verified",
-   "evidence_path": "artifacts/agent-state.json"
-  },
-  {
-   "id": "A32",
-   "criterion": "cleanup",
-   "stage": "final cleanup",
-   "status": "PASS",
-   "evidence": "staging trees removed; installed app and production data kept; evidence copied under artifacts/",
-   "evidence_path": "artifacts/acceptance-127/live/workspace-1.2.8"
-  },
-  {
-   "id": "A33",
-   "criterion": "VM interactions = 0",
-   "stage": "all stages",
-   "status": "PROVEN_BY_POLICY",
-   "evidence": "no VM tool was started or queried",
-   "evidence_path": "docs/AI-HANDOFF.md"
-  }
- ]
+ "current_phase": "FINAL_COMPLETION",
+ "pending_source_changes": {
+  "source_ahead_of_installed": false,
+  "files": [],
+  "shipping_version": null,
+  "why": null
+ },
+ "next_execution_step": "Close the criteria that the matrix reports as PARTIAL/NOT_TESTED, then publish and verify the release assets.",
+ "state_machine": "NOT_RELEASED_VERIFIED"
 }

@@ -1,0 +1,465 @@
+"""One canonical project state, generated from facts and validated for contradictions.
+
+The file this replaces carried `installed_version = 1.2.8` next to `production.installed_version =
+1.2.7`, a stale `head`, an old release SHA and a historical balance — and still said `RELEASED`.
+A human could read the contradiction; a program could not.
+
+This script has one authority per fact:
+
+* repository head and product commit      -> git and the release manifest
+* installed version and hashes            -> the installed files and the rollout result
+* money                                   -> `artifacts/finance-state.json` with its `read_at`
+* acceptance                              -> `artifacts/acceptance-127/live/gate-current.json`
+* publication                             -> the publication artifact (or typed absence)
+
+    python scripts/agent_state.py --write
+    python scripts/agent_state.py --validate
+    python scripts/agent_state.py --json
+
+Exit 0 = written and self-consistent, 2 = a contradiction was found (nothing is written), 1 = the
+builder could not read a required source.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[1]
+STATE = REPO / "artifacts" / "agent-state.json"
+HISTORY = REPO / "artifacts" / "history"
+FINANCE = REPO / "artifacts" / "finance-state.json"
+MANIFEST = REPO / "artifacts" / "acceptance-127" / "release-manifest-1.2.8.json"
+GATE = REPO / "artifacts" / "acceptance-127" / "live" / "gate-current.json"
+PUBLICATION = REPO / "artifacts" / "acceptance-127" / "live" / "publication.json"
+ROLLOUT = REPO / "artifacts" / "acceptance-127" / "rollout-apply.json"
+BASELINE = REPO / "artifacts" / "acceptance-127" / "production-baseline.json"
+
+CRITERIA_REQUIRED_KEYS = {
+    "current_repository_head",
+    "current_product_commit",
+    "installed_version",
+    "installed_build_identity",
+    "candidate_version",
+    "candidate_build_identity",
+    "historical_release",
+    "current_acceptance_matrix",
+    "current_finance",
+    "production_status",
+    "publication_status",
+    "updater_status",
+    "open_defects",
+    "current_phase",
+    "next_execution_step",
+}
+
+
+def sha256_file(path: Path) -> str:
+    if not path.is_file():
+        return ""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def git(*args: str) -> str:
+    completed = subprocess.run(
+        ["git", *args], cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+    )
+    return completed.stdout.strip()
+
+
+def load(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def installed_paths() -> tuple[Path, Path]:
+    product = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Canalla LLM"
+    return product / "alex-llm.exe", product / "sidecar" / "alex-backend" / "alex-backend.exe"
+
+
+NON_PACKAGED_PREFIXES = ("artifacts/", "docs/", "scripts/", ".github/", ".zed/", "apps/gateway/")
+NON_PACKAGED_PARTS = frozenset(
+    {"tests", "test", "__tests__", "e2e", "target", "node_modules", "dist", "build", "__pycache__"}
+)
+
+
+def is_product_change(path: str) -> bool:
+    normalised = path.replace("\\", "/")
+    if normalised.startswith(NON_PACKAGED_PREFIXES) or not normalised.startswith("apps/"):
+        return False
+    return not any(part in NON_PACKAGED_PARTS for part in normalised.split("/")[:-1])
+
+
+def pending_source_changes(product_commit: str) -> dict[str, Any]:
+    """Packaged code that HEAD carries and the installed binary does not.
+
+    A green test suite on a source tree is not a shipped product. When this list is not empty the
+    installed version is older than the source, and shipping the difference needs the next patch
+    release (1.2.9) built, installed and re-verified — not merely committed.
+    """
+    if not product_commit:
+        return {"source_ahead_of_installed": None, "files": []}
+    completed = subprocess.run(
+        ["git", "diff", "--name-only", f"{product_commit}..HEAD"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    files = [line for line in completed.stdout.splitlines() if line.strip() and is_product_change(line)]
+    return {
+        "source_ahead_of_installed": bool(files),
+        "files": files,
+        "shipping_version": "1.2.9 (not built)" if files else None,
+        "why": (
+            "The installed 1.2.8 sidecar is built from the product commit. A packaged source change "
+            "is not in the installed binary until 1.2.9 is built, installed and re-verified."
+        )
+        if files
+        else None,
+    }
+
+
+def build_state() -> dict[str, Any]:
+    finance = load(FINANCE)
+    manifest = load(MANIFEST)
+    gate = load(GATE)
+    publication = load(PUBLICATION)
+    rollout = load(ROLLOUT)
+    installed_exe, installed_sidecar = installed_paths()
+
+    head = git("rev-parse", "HEAD")
+    branch = git("branch", "--show-current")
+    version = str(manifest.get("version") or "")
+    product_commit = str(manifest.get("product_commit") or "")
+    desktop = manifest.get("desktop") or {}
+    sidecar = manifest.get("sidecar") or {}
+    stages = {name: row.get("verdict") for name, row in (gate.get("stages") or {}).items()}
+    criteria = {
+        criterion_id: {
+            "status": row.get("status"),
+            "evidence": row.get("evidence"),
+            "evidence_type": row.get("evidence_type"),
+        }
+        for criterion_id, row in (gate.get("criteria") or {}).items()
+    }
+
+    publication_steps = (publication or {}).get("steps") or {}
+    publication_ok = bool(publication) and all(
+        (publication_steps.get(step) or {}).get("ok") is True
+        for step in (
+            "SOURCE_PUSHED",
+            "TAG_PUBLISHED",
+            "GITHUB_RELEASE_CREATED",
+            "INSTALLER_ASSET_PUBLISHED",
+            "SIGNATURE_ASSET_PUBLISHED",
+            "DOWNLOAD_VERIFIED",
+        )
+    )
+
+    state = {
+        "schema": 2,
+        "project": "Canalla LLM Desktop",
+        "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "branch": branch,
+        "current_repository_head": head,
+        "current_product_commit": product_commit,
+        "installed_version": str((rollout.get("health") or {}).get("version") or ""),
+        "installed_build_identity": {
+            "version": str((rollout.get("health") or {}).get("version") or ""),
+            "desktop_sha256": sha256_file(installed_exe),
+            "sidecar_sha256": sha256_file(installed_sidecar),
+            "source_digest": str(
+                ((rollout.get("health") or {}).get("build") or {}).get("source_digest")
+                or ((rollout.get("after") or {}).get("build") or {}).get("source_digest")
+                or sidecar.get("source_digest")
+                or manifest.get("source_digest")
+                or ""
+            ),
+            "rollout_verdict": rollout.get("verdict"),
+            "verified_at": str(rollout.get("at") or ""),
+        },
+        "candidate_version": version,
+        "candidate_build_identity": {
+            "version": version,
+            "product_commit": product_commit,
+            "installer_sha256": str((manifest.get("installer") or {}).get("sha256") or ""),
+            "installer_bytes": (manifest.get("installer") or {}).get("bytes"),
+            "compiled_desktop_sha256": desktop.get("compiled_desktop_sha256") or desktop.get("sha256"),
+            "expected_installed_desktop_sha256": desktop.get("expected_installed_desktop_sha256"),
+            "packaged_sidecar_sha256": sidecar.get("packaged_sidecar_sha256") or sidecar.get("sha256"),
+            "bundler_substitutions": desktop.get("bundler_substitutions") or [],
+            "alembic_head": manifest.get("alembic_head"),
+            "tag": "v1.2.8",
+        },
+        "historical_release": {
+            "v1.2.7": {
+                "tag": "v1.2.7",
+                "status": "RELEASED",
+                "note": "kept with its original evidence; never retagged",
+            },
+            "v1.2.8": {
+                "tag": "v1.2.8",
+                "product_commit": product_commit,
+                "state": "SOURCE_AND_TAG_ONLY",
+                "note": "the tag exists; whether the release assets exist is read from publication_status",
+            },
+            "previous_balance_usd": "5.1816487123",
+            "previous_balance_note": "historical measurement; never current money",
+        },
+        "current_acceptance_matrix": {
+            "source": str(GATE.relative_to(REPO)) if GATE.is_file() else None,
+            "highest_stage": gate.get("highest_stage"),
+            "stages": stages,
+            "criteria": criteria,
+            "not_passed": sorted(
+                criterion_id
+                for criterion_id, row in criteria.items()
+                if row.get("status") != "PASS"
+            ),
+        },
+        "current_finance": {
+            "source": str(FINANCE.relative_to(REPO)),
+            "read_at": finance.get("read_at"),
+            "balance_usd": finance.get("balance_usd"),
+            "pods_active": finance.get("pods_active"),
+            "volumes": finance.get("volumes") or [],
+            "storage_per_hour_usd": (finance.get("storage") or {}).get("per_hour_usd"),
+            "max_hourly_price_usd": finance.get("max_hourly_price_usd"),
+            "authorization": finance.get("authorization"),
+        },
+        "production_status": {
+            "installed_version": str((rollout.get("health") or {}).get("version") or ""),
+            "health": rollout.get("health"),
+            "data_preserved": rollout.get("data_preserved"),
+            "alembic": (rollout.get("after") or {}).get("alembic"),
+            "integrity": (rollout.get("after") or {}).get("integrity"),
+            "foreign_key_violations": (rollout.get("after") or {}).get("foreign_key_violations"),
+            "verdict": rollout.get("verdict"),
+        },
+        "publication_status": {
+            "source": str(PUBLICATION.relative_to(REPO)) if PUBLICATION.is_file() else None,
+            "steps": publication_steps,
+            "assets_complete": publication_ok,
+            "tag_exists": bool(git("tag", "--list", "v1.2.8")),
+            "note": None
+            if PUBLICATION.is_file()
+            else "no GitHub Release/asset verification artifact exists; a tag is not a publication",
+        },
+        "updater_status": {
+            "feed": (publication_steps.get("UPDATER_FEED_PUBLISHED") or {}).get("status") or "NOT_CHECKED",
+            "key_id": "9B328EFF111D1FB2",
+            "signature_required": True,
+        },
+        "open_defects": [
+            {
+                "id": defect["id"],
+                "status": defect["status"],
+                "reason": defect["reason"],
+            }
+            for defect in (publication.get("open_defects") if isinstance(publication, dict) else None) or []
+        ],
+        "current_phase": "FINAL_COMPLETION" if (gate.get("highest_stage") or "NONE") != "FULL_ACCEPTANCE_VERIFIED" else "RELEASED_VERIFIED",
+        "pending_source_changes": pending_source_changes(product_commit),
+        "next_execution_step": "Close the criteria that the matrix reports as PARTIAL/NOT_TESTED, then publish and verify the release assets.",
+    }
+    # The state machine is derived, never asserted independently.
+    reached = gate.get("highest_stage") or "NONE"
+    state["state_machine"] = (
+        "RELEASED_VERIFIED"
+        if reached == "FULL_ACCEPTANCE_VERIFIED" and publication_ok
+        else "NOT_RELEASED_VERIFIED"
+    )
+    return state
+
+
+def validate(state: dict[str, Any], *, check_git: bool = True) -> list[str]:
+    """Every contradiction the old file contained is a rule here."""
+    errors: list[str] = []
+
+    def fail(message: str) -> None:
+        errors.append(message)
+
+    missing = CRITERIA_REQUIRED_KEYS - set(state)
+    if missing:
+        fail(f"missing keys: {sorted(missing)}")
+    if state.get("schema") != 2:
+        fail(f"schema must be 2, got {state.get('schema')!r}")
+
+    head = str(state.get("current_repository_head") or "")
+    product_commit = str(state.get("current_product_commit") or "")
+    for name, value in (("current_repository_head", head), ("current_product_commit", product_commit)):
+        if len(value) != 40 or any(char not in "0123456789abcdef" for char in value.lower()):
+            fail(f"{name} is not a full 40-hex commit: {value!r}")
+    if check_git and head:
+        actual = git("rev-parse", "HEAD")
+        if actual and actual != head:
+            fail(f"current_repository_head {head} != git HEAD {actual}")
+        if product_commit:
+            ancestor = subprocess.run(
+                ["git", "merge-base", "--is-ancestor", product_commit, head],
+                cwd=REPO,
+                capture_output=True,
+                check=False,
+            )
+            if ancestor.returncode != 0:
+                fail(f"current_product_commit {product_commit} is not an ancestor of HEAD {head}")
+
+    installed_version = str(state.get("installed_version") or "")
+    identity = state.get("installed_build_identity") or {}
+    if str(identity.get("version") or "") != installed_version:
+        fail(
+            "installed_build_identity.version "
+            f"{identity.get('version')!r} != installed_version {installed_version!r}"
+        )
+    production = state.get("production_status") or {}
+    if str(production.get("installed_version") or "") != installed_version:
+        fail(
+            "production_status.installed_version "
+            f"{production.get('installed_version')!r} != installed_version {installed_version!r}"
+        )
+    if not str(identity.get("desktop_sha256") or ""):
+        fail("installed_build_identity.desktop_sha256 is empty")
+    if len(str(identity.get("desktop_sha256") or "")) != 64:
+        fail("installed_build_identity.desktop_sha256 is not a sha256")
+    if len(str(identity.get("sidecar_sha256") or "")) != 64:
+        fail("installed_build_identity.sidecar_sha256 is not a sha256")
+
+    finance = state.get("current_finance") or {}
+    balance = str(finance.get("balance_usd") or "")
+    try:
+        Decimal(balance)
+    except (InvalidOperation, ValueError):
+        fail(f"current_finance.balance_usd is not a decimal: {balance!r}")
+    if not finance.get("read_at"):
+        fail("current_finance.read_at is required: a balance without a measurement time is not money")
+    historical = state.get("historical_release") or {}
+    if historical.get("balance_usd"):
+        fail("historical balance must live under historical_release.previous_balance_usd, not balance_usd")
+    source_finance = load(FINANCE)
+    if source_finance and str(source_finance.get("balance_usd")) != balance:
+        fail(
+            "current_finance.balance_usd disagrees with finance-state.json: "
+            f"{balance!r} != {source_finance.get('balance_usd')!r}"
+        )
+    if source_finance and str(source_finance.get("read_at")) != str(finance.get("read_at")):
+        fail("current_finance.read_at disagrees with finance-state.json")
+    pods = finance.get("pods_active")
+    if pods not in (0, None) and not isinstance(pods, int):
+        fail(f"pods_active must be an integer: {pods!r}")
+
+    matrix = state.get("current_acceptance_matrix") or {}
+    criteria = matrix.get("criteria") or {}
+    stages = matrix.get("stages") or {}
+    if not criteria:
+        fail("current_acceptance_matrix.criteria is empty")
+    highest = str(matrix.get("highest_stage") or "NONE")
+    if highest != "NONE":
+        computed = "NONE"
+        order = [
+            "ENGINEERING_READY",
+            "NATIVE_READY",
+            "LIVE_READY",
+            "PRE_ROLLOUT_READY",
+            "PRODUCTION_VERIFIED",
+            "PUBLICATION_VERIFIED",
+            "FULL_ACCEPTANCE_VERIFIED",
+        ]
+        for stage in order:
+            if stages.get(stage) == "PASS":
+                computed = stage
+            else:
+                break
+        if computed != highest:
+            fail(f"highest_stage {highest} != contiguous first failure {computed}")
+    if str(state.get("state_machine")) == "RELEASED_VERIFIED":
+        not_passed = [cid for cid, row in criteria.items() if (row or {}).get("status") != "PASS"]
+        if not_passed:
+            fail(f"RELEASED_VERIFIED with non-PASS criteria: {not_passed}")
+        publication = state.get("publication_status") or {}
+        if not publication.get("assets_complete"):
+            fail("RELEASED_VERIFIED without a complete, verified publication")
+
+    publication_status = state.get("publication_status") or {}
+    steps = publication_status.get("steps") or {}
+    complete = bool(publication_status.get("assets_complete"))
+    installer_ok = (steps.get("INSTALLER_ASSET_PUBLISHED") or {}).get("ok") is True
+    signature_ok = (steps.get("SIGNATURE_ASSET_PUBLISHED") or {}).get("ok") is True
+    if complete and not (installer_ok and signature_ok):
+        fail("assets_complete is true while the installer or signature asset is not published")
+    if publication_status.get("tag_exists") and not steps:
+        # A tag alone is never a publication; it is allowed, but it must not be called one.
+        if complete:
+            fail("tag_exists with assets_complete=true and no publication evidence")
+
+    if not (state.get("next_execution_step") or "").strip():
+        fail("next_execution_step is empty")
+    for defect in state.get("open_defects") or []:
+        if not {"id", "status", "reason"} <= set(defect):
+            fail(f"open defect without id/status/reason: {defect!r}")
+    return errors
+
+
+def write_state(state: dict[str, Any]) -> None:
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    if STATE.is_file():
+        HISTORY.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        (HISTORY / f"agent-state-{stamp}.json").write_text(
+            STATE.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+    temporary = STATE.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    os.replace(temporary, STATE)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--validate", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--no-git", action="store_true")
+    args = parser.parse_args(argv)
+
+    if args.validate:
+        state = load(STATE)
+        errors = validate(state, check_git=not args.no_git)
+        print(json.dumps({"ok": not errors, "errors": errors}, ensure_ascii=False, indent=1))
+        return 0 if not errors else 2
+
+    state = build_state()
+    errors = validate(state, check_git=not args.no_git)
+    if args.json:
+        print(json.dumps({"state": state, "errors": errors}, ensure_ascii=False, indent=1))
+    if errors:
+        print(json.dumps({"ok": False, "errors": errors}, ensure_ascii=False, indent=1), file=sys.stderr)
+        return 2
+    if args.write:
+        write_state(state)
+        print(json.dumps({"ok": True, "written": str(STATE)}, ensure_ascii=False))
+    if not (args.write or args.validate or args.json):
+        print(json.dumps(state, ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
