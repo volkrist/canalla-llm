@@ -139,6 +139,26 @@ def pending_source_changes(product_commit: str) -> dict[str, Any]:
     }
 
 
+def next_step(product_commit: str, gate: dict[str, Any]) -> str:
+    pending = pending_source_changes(product_commit)
+    open_criteria = sorted(
+        criterion_id
+        for criterion_id, row in (gate.get("criteria") or {}).items()
+        if (row or {}).get("status") != "PASS"
+    )
+    parts: list[str] = []
+    if pending.get("files"):
+        parts.append(
+            "Build 1.2.9 from HEAD, sign it with the production key and install it, because the "
+            "installed 1.2.8 does not contain: " + ", ".join(pending["files"]) + "."
+        )
+    if open_criteria:
+        parts.append("Close or type the open criteria: " + ", ".join(open_criteria) + ".")
+    if not parts:
+        parts.append("Everything the matrix requires is PASS; re-verify the publication and stop.")
+    return " ".join(parts)
+
+
 def build_state() -> dict[str, Any]:
     finance = load(FINANCE)
     manifest = load(MANIFEST)
@@ -280,7 +300,7 @@ def build_state() -> dict[str, Any]:
         ],
         "current_phase": "FINAL_COMPLETION" if (gate.get("highest_stage") or "NONE") != "FULL_ACCEPTANCE_VERIFIED" else "RELEASED_VERIFIED",
         "pending_source_changes": pending_source_changes(product_commit),
-        "next_execution_step": "Close the criteria that the matrix reports as PARTIAL/NOT_TESTED, then publish and verify the release assets.",
+        "next_execution_step": next_step(product_commit, gate),
     }
     # The state machine is derived, never asserted independently.
     reached = gate.get("highest_stage") or "NONE"

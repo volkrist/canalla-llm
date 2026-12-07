@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-07T22:36:36+00:00",
+ "updated_at": "2026-12-07T22:37:11+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0",
+ "current_repository_head": "82e2cd882e9d88086df3cf65e1c08ef08525615d",
  "current_product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
  "installed_version": "1.2.8",
  "installed_build_identity": {
@@ -393,11 +393,13 @@
  ],
  "current_phase": "FINAL_COMPLETION",
  "pending_source_changes": {
-  "source_ahead_of_installed": false,
-  "files": [],
-  "shipping_version": null,
-  "why": null
+  "source_ahead_of_installed": true,
+  "files": [
+   "apps/backend/app/agent/evidence.py"
+  ],
+  "shipping_version": "1.2.9 (not built)",
+  "why": "The installed 1.2.8 sidecar is built from the product commit. A packaged source change is not in the installed binary until 1.2.9 is built, installed and re-verified."
  },
- "next_execution_step": "Close the criteria that the matrix reports as PARTIAL/NOT_TESTED, then publish and verify the release assets.",
+ "next_execution_step": "Build 1.2.9 from HEAD, sign it with the production key and install it, because the installed 1.2.8 does not contain: apps/backend/app/agent/evidence.py. Close or type the open criteria: A04, A06, A07, A09, A12, A14, A15, A16, A17, A19, A20, A21, A23, A24, A26, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }
