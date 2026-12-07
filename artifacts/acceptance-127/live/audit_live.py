@@ -1,8 +1,9 @@
 """Model-driven, non-destructive security audit of the owner's site in the real window.
 
-The task is a real user message answered by the real Qwen. The driver never claims the model
-"checked" anything: it reads the files the model wrote and validates them. Only read-only requests
-to the owner's public site are permitted; the prompt forbids changes and third-party scanning.
+The owner's source tree is copied into the isolated staging workspace (read-only) and the model is
+asked to audit it *and* the public site with GET-only requests. The driver never claims the model
+"checked" anything: it reads the files the model wrote and validates their shape, and the task must
+end COMPLETED with independent evidence.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import capabilities_gui as cap  # noqa: E402
 import level7_gui as l7  # noqa: E402
 import scenario_contract as contract  # noqa: E402
 
@@ -35,63 +37,21 @@ def now_iso() -> str:
 
 
 PROMPT = (
-    "Проведи НЕРАЗРУШАЮЩИЙ аудит безопасности публичного сайта владельца "
-    "https://12testers.store/ . Только чтение: GET-запросы к главной странице и публичным "
-    "ресурсам, без изменения данных, без нагрузки, без сканирования сторонних систем. "
-    "Зафиксируй: HTTP-статус, TLS/HTTPS, заголовки безопасности (Content-Security-Policy, "
-    "Strict-Transport-Security, X-Frame-Options, X-Content-Type-Options, Referrer-Policy), "
-    "видимые технологии, формы и точки ввода, публичные ссылки. Если исходный код недоступен, "
-    "честно укажи это как ограничение. Сохрани результаты ИМЕННО в рабочую папку "
-    "{workspace}: файл {workspace}\\audit\\observations.json (сырые наблюдения) и файл "
-    "{workspace}\\audit\\report.md (выводы, серьёзность, рекомендации). Не используй для "
-    "итоговых файлов временную папку задачи. Проверь через verify_result с проверками "
-    "file_exists для обоих путей."
+    "Проведи НЕРАЗРУШАЮЩИЙ аудит безопасности проекта сайта 12testers.store. "
+    "Исходный код (только чтение) лежит в {workspace}\\site-src: каталоги backend, frontend, "
+    "deploy и lockfiles. 1) Проанализируй исходный код: авторизацию, обработку пользовательского "
+    "ввода, хранение секретов, зависимости и lockfiles, платёжную интеграцию и проверку webhook, "
+    "конфигурацию деплоя. 2) Для зависимостей найди официальные advisories (OSV/NVD) и проверь "
+    "affected/fixed версии; отдели применимые от неприменимых. 3) Публичный сайт "
+    "https://12testers.store/ проверяй ТОЛЬКО GET-запросами: главная страница, заголовки "
+    "безопасности, TLS. НЕ используй security_active, не изменяй сайт, не выполняй платежи, не "
+    "сканируй сторонние системы. 4) Сохрани {workspace}\\audit\\observations.json с полями: "
+    "source_files (список), headers, tls, dependencies, advisories, findings, limitations, "
+    "checked_at. 5) Сохрани {workspace}\\audit\\report.md (не короче 1500 символов): "
+    "подтверждённые проблемы с доказательствами, серьёзность, затронутые версии, источники и "
+    "даты, рекомендации и ограничения. Не выдумывай уязвимости: чего не проверял — так и напиши. "
+    "6) Подтверди через verify_result file_exists для обоих файлов."
 )
-
-
-def fresh_chat(page) -> None:
-    button = page.get_by_role("button", name="New Chat")
-    if button.count():
-        try:
-            button.first.click(force=True)
-            page.wait_for_timeout(1200)
-            return
-        except Exception:  # noqa: BLE001
-            pass
-    page.reload()
-    page.wait_for_timeout(2500)
-
-
-def wait_new_task(http, before, seconds, page):
-    deadline = time.time() + seconds
-    while time.time() < deadline:
-        l7.click_allow(page)
-        try:
-            rows = http.get("/tasks", params={"limit": 30}).json()
-        except httpx.HTTPError:
-            time.sleep(3)
-            continue
-        for row in rows:
-            if row["id"] not in before:
-                return row
-        time.sleep(3)
-    return None
-
-
-def wait_terminal(http, task_id, seconds, page):
-    deadline = time.time() + seconds
-    row: dict = {}
-    while time.time() < deadline:
-        l7.click_allow(page)
-        try:
-            row = http.get(f"/tasks/{task_id}").json()
-        except httpx.HTTPError:
-            time.sleep(4)
-            continue
-        if row.get("status") in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
-            return row
-        time.sleep(4)
-    return row
 
 
 def check() -> dict:
@@ -112,8 +72,12 @@ def check() -> dict:
         "referrer-policy",
         "tls",
         "https",
+        "cve-",
+        "advisory",
     ]
     found = [term for term in terms if term in text.lower()]
+    source_files = (parsed or {}).get("source_files") if isinstance(parsed, dict) else None
+    findings = (parsed or {}).get("findings") if isinstance(parsed, dict) else None
     out = {
         "report_exists": report.is_file(),
         "observations_exists": observations.is_file(),
@@ -121,6 +85,8 @@ def check() -> dict:
         "report_chars": len(text),
         "security_terms": found,
         "site_in_report": "12testers.store" in text.lower(),
+        "source_review_present": bool(source_files) or bool(findings),
+        "limitations_present": "ограничен" in text.lower() or "limitation" in text.lower(),
         "no_change_claim": any(
             word in text.lower() for word in ("не измен", "read-only", "только чтение")
         ),
@@ -129,9 +95,10 @@ def check() -> dict:
         out["report_exists"]
         and out["observations_exists"]
         and out["observations_parse"]
-        and out["report_chars"] >= 400
-        and len(found) >= 3
+        and out["report_chars"] >= 1200
+        and len(found) >= 4
         and out["site_in_report"]
+        and out["source_review_present"]
     )
     return out
 
@@ -139,60 +106,68 @@ def check() -> dict:
 def main() -> int:
     (WORKSPACE / "audit").mkdir(parents=True, exist_ok=True)
     (WORKSPACE / "audit" / "SCOPE.md").write_text(
-        "Owner-confirmed scope: https://12testers.store/ (public, read-only). "
-        "No modification, no load testing, no third-party scanning.\n",
+        "Owner-confirmed scope: the local site source under site-src (read-only) and the public "
+        "site https://12testers.store/ via GET only. No modification, no payments, no load "
+        "testing, no third-party scanning.\n",
         encoding="utf-8",
     )
     http = l7.api()
     prompt = PROMPT.format(workspace=WORKSPACE)
+    run_id = uuid.uuid4().hex
     report: dict = {
         "prompt": prompt,
-        "run_id": uuid.uuid4().hex,
+        "run_id": run_id,
         "started_at": now_iso(),
         "finished_at": None,
         "build": BUILD,
+        "backend": cap.backend_identity(http),
     }
     with sync_playwright() as play:
         browser = play.chromium.connect_over_cdp(l7.CDP)
         page = l7.page_of(browser)
+        if page is None:
+            raise SystemExit("no window page on CDP")
         page.reload()
         page.wait_for_timeout(2500)
+        report["compute_prep"] = cap.ensure_compute(http, page)
         before = {row["id"] for row in http.get("/tasks", params={"limit": 30}).json()}
-        fresh_chat(page)
+        chats_before = cap.chat_snapshot(http)
+        cap.fresh_chat(page)
         l7.send(page, prompt)
-        task = wait_new_task(http, before, 180, page)
+        chat_id = cap.wait_new_chat(http, chats_before, 180, page)
+        report["chat_id"] = chat_id
+        report["chat_scoped"] = bool(chat_id)
+        task = cap.wait_new_task(http, before, chat_id, 600, page)
         if not task:
             report["final"] = {"status": "NO_TASK"}
+            report["termination"] = {
+                "termination_source": "HARNESS",
+                "termination_reason": "NO_TASK",
+            }
             report["finished_at"] = now_iso()
             result = contract.evaluate("audit", report, BUILD)
             report["contract"] = result
             report["verdict"] = result["scenario_verdict"]
-            OUT.write_text(
-                json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
-            )
+            OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
             browser.close()
             return 1
         report["task_id"] = task["id"]
-        row = wait_terminal(http, task["id"], 900, page)
-        if row.get("status") not in {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}:
+        report["task_chat_id"] = task.get("chat_id")
+        started = time.time()
+        row, termination = cap.wait_terminal(http, task["id"], 2400, page)
+        if termination.get("termination_source") == "HARNESS":
             try:
                 http.post(f"/tasks/{task['id']}/stop")
             except httpx.HTTPError:
                 pass
-            row = wait_terminal(http, task["id"], 30, page)
+            row, _stopped = cap.wait_terminal(http, task["id"], 30, page)
+        report["termination"] = termination
+        report["seconds"] = round(time.time() - started, 1)
         report["final"] = {
             key: row.get(key)
-            for key in (
-                "status",
-                "phase",
-                "tool_calls_used",
-                "files_changed",
-                "last_error",
-            )
+            for key in ("status", "phase", "tool_calls_used", "files_changed", "last_error")
         }
-        detail = http.get(
-            f"/tasks/{task['id']}", params={"include_events": "true"}
-        ).json()
+        detail = http.get(f"/tasks/{task['id']}", params={"include_events": "true"}).json()
         events = detail.get("events") or []
         report["tools"] = sorted(
             {
@@ -202,6 +177,7 @@ def main() -> int:
                 and (event.get("payload") or {}).get("tool")
             }
         )
+        report["operations"] = contract.audit_operations(events)
         ids = [
             str((event.get("payload") or {}).get("tool_call_id") or "")
             for event in events
@@ -209,7 +185,7 @@ def main() -> int:
             and (event.get("payload") or {}).get("tool_call_id")
         ]
         report["tool_call_ids"] = ids
-        report["replay_detected"] = len(ids) != len(set(ids))
+        report["replay_detected"] = bool(report["operations"].get("replay_detected"))
         verification = detail.get("verification") or {}
         if isinstance(verification, str):
             try:
@@ -222,8 +198,8 @@ def main() -> int:
             "evidence_ok": verification.get("evidence_ok"),
             "evidence_count": len(verification.get("evidence") or []),
         }
-        check_result = check()
-        report["artifact_check"] = check_result
+        report["artifact_check"] = check()
+        report["backend"] = cap.backend_identity(http)
         report["finished_at"] = now_iso()
         result = contract.evaluate("audit", report, BUILD)
         report["contract"] = result

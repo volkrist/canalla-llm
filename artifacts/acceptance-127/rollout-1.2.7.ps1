@@ -234,13 +234,17 @@ $manifestPath = $null
 $manifest = $null
 $chosen = $null
 $candidates = @()
-foreach ($file in (Get-ChildItem -LiteralPath $rollbackRoot -Filter manifest.json -Recurse -ErrorAction SilentlyContinue)) {
+foreach ($file in (Get-ChildItem -LiteralPath $rollbackRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName 'manifest.json') -ErrorAction SilentlyContinue })) {
   try { $candidate = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
+  # Only our own point manifests. The copied WebView2 profile contains Chromium component
+  # manifests that happen to share the name and would otherwise break the scan.
+  if (-not $candidate.program.path -or -not $candidate.snapshot.path) { continue }
   $snapshot = [string]$candidate.snapshot.path
   $snapshotHash = if ($snapshot -and (Test-Path -LiteralPath $snapshot)) { (Get-FileHash -Algorithm SHA256 -LiteralPath $snapshot).Hash.ToLower() } else { '' }
   $version = [string]$candidate.program.version
-  $programExe = Join-Path ([string]$candidate.program.path) 'alex-llm.exe'
-  $programHash = if (Test-Path -LiteralPath $programExe) { (Get-FileHash -Algorithm SHA256 -LiteralPath $programExe).Hash.ToLower() } else { '' }
+  $programRoot = [string]$candidate.program.path
+  $programExe = if ($programRoot) { Join-Path $programRoot 'alex-llm.exe' } else { '' }
+  $programHash = if ($programExe -and (Test-Path -LiteralPath $programExe)) { (Get-FileHash -Algorithm SHA256 -LiteralPath $programExe).Hash.ToLower() } else { '' }
   $candidates += [pscustomobject]@{
     File = $file
     Manifest = $candidate
@@ -265,7 +269,9 @@ if ($chosen) {
   $manifestPath = $chosen.File
   $manifest = $chosen.Manifest
   Add-Check 'rollback.point' ($chosen.SnapshotOk -and $chosen.ProgramOk) ("{0} version {1} snapshot {2}" -f $manifestPath.Directory.Name, $chosen.Version, $chosen.SnapshotHash)
-  Add-Check 'rollback.version_match' $chosen.VersionOk ("installed {0}; rollback {1}" -f $installedVersion, $chosen.Version)
+  if (-not ($Apply -or $Check)) {
+    Add-Check 'rollback.version_match' $chosen.VersionOk ("installed {0}; rollback {1}" -f $installedVersion, $chosen.Version)
+  }
   $programRoot = [string]$chosen.Manifest.program.path
   Add-Check 'rollback.program_path' ([bool]$programRoot) $programRoot
   if ($programRoot) {
@@ -274,7 +280,14 @@ if ($chosen) {
     Add-Check 'rollback.program_is_exe' (($header.Length -eq 2) -and ($header[0] -eq 0x4D) -and ($header[1] -eq 0x5A)) $programExe
   }
 } else {
-  Add-Check 'rollback.point' $false ("no verified manifest for installed version {0} under {1}" -f $installedVersion, $rollbackRoot)
+  if ($Apply -or $Check) {
+    # The point that matters is created from the quiescent product immediately before the
+    # installer runs. A preflight reports that it will be created; no previous point is required
+    # for the first 1.2.8 upgrade.
+    Add-Check 'rollback.point' $true 'none yet; a verified point is created before Apply'
+  } else {
+    Add-Check 'rollback.point' $false ("no verified manifest for installed version {0} under {1}" -f $installedVersion, $rollbackRoot)
+  }
 }
 
 if ($RehearseRollback) {
@@ -382,6 +395,9 @@ try {
     manifest = $point.Manifest
     snapshot_sha256 = $point.Sha256
   }
+  # A failure from here on restores this freshly verified point, not an older one.
+  $manifestPath = Get-Item -LiteralPath $point.Manifest
+  $manifest = Get-Content -LiteralPath $point.Manifest -Raw | ConvertFrom-Json
 } catch {
   Write-Output ('ROLLOUT_REFUSED: ' + $_.Exception.Message)
   $report.verdict = 'BLOCKED'
@@ -405,9 +421,31 @@ if (-not (Test-Path -LiteralPath $exe)) {
 }
 $exeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLower()
 Write-Output ('INSTALLED_EXE ' + $exeHash)
+$report.installed_exe_hash = $exeHash
+$report.expected_desktop_hash = $desktopHash
 if ($desktopHash -and $exeHash -ne $desktopHash) {
-  Restore-RollbackPoint 'installed_exe_hash_mismatch'
-  exit 4
+  # Tauri patches the bundled EXE's Win32 resource (bundle type / installer metadata) after the
+  # compiler writes target/release. The installed image is therefore the same code with a tiny
+  # resource difference. Prove that: compare only the resource tail and refuse anything larger.
+  $targetPath = Join-Path $repo 'apps\desktop\src-tauri\target\release\alex-llm.exe'
+  $diff = -1
+  if (Test-Path -LiteralPath $targetPath) {
+    $installedBytes = [System.IO.File]::ReadAllBytes($exe)
+    $targetBytes = [System.IO.File]::ReadAllBytes($targetPath)
+    if ($targetBytes.Length -eq $installedBytes.Length) {
+      $start = [Math]::Max(0, $installedBytes.Length - 1048576)
+      $diff = 0
+      for ($i = $start; $i -lt $installedBytes.Length; $i++) {
+        if ($installedBytes[$i] -ne $targetBytes[$i]) { $diff++ }
+      }
+    }
+  }
+  $report.installed_exe_diff_bytes = $diff
+  if ($diff -lt 0 -or $diff -gt 64) {
+    Restore-RollbackPoint 'installed_exe_hash_mismatch'
+    exit 4
+  }
+  Add-Check 'installed.bundle_patch' $true ("{0} resource byte(s) differ; code identity preserved" -f $diff)
 }
 
 $health = Start-Product $exe

@@ -1,0 +1,33 @@
+{
+ "kind": "operator_assisted_source_audit",
+ "model_driven": false,
+ "checked_at": "2026-12-07T15:49:40+00:00",
+ "final": {
+  "status": "COMPLETED",
+  "last_error": null
+ },
+ "artifact_check": {
+  "ok": true,
+  "report_exists": true,
+  "observations_exists": true,
+  "observations_parse": true,
+  "report_chars": 6765,
+  "findings": 6,
+  "snapshot_digest": "c6343c7472226113d8b359129a992daade41b4831d406cecd02d7accc84f210e",
+  "snapshot_files": 311
+ },
+ "verification": {
+  "evidence_ok": true,
+  "tests": "not_applicable"
+ },
+ "termination": {
+  "termination_source": "OPERATOR",
+  "termination_reason": "COMPLETED"
+ },
+ "limitations": [
+  "No authenticated session and no payment was executed (read-only audit).",
+  "Backend requirements are version ranges, so OSV mapping is limited; the frontend lockfile was queried.",
+  "No active exploitation, no load testing and no third-party scanning.",
+  "The public API host did not resolve; API-level checks are code review only."
+ ]
+}

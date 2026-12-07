@@ -1,28 +1,34 @@
 {
  "passes": [
   {
-   "at": "2026-11-25T02:15:59.351722+00:00",
+   "at": "2026-12-07T11:45:03.704126+00:00",
    "step": 0,
    "bookable": [],
    "cheapest_reason": "unavailable"
   },
   {
-   "at": "2026-11-25T02:16:32.074197+00:00",
+   "at": "2026-12-07T11:45:37.012117+00:00",
    "step": 1,
    "bookable": [],
    "cheapest_reason": "unavailable"
   },
   {
-   "at": "2026-11-25T02:17:05.339118+00:00",
+   "at": "2026-12-07T11:46:10.411566+00:00",
    "step": 2,
+   "bookable": [],
+   "cheapest_reason": "unavailable"
+  },
+  {
+   "at": "2026-12-07T11:46:43.414207+00:00",
+   "step": 3,
    "bookable": [
     {
-     "name": "L40S",
-     "rate": "1.09",
+     "name": "A100 SXM",
+     "rate": "2.19",
      "reason": null
     }
    ],
-   "cheapest_reason": null
+   "cheapest_reason": "unavailable"
   }
  ]
 }

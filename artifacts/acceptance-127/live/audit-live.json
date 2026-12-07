@@ -1,27 +1,186 @@
 {
- "prompt": "Проведи НЕРАЗРУШАЮЩИЙ аудит безопасности публичного сайта владельца https://12testers.store/ . Только чтение: GET-запросы к главной странице и публичным ресурсам, без изменения данных, без нагрузки, без сканирования сторонних систем. Зафиксируй: HTTP-статус, TLS/HTTPS, заголовки безопасности (Content-Security-Policy, Strict-Transport-Security, X-Frame-Options, X-Content-Type-Options, Referrer-Policy), видимые технологии, формы и точки ввода, публичные ссылки. Если исходный код недоступен, честно укажи это как ограничение. Сохрани результаты ИМЕННО в рабочую папку C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace: файл C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\audit\\observations.json (сырые наблюдения) и файл C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\audit\\report.md (выводы, серьёзность, рекомендации). Не используй для итоговых файлов временную папку задачи. Проверь через verify_result с проверками file_exists для обоих путей.",
- "started_at": "2026-12-06T13:10:15Z",
- "task_id": "a5f771fc-7142-48c4-98eb-273b5b684a44",
+ "prompt": "Проведи НЕРАЗРУШАЮЩИЙ аудит безопасности проекта сайта 12testers.store. Исходный код (только чтение) лежит в C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\site-src: каталоги backend, frontend, deploy и lockfiles. 1) Проанализируй исходный код: авторизацию, обработку пользовательского ввода, хранение секретов, зависимости и lockfiles, платёжную интеграцию и проверку webhook, конфигурацию деплоя. 2) Для зависимостей найди официальные advisories (OSV/NVD) и проверь affected/fixed версии; отдели применимые от неприменимых. 3) Публичный сайт https://12testers.store/ проверяй ТОЛЬКО GET-запросами: главная страница, заголовки безопасности, TLS. НЕ используй security_active, не изменяй сайт, не выполняй платежи, не сканируй сторонние системы. 4) Сохрани C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\audit\\observations.json с полями: source_files (список), headers, tls, dependencies, advisories, findings, limitations, checked_at. 5) Сохрани C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-127-stage\\workspace\\audit\\report.md (не короче 1500 символов): подтверждённые проблемы с доказательствами, серьёзность, затронутые версии, источники и даты, рекомендации и ограничения. Не выдумывай уязвимости: чего не проверял — так и напиши. 6) Подтверди через verify_result file_exists для обоих файлов.",
+ "run_id": "cf3f1e3b2e334c429727d4fd8ff842e6",
+ "started_at": "2026-12-07T14:57:28+00:00",
+ "finished_at": "2026-12-07T15:47:54+00:00",
+ "build": {
+  "commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+  "installer_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+  "desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+  "sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
+  "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
+  "installer_exists": true,
+  "version": "1.2.8",
+  "captured_at": "2026-12-07T14:57:28+00:00",
+  "repository_head": "a3c00aab7f772a85211036da84c4f4331119b349",
+  "stage_matches_desktop": "True"
+ },
+ "backend": {
+  "version": "1.2.8",
+  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
+  "backend_exe_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "source_files": 171
+ },
+ "compute_prep": {
+  "state_before": "",
+  "started": true,
+  "ready": false
+ },
+ "chat_id": "a622081e-d29b-45a3-96d0-2a0e3d80e230",
+ "chat_scoped": true,
+ "task_id": "92f0e617-a63b-4c82-bfd8-9bb2855532d1",
+ "task_chat_id": "a622081e-d29b-45a3-96d0-2a0e3d80e230",
+ "termination": {
+  "termination_source": "HARNESS",
+  "termination_reason": "TIMEOUT",
+  "last_product_status": "EXECUTING",
+  "window_seconds": 2400
+ },
+ "seconds": 2403.6,
  "final": {
-  "status": "FAILED",
-  "phase": "partial",
-  "tool_calls_used": 32,
+  "status": "STOPPED",
+  "phase": "cancelled",
+  "tool_calls_used": 109,
   "files_changed": 2,
-  "last_error": "security_target_out_of_scope"
+  "last_error": "price_limit"
  },
  "tools": [
-  "browser_gui",
   "hash_file",
   "list_directory",
   "read_file",
   "run_process",
   "run_python",
+  "search_code",
   "search_files",
-  "security_active",
-  "verify_result",
-  "web_fetch",
   "write_file"
  ],
+ "operations": {
+  "duplicate_ids": [],
+  "repeat_reads": [
+   {
+    "tool": "read_file",
+    "arguments_digest": "79e7702a347459829e3bf0095384ca815e38b2409f4ee5d2d1a8a801d4728a1c",
+    "result_digest": ""
+   },
+   {
+    "tool": "read_file",
+    "arguments_digest": "425d249b80389372674c3972ff8f877a911f59935a804bd98c17e8551e8c0aa8",
+    "result_digest": "b2c92d99c97e7344acc1c62f54eaedc5ce0541e468e8239caa1a9e45541826c0"
+   },
+   {
+    "tool": "read_file",
+    "arguments_digest": "488f324f564711d721f6cf6ba6fd4cda4837acc0d6a84922720a2331c74c9a6e",
+    "result_digest": "6e90bc771a52f0e34ef0195a895ed221195a2b5e7e0daef5991933d172d64487"
+   },
+   {
+    "tool": "read_file",
+    "arguments_digest": "16f5d373bb0c136e89cba3afc3dc51476f5897845419ca3982ec8c353d99191e",
+    "result_digest": "5e992a587115329b2a27bab8d4ee8320534905029eff9145e6709601e09c000f"
+   }
+  ],
+  "repeated_side_effects": [
+   {
+    "tool": "run_process",
+    "arguments_digest": "1262f201fcdbe9134160e5a0c726e623157741021baf2f4d094b0051c0c70357",
+    "result_digest": "346bdfbfcb730c17ae3cffe0ecd306bec353fabf8dc501289539cf50ffa3831a",
+    "first_result_digest": "346bdfbfcb730c17ae3cffe0ecd306bec353fabf8dc501289539cf50ffa3831a"
+   }
+  ],
+  "reverifications": [
+   {
+    "tool": "run_process",
+    "arguments_digest": "1262f201fcdbe9134160e5a0c726e623157741021baf2f4d094b0051c0c70357",
+    "result_digest": "346bdfbfcb730c17ae3cffe0ecd306bec353fabf8dc501289539cf50ffa3831a"
+   },
+   {
+    "tool": "run_process",
+    "arguments_digest": "5c8b19d531c3ab2f5574ec8433dae9c3e1bfc165d1a6375a2168ef1d57c32bf6",
+    "result_digest": "bff9eac257588565820334db93a4981ef2bf7c18bb554ea767fb024a1aa4d7d7"
+   },
+   {
+    "tool": "run_process",
+    "arguments_digest": "bc669e50b7861f3bfe1553add30e172f24a21de661e0c31ae00bdf8a48a0231e",
+    "result_digest": "7f9ab3c30fba2d168a8ddd4f5c1ab5ab746bde1569ac05c4598a03387ebba786"
+   }
+  ],
+  "replay_detected": true
+ },
+ "tool_call_ids": [
+  "Ocqio428XL2Emqsw7SZQtLTsy8VjfKTs",
+  "aNDt1FIiS8s3QTrMwoYcaADolbfK5VS1",
+  "rOqXEI2eN6B2LiybmPPkNbF5FYqLZ3kp",
+  "H0edH8vjglOWAymgPwYw5XYi5B6d5lIU",
+  "J6bofjtLZndLtvoZSFVsayBYGpZ3F8K5",
+  "sUxHiPoDMNuKXb1Nmr8w65EaSGRwry7u",
+  "wsNQQfOgOkNGKHfaqkE4L98vyMXi05lt",
+  "wZZhZtvwsVA41K9mt1RrqjRzsw6v9gKN",
+  "QCfJVcG4KtJqJBBi6pqg6kdOFQUIcG6F",
+  "o7sDkwr7QKdcmZ8enY1MGFoaKW3UQL6p",
+  "nX3erqLpMGQriRRQ7Qv6N95WjbSxDBbm",
+  "Xl7LP6QQlpVpH6X38HrNEwGKlIpGfacJ",
+  "hcBpEPo1mhGKFI9V2KanKJSOEDRjvgy6",
+  "PwanMWi6lJ1R53zUrC8VierS6dT4zaCb",
+  "UJhztYM2vkwCJ3pIb1p2Le4pIErOt1K8",
+  "K6HVdYH2XhZG0xyIlWiBVFsImSIiJOAN",
+  "L3V5xMfGpC3LRiQIGrGL0aOjxOi7xxMq",
+  "t0R5yR9jU0Gi8CL6IZJEQZLayUniLWT7",
+  "w5NjhVPH63Y1u0jD8uoBeW96WXdADPD4",
+  "VnyplqxrU1qhcrvaVG0GZuWdOQ22qJ34",
+  "mPMDo9EykOLOq4n8rndUZ5MKGGskV1vn",
+  "28N07gK12fWhsypDKqvtnhcaQoAEwmg8",
+  "t4bQ4i3y9IOZlc9tWsFpdyGTEQx5QlRu",
+  "v7DTxjZjAInIFtEZ1xGG9LPoat0EOHnt",
+  "9W3ooxJsFvcb0kWy0OSzmbg8xjZpdnWk",
+  "7hEBnH1zTh3B7idFZHDuSgWqtPhhu4P6",
+  "Rn0AR6ljbYBvwdEg2hBhBJWaeDQTNgvs",
+  "xAnOBaHsHJc00PWgg86jiwr4MDz3T5Ea",
+  "NaMHVjW7CGi6aLNAv0mtNmxtv2df3jgU",
+  "qJVrFtIjrHXIr19HviG0CgH10Sk57jbk",
+  "sX9dGuMjkXf4exgVedB1YscPoYRntiwb",
+  "ZqcdBSuzEEcuzf06h8ozFfCAysq0k1UN",
+  "ETrkCSYoyd3JrpaMRaF7takkdjRwB7km",
+  "ICNVAoF5VUZpSiwXiFHxIr818yZLKTsE",
+  "FoTUWwDSaWxBWcAWsuf9UUxhuLAC883K",
+  "KRRoRYMZTSSsSqdplRLlPZYmGiO6VTOw",
+  "NXC1uO9KPlvBoVzq16U80kLvdt6FWGVo",
+  "4YiZF7YWQDwNbsDipknBV6bfwlcz7ZBx",
+  "kYrTpFCSk6eJ7jsexACpuAcv7MrOMhj0",
+  "9BcN7YVRpM4ty9fi3xPuJ4Pa04yKZHYK",
+  "U5VQgyhq668sQDM9b1TK0bUzVbRrHJPr",
+  "RsVogBQtPTxgdEnrApVJJadCD42try3T",
+  "jg8aLRFT4lt3pKj8Vv527nlPcGPSTjG5",
+  "WJQP3LhxlQnYeju5Xwyln6HYL3DaoW3g",
+  "yl7V2zQbkdRRTASDumo7hvxW12NOu50e",
+  "03PTAFDiMRmusKdaVPjzB5T5PxhrWuc8",
+  "oRV4Mc84r258hxtiXxIzmNo9ln4KxyIT",
+  "GImJU53bAFF97cCeKsecud34DNeEZqTy",
+  "oQkDl8i91k2pTqU7o9b5xMZZQF1IfgQd",
+  "ofIcX4opEFaIRO0al1OrwPo5s6TsUyWs",
+  "WDbm6lq7MPhwMr94tawEVN0bNlWB0obz",
+  "Uicq0ij0JKefJy6bcp4AIfF1iq9YYZwi",
+  "ioUNZM886qKK9h8rxqG8anKer6RLyI1r",
+  "hYeRduVGybCxgddS4YKVu5uZbXg72vej",
+  "c53lxSEW3M15qZD9mtVxrSqGk5Zy2DBM",
+  "bhZxpARNYden5wD8MgAhDPv36NRiUxp4",
+  "qrtdXzXSYx0Rap79G5r9gu1yIgE2Gy4I",
+  "peWp9lKJrSeXOSl5GIgWmnjoe5ATicTF",
+  "GMJicBp6AF3Z9x9UdfgBoj1BXMoyjy90",
+  "eOUxqCdpx3WYSJJBFLihHXlVSyvrsRrY",
+  "n5zL9uWhI1Qg87wzuQOqc5Dok63Zzuqq",
+  "MjQdGJD0hkUxelhzLqibvSGWETpONeSc",
+  "Cac5NgqgZxaouJIunfAHZzjkEAsaSfU8",
+  "b5tbbrwY4jNary0dqfWKkMNbioAQpwJw",
+  "sROqaywwg1k4lhD4PTYULACtrzFqlxYv",
+  "OIKo6xvzoLdwLZhlPeADWvRVzNKCtiFq"
+ ],
+ "replay_detected": true,
+ "stale": false,
+ "verification": {
+  "tests": "not_applicable",
+  "evidence_ok": true,
+  "evidence_count": 4
+ },
  "artifact_check": {
   "report_exists": true,
   "observations_exists": true,
@@ -35,8 +194,99 @@
    "https"
   ],
   "site_in_report": true,
+  "source_review_present": false,
+  "limitations_present": true,
   "no_change_claim": true,
-  "ok": true
+  "ok": false
  },
- "verdict": "PASS"
+ "contract": {
+  "scenario": "audit",
+  "product_task_status": "STOPPED",
+  "artifact_check_status": "FAIL",
+  "independent_verification_status": "PASS",
+  "scenario_verdict": "FAIL",
+  "checks": {
+   "task_reached_expected_status": false,
+   "no_final_error": false,
+   "task_id_present": true,
+   "run_id_present": true,
+   "timestamps_sane": true,
+   "build_matches": true,
+   "artifact_ok": false,
+   "artifact_fields": true,
+   "tool_actions_present": true,
+   "no_duplicate_ids": true,
+   "tool_call_ids_unique": true,
+   "no_repeated_side_effects": false,
+   "backend_matches": true,
+   "not_stale": true,
+   "no_replay": false,
+   "product_terminated_it": false,
+   "chat_scoped": true,
+   "tests_not_failed": true,
+   "evidence_ok": true
+  },
+  "expected_status": "COMPLETED",
+  "tests": "not_applicable",
+  "evidence_ok": true,
+  "termination": {
+   "termination_source": "HARNESS",
+   "termination_reason": "TIMEOUT",
+   "last_product_status": "EXECUTING",
+   "window_seconds": 2400
+  },
+  "operations": {
+   "duplicate_ids": [],
+   "repeat_reads": [
+    {
+     "tool": "read_file",
+     "arguments_digest": "79e7702a347459829e3bf0095384ca815e38b2409f4ee5d2d1a8a801d4728a1c",
+     "result_digest": ""
+    },
+    {
+     "tool": "read_file",
+     "arguments_digest": "425d249b80389372674c3972ff8f877a911f59935a804bd98c17e8551e8c0aa8",
+     "result_digest": "b2c92d99c97e7344acc1c62f54eaedc5ce0541e468e8239caa1a9e45541826c0"
+    },
+    {
+     "tool": "read_file",
+     "arguments_digest": "488f324f564711d721f6cf6ba6fd4cda4837acc0d6a84922720a2331c74c9a6e",
+     "result_digest": "6e90bc771a52f0e34ef0195a895ed221195a2b5e7e0daef5991933d172d64487"
+    },
+    {
+     "tool": "read_file",
+     "arguments_digest": "16f5d373bb0c136e89cba3afc3dc51476f5897845419ca3982ec8c353d99191e",
+     "result_digest": "5e992a587115329b2a27bab8d4ee8320534905029eff9145e6709601e09c000f"
+    }
+   ],
+   "repeated_side_effects": [
+    {
+     "tool": "run_process",
+     "arguments_digest": "1262f201fcdbe9134160e5a0c726e623157741021baf2f4d094b0051c0c70357",
+     "result_digest": "346bdfbfcb730c17ae3cffe0ecd306bec353fabf8dc501289539cf50ffa3831a",
+     "first_result_digest": "346bdfbfcb730c17ae3cffe0ecd306bec353fabf8dc501289539cf50ffa3831a"
+    }
+   ],
+   "reverifications": [
+    {
+     "tool": "run_process",
+     "arguments_digest": "1262f201fcdbe9134160e5a0c726e623157741021baf2f4d094b0051c0c70357",
+     "result_digest": "346bdfbfcb730c17ae3cffe0ecd306bec353fabf8dc501289539cf50ffa3831a"
+    },
+    {
+     "tool": "run_process",
+     "arguments_digest": "5c8b19d531c3ab2f5574ec8433dae9c3e1bfc165d1a6375a2168ef1d57c32bf6",
+     "result_digest": "bff9eac257588565820334db93a4981ef2bf7c18bb554ea767fb024a1aa4d7d7"
+    },
+    {
+     "tool": "run_process",
+     "arguments_digest": "bc669e50b7861f3bfe1553add30e172f24a21de661e0c31ae00bdf8a48a0231e",
+     "result_digest": "7f9ab3c30fba2d168a8ddd4f5c1ab5ab746bde1569ac05c4598a03387ebba786"
+    }
+   ],
+   "replay_detected": true
+  },
+  "build_commit": "a3c00aab7f772a85211036da84c4f4331119b349"
+ },
+ "verdict": "FAIL"
 }

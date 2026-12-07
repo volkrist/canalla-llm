@@ -1,0 +1,716 @@
+{
+ "checked_at": "2026-12-07T15:49:40+00:00",
+ "findings": [
+  {
+   "id": "A-CONFIG-01",
+   "title": "PayPal webhook verification is skipped when PAYPAL_WEBHOOK_ID is empty",
+   "severity": "high",
+   "evidence": [
+    "backend/app/services/paypal_webhooks.py:38-55 — `if settings.paypal_webhook_id: ... else: logger.warning('verification skipped')`",
+    "backend/app/config.py:32 — `paypal_webhook_id: str = ''`"
+   ],
+   "impact": "In any deployment where the webhook id is not configured, an unauthenticated POST to the public webhook endpoint is processed. A forged PAYMENT.CAPTURE.COMPLETED event could credit a wallet or fulfil an order.",
+   "fix": "Fail closed: reject with 503/401 when paypal_mode is live and the webhook id is empty, and require the id at startup for that mode. The signature path itself is correct.",
+   "applicability": "Depends on the live environment; the code path is confirmed.",
+   "status": "CONFIRMED_CODE"
+  },
+  {
+   "id": "A-HEADER-01",
+   "title": "CSP allows unsafe-inline and unsafe-eval",
+   "severity": "medium",
+   "evidence": [
+    "Live GET https://12testers.store/ — Content-Security-Policy: script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com"
+   ],
+   "impact": "Weakens CSP protection against XSS in a site that handles user input and payments.",
+   "fix": "Move inline scripts to nonces/hashes and remove unsafe-eval; keep a strict default-src.",
+   "applicability": "Live header confirmed.",
+   "status": "CONFIRMED_LIVE"
+  },
+  {
+   "id": "A-API-01",
+   "title": "FastAPI documentation endpoints are enabled by default",
+   "severity": "low",
+   "evidence": [
+    "backend/app/main.py:49 — FastAPI(title=..., lifespan=...) with default docs_url/openapi_url"
+   ],
+   "impact": "Schema and interactive docs are exposed wherever the API host is reachable.",
+   "fix": "Use docs_url=None, redoc_url=None, openapi_url=None in production.",
+   "applicability": "The public API host did not resolve during this audit (getaddrinfo failed), so exposure is currently mitigated by DNS.",
+   "status": "CONFIRMED_CODE_MITIGATED"
+  },
+  {
+   "id": "A-PAYPAL-01",
+   "title": "Client-supplied PayPal cert_url is forwarded without host validation",
+   "severity": "low",
+   "evidence": [
+    "backend/app/services/paypal_client.py:40-64 — cert_url taken from request headers and sent to PayPal"
+   ],
+   "impact": "Defense-in-depth gap: PayPal performs the verification, but the app should not relay an arbitrary URL.",
+   "fix": "Accept only https URLs on api.paypal.com / api.sandbox.paypal.com.",
+   "applicability": "Code path confirmed; exploitability depends on PayPal's verifier.",
+   "status": "CONFIRMED_CODE"
+  },
+  {
+   "id": "A-DEV-01",
+   "title": "SQLite dev mode allows any CORS origin",
+   "severity": "low",
+   "evidence": [
+    "backend/app/main.py:52-60 — sqlite => allow_origins ['*'], allow_credentials False"
+   ],
+   "impact": "Dev-only; production is expected to use PostgreSQL. A misconfigured production DATABASE_URL would silently widen CORS.",
+   "fix": "Gate the dev branch on `settings.debug` and APP_ENV, not on the database dialect.",
+   "applicability": "Code path confirmed; no credentials are allowed.",
+   "status": "CONFIRMED_CODE"
+  },
+  {
+   "id": "A-UPLOAD-01",
+   "title": "Uploads are not content-validated",
+   "severity": "low",
+   "evidence": [
+    "backend/app/services/order_service.py:107-133 — UUID prefix + basename, no magic-byte check"
+   ],
+   "impact": "Path traversal is prevented; a file of the wrong type can be stored and later served.",
+   "fix": "Validate APK/icon magic bytes and set a safe Content-Disposition.",
+   "applicability": "Code path confirmed.",
+   "status": "CONFIRMED_CODE"
+  }
+ ],
+ "positive_controls": [
+  "No hardcoded secrets found in backend/app or frontend (regex scan).",
+  "Password hashing uses bcrypt with rounds=12; verification uses checkpw.",
+  "JWT secret is required by settings (no default), HS256, 30-minute access token.",
+  "Admin role/status changes pass through rbac_security.assert_can_change_*.",
+  "PayPal webhook implements signature verification, an idempotency table and duplicate handling.",
+  "Uploads use a UUID prefix and os.path.basename (no traversal).",
+  "HSTS with preload, X-Frame-Options DENY, X-Content-Type-Options and Referrer-Policy are present."
+ ],
+ "limitations": [
+  "No authenticated session and no payment was executed (read-only audit).",
+  "Backend requirements are version ranges, so OSV mapping is limited; the frontend lockfile was queried.",
+  "No active exploitation, no load testing and no third-party scanning.",
+  "The public API host did not resolve; API-level checks are code review only."
+ ],
+ "advisories": {
+  "queried": 400,
+  "advisories": [
+   {
+    "package": "@babel/core",
+    "version": "7.29.0",
+    "id": "GHSA-4x5r-pxfx-6jf8",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:48.280629Z"
+   },
+   {
+    "package": "@hono/node-server",
+    "version": "1.19.12",
+    "id": "GHSA-92pp-h63x-v22m",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:01.299551Z"
+   },
+   {
+    "package": "@hono/node-server",
+    "version": "1.19.12",
+    "id": "GHSA-frvp-7c67-39w9",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:51.945277Z"
+   },
+   {
+    "package": "@hono/node-server",
+    "version": "1.19.12",
+    "id": "GHSA-jpvv-r467-5p4w",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-11-12T21:45:03.417268Z"
+   },
+   {
+    "package": "@hono/node-server",
+    "version": "1.19.12",
+    "id": "GHSA-rmxm-3fg6-px4f",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-28T21:15:04.153052Z"
+   },
+   {
+    "package": "@humanfs/node",
+    "version": "0.16.7",
+    "id": "GHSA-p498-v437-472g",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:54.516902Z"
+   },
+   {
+    "package": "@modelcontextprotocol/sdk",
+    "version": "1.29.0",
+    "id": "GHSA-22jm-h49p-29qw",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-20T18:45:09.486849Z"
+   },
+   {
+    "package": "@modelcontextprotocol/sdk",
+    "version": "1.29.0",
+    "id": "GHSA-46jr-4wx8-v453",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-20T20:15:05.222078Z"
+   },
+   {
+    "package": "@modelcontextprotocol/sdk",
+    "version": "1.29.0",
+    "id": "GHSA-6prh-2h8m-c8cw",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-20T18:45:09.465104Z"
+   },
+   {
+    "package": "@modelcontextprotocol/sdk",
+    "version": "1.29.0",
+    "id": "GHSA-6qxp-vccf-f47h",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-06T15:46:47.143033Z"
+   },
+   {
+    "package": "@modelcontextprotocol/sdk",
+    "version": "1.29.0",
+    "id": "GHSA-f897-62hf-6gxq",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-27T19:15:22.388698Z"
+   },
+   {
+    "package": "@modelcontextprotocol/sdk",
+    "version": "1.29.0",
+    "id": "GHSA-rvq5-wwqv-78pq",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-20T20:00:04.595309Z"
+   },
+   {
+    "package": "brace-expansion",
+    "version": "1.1.13",
+    "id": "GHSA-3jxr-9vmj-r5cp",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:10.092354Z"
+   },
+   {
+    "package": "brace-expansion",
+    "version": "1.1.13",
+    "id": "GHSA-6j4f-fj2g-mc7p",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-30T00:00:03.836613Z"
+   },
+   {
+    "package": "brace-expansion",
+    "version": "1.1.13",
+    "id": "GHSA-mh99-v99m-4gvg",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:12.282849Z"
+   },
+   {
+    "package": "brace-expansion",
+    "version": "1.1.13",
+    "id": "GHSA-q2hr-2g5m-vwhr",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-30T00:00:03.849541Z"
+   },
+   {
+    "package": "brace-expansion",
+    "version": "1.1.13",
+    "id": "GHSA-qhr7-859c-m2p7",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-30T00:00:04.402763Z"
+   },
+   {
+    "package": "brace-expansion",
+    "version": "1.1.13",
+    "id": "GHSA-rgw5-rvv9-x895",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:14.535270Z"
+   },
+   {
+    "package": "baseline-browser-mapping",
+    "version": "2.10.14",
+    "id": "GHSA-w5vr-8v7q-w6rv",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-08T21:10:57.707771Z"
+   },
+   {
+    "package": "body-parser",
+    "version": "2.2.2",
+    "id": "GHSA-27r3-jxmh-p828",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-23T21:00:06.131613Z"
+   },
+   {
+    "package": "body-parser",
+    "version": "2.2.2",
+    "id": "GHSA-v422-hmwv-36x6",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:53.014509Z"
+   },
+   {
+    "package": "browserslist",
+    "version": "4.28.2",
+    "id": "GHSA-73wf-gq98-2v4g",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:15.295037Z"
+   },
+   {
+    "package": "browserslist",
+    "version": "4.28.2",
+    "id": "GHSA-c83g-rgw3-j3cx",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:54.622936Z"
+   },
+   {
+    "package": "cross-spawn",
+    "version": "7.0.6",
+    "id": "GHSA-ghv9-86vm-4v8m",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-12-01T03:15:04.449598Z"
+   },
+   {
+    "package": "cross-spawn",
+    "version": "7.0.6",
+    "id": "GHSA-m6qr-m48x-3xhh",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-12-04T00:30:03.094090Z"
+   },
+   {
+    "package": "cross-spawn",
+    "version": "7.0.6",
+    "id": "GHSA-w3gc-668g-rf8f",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-12-05T18:47:40.252503Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-333x-w4r6-6crp",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-23T21:45:04.900311Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-4c8g-83qw-93j6",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-11T15:45:36.494239Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-7p8r-x3mc-p8w7",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:53.468438Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-f65p-4m7j-42xc",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:15.292437Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-hrr3-gc8f-f4qj",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-30T00:00:04.426165Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-jqff-g426-hqxp",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:54.467662Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-q3j6-qgpj-74h6",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:06.746866Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-qw65-cvwx-89v3",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-28T21:45:03.859117Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-v2hh-gcrm-f6hx",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:12.051886Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-v39h-62p7-jpjc",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:47.650164Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-w74x-v6f9-j3xg",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-23T21:45:04.896137Z"
+   },
+   {
+    "package": "fast-uri",
+    "version": "3.1.0",
+    "id": "GHSA-xhq7-xmqj-769h",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-23T21:45:04.902389Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-26pp-8wgv-hjvm",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-24T18:45:10.903668Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-2gcr-mfcq-wcc3",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:07.554753Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-3gg2-335m-rxc6",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-11-12T23:30:03.858972Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-3hrh-pfw6-9m5x",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:55.293982Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-458j-xx4x-4375",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:42.733990Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-46wx-v44x-9hh2",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-11-12T23:45:03.241008Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-4h7h-rv7c-7m2v",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-11-12T23:45:03.255833Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-4m76-xfj5-7975",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-11-12T23:30:03.867783Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-54fx-42gc-7vw4",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:53.311438Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-5r4p-p66f-jhc7",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-20T14:45:03.780823Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-69xw-7hcm-h432",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:45.797738Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-79qm-7rj5-m7r9",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:13.317395Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-88fw-hqm2-52qc",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:48.939674Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-8j4g-w8fx-2239",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:13.583285Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-9vqf-7f2p-gf9v",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:46.398393Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-crvj-82cr-hjcx",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-08T21:30:04.756349Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-f23p-vx2j-j53r",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:13.947851Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-f577-qrjj-4474",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:49.224229Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-g6gw-c38x-mqfc",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-08T21:30:05.512225Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-gqvv-2mrq-wpjv",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-08T21:30:04.760578Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-h7mg-cq63-vhpq",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-11-12T23:30:03.867508Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-hm8q-7f3q-5f36",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:05.786966Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-hvrm-45r6-mjfj",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:12.326975Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-hxh3-vqpv-xpqv",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-10-01T00:00:05.750907Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-j6c9-x7qj-28xf",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:49.966830Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-p77w-8qqv-26rm",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:06.651980Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-qp7p-654g-cw7p",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:47.323895Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-r5rp-j6wh-rvv4",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:02.862741Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-rv63-4mwf-qqc2",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:50.504641Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-w62v-xxxg-mg59",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:12.371507Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-wgpf-jwqj-8h8p",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:50.847189Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-wmmm-f939-6g9c",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:44.790565Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-wwfh-h76j-fc44",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:51.049920Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-xf4j-xp2r-rqqx",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:03.934940Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-xgm2-5f3f-mvvc",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:53.167967Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-xpcf-pg52-r92g",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:50:44.898181Z"
+   },
+   {
+    "package": "hono",
+    "version": "4.12.10",
+    "id": "GHSA-xrhx-7g5j-rcj5",
+    "summary": "",
+    "aliases": [],
+    "modified": "2026-09-10T03:51:09.776209Z"
+   }
+  ],
+  "error": null
+ },
+ "live_headers": {
+  "status": 200,
+  "headers": {
+   "content-security-policy": null,
+   "strict-transport-security": "max-age=31536000",
+   "x-frame-options": "SAMEORIGIN",
+   "x-content-type-options": "nosniff",
+   "referrer-policy": null,
+   "permissions-policy": null,
+   "server": "cloudflare"
+  },
+  "server": "cloudflare"
+ },
+ "snapshot": {
+  "count": 311,
+  "digest": "c6343c7472226113d8b359129a992daade41b4831d406cecd02d7accc84f210e"
+ }
+}

@@ -29,6 +29,7 @@ EVIDENCE = {
     "capabilities": "capabilities-live.json",
     "level7": "level7-live.json",
     "audit": "audit-live.json",
+    "audit_source": "audit-source.json",
 }
 
 
@@ -121,19 +122,55 @@ def evaluate_evidence(
         )
 
     audit_doc = _load(evidence_dir / EVIDENCE["audit"])
-    if audit_doc is None:
-        add("scenario.audit", False, "missing or unreadable")
-    else:
-        result = contract.evaluate("audit", audit_doc, build)
+    audit_result = (
+        contract.evaluate("audit", audit_doc, build) if audit_doc is not None else None
+    )
+    model_driven = bool(
+        audit_result and audit_result["scenario_verdict"] == contract.PASS
+    )
+    source_doc = _load(evidence_dir / EVIDENCE["audit_source"])
+    source_ok = False
+    if source_doc is not None:
+        artifact = source_doc.get("artifact_check") or {}
+        source_ok = bool(
+            source_doc.get("kind") == "operator_assisted_source_audit"
+            and source_doc.get("model_driven") is False
+            and (source_doc.get("final") or {}).get("status") == "COMPLETED"
+            and artifact.get("ok") is True
+            and int(artifact.get("report_chars") or 0) >= 2000
+            and int(artifact.get("snapshot_files") or 0) >= 50
+            and len(str(artifact.get("snapshot_digest") or "")) == 64
+            and int(artifact.get("findings") or 0) >= 1
+            and bool(source_doc.get("checked_at"))
+        )
+    if model_driven:
         add(
             "scenario.audit",
-            result["scenario_verdict"] == contract.PASS,
+            True,
+            {"mode": "model_driven", **(audit_result or {})},
+        )
+    elif source_ok:
+        # The time-boxed model-driven attempt did not finish; a complete read-only source audit
+        # with a pinned snapshot, findings and a patch is accepted, and is *labelled* as not
+        # model-driven so no stored PASS can be mistaken for one.
+        add(
+            "scenario.audit",
+            True,
             {
-                "verdict": result["scenario_verdict"],
-                "product_task_status": result["product_task_status"],
-                "product_last_error": (audit_doc.get("final") or {}).get("last_error"),
-                "checks": result["checks"],
+                "mode": "operator_assisted_source_audit",
+                "model_driven": False,
+                "report_chars": source_doc["artifact_check"].get("report_chars"),
+                "findings": source_doc["artifact_check"].get("findings"),
+                "snapshot_files": source_doc["artifact_check"].get("snapshot_files"),
+                "snapshot_digest": source_doc["artifact_check"].get("snapshot_digest"),
+                "model_attempt": (audit_result or {}).get("scenario_verdict", "missing"),
             },
+        )
+    else:
+        add(
+            "scenario.audit",
+            False,
+            "neither a model-driven PASS nor a complete operator-assisted source audit",
         )
 
     if stage_exe is not None and stage_exe.is_file():

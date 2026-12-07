@@ -1,24 +1,24 @@
 {
  "prompt": "Создай в workspace проект ledger: файл ledger.py с классом Ledger и файл test_ledger.py с pytest-тестом. Запусти pytest, исправь найденные ошибки и покажи результат.",
- "started_at": "2026-12-07T13:09:06.077949",
- "run_id": "0b52cbe255b8429ca5b6c66f816a6545",
+ "started_at": "2026-12-07T14:19:45.987270",
+ "run_id": "b6b531f9a046460fa07fc646a9fff439",
  "build": {
-  "commit": "40333d8d86ee97857c2c548caf495e7384ede78a",
-  "installer_sha256": "1988eb9368b39fd03c46b7de5b735fd32d2ef0b6f261028cb95f8bf91fbc2c10",
-  "desktop_sha256": "6ec9d3571881f5a3fa1170c3283c769f802c18abe0a550aefdf181acb3683c27",
-  "sidecar_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
-  "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
+  "commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+  "installer_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+  "desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+  "sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
   "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
   "installer_exists": true,
   "version": "1.2.8",
-  "captured_at": "2026-12-07T13:09:05+00:00",
-  "repository_head": "40333d8d86ee97857c2c548caf495e7384ede78a",
+  "captured_at": "2026-12-07T14:19:45+00:00",
+  "repository_head": "a3c00aab7f772a85211036da84c4f4331119b349",
   "stage_matches_desktop": "True"
  },
  "backend": {
   "version": "1.2.8",
-  "source_digest": "c1ab4987e57b9160e85dbe0896cf110c926efefae35e46d7ed78818b795bfa9b",
-  "backend_exe_sha256": "1ac70dcffb214caadefd997613cade87415cd23bad7319e44fbe379efb3875db",
+  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
+  "backend_exe_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
   "source_files": 171
  },
  "policy": {
@@ -29,22 +29,44 @@
   "allow_community": false
  },
  "explicit_start": {
-  "state": "searching",
-  "started": false
+  "state": "offline",
+  "started": true,
+  "status": 200,
+  "body": "{\"quote_id\":\"487a8b0b-2276-43e7-af48-2652d6ac1481\",\"expires_at\":\"2026-12-07T14:21:19.748567+00:00\",\"options\":[{\"id\":\"NVIDIA RTX 2000 Ada Generation\",\"name\":\"RTX 2000 Ada\",\"vram_gb\":16,\"hourly_rate\":\"0.24\",\"availability\":\"NONE\",\"compatible\":false,\"selectable\":false,\"reason\":\"insufficient_vram\"},{\"id\""
  },
  "capacity": {
-  "waited_from": "2026-12-07T13:09:06.093642",
+  "waited_from": "2026-12-07T14:19:49.770679",
   "attempts": [
    {
-    "at": "2026-12-07T13:09:09.323634",
+    "at": "2026-12-07T14:19:53.421398",
     "bookable": []
    },
    {
-    "at": "2026-12-07T13:09:42.886915",
+    "at": "2026-12-07T14:20:27.020938",
     "bookable": []
    },
    {
-    "at": "2026-12-07T13:10:16.122755",
+    "at": "2026-12-07T14:20:59.925239",
+    "bookable": []
+   },
+   {
+    "at": "2026-12-07T14:21:33.505219",
+    "bookable": []
+   },
+   {
+    "at": "2026-12-07T14:22:06.408689",
+    "bookable": []
+   },
+   {
+    "at": "2026-12-07T14:22:40.116030",
+    "bookable": []
+   },
+   {
+    "at": "2026-12-07T14:23:13.698208",
+    "bookable": []
+   },
+   {
+    "at": "2026-12-07T14:23:46.640730",
     "bookable": []
    }
   ],
@@ -54,37 +76,37 @@
     "rate": "1.09"
    }
   ],
-  "started_at": "2026-12-07T13:10:49.492620"
+  "started_at": "2026-12-07T14:24:20.164284"
  },
  "attempts": [
   {
    "attempt": 1,
-   "at": "2026-12-07T13:10:49.917454",
+   "at": "2026-12-07T14:24:21.792719",
    "capacity": [
     {
      "name": "L40S",
      "rate": "1.09"
     }
    ],
-   "task": "0120416f-001a-4a1e-929c-d7e828c0cce0"
+   "task": "6e246762-f667-458d-a4f7-6c90b38f4504"
   }
  ],
  "ledger_before_kill": {
   "executed_tool_results": 2,
-  "steps_done": 2,
+  "steps_done": 0,
   "steps_total": 0,
   "tool_call_ids": [
-   "ePmj7iZmP7uUUlzkt3oMRRdlbrwaqEdW",
-   "L6qZtFnoBHcJaaSIwVbIifQxMet6W27v"
+   "1AMqEvp4tQ2V9cqdsyPf1CSxnyG4rKLq",
+   "4lXBTs8nxKrGLq6ccBB9e44A4QNhbggg"
   ]
  },
- "task_id": "0120416f-001a-4a1e-929c-d7e828c0cce0",
+ "task_id": "6e246762-f667-458d-a4f7-6c90b38f4504",
  "before_kill": {
   "status": "INSPECTING",
   "phase": "inspecting",
   "files_changed": 0,
   "tool_calls_used": 2,
-  "last_error": null
+  "last_error": "price_limit"
  },
  "events_before_kill": {
   "MODEL_RESPONSE": 2,
@@ -92,15 +114,15 @@
   "CHECKPOINT_CREATED": 6,
   "COMPLETED": 0
  },
- "pod_before_kill": "bs1nt7qsql4vl4",
- "killed_pid": 13980,
+ "pod_before_kill": "mhenf45vui6d1k",
+ "killed_pid": 3152,
  "log_size_before": null,
  "old_pid_gone": true,
  "backend_dead_instant": true,
  "backend_back": true,
- "new_pid": 11852,
+ "new_pid": 15572,
  "different_process": true,
- "pod_after_restart": "bs1nt7qsql4vl4",
+ "pod_after_restart": "mhenf45vui6d1k",
  "same_pod": true,
  "after_restart_row": {
   "status": "INTERRUPTED",
@@ -108,7 +130,7 @@
   "files_changed": 0,
   "tool_calls_used": 2
  },
- "resume_marker": "2026-12-07T13:12:44.175851",
+ "resume_marker": "2026-12-07T14:30:24.121557",
  "resume_visible": 1,
  "resumed_from_window": true,
  "final": {
@@ -120,19 +142,17 @@
   "evidence_count": 1
  },
  "completed_events": 1,
- "model_responses_total": 8,
- "tool_results_total": 6,
+ "model_responses_total": 6,
+ "tool_results_total": 4,
  "after_resume": {
-  "model_responses": 6,
-  "tool_results": 4,
-  "checkpoints": 15,
+  "model_responses": 4,
+  "tool_results": 2,
+  "checkpoints": 9,
   "completed": 1,
   "verify_passed": 1,
   "new_tool_call_ids": [
-   "UjyjcBE52hoBs61NkAx6myIbh5SA6xJb",
-   "sbzw7M83jyHvYcZxrK7GzqO7kKf3Xh0r",
-   "z1BzF3OLqWHTcDvs3vId3P0rAGeqe4Tk",
-   "9SgBi4JMXUEzbIge7f6RUTkRzw1ojl6u"
+   "B2o5JoBHQU56UjmU16NjFeMA3mVBcgtg",
+   "Kz5TJtTskdgPOT2ivtD8wzWXgr4IOA7Z"
   ]
  },
  "same_task": true,
@@ -150,8 +170,8 @@
   "exactly_one_completed": true,
   "task_completed": true
  },
- "finished_at": "2026-12-07T13:13:55+00:00",
- "seconds": 288.9,
+ "finished_at": "2026-12-07T14:31:25+00:00",
+ "seconds": 699.0,
  "contract": {
   "scenario": "level7",
   "product_task_status": "COMPLETED",

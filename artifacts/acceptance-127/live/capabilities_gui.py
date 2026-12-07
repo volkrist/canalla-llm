@@ -235,6 +235,36 @@ def ensure_compute(http: httpx.Client, page=None, seconds: float = 600) -> dict:
             started = True
         except (httpx.HTTPError, ValueError):
             pass
+        # Direct mode has no `/cloud` compute: the explicit start is the Compute search, which is
+        # also the one action that lifts the owner-gated manual Stop in this mode.
+        if state not in live_states:
+            try:
+                direct = http.get("/compute/status").json()
+                direct_state = str(direct.get("state") or "")
+                if direct_state not in live_states:
+                    prefs = direct.get("preferences") or {}
+                    http.post(
+                        "/compute/search",
+                        json={
+                            "selection": prefs.get("selection") or "automatic",
+                            "strategy": prefs.get("strategy") or "balanced",
+                            "min_vram_gb": int(prefs.get("min_vram_gb") or 48),
+                            "max_hourly_price": str(prefs.get("max_hourly_price") or "2.19"),
+                            "session_budget": str(prefs.get("session_budget") or "1000"),
+                            "auto_stop_minutes": int(prefs.get("auto_stop_minutes") or 10),
+                            "gpu_id": prefs.get("gpu_id"),
+                            "auto_connect": True,
+                            "auto_search": True,
+                            "search_interval": int(prefs.get("search_interval") or 30),
+                            "allow_community": False,
+                            "wait_for_capacity": bool(prefs.get("wait_for_capacity")),
+                            "background_start": bool(prefs.get("background_start")),
+                        },
+                        timeout=120,
+                    )
+                    started = True
+            except (httpx.HTTPError, ValueError):
+                pass
     deadline = time.time() + seconds
     while time.time() < deadline:
         if page is not None:

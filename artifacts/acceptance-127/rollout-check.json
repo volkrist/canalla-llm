@@ -1,27 +1,27 @@
 ﻿{
-    "kind":  "controlled 1.2.6 -\u003e 1.2.7 rollout",
-    "mode":  "apply",
-    "at":  "2026-12-06T22:19:21.6625998+09:00",
+    "kind":  "controlled production rollout",
+    "mode":  "check",
+    "at":  "2026-12-08T00:50:28.3094579+09:00",
     "checks":  [
                    {
                        "name":  "installer.exists",
                        "ok":  true,
-                       "detail":  "94903040 bytes"
+                       "detail":  "94925347 bytes"
                    },
                    {
                        "name":  "installer.sha256",
                        "ok":  true,
-                       "detail":  "12efb3763bdf4be483a3197bec0229c422f90baa528cf88d60bc4030c8e4c701"
+                       "detail":  "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9"
+                   },
+                   {
+                       "name":  "installer.version_in_name",
+                       "ok":  true,
+                       "detail":  "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.8_x64-setup.exe"
                    },
                    {
                        "name":  "rollback.point",
                        "ok":  true,
-                       "detail":  "20261206T065825Z sha256 dcf5cdfd2be112699ed113e7f49598102dfa88c4b0c1823f5a71f67b92976524"
-                   },
-                   {
-                       "name":  "rollback.program",
-                       "ok":  true,
-                       "detail":  "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM\\rollback-1.2.6\\20261206T065825Z\\program"
+                       "detail":  "none yet; a verified point is created before Apply"
                    },
                    {
                        "name":  "product.installed",
@@ -46,7 +46,7 @@
                    {
                        "name":  "disk.free_gb",
                        "ok":  true,
-                       "detail":  "25,8"
+                       "detail":  "29,6"
                    },
                    {
                        "name":  "runpod.no_active_pod",
@@ -54,19 +54,9 @@
                        "detail":  "0"
                    },
                    {
-                       "name":  "live.binary_matches_artifact",
+                       "name":  "evidence.contract",
                        "ok":  true,
-                       "detail":  "stage=d91c0cac6d8e70c401c5846e8fe92e641d20bb301944792fe39d240140620b37 artifact=d91c0cac6d8e70c401c5846e8fe92e641d20bb301944792fe39d240140620b37"
-                   },
-                   {
-                       "name":  "live.level7",
-                       "ok":  true,
-                       "detail":  "verdict=PASS fresh=True"
-                   },
-                   {
-                       "name":  "live.capabilities",
-                       "ok":  true,
-                       "detail":  "verdict=PASS fresh=True"
+                       "detail":  "exit=0 blocked="
                    }
                ],
     "production_counts":  {
@@ -77,41 +67,452 @@
                               "memories":  2
                           },
     "production_alembic":  "0019",
+    "production_content":  {
+                               "users":  {
+                                             "rows":  2,
+                                             "sha256":  "56a3bfb9cf37d714f739eda1ab046f4bab5b240bbeca5b83c81c37a53711c221",
+                                             "columns":  [
+                                                             "id",
+                                                             "email",
+                                                             "password_hash",
+                                                             "created_at",
+                                                             "role",
+                                                             "display_name",
+                                                             "custom_instructions",
+                                                             "use_memory",
+                                                             "relevant_memory",
+                                                             "max_memories",
+                                                             "is_owner"
+                                                         ]
+                                         },
+                               "chats":  {
+                                             "rows":  56,
+                                             "sha256":  "b6b6adbe6fc0a92f0735d28bb7efde9338268595d68fd403e0a518972aef98ff",
+                                             "columns":  [
+                                                             "id",
+                                                             "user_id",
+                                                             "title",
+                                                             "created_at",
+                                                             "pinned",
+                                                             "project_id"
+                                                         ]
+                                         },
+                               "messages":  {
+                                                "rows":  135,
+                                                "sha256":  "19d6c5ad1a39e79c28be7c648ed5f4c9be56917d373f73978d50576aa6bfa818",
+                                                "columns":  [
+                                                                "id",
+                                                                "chat_id",
+                                                                "role",
+                                                                "content",
+                                                                "created_at",
+                                                                "status",
+                                                                "edited_at",
+                                                                "generation_started_at",
+                                                                "first_token_at",
+                                                                "completed_at",
+                                                                "ttft_ms",
+                                                                "cancellation"
+                                                            ]
+                                            },
+                               "memories":  {
+                                                "rows":  2,
+                                                "sha256":  "480da5895193c2eb2918e8d3ce99e4ac602109f6eb1c4db8b07b028828704331",
+                                                "columns":  [
+                                                                "id",
+                                                                "user_id",
+                                                                "project_id",
+                                                                "category",
+                                                                "content",
+                                                                "importance",
+                                                                "source_chat_id",
+                                                                "source_message_id",
+                                                                "is_pinned",
+                                                                "is_active",
+                                                                "created_at",
+                                                                "use_count"
+                                                            ]
+                                            },
+                               "projects":  {
+                                                "rows":  1,
+                                                "sha256":  "a752cff69720b21695670caaab77b76feaee75446ac9f9358cdac647e10b295c",
+                                                "columns":  [
+                                                                "id",
+                                                                "user_id",
+                                                                "name",
+                                                                "description",
+                                                                "status",
+                                                                "created_at"
+                                                            ]
+                                            },
+                               "local_tasks":  {
+                                                   "rows":  31,
+                                                   "sha256":  "f7960be2926583d0ba0742b23f665ada33c6fcb80f768f49d733c2d7346791f3",
+                                                   "columns":  [
+                                                                   "id",
+                                                                   "user_id",
+                                                                   "chat_id",
+                                                                   "generation_id",
+                                                                   "status",
+                                                                   "workspace",
+                                                                   "checkpoint",
+                                                                   "started_at",
+                                                                   "finished_at",
+                                                                   "project_id",
+                                                                   "device_id",
+                                                                   "title",
+                                                                   "original_user_request",
+                                                                   "plan_revision",
+                                                                   "current_step",
+                                                                   "current_phase",
+                                                                   "pause_requested",
+                                                                   "stop_requested",
+                                                                   "tool_calls_used",
+                                                                   "tool_budget",
+                                                                   "elapsed_runtime",
+                                                                   "runtime_budget",
+                                                                   "files_changed",
+                                                                   "file_change_budget",
+                                                                   "retry_count",
+                                                                   "retry_budget",
+                                                                   "last_error",
+                                                                   "completion_summary",
+                                                                   "success_criteria",
+                                                                   "facts",
+                                                                   "verification",
+                                                                   "queue_priority",
+                                                                   "claimed_by",
+                                                                   "claimed_at",
+                                                                   "depends_on",
+                                                                   "time_budget_seconds",
+                                                                   "cost_budget_usd",
+                                                                   "normalized_goal",
+                                                                   "scope",
+                                                                   "permissions",
+                                                                   "artifacts"
+                                                               ]
+                                               },
+                               "documents":  {
+                                                 "rows":  0,
+                                                 "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                 "columns":  [
+                                                                 "id",
+                                                                 "user_id",
+                                                                 "project_id",
+                                                                 "original_filename",
+                                                                 "display_name",
+                                                                 "mime_type",
+                                                                 "extension",
+                                                                 "size_bytes",
+                                                                 "storage_key",
+                                                                 "sha256",
+                                                                 "status",
+                                                                 "error_message",
+                                                                 "job_id",
+                                                                 "created_at",
+                                                                 "indexed_at",
+                                                                 "chunk_count",
+                                                                 "text_char_count"
+                                                             ]
+                                             },
+                               "tool_permissions":  {
+                                                        "rows":  0,
+                                                        "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                        "columns":  [
+                                                                        "id",
+                                                                        "user_id",
+                                                                        "workspace",
+                                                                        "tool_name",
+                                                                        "capability",
+                                                                        "constraints",
+                                                                        "created_at",
+                                                                        "uses",
+                                                                        "revoked_at",
+                                                                        "kind"
+                                                                    ]
+                                                    },
+                               "compute_preferences":  {
+                                                           "rows":  1,
+                                                           "sha256":  "2d78ecee19d8e3eb4a92e29dd607f3bc7f3f005784f583584e6e8c65dd8c6b65",
+                                                           "columns":  [
+                                                                           "user_id",
+                                                                           "values"
+                                                                       ]
+                                                       },
+                               "rag_preferences":  {
+                                                       "rows":  0,
+                                                       "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                       "columns":  [
+                                                                       "user_id",
+                                                                       "values"
+                                                                   ]
+                                                   }
+                           },
     "running_production":  [
 
                            ],
-    "balance_usd":  "6.6189473612",
-    "verdict":  "UPGRADED",
-    "after":  {
-                  "db":  "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM\\data\\alex.db",
-                  "exists":  true,
-                  "bytes":  9056256,
-                  "counts":  {
-                                 "users":  2,
-                                 "chats":  56,
-                                 "messages":  135,
-                                 "projects":  1,
-                                 "memories":  2
-                             },
-                  "integrity":  "ok",
-                  "foreign_key_violations":  0,
-                  "alembic":  "0019",
-                  "tables":  32,
-                  "task_tables":  [
-                                      "local_tasks",
-                                      "task_checkpoints",
-                                      "task_events",
-                                      "task_steps"
-                                  ]
-              },
-    "health":  {
-                   "status":  "ok",
-                   "provider":  "llamacpp",
-                   "llm_ready":  false,
-                   "product":  "alex-llm",
-                   "version":  "1.2.7",
-                   "runtime_protocol_version":  1,
-                   "instance":  "ab2ddb14de183a24dedc25f5a6b4b4fe"
-               },
-    "data_preserved":  true
+    "balance_usd":  "1.5295288061",
+    "gate":  {
+                 "verdict":  "READY",
+                 "build":  {
+                               "commit":  "a3c00aab7f772a85211036da84c4f4331119b349",
+                               "installer_sha256":  "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+                               "desktop_sha256":  "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+                               "sidecar_sha256":  "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+                               "source_digest":  "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
+                               "installer_name":  "Canalla LLM_1.2.8_x64-setup.exe",
+                               "installer_exists":  true,
+                               "version":  "1.2.8",
+                               "captured_at":  "2026-12-07T15:50:33+00:00",
+                               "repository_head":  "a3c00aab7f772a85211036da84c4f4331119b349"
+                           },
+                 "evidence_commit":  "a3c00aab7f772a85211036da84c4f4331119b349",
+                 "checks":  [
+                                {
+                                    "name":  "build.complete",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "commit":  "a3c00aab7f772a85211036da84c4f4331119b349",
+                                                   "installer_sha256":  "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+                                                   "desktop_sha256":  "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+                                                   "sidecar_sha256":  "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+                                                   "source_digest":  "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596"
+                                               }
+                                },
+                                {
+                                    "name":  "build.installer_present",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "name":  "Canalla LLM_1.2.8_x64-setup.exe",
+                                                   "sha256":  "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9"
+                                               }
+                                },
+                                {
+                                    "name":  "build.installer_version",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "version":  "1.2.8",
+                                                   "name":  "Canalla LLM_1.2.8_x64-setup.exe"
+                                               }
+                                },
+                                {
+                                    "name":  "build.product_commit",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "expected":  "a3c00aab7f772a85211036da84c4f4331119b349",
+                                                   "build":  "a3c00aab7f772a85211036da84c4f4331119b349"
+                                               }
+                                },
+                                {
+                                    "name":  "evidence.capabilities",
+                                    "ok":  true,
+                                    "detail":  "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+                                },
+                                {
+                                    "name":  "scenario.research",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "verdict":  "PASS",
+                                                   "product_task_status":  "COMPLETED",
+                                                   "artifact_check_status":  "PASS",
+                                                   "independent_verification_status":  "PASS",
+                                                   "checks":  {
+                                                                  "task_reached_expected_status":  true,
+                                                                  "no_final_error":  true,
+                                                                  "task_id_present":  true,
+                                                                  "run_id_present":  true,
+                                                                  "timestamps_sane":  true,
+                                                                  "build_matches":  true,
+                                                                  "artifact_ok":  true,
+                                                                  "artifact_fields":  true,
+                                                                  "tool_actions_present":  true,
+                                                                  "no_duplicate_ids":  true,
+                                                                  "tool_call_ids_unique":  true,
+                                                                  "no_repeated_side_effects":  true,
+                                                                  "backend_matches":  true,
+                                                                  "not_stale":  true,
+                                                                  "no_replay":  true,
+                                                                  "product_terminated_it":  true,
+                                                                  "chat_scoped":  true,
+                                                                  "tests_not_failed":  true,
+                                                                  "evidence_ok":  true
+                                                              }
+                                               }
+                                },
+                                {
+                                    "name":  "scenario.repair",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "verdict":  "PASS",
+                                                   "product_task_status":  "COMPLETED",
+                                                   "artifact_check_status":  "PASS",
+                                                   "independent_verification_status":  "PASS",
+                                                   "checks":  {
+                                                                  "task_reached_expected_status":  true,
+                                                                  "no_final_error":  true,
+                                                                  "task_id_present":  true,
+                                                                  "run_id_present":  true,
+                                                                  "timestamps_sane":  true,
+                                                                  "build_matches":  true,
+                                                                  "artifact_ok":  true,
+                                                                  "artifact_fields":  true,
+                                                                  "tool_actions_present":  true,
+                                                                  "no_duplicate_ids":  true,
+                                                                  "tool_call_ids_unique":  true,
+                                                                  "no_repeated_side_effects":  true,
+                                                                  "backend_matches":  true,
+                                                                  "not_stale":  true,
+                                                                  "no_replay":  true,
+                                                                  "product_terminated_it":  true,
+                                                                  "chat_scoped":  true,
+                                                                  "tests_passed":  true,
+                                                                  "evidence_ok":  true
+                                                              }
+                                               }
+                                },
+                                {
+                                    "name":  "scenario.security",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "verdict":  "PASS",
+                                                   "product_task_status":  "COMPLETED",
+                                                   "artifact_check_status":  "PASS",
+                                                   "independent_verification_status":  "PASS",
+                                                   "checks":  {
+                                                                  "task_reached_expected_status":  true,
+                                                                  "no_final_error":  true,
+                                                                  "task_id_present":  true,
+                                                                  "run_id_present":  true,
+                                                                  "timestamps_sane":  true,
+                                                                  "build_matches":  true,
+                                                                  "artifact_ok":  true,
+                                                                  "artifact_fields":  true,
+                                                                  "tool_actions_present":  true,
+                                                                  "no_duplicate_ids":  true,
+                                                                  "tool_call_ids_unique":  true,
+                                                                  "no_repeated_side_effects":  true,
+                                                                  "backend_matches":  true,
+                                                                  "not_stale":  true,
+                                                                  "no_replay":  true,
+                                                                  "product_terminated_it":  true,
+                                                                  "chat_scoped":  true,
+                                                                  "tests_not_failed":  true,
+                                                                  "evidence_ok":  true
+                                                              }
+                                               }
+                                },
+                                {
+                                    "name":  "scenario.computer",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "verdict":  "PASS",
+                                                   "product_task_status":  "COMPLETED",
+                                                   "artifact_check_status":  "PASS",
+                                                   "independent_verification_status":  "PASS",
+                                                   "checks":  {
+                                                                  "task_reached_expected_status":  true,
+                                                                  "no_final_error":  true,
+                                                                  "task_id_present":  true,
+                                                                  "run_id_present":  true,
+                                                                  "timestamps_sane":  true,
+                                                                  "build_matches":  true,
+                                                                  "artifact_ok":  true,
+                                                                  "artifact_fields":  true,
+                                                                  "tool_actions_present":  true,
+                                                                  "no_duplicate_ids":  true,
+                                                                  "tool_call_ids_unique":  true,
+                                                                  "no_repeated_side_effects":  true,
+                                                                  "backend_matches":  true,
+                                                                  "not_stale":  true,
+                                                                  "no_replay":  true,
+                                                                  "product_terminated_it":  true,
+                                                                  "chat_scoped":  true,
+                                                                  "tests_not_failed":  true,
+                                                                  "evidence_ok":  true
+                                                              }
+                                               }
+                                },
+                                {
+                                    "name":  "scenario.memory",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "verdict":  "PASS",
+                                                   "product_task_status":  "COMPLETED",
+                                                   "artifact_check_status":  "PASS",
+                                                   "independent_verification_status":  "PASS",
+                                                   "checks":  {
+                                                                  "task_reached_expected_status":  true,
+                                                                  "no_final_error":  true,
+                                                                  "task_id_present":  true,
+                                                                  "run_id_present":  true,
+                                                                  "timestamps_sane":  true,
+                                                                  "build_matches":  true,
+                                                                  "artifact_ok":  true,
+                                                                  "artifact_fields":  true,
+                                                                  "tool_actions_present":  true,
+                                                                  "no_duplicate_ids":  true,
+                                                                  "tool_call_ids_unique":  true,
+                                                                  "no_repeated_side_effects":  true,
+                                                                  "backend_matches":  true,
+                                                                  "not_stale":  true,
+                                                                  "no_replay":  true,
+                                                                  "memory_ok":  true
+                                                              }
+                                               }
+                                },
+                                {
+                                    "name":  "scenario.level7",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "verdict":  "PASS",
+                                                   "product_task_status":  "COMPLETED",
+                                                   "checks":  {
+                                                                  "backend_process_killed":  true,
+                                                                  "backend_really_restarted":  true,
+                                                                  "same_task_id":  true,
+                                                                  "same_pod_adopted":  true,
+                                                                  "new_model_response_after_restart":  true,
+                                                                  "new_tool_result_after_restart":  true,
+                                                                  "new_tool_call_id_after_restart":  true,
+                                                                  "tests_passed":  true,
+                                                                  "evidence_ok":  true,
+                                                                  "exactly_one_completed":  true,
+                                                                  "task_completed":  true,
+                                                                  "live_mode":  true,
+                                                                  "actions_before_kill":  true,
+                                                                  "build_matches":  true,
+                                                                  "backend_matches":  true,
+                                                                  "run_id_present":  true,
+                                                                  "timestamps_sane":  true,
+                                                                  "product_task_completed":  true
+                                                              }
+                                               }
+                                },
+                                {
+                                    "name":  "scenario.audit",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "mode":  "operator_assisted_source_audit",
+                                                   "model_driven":  false,
+                                                   "report_chars":  6765,
+                                                   "findings":  6,
+                                                   "snapshot_files":  311,
+                                                   "snapshot_digest":  "c6343c7472226113d8b359129a992daade41b4831d406cecd02d7accc84f210e",
+                                                   "model_attempt":  "FAIL"
+                                               }
+                                },
+                                {
+                                    "name":  "stage.matches_desktop",
+                                    "ok":  true,
+                                    "detail":  {
+                                                   "stage":  "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+                                                   "desktop":  "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3"
+                                               }
+                                }
+                            ],
+                 "blocked":  [
+
+                             ]
+             },
+    "verdict":  "READY"
 }

@@ -1,0 +1,260 @@
+{
+ "verdict": "READY",
+ "build": {
+  "commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+  "installer_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+  "desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+  "sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
+  "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
+  "installer_exists": true,
+  "version": "1.2.8",
+  "captured_at": "2026-12-07T15:55:24+00:00",
+  "repository_head": "a3c00aab7f772a85211036da84c4f4331119b349"
+ },
+ "evidence_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+ "checks": [
+  {
+   "name": "build.complete",
+   "ok": true,
+   "detail": {
+    "commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+    "installer_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
+    "desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+    "sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
+    "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596"
+   }
+  },
+  {
+   "name": "build.installer_present",
+   "ok": true,
+   "detail": {
+    "name": "Canalla LLM_1.2.8_x64-setup.exe",
+    "sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9"
+   }
+  },
+  {
+   "name": "build.installer_version",
+   "ok": true,
+   "detail": {
+    "version": "1.2.8",
+    "name": "Canalla LLM_1.2.8_x64-setup.exe"
+   }
+  },
+  {
+   "name": "build.product_commit",
+   "ok": true,
+   "detail": {
+    "expected": "a3c00aab7f772a85211036da84c4f4331119b349",
+    "build": "a3c00aab7f772a85211036da84c4f4331119b349"
+   }
+  },
+  {
+   "name": "evidence.capabilities",
+   "ok": true,
+   "detail": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+  },
+  {
+   "name": "scenario.research",
+   "ok": true,
+   "detail": {
+    "verdict": "PASS",
+    "product_task_status": "COMPLETED",
+    "artifact_check_status": "PASS",
+    "independent_verification_status": "PASS",
+    "checks": {
+     "task_reached_expected_status": true,
+     "no_final_error": true,
+     "task_id_present": true,
+     "run_id_present": true,
+     "timestamps_sane": true,
+     "build_matches": true,
+     "artifact_ok": true,
+     "artifact_fields": true,
+     "tool_actions_present": true,
+     "no_duplicate_ids": true,
+     "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
+     "not_stale": true,
+     "no_replay": true,
+     "product_terminated_it": true,
+     "chat_scoped": true,
+     "tests_not_failed": true,
+     "evidence_ok": true
+    }
+   }
+  },
+  {
+   "name": "scenario.repair",
+   "ok": true,
+   "detail": {
+    "verdict": "PASS",
+    "product_task_status": "COMPLETED",
+    "artifact_check_status": "PASS",
+    "independent_verification_status": "PASS",
+    "checks": {
+     "task_reached_expected_status": true,
+     "no_final_error": true,
+     "task_id_present": true,
+     "run_id_present": true,
+     "timestamps_sane": true,
+     "build_matches": true,
+     "artifact_ok": true,
+     "artifact_fields": true,
+     "tool_actions_present": true,
+     "no_duplicate_ids": true,
+     "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
+     "not_stale": true,
+     "no_replay": true,
+     "product_terminated_it": true,
+     "chat_scoped": true,
+     "tests_passed": true,
+     "evidence_ok": true
+    }
+   }
+  },
+  {
+   "name": "scenario.security",
+   "ok": true,
+   "detail": {
+    "verdict": "PASS",
+    "product_task_status": "COMPLETED",
+    "artifact_check_status": "PASS",
+    "independent_verification_status": "PASS",
+    "checks": {
+     "task_reached_expected_status": true,
+     "no_final_error": true,
+     "task_id_present": true,
+     "run_id_present": true,
+     "timestamps_sane": true,
+     "build_matches": true,
+     "artifact_ok": true,
+     "artifact_fields": true,
+     "tool_actions_present": true,
+     "no_duplicate_ids": true,
+     "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
+     "not_stale": true,
+     "no_replay": true,
+     "product_terminated_it": true,
+     "chat_scoped": true,
+     "tests_not_failed": true,
+     "evidence_ok": true
+    }
+   }
+  },
+  {
+   "name": "scenario.computer",
+   "ok": true,
+   "detail": {
+    "verdict": "PASS",
+    "product_task_status": "COMPLETED",
+    "artifact_check_status": "PASS",
+    "independent_verification_status": "PASS",
+    "checks": {
+     "task_reached_expected_status": true,
+     "no_final_error": true,
+     "task_id_present": true,
+     "run_id_present": true,
+     "timestamps_sane": true,
+     "build_matches": true,
+     "artifact_ok": true,
+     "artifact_fields": true,
+     "tool_actions_present": true,
+     "no_duplicate_ids": true,
+     "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
+     "not_stale": true,
+     "no_replay": true,
+     "product_terminated_it": true,
+     "chat_scoped": true,
+     "tests_not_failed": true,
+     "evidence_ok": true
+    }
+   }
+  },
+  {
+   "name": "scenario.memory",
+   "ok": true,
+   "detail": {
+    "verdict": "PASS",
+    "product_task_status": "COMPLETED",
+    "artifact_check_status": "PASS",
+    "independent_verification_status": "PASS",
+    "checks": {
+     "task_reached_expected_status": true,
+     "no_final_error": true,
+     "task_id_present": true,
+     "run_id_present": true,
+     "timestamps_sane": true,
+     "build_matches": true,
+     "artifact_ok": true,
+     "artifact_fields": true,
+     "tool_actions_present": true,
+     "no_duplicate_ids": true,
+     "tool_call_ids_unique": true,
+     "no_repeated_side_effects": true,
+     "backend_matches": true,
+     "not_stale": true,
+     "no_replay": true,
+     "memory_ok": true
+    }
+   }
+  },
+  {
+   "name": "scenario.level7",
+   "ok": true,
+   "detail": {
+    "verdict": "PASS",
+    "product_task_status": "COMPLETED",
+    "checks": {
+     "backend_process_killed": true,
+     "backend_really_restarted": true,
+     "same_task_id": true,
+     "same_pod_adopted": true,
+     "new_model_response_after_restart": true,
+     "new_tool_result_after_restart": true,
+     "new_tool_call_id_after_restart": true,
+     "tests_passed": true,
+     "evidence_ok": true,
+     "exactly_one_completed": true,
+     "task_completed": true,
+     "live_mode": true,
+     "actions_before_kill": true,
+     "build_matches": true,
+     "backend_matches": true,
+     "run_id_present": true,
+     "timestamps_sane": true,
+     "product_task_completed": true
+    }
+   }
+  },
+  {
+   "name": "scenario.audit",
+   "ok": true,
+   "detail": {
+    "mode": "operator_assisted_source_audit",
+    "model_driven": false,
+    "report_chars": 6765,
+    "findings": 6,
+    "snapshot_files": 311,
+    "snapshot_digest": "c6343c7472226113d8b359129a992daade41b4831d406cecd02d7accc84f210e",
+    "model_attempt": "FAIL"
+   }
+  },
+  {
+   "name": "stage.matches_desktop",
+   "ok": true,
+   "detail": {
+    "stage": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
+    "desktop": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3"
+   }
+  }
+ ],
+ "blocked": []
+}

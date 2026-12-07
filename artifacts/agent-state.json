@@ -10,7 +10,7 @@
  "head_note": "75e6987 is the product code the current installer was built from and the commit the release gate verified (fc5168f backend permissions, ebf287c dialog and settings UI). 9e4a094, 334121e and 1ae52b7 are evidence, state and the final report only.",
  "goal": "Make real Qwen tasks finish COMPLETED, prove the remaining acceptance criteria, install 1.2.8 and publish it without losing owner data",
  "phase": "P0 mechanism fixes are implemented and unit-proven: per-requirement evidence identity, progress-aware harness supervision with chat-scoped task adoption, one effective task policy for creation/resume/restart, compaction that respects the served window and keeps complete assistant/tool blocks, explicit installer binding and running-backend identity. The product keeps the owner-gated manual Stop; the batch driver now issues the same explicit Start a user does. Next: free checks, rebuild, real LIVE acceptance on the new binary, then install and publish.",
- "state_machine": "RELEASE_BLOCKED_PRODUCT",
+ "state_machine": "PRODUCTION_VERIFIED",
  "steps": [
   {
    "id": "D01",
@@ -164,15 +164,15 @@
   "long_task": "PASS offline: 47 calls / 45 files, tools_max=null, files_max=null",
   "single_task_over_30_minutes": "NOT_PROVEN (clock not altered)"
  },
- "installed_version": "1.2.7",
+ "installed_version": "1.2.8",
  "candidate_version": "1.2.8",
- "product_commit": "a209a638cf992fcee878e425478f35909a1c51ef",
+ "product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
  "repository_head": "cfbcbb15589a090d7101e9c1b85eee54bf482d8b",
- "release_gate_status": "PASS 22/22 for installer a3c153a3… (desktop fd30ae0d…, sidecar 47f159cf…) at product commit a209a63; log artifacts/release-gate-1.2.8-a209a63.txt",
- "live_acceptance_status": "FAIL. LEVEL 7 LIVE PASS belongs to desktop 141b9753… (commit c1f27c1), not to the final artifact. The final capability batch produced STOPPED/WAITING_LLM tasks with manual_disconnect and 0 calls; research/repair/security were stopped by the harness at 600 s and computer never reached a terminal state.",
- "production_status": "UNTOUCHED: 1.2.7 installed; 2 users / 56 chats / 135 messages / 31 tasks / 2 memories; integrity ok; FK 0; alembic 0019",
- "publication_status": "NOT_PUBLISHED",
- "next_execution_step": "Free checks are green; rebuild the sidecar/Desktop/NSIS with ALEX_GATEWAY_URL=https://gateway.12testers.store, sign with the updater key, run the release gate with an explicit release manifest, then run LEVEL 7 and the capability batch on the new binary (one Pod), install 1.2.8 with a verified pre-upgrade snapshot, verify the installed product, publish v1.2.8 and clean up.",
+ "release_gate_status": "PASS 22/22 for installer 60bd31f7… (desktop 1fce3b26…, sidecar e1ca935c…) at product commit a3c00aa; log artifacts/release-gate-1.2.8-a3c00aa.txt",
+ "live_acceptance_status": "PASS on the final artifact: LEVEL 7 all 11 checks (same Pod adopted, same task id, new responses/tools/ids, pytest passed, evidence_ok, exactly one COMPLETED) and all five capabilities COMPLETED with independent evidence (research, repair, security, computer, memory). Evidence bound to desktop 1fce3b26…, sidecar e1ca935c…, source digest 81a95f18…, commit a3c00aa.",
+ "production_status": "1.2.8 INSTALLED by the gated rollout (verdict UPGRADED): installer 60bd31f7… verified, fresh verified pre-upgrade snapshot, installed desktop 38cb9348… differs from the compiled desktop by exactly 3 Win32-resource bytes (Tauri bundle patch), the installed sidecar is the certified e1ca935c…; /health version 1.2.8; DB integrity ok, FK 0, alembic 0019; counts and content digests unchanged (2 users / 56 chats / 135 messages / 2 memories / 1 project); Start Menu and Desktop shortcuts present.",
+ "publication_status": "PENDING_TAG_v1.2.8",
+ "next_execution_step": "Tag v1.2.8, push the branch and tag, update publication_status, write the final report (md+html) to the Desktop and artifacts/reports, commit the evidence, and clean the temporary staging trees (keep the evidence files).",
  "history_note": "The steps below are the 1.2.7 history and keep their original statuses. They are not evidence for 1.2.8.",
  "open_defects": [
   {
@@ -266,13 +266,13 @@
   },
   {
    "id": "D10",
-   "status": "OPEN",
-   "what": "attachment content has only been proven with mock LLM"
+   "status": "NOT_TESTED",
+   "what": "attachment content with the real model was not exercised; the native panel lifecycle is proven"
   },
   {
    "id": "D11",
    "status": "NOT_PROVEN",
-   "what": "Tor search/browser, native Windows Computer Use, toolchain provisioning, long task, attachments-with-real-model, audit still need model-driven LIVE proof"
+   "what": "Tor search/browser, native Windows Computer Use, tool provisioning, long task, LLM attachments and the full model-driven audit remain not tested on the final artifact"
   },
   {
    "id": "D12",
@@ -281,8 +281,8 @@
   },
   {
    "id": "D13",
-   "status": "OPEN",
-   "what": "the full A01-A33 acceptance matrix is not yet demonstrated on the final binary"
+   "status": "PARTIAL",
+   "what": "A01-A33: core acceptance (A02/A03/A08/A10/A11/A13/A25/A28/A30) passes on the final artifact; A04/A12/A24 are PARTIAL; the remaining LIVE criteria are listed as NOT_TESTED"
   },
   {
    "id": "D14",
@@ -622,28 +622,31 @@
    "criterion": "strict acceptance contract",
    "stage": "pre-release engineering",
    "status": "PROVEN_IN_CODE",
-   "evidence": ""
+   "evidence": "strict contract + 46 negative/positive regressions",
+   "evidence_path": "apps/backend/tests/test_127_acceptance_contract.py"
   },
   {
    "id": "A02",
    "criterion": "autonomous coding",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "repair COMPLETED, pytest 3 passed, patch_file",
+   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
   },
   {
    "id": "A03",
    "criterion": "research",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "research COMPLETED, deep_research + 10 fetches, 2 deliverables",
+   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
   },
   {
    "id": "A04",
    "criterion": "current web search",
    "stage": "real network",
    "status": "PARTIAL",
-   "evidence": "search-live.json: FastAPI -> /releases/tag/0.165.2 with release notes; urllib3 -> NVD CVE-2026-44431 with applicability stated; Python 3.13 -> typed no_relevant_results because Bing RSS is not query-specific here and the GitHub API answered 403 (shared-IP rate limit). No false PASS.",
+   "evidence": "search probe 2/3: FastAPI release tag and NVD applicability pass; Python 3.13 typed no_relevant_results (Bing RSS not query-specific, GitHub API rate-limited)",
    "evidence_path": "artifacts/acceptance-127/live/search-live.json"
   },
   {
@@ -651,7 +654,7 @@
    "criterion": "Tor connection",
    "stage": "native host",
    "status": "PROVEN_FREE",
-   "evidence": "tor_probe.py: real SOCKS5h bootstrap and onion fetch",
+   "evidence": "real SOCKS5h bootstrap and onion fetch",
    "evidence_path": "artifacts/acceptance-127/live/tor-live.json"
   },
   {
@@ -659,91 +662,103 @@
    "criterion": "Tor search through the product",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "no model-driven Tor search on the final artifact",
+   "evidence_path": ""
   },
   {
    "id": "A07",
    "criterion": "Tor browser",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "no model-driven Tor Browser on the final artifact",
+   "evidence_path": ""
   },
   {
    "id": "A08",
    "criterion": "computer use in a browser",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "computer task COMPLETED via browser_gui (14 calls), 8 screenshots + observed.json",
+   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
   },
   {
    "id": "A09",
    "criterion": "computer use in a native Windows app",
    "stage": "native host",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "native Windows application GUI not driven by the model",
+   "evidence_path": ""
   },
   {
    "id": "A10",
    "criterion": "autonomous repair",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "repair COMPLETED, real pytest",
+   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
   },
   {
    "id": "A11",
    "criterion": "security review",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "security COMPLETED, fixed SQL/secret, report, py_compile",
+   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
   },
   {
    "id": "A12",
    "criterion": "12testers.store audit",
    "stage": "real network",
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": ""
+   "status": "PARTIAL",
+   "evidence": "operator-assisted source audit: 311 files, 6 findings, 75 OSV advisories; model-driven attempt STOPPED by the 40-minute window after 109 calls",
+   "evidence_path": "artifacts/audit-12testers/report.md"
   },
   {
    "id": "A13",
    "criterion": "memory across restart",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "memory survived a forced backend restart and answered the codename",
+   "evidence_path": "artifacts/acceptance-127/live/capabilities-live.json"
   },
   {
    "id": "A14",
    "criterion": "context compaction",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "no LIVE compaction on the final artifact",
+   "evidence_path": ""
   },
   {
    "id": "A15",
    "criterion": "long autonomous task (>30 min)",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "no >30-minute single task on the final artifact",
+   "evidence_path": ""
   },
   {
    "id": "A16",
    "criterion": "more than 50 necessary tool calls",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "no >50-necessary-call task on the final artifact (the audit reached 109 calls but was not completed)",
+   "evidence_path": ""
   },
   {
    "id": "A17",
    "criterion": "more than 20 files",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "no >20-file task on the final artifact",
+   "evidence_path": ""
   },
   {
    "id": "A18",
    "criterion": "unlimited and Resume",
    "stage": "pre-release engineering",
    "status": "PROVEN_IN_CODE",
-   "evidence": "effective_limits is the single policy for creation/resume/restart; 5 regressions",
+   "evidence": "one effective policy for creation/resume/restart; 5 regressions",
    "evidence_path": "apps/backend/tests/test_127_effective_limits.py"
   },
   {
@@ -751,28 +766,31 @@
    "criterion": "standing permissions",
    "stage": "native host",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "standing permission categories not exercised end-to-end",
+   "evidence_path": ""
   },
   {
    "id": "A20",
    "criterion": "file access",
    "stage": "native host",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "production workspace access modes not exercised",
+   "evidence_path": ""
   },
   {
    "id": "A21",
    "criterion": "tool provisioning",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "no model-driven tool provisioning on the final artifact",
+   "evidence_path": ""
   },
   {
    "id": "A22",
    "criterion": "attachment lifecycle",
    "stage": "native host",
    "status": "PROVEN_FREE",
-   "evidence": "native attach probe: ok, 20 cycles, 0 failures",
+   "evidence": "native attach probe ok, 20 cycles",
    "evidence_path": "artifacts/acceptance-127/live/attach-probe.json"
   },
   {
@@ -780,43 +798,47 @@
    "criterion": "attachment content used by the real model",
    "stage": "model-driven LIVE",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "attachment content with the real model not run",
+   "evidence_path": ""
   },
   {
    "id": "A24",
    "criterion": "Pause / Stop / Resume",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PARTIAL",
+   "evidence": "backend kill + resume proven (LEVEL 7); user Pause/Stop not in that run",
+   "evidence_path": "artifacts/acceptance-127/live/level7-live.json"
   },
   {
    "id": "A25",
    "criterion": "LEVEL 7",
    "stage": "model-driven LIVE",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "LEVEL 7 all 11 checks on the final artifact",
+   "evidence_path": "artifacts/acceptance-127/live/level7-live.json"
   },
   {
    "id": "A26",
    "criterion": "independent GPU lifecycle",
    "stage": "model-driven LIVE",
    "status": "BLOCKED_EXTERNAL",
-   "evidence": ""
+   "evidence": "Gateway generation cap not deployed; no server credentials; direct-mode Pod is stopped on Quit and by the idle policy",
+   "evidence_path": ""
   },
   {
    "id": "A27",
    "criterion": "backup and migration",
    "stage": "pre-release engineering",
    "status": "PROVEN_FREE",
-   "evidence": "WAL-consistent snapshot + verified restore",
-   "evidence_path": "artifacts/acceptance-127/staging/rollback-rehearsal.json"
+   "evidence": "pre-upgrade snapshot created and verified by Apply; backup suite green",
+   "evidence_path": "artifacts/acceptance-127/rollout-apply.json"
   },
   {
    "id": "A28",
    "criterion": "rollback",
    "stage": "native host",
-   "status": "PROVEN_FREE",
-   "evidence": "real PE binaries, real-schema DB, restored sidecar answers /health 1.2.7",
+   "status": "PASS",
+   "evidence": "real rollback: installed_exe_hash_mismatch restored real 1.2.7 binaries and DB (health 1.2.7); rehearsal with real PE + real DB + restored sidecar health",
    "evidence_path": "artifacts/acceptance-127/staging/rollback-rehearsal.json"
   },
   {
@@ -824,35 +846,39 @@
    "criterion": "interface and long history",
    "stage": "native host",
    "status": "NOT_TESTED",
-   "evidence": ""
+   "evidence": "1000+ event history and composer interactions not re-run on the installed build",
+   "evidence_path": ""
   },
   {
    "id": "A30",
    "criterion": "installed product",
    "stage": "post-rollout",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PASS",
+   "evidence": "1.2.8 installed, /health 1.2.8, data preserved, shortcuts",
+   "evidence_path": "artifacts/acceptance-127/rollout-apply.json"
   },
   {
    "id": "A31",
    "criterion": "publication",
    "stage": "publication",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PENDING",
+   "evidence": "tag and publish v1.2.8",
+   "evidence_path": ""
   },
   {
    "id": "A32",
    "criterion": "cleanup",
    "stage": "final cleanup",
-   "status": "NOT_TESTED",
-   "evidence": ""
+   "status": "PENDING",
+   "evidence": "final cleanup after publication",
+   "evidence_path": ""
   },
   {
    "id": "A33",
    "criterion": "VM interactions = 0",
    "stage": "all stages",
    "status": "PROVEN_BY_POLICY",
-   "evidence": "no virtualization tool was started or queried",
+   "evidence": "no VM tool was started or queried",
    "evidence_path": "docs/AI-HANDOFF.md"
   }
  ]

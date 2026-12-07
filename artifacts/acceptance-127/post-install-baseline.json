@@ -1,0 +1,203 @@
+{
+ "db": "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM\\data\\alex.db",
+ "exists": true,
+ "bytes": 9056256,
+ "counts": {
+  "users": 2,
+  "chats": 56,
+  "messages": 135,
+  "projects": 1,
+  "memories": 2
+ },
+ "integrity": "ok",
+ "foreign_key_violations": 0,
+ "alembic": "0019",
+ "tables": 32,
+ "task_tables": [
+  "local_tasks",
+  "task_checkpoints",
+  "task_events",
+  "task_steps"
+ ],
+ "content": {
+  "users": {
+   "rows": 2,
+   "sha256": "56a3bfb9cf37d714f739eda1ab046f4bab5b240bbeca5b83c81c37a53711c221",
+   "columns": [
+    "id",
+    "email",
+    "password_hash",
+    "created_at",
+    "role",
+    "display_name",
+    "custom_instructions",
+    "use_memory",
+    "relevant_memory",
+    "max_memories",
+    "is_owner"
+   ]
+  },
+  "chats": {
+   "rows": 56,
+   "sha256": "b6b6adbe6fc0a92f0735d28bb7efde9338268595d68fd403e0a518972aef98ff",
+   "columns": [
+    "id",
+    "user_id",
+    "title",
+    "created_at",
+    "pinned",
+    "project_id"
+   ]
+  },
+  "messages": {
+   "rows": 135,
+   "sha256": "19d6c5ad1a39e79c28be7c648ed5f4c9be56917d373f73978d50576aa6bfa818",
+   "columns": [
+    "id",
+    "chat_id",
+    "role",
+    "content",
+    "created_at",
+    "status",
+    "edited_at",
+    "generation_started_at",
+    "first_token_at",
+    "completed_at",
+    "ttft_ms",
+    "cancellation"
+   ]
+  },
+  "memories": {
+   "rows": 2,
+   "sha256": "480da5895193c2eb2918e8d3ce99e4ac602109f6eb1c4db8b07b028828704331",
+   "columns": [
+    "id",
+    "user_id",
+    "project_id",
+    "category",
+    "content",
+    "importance",
+    "source_chat_id",
+    "source_message_id",
+    "is_pinned",
+    "is_active",
+    "created_at",
+    "use_count"
+   ]
+  },
+  "projects": {
+   "rows": 1,
+   "sha256": "a752cff69720b21695670caaab77b76feaee75446ac9f9358cdac647e10b295c",
+   "columns": [
+    "id",
+    "user_id",
+    "name",
+    "description",
+    "status",
+    "created_at"
+   ]
+  },
+  "local_tasks": {
+   "rows": 31,
+   "sha256": "f7960be2926583d0ba0742b23f665ada33c6fcb80f768f49d733c2d7346791f3",
+   "columns": [
+    "id",
+    "user_id",
+    "chat_id",
+    "generation_id",
+    "status",
+    "workspace",
+    "checkpoint",
+    "started_at",
+    "finished_at",
+    "project_id",
+    "device_id",
+    "title",
+    "original_user_request",
+    "plan_revision",
+    "current_step",
+    "current_phase",
+    "pause_requested",
+    "stop_requested",
+    "tool_calls_used",
+    "tool_budget",
+    "elapsed_runtime",
+    "runtime_budget",
+    "files_changed",
+    "file_change_budget",
+    "retry_count",
+    "retry_budget",
+    "last_error",
+    "completion_summary",
+    "success_criteria",
+    "facts",
+    "verification",
+    "queue_priority",
+    "claimed_by",
+    "claimed_at",
+    "depends_on",
+    "time_budget_seconds",
+    "cost_budget_usd",
+    "normalized_goal",
+    "scope",
+    "permissions",
+    "artifacts"
+   ]
+  },
+  "documents": {
+   "rows": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "columns": [
+    "id",
+    "user_id",
+    "project_id",
+    "original_filename",
+    "display_name",
+    "mime_type",
+    "extension",
+    "size_bytes",
+    "storage_key",
+    "sha256",
+    "status",
+    "error_message",
+    "job_id",
+    "created_at",
+    "indexed_at",
+    "chunk_count",
+    "text_char_count"
+   ]
+  },
+  "tool_permissions": {
+   "rows": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "columns": [
+    "id",
+    "user_id",
+    "workspace",
+    "tool_name",
+    "capability",
+    "constraints",
+    "created_at",
+    "uses",
+    "revoked_at",
+    "kind"
+   ]
+  },
+  "compute_preferences": {
+   "rows": 1,
+   "sha256": "2d78ecee19d8e3eb4a92e29dd607f3bc7f3f005784f583584e6e8c65dd8c6b65",
+   "columns": [
+    "user_id",
+    "values"
+   ]
+  },
+  "rag_preferences": {
+   "rows": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "columns": [
+    "user_id",
+    "values"
+   ]
+  }
+ }
+}
