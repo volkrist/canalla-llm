@@ -105,7 +105,15 @@ class EvidenceLedger:
 
     def __init__(self, items: Iterable[Evidence] | None = None):
         self._items: list[Evidence] = []
-        self._keys: set[str] = set()
+        # Deduplication is per requirement and only against the record that is *currently newest*.
+        #
+        # A content digest alone is the wrong key: PASS, then a repaired FAIL, then a PASS with
+        # the same expected/observed strings as the first PASS produced a digest that was already
+        # in the set, so the third record was dropped and the newest record for the requirement
+        # stayed the stale FAIL. Two different commands sharing a label could also collide.
+        # Skipping only an immediately repeated identical observation keeps a resumed task from
+        # inflating its own proof while preserving the order that `latest()` depends on.
+        self._last_digest: dict[tuple[str, str], str] = {}
         for item in items or ():
             self.add(item)
 
@@ -116,9 +124,12 @@ class EvidenceLedger:
         return iter(self._items)
 
     def add(self, item: Evidence) -> Evidence:
-        if item.digest in self._keys:
+        key = (item.kind, item.subject)
+        if self._last_digest.get(key) == item.digest:
+            # The same observation of the same requirement, immediately repeated: no new
+            # information, and nothing that should outrank the record already stored.
             return item
-        self._keys.add(item.digest)
+        self._last_digest[key] = item.digest
         self._items.append(item)
         return item
 

@@ -110,6 +110,62 @@ def test_a_file_path_spelling_is_one_requirement(tmp_path):
     assert ledger.ok is True
 
 
+def test_a_repair_after_a_failure_is_recorded_even_with_identical_data():
+    """PASS -> FAIL -> PASS must end green, not on the stale failure.
+
+    Regression for the content-digest deduplication: the third record repeats the first record's
+    expected/observed strings exactly, which a real re-run does all the time (`exit 0` expected,
+    `exit 1` observed). Deduplicating on the global digest dropped it, so `latest()` kept the
+    intermediate failure and a genuinely repaired requirement stayed failed.
+    """
+    ledger = EvidenceLedger()
+    detail = {"argv": ["pytest", "-q"], "cwd": r"C:\work"}
+    ledger.record("command", "pytest -q", True, expected="exit 0", observed="exit 0", detail=detail)
+    ledger.record("command", "pytest -q", False, expected="exit 0", observed="exit 1", detail=detail)
+    assert ledger.ok is False
+    ledger.record("command", "pytest -q", True, expected="exit 0", observed="exit 0", detail=detail)
+    assert ledger.ok is True
+    assert len(ledger) == 3, "history keeps all three observations"
+
+
+def test_immediately_repeated_identical_evidence_is_still_deduplicated():
+    ledger = EvidenceLedger()
+    for _ in range(4):
+        ledger.record("file_exists", "a.txt", True, observed="exists")
+    assert len(ledger) == 1
+
+
+def test_two_requirements_with_the_same_label_are_both_recorded():
+    """Identity is (kind, subject), so two commands that differ only by cwd do not collide."""
+    ledger = EvidenceLedger()
+    ledger.record(
+        "command",
+        "pytest -q",
+        False,
+        expected="exit 0",
+        observed="exit 1",
+        detail={"argv": ["pytest", "-q"], "cwd": r"C:\one"},
+    )
+    ledger.record(
+        "command",
+        "pytest -q",
+        False,
+        expected="exit 0",
+        observed="exit 1",
+        detail={"argv": ["pytest", "-q"], "cwd": r"C:\two"},
+    )
+    assert len(ledger) == 2
+    assert len(ledger.latest()) == 2
+
+
+def test_diagnostic_rows_do_not_mask_a_failed_requirement():
+    """A malformed check is not a requirement, but it cannot hide a real failure either."""
+    ledger = EvidenceLedger()
+    ledger.record("file_exists", "a.txt", False, observed="missing")
+    ledger.record("CHECK_INVALID", "", False, expected="target", observed="missing")
+    assert ledger.ok is False
+
+
 # ----------------------------------------------------------------------------- verifier
 def test_verifier_checks_real_files_and_digests(tmp_path):
     target = tmp_path / "out.txt"
