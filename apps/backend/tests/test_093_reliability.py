@@ -699,6 +699,53 @@ def test_coding_red_baseline_without_patch_cannot_complete():
     assert review["reason"] == "no_effective_change"
 
 
+def test_an_idempotent_create_with_green_tests_is_not_no_effective_change():
+    """Files that already exist and pass are a completed create, not a missing patch.
+
+    A real LEVEL 7 run was failed with `no_effective_change`: the workspace already held
+    ledger.py/test_ledger.py, the model read them, ran pytest, and the suite passed. The first
+    pytest exit was 5 (nothing collected at the root), which set a red baseline even though the
+    deliverable was present and green.
+    """
+    controller = LocalTaskController()
+    row = SimpleNamespace(
+        original_user_request="Создай в workspace проект ledger и запусти pytest.",
+        facts={
+            "baseline_tests": False,
+            "tests_passed": True,
+            "verified": [{"kind": "FILE_READ", "path": "ledger.py"}],
+            "verification_stale": False,
+        },
+        verification={"tests": "passed"},
+        tool_calls_used=5,
+        checkpoint={"commands": [{"tool": "run_python"}]},
+        success_criteria={},
+    )
+    review = controller.final_review(row)
+    assert "no_effective_change" not in (review.get("summary") or "")
+    assert review["ok"] is True, review
+
+
+def test_a_repair_with_a_red_baseline_and_no_patch_is_still_refused():
+    controller = LocalTaskController()
+    row = SimpleNamespace(
+        original_user_request="В проекте падают тесты. Исправь их и прогони pytest.",
+        facts={
+            "baseline_tests": False,
+            "tests_passed": True,
+            "verified": [{"kind": "FILE_READ", "path": "app.py"}],
+            "verification_stale": False,
+        },
+        verification={"tests": "passed"},
+        tool_calls_used=4,
+        checkpoint={"commands": [{"tool": "run_python"}]},
+        success_criteria={},
+    )
+    review = controller.final_review(row)
+    assert review["ok"] is False
+    assert review["reason"] == "no_effective_change"
+
+
 def test_coding_stale_verification_blocks_complete():
     controller = LocalTaskController()
     row = SimpleNamespace(

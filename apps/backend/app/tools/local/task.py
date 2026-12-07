@@ -30,6 +30,12 @@ from .workspace import looks_like_coding, workspace_from_settings
 
 STEP_DONE = {"COMPLETED", "SKIPPED", "CANCELLED"}
 WRITE_TOOLS = {"write_file", "patch_file", "create_directory", "copy_file", "move_file", "delete_file"}
+# A request that asks to *fix* existing behaviour, as opposed to one that asks to create or build
+# something that may already be present. Only the former treats a red baseline with no patch as a
+# non-completion.
+REPAIR_REQUEST = re.compile(
+    r"(?i)(исправ|почини|fix\b|bug\b|падает|падают|failing|broken|неправильно|сломан)"
+)
 
 
 def checkpoint_of(row) -> dict:
@@ -1637,7 +1643,13 @@ class LocalTaskController:
             changed = any(item.get("tool") in WRITE_TOOLS for item in commands) or bool(
                 facts.get("file_hashes")
             )
-            if facts.get("baseline_tests") is False and not changed:
+            # A red baseline only means "this task did nothing" for a *repair* request. A create
+            # request whose files already exist from an earlier run legitimately makes no change:
+            # the first pytest invocation can exit 5 (no tests collected) and the verified pass
+            # afterwards is the deliverable. Failing it with `no_effective_change` ended a real
+            # LEVEL 7 run whose ledger.py and test_ledger.py were present and green.
+            repair = bool(REPAIR_REQUEST.search(row.original_user_request or ""))
+            if repair and facts.get("baseline_tests") is False and not changed:
                 missing.append("no_effective_change")
         if coding and self._has_git_workspace(row):
             if not verification.get("git_reviewed"):
