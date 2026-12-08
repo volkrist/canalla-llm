@@ -138,14 +138,15 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "artifacts/acceptance-127/live/tor-free-check.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PASS",
    "needs_regression": true,
-   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Managed bundled Tor 0.4.9.16, verified SOCKS5h circuit, IsTor=true, HTTPS control page 200, ATYP 3, no local DNS. Real network; no GPU.",
+   "updated_at": "2026-12-08T13:28:23+00:00"
   },
   {
    "id": "A06",
@@ -155,23 +156,24 @@
    "dependencies": [
     "A05"
    ],
-   "status": "PENDING",
+   "status": "VERIFIED",
    "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "NETWORK",
     "FREE"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "artifacts/acceptance-127/live/tor-free-check.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "TorSearchProvider over the same verified route returned 5 onion sources; transport tor-socks5h; route TOR_ONLY; two Ahmia attempts failed, OnionLand succeeded.",
+   "updated_at": "2026-12-08T13:28:24+00:00"
   },
   {
    "id": "A07",
@@ -486,7 +488,7 @@
    "requirement": "After an explicit category grant, ordinary actions in that area do not ask again.",
    "engineering_goal": "Categories persist across messages, chats, Desktop/backend restarts, Resume and revoke.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "IMPLEMENTED",
    "implementation_status": "IMPLEMENTED",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -494,14 +496,15 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
+    "apps/backend/tests/test_127_unlimited_limits.py"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Install category covers trusted installs; all_user_files has a stable workspace key; 32 permission/scope tests pass. Desktop restart walk still owed.",
+   "updated_at": "2026-12-08T13:28:24+00:00"
   },
   {
    "id": "A20",
@@ -509,7 +512,7 @@
    "requirement": "Workspace, selected and all_user_files modes work for ordinary Windows files.",
    "engineering_goal": "No false \"path unavailable\"; Unicode, spaces, long paths, symlinks/junctions and ACLs respected.",
    "dependencies": [],
-   "status": "PENDING",
+   "status": "IMPLEMENTED",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -517,13 +520,15 @@
     "NATIVE_HOST"
    ],
    "blocking_reason": null,
-   "evidence": [],
+   "evidence": [
+    "apps/backend/tests/test_127_file_access_scope.py"
+   ],
    "evidence_type": null,
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": true,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Executor scope now honours workspace/selected/all_user_files; 5 focused cases pass. Native-host walk still owed.",
+   "updated_at": "2026-12-08T13:28:23+00:00"
   },
   {
    "id": "A21",
@@ -654,7 +659,7 @@
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
    "engineering_goal": "Authenticated heartbeat, fail-closed lease, enforcement in every phase, provider-confirmed stop.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "IMPLEMENTED",
    "implementation_status": "IMPLEMENTED",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -663,14 +668,15 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
+    "apps/backend/tests/test_127_lease_watchdog.py"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Authenticated per-session heartbeat, fail-closed reads, atomic writes, enforcement in every phase, 20 unit cases pass. LIVE provider-confirmed stop still needs GPU capacity.",
+   "updated_at": "2026-12-08T13:28:23+00:00"
   },
   {
    "id": "A27",
@@ -843,5 +849,5 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-08T13:13:23+00:00"
+ "updated_at": "2026-12-08T13:28:24+00:00"
 }

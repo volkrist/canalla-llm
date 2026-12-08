@@ -1,0 +1,148 @@
+{
+ "started_at": "2026-12-08T13:25:15Z",
+ "runtime": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM\\runtime\\tor",
+ "isolated_data_dir": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-tor-free-2whxkglg",
+ "port": 19050,
+ "checks": {
+  "managed_daemon_started": true,
+  "state_ready": true,
+  "circuit_verified": true,
+  "socks5h": true,
+  "torproject_status": 200,
+  "socks_handshake": {
+   "atyp": 3,
+   "dest_host": "check.torproject.org",
+   "dest_port": 443,
+   "proxy_host": "127.0.0.1",
+   "proxy_port": 19050,
+   "local_dns": false
+  },
+  "exit_is_tor": true,
+  "control_page_status": true,
+  "control_page_content": true,
+  "destination_is_a_name": true,
+  "no_local_dns": true,
+  "search_used_tor": true,
+  "search_returned_onion_sources": true
+ },
+ "snapshot": {
+  "state": "ready",
+  "reason": null,
+  "managed": true,
+  "endpoint": {
+   "host": "127.0.0.1",
+   "port": 19050
+  },
+  "listening": true,
+  "verified_chain": true,
+  "verified_at": "2026-12-08T13:25:36.731666+00:00",
+  "proof_age_seconds": 0.0,
+  "proof_ttl_seconds": 900,
+  "method": "socks5h",
+  "candidates": [
+   19050
+  ],
+  "binary": {
+   "path": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM\\runtime\\tor\\tor.exe",
+   "source": "bundled"
+  },
+  "runtime_version": "0.4.9.16",
+  "managed_port": 19050,
+  "port_conflict": false,
+  "fallback": "none",
+  "updated_at": "2026-12-08T13:25:36.731666+00:00"
+ },
+ "active_endpoint": {
+  "host": "127.0.0.1",
+  "port": 19050
+ },
+ "torproject": {
+  "IsTor": true,
+  "IP": "193.36.132.21"
+ },
+ "control_page_attempts": [
+  {
+   "url": "https://example.com/",
+   "attempt": 1,
+   "status": 200
+  }
+ ],
+ "control_page": {
+  "url": "https://example.com/",
+  "status": 200,
+  "bytes": 577,
+  "socks": {
+   "atyp": 3,
+   "dest_host": "example.com",
+   "dest_port": 443,
+   "proxy_host": "127.0.0.1",
+   "proxy_port": 19050,
+   "local_dns": false
+  }
+ },
+ "search": {
+  "sources": [
+   {
+    "url": "http://xmrbazaar6wzcr3wvj4anpnfwv5tcikgdurtzzfba233g52fa2fjx3qd.onion/listing/RYUF",
+    "final_url": "http://xmrbazaar6wzcr3wvj4anpnfwv5tcikgdurtzzfba233g52fa2fjx3qd.onion/listing/RYUF",
+    "title": "Tor project Offical T-shirt | XmrBazaar",
+    "excerpt": "Tor search hit via OnionLand: Tor project Offical T-shirt | XmrBazaar",
+    "authority": "REACHABLE_UNVERIFIED"
+   },
+   {
+    "url": "https://v236xhqtyullodhf26szyjepvkbv6iitrhjgrqj4avaoukebkk6n6syd.onion/t/tor-download-still-lists-0-4-8-12-as-current-version/15580",
+    "final_url": "https://v236xhqtyullodhf26szyjepvkbv6iitrhjgrqj4avaoukebkk6n6syd.onion/t/tor-download-still-lists-0-4-8-12-as-current-version/15580",
+    "title": "Tor download still lists 0.4.8.12 as current version - Websites Feedback - Tor Project Forum",
+    "excerpt": "Tor search hit via OnionLand: Tor download still lists 0.4.8.12 as current version - Websites Feedback - Tor Project Forum",
+    "authority": "REACHABLE_UNVERIFIED"
+   },
+   {
+    "url": "http://jqyzxhjk6psc6ul5jnfwloamhtyh7si74b4743k2qgpskwwxrzhsxmad.onion/about/jobs.html.en",
+    "final_url": "http://jqyzxhjk6psc6ul5jnfwloamhtyh7si74b4743k2qgpskwwxrzhsxmad.onion/about/jobs.html.en",
+    "title": "Tor Project: Jobs",
+    "excerpt": "Tor search hit via OnionLand: Tor Project: Jobs",
+    "authority": "REACHABLE_UNVERIFIED"
+   },
+   {
+    "url": "http://o54hon2e2vj6c7m3aqqu6uyece65by3vgoxxhlqlsvkmacw6a7m7kiad.onion/en/blog/2020/5/27/mullvad-vpn-sponsors-tor-project",
+    "final_url": "http://o54hon2e2vj6c7m3aqqu6uyece65by3vgoxxhlqlsvkmacw6a7m7kiad.onion/en/blog/2020/5/27/mullvad-vpn-sponsors-tor-project",
+    "title": "Mullvad VPN sponsors The Tor Project",
+    "excerpt": "Tor search hit via OnionLand: Mullvad VPN sponsors The Tor Project",
+    "authority": "REACHABLE_UNVERIFIED"
+   },
+   {
+    "url": "http://snsnsnya6h3ot563f3p566wuhfoklkg5f62hokdlaqzcaub3gf4xlxyd.onion/items/1581664",
+    "final_url": "http://snsnsnya6h3ot563f3p566wuhfoklkg5f62hokdlaqzcaub3gf4xlxyd.onion/items/1581664",
+    "title": "Tor Project: Security Release 0.4.9.13 \\ stacker news",
+    "excerpt": "Tor search hit via OnionLand: Tor Project: Security Release 0.4.9.13 \\ stacker news",
+    "authority": "REACHABLE_UNVERIFIED"
+   }
+  ],
+  "errors": [
+   "tor_unavailable",
+   "tor_unavailable"
+  ],
+  "metadata": {
+   "transport": "tor-socks5h",
+   "socks": {
+    "atyp": 3,
+    "dest_host": "3bbad7fauom4d6sgppalyqddsqbf5u5p56b5k5uk2zxsy3d6ey2jobad.onion",
+    "dest_port": 80,
+    "proxy_host": "127.0.0.1",
+    "proxy_port": 19050,
+    "local_dns": false
+   },
+   "route": "TOR_ONLY",
+   "verified_chain": true,
+   "verified_at": "2026-12-08T13:25:36.731666+00:00",
+   "endpoint": {
+    "host": "127.0.0.1",
+    "port": 19050
+   },
+   "managed": true,
+   "proof_method": "socks5h"
+  }
+ },
+ "finished_at": "2026-12-08T13:28:16Z",
+ "ok": true
+}
