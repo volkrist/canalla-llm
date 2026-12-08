@@ -41,6 +41,10 @@ public static class CanallaNative {
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr hWnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] public static extern IntPtr SendMessageText(IntPtr hWnd, uint Msg, IntPtr wParam, string lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowTextLength(IntPtr hWnd);
@@ -65,7 +69,7 @@ $CT = [System.Windows.Automation.ControlType]
 
 $action = $Action
 $argsJson = ''
-if (Test-Path -LiteralPath $ArgsFile) { $argsJson = Get-Content -LiteralPath $ArgsFile -Raw }
+if (Test-Path -LiteralPath $ArgsFile) { $argsJson = Get-Content -LiteralPath $ArgsFile -Raw -Encoding UTF8 }
 $allowInput = ($AllowInput -eq 1)
 
 function Get-Param([string]$name, $default = $null) {
@@ -146,6 +150,31 @@ function Get-Windows {
         } catch { }
     }
     return $list
+}
+
+function Focus-Window([IntPtr]$handle) {
+    # SetForegroundWindow is refused when the caller is not the foreground thread. Attaching to
+    # that thread for the duration of the call is the documented way to make a real application
+    # accept keyboard input; without it a Save shortcut is delivered to the terminal instead.
+    $pidTarget = 0
+    $pidForeground = 0
+    $foreground = [CanallaNative]::GetForegroundWindow()
+    $targetThread = [CanallaNative]::GetWindowThreadProcessId($handle, [ref]$pidTarget)
+    $foregroundThread = [CanallaNative]::GetWindowThreadProcessId($foreground, [ref]$pidForeground)
+    $currentThread = [CanallaNative]::GetCurrentThreadId()
+    $attached = $false
+    if ($foregroundThread -ne 0 -and $foregroundThread -ne $currentThread) {
+        $attached = [CanallaNative]::AttachThreadInput($currentThread, $foregroundThread, $true)
+    }
+    try {
+        [void][CanallaNative]::ShowWindow($handle, 9)
+        [void][CanallaNative]::SetForegroundWindow($handle)
+        [void][CanallaNative]::SetFocus($handle)
+    } finally {
+        if ($attached) {
+            [void][CanallaNative]::AttachThreadInput($currentThread, $foregroundThread, $false)
+        }
+    }
 }
 
 function Find-Window([string]$title) {
@@ -308,6 +337,23 @@ try {
             }
             Finish ($null -ne $found) $(if ($found) { "window '$($found.title)' present" } else { "window '$windowTitle' not found" }) $null $found '' $(if ($found) { '' } else { 'window_not_found' })
         }
+        'list_elements' {
+            # The model is text-only: it needs a bounded, structured description of the control
+            # tree, not a screenshot it cannot read. 500 is enough for an ordinary dialog and
+            # keeps a pathological tree from flooding the context.
+            $info = Find-Window $windowTitle
+            if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
+            $window = Get-WindowElement $info
+            $all = $window.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            $items = @()
+            foreach ($candidate in $all) {
+                if ($items.Count -ge 500) { break }
+                $items += Get-ElementInfo $candidate
+            }
+            $payload = @{ ok = $true; action = $action; window = $info; elements = $items; observed = "$($items.Count) elements" }
+            $payload | ConvertTo-Json -Compress -Depth 6
+            exit 0
+        }
         'close_window' {
             $info = Find-Window $windowTitle
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
@@ -335,8 +381,7 @@ try {
             $window = Get-WindowElement $info
 
             if ($action -eq 'focus') {
-                [void][CanallaNative]::ShowWindow([IntPtr]$info.handle, 9)
-                [void][CanallaNative]::SetForegroundWindow([IntPtr]$info.handle)
+                Focus-Window ([IntPtr]$info.handle)
                 Start-Sleep -Milliseconds 250
                 $after = Get-WindowInfo $window
                 Finish $after.focused "focused: $($after.focused)" $null $after '' $(if ($after.focused) { '' } else { 'focus_failed' })
@@ -347,7 +392,7 @@ try {
             }
             if ($action -eq 'send_keys') {
                 if (-not $allowInput) { Finish $false 'input not permitted' $null $info '' 'input_not_permitted' }
-                [void][CanallaNative]::SetForegroundWindow([IntPtr]$info.handle)
+                Focus-Window ([IntPtr]$info.handle)
                 Start-Sleep -Milliseconds 200
                 [System.Windows.Forms.SendKeys]::SendWait($value)
                 Start-Sleep -Milliseconds 300

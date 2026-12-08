@@ -76,7 +76,9 @@ class WindowInspectArgs(BaseModel):
     """Read-only UI Automation: list windows, find elements, read text, take a screenshot."""
 
     model_config = ConfigDict(extra="forbid")
-    action: Literal["list_windows", "find", "get_text", "screenshot", "wait_window"] = "list_windows"
+    action: Literal[
+        "list_windows", "list_elements", "find", "get_text", "screenshot", "wait_window"
+    ] = "list_windows"
     window: str = Field(default="", max_length=300)
     name: str = Field(default="", max_length=300)
     automation_id: str = Field(default="", max_length=300)

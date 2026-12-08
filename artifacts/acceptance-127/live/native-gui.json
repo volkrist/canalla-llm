@@ -1,0 +1,425 @@
+{
+ "started_at": "2026-12-08T13:35:45Z",
+ "file": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-native-0by429hv\\canalla-native-1796736945.txt",
+ "unique": "CANALLA-NATIVE-1796736945-7f3a",
+ "checks": {
+  "window_appeared": true,
+  "editor_element_found": true,
+  "text_written_through_gui": true,
+  "text_visible_through_uia": true,
+  "save_cleared_the_unsaved_marker": true,
+  "window_closed": true,
+  "file_saved_from_gui": true,
+  "reopened_window": true,
+  "text_persisted_after_reopen": true
+ },
+ "window": {
+  "handle": 788530,
+  "focused": true,
+  "class_name": "Notepad",
+  "process_id": 16324,
+  "rect": {
+   "left": 1214,
+   "width": 1151,
+   "top": 146,
+   "height": 911
+  },
+  "title": "canalla-native-1796736945.txt — Блокнот"
+ },
+ "element_lookup": {
+  "class_name": "RichEdit"
+ },
+ "lookup_attempts": [
+  {
+   "candidate": {
+    "class_name": "RichEdit"
+   },
+   "ok": true,
+   "error": ""
+  }
+ ],
+ "set_value": {
+  "action": "set_value",
+  "element": {
+   "offscreen": false,
+   "enabled": true,
+   "automation_id": "",
+   "rect": {
+    "left": 1220,
+    "width": 1139,
+    "top": 221,
+    "height": 798
+   },
+   "class_name": "RichEditD2DPT",
+   "value": "CANALLA-NATIVE-1796736945-7f3a",
+   "name": "Редактор текста",
+   "control_type": "Document",
+   "handle": 1902048
+  },
+  "ok": true,
+  "screenshot": "",
+  "observed": "value 'CANALLA-NATIVE-1796736945-7f3a' (value_pattern)",
+  "window": {
+   "handle": 788530,
+   "focused": true,
+   "class_name": "Notepad",
+   "process_id": 16324,
+   "rect": {
+    "left": 1214,
+    "width": 1151,
+    "top": 146,
+    "height": 911
+   },
+   "title": "canalla-native-1796736945.txt — Блокнот"
+  },
+  "error": ""
+ },
+ "get_text": {
+  "action": "get_text",
+  "element": {
+   "offscreen": false,
+   "enabled": true,
+   "automation_id": "",
+   "rect": {
+    "left": 1220,
+    "width": 1139,
+    "top": 221,
+    "height": 798
+   },
+   "class_name": "RichEditD2DPT",
+   "value": "CANALLA-NATIVE-1796736945-7f3a",
+   "name": "Редактор текста",
+   "control_type": "Document",
+   "handle": 1902048
+  },
+  "ok": true,
+  "screenshot": "",
+  "observed": "CANALLA-NATIVE-1796736945-7f3a",
+  "window": {
+   "handle": 788530,
+   "focused": true,
+   "class_name": "Notepad",
+   "process_id": 16324,
+   "rect": {
+    "left": 1214,
+    "width": 1151,
+    "top": 146,
+    "height": 911
+   },
+   "title": "canalla-native-1796736945.txt — Блокнот"
+  },
+  "error": ""
+ },
+ "elements": [
+  {
+   "name": "Закрыть вкладку",
+   "control_type": "Button",
+   "automation_id": "CloseButton",
+   "class_name": "Button",
+   "enabled": true
+  },
+  {
+   "name": "Добавить новую вкладку",
+   "control_type": "Button",
+   "automation_id": "AddButton",
+   "class_name": "Button",
+   "enabled": true
+  },
+  {
+   "name": "",
+   "control_type": "MenuBar",
+   "automation_id": "MenuBar",
+   "class_name": "",
+   "enabled": true
+  },
+  {
+   "name": "Файл",
+   "control_type": "MenuItem",
+   "automation_id": "File",
+   "class_name": "Microsoft.UI.Xaml.Controls.MenuBarItem",
+   "enabled": true
+  },
+  {
+   "name": "Изменить",
+   "control_type": "MenuItem",
+   "automation_id": "Edit",
+   "class_name": "Microsoft.UI.Xaml.Controls.MenuBarItem",
+   "enabled": true
+  },
+  {
+   "name": "Просмотр",
+   "control_type": "MenuItem",
+   "automation_id": "View",
+   "class_name": "Microsoft.UI.Xaml.Controls.MenuBarItem",
+   "enabled": true
+  },
+  {
+   "name": "Заголовки",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "Microsoft.UI.Xaml.Controls.DropDownButton",
+   "enabled": true
+  },
+  {
+   "name": "Списки",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "Microsoft.UI.Xaml.Controls.DropDownButton",
+   "enabled": true
+  },
+  {
+   "name": "Полужирный (CTRL+B)",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "ToggleButton",
+   "enabled": true
+  },
+  {
+   "name": "Курсив (CTRL+I)",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "ToggleButton",
+   "enabled": true
+  },
+  {
+   "name": "Зачеркнутый (CTRL+SHIFT+X)",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "ToggleButton",
+   "enabled": true
+  },
+  {
+   "name": "Ссылка (Ctrl+K)",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "ToggleButton",
+   "enabled": true
+  },
+  {
+   "name": "Таблица",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "Microsoft.UI.Xaml.Controls.DropDownButton",
+   "enabled": true
+  },
+  {
+   "name": "Очистить форматирование (CTRL+ПРОБЕЛ)",
+   "control_type": "Button",
+   "automation_id": "",
+   "class_name": "ToggleButton",
+   "enabled": true
+  },
+  {
+   "name": "Средства для написания текстов",
+   "control_type": "Button",
+   "automation_id": "RewriteDropDownButton",
+   "class_name": "Microsoft.UI.Xaml.Controls.DropDownButton",
+   "enabled": true
+  },
+  {
+   "name": "Что нового",
+   "control_type": "Button",
+   "automation_id": "FREButton",
+   "class_name": "Button",
+   "enabled": true
+  },
+  {
+   "name": "Аватар пользователя",
+   "control_type": "Button",
+   "automation_id": "AvatarButton",
+   "class_name": "Button",
+   "enabled": true
+  },
+  {
+   "name": "Настройки",
+   "control_type": "Button",
+   "automation_id": "SettingsButton",
+   "class_name": "Button",
+   "enabled": true
+  }
+ ],
+ "element_count": 79,
+ "focus": {
+  "action": "focus",
+  "element": null,
+  "ok": true,
+  "screenshot": "",
+  "observed": "focused: True",
+  "window": {
+   "handle": 788530,
+   "focused": true,
+   "class_name": "Notepad",
+   "process_id": 16324,
+   "rect": {
+    "left": 1214,
+    "width": 1151,
+    "top": 146,
+    "height": 911
+   },
+   "title": "canalla-native-1796736945.txt — Блокнот"
+  },
+  "error": ""
+ },
+ "file_menu": {
+  "element": {
+   "name": "Файл",
+   "control_type": "MenuItem",
+   "automation_id": "File",
+   "class_name": "Microsoft.UI.Xaml.Controls.MenuBarItem",
+   "enabled": true
+  },
+  "result": {
+   "action": "invoke",
+   "element": {
+    "offscreen": false,
+    "enabled": true,
+    "automation_id": "File",
+    "rect": {
+     "left": 1224,
+     "width": 53,
+     "top": 188,
+     "height": 32
+    },
+    "class_name": "Microsoft.UI.Xaml.Controls.MenuBarItem",
+    "value": null,
+    "name": "Файл",
+    "control_type": "MenuItem",
+    "handle": 0
+   },
+   "ok": true,
+   "screenshot": "",
+   "observed": "invoked (pattern)",
+   "window": {
+    "handle": 788530,
+    "focused": true,
+    "class_name": "Notepad",
+    "process_id": 16324,
+    "rect": {
+     "left": 1214,
+     "width": 1151,
+     "top": 146,
+     "height": 911
+    },
+    "title": "canalla-native-1796736945.txt — Блокнот"
+   },
+   "error": ""
+  }
+ },
+ "elements_after_menu": [
+  {
+   "name": "Сохранить",
+   "control_type": "MenuItem",
+   "automation_id": ""
+  },
+  {
+   "name": "Сохранить как",
+   "control_type": "MenuItem",
+   "automation_id": ""
+  },
+  {
+   "name": "Сохранить все",
+   "control_type": "MenuItem",
+   "automation_id": ""
+  }
+ ],
+ "save_via_element": {
+  "element": {
+   "offscreen": false,
+   "enabled": true,
+   "automation_id": "",
+   "rect": {
+    "left": 1229,
+    "width": 222,
+    "top": 389,
+    "height": 29
+   },
+   "class_name": "MenuFlyoutItem",
+   "value": null,
+   "name": "Сохранить",
+   "control_type": "MenuItem",
+   "handle": 0
+  },
+  "result": {
+   "action": "invoke",
+   "element": null,
+   "ok": true,
+   "screenshot": "",
+   "observed": "invoked (pattern)",
+   "window": {
+    "handle": 788530,
+    "focused": true,
+    "class_name": "Notepad",
+    "process_id": 16324,
+    "rect": {
+     "left": 1214,
+     "width": 1151,
+     "top": 146,
+     "height": 911
+    },
+    "title": "canalla-native-1796736945.txt — Блокнот"
+   },
+   "error": ""
+  }
+ },
+ "title_after_save": "canalla-native-1796736945.txt — Блокнот",
+ "close": {
+  "action": "close_window",
+  "element": null,
+  "ok": true,
+  "screenshot": "",
+  "observed": "window closed",
+  "window": {
+   "handle": 788530,
+   "focused": true,
+   "class_name": "Notepad",
+   "process_id": 16324,
+   "rect": {
+    "left": 1214,
+    "width": 1151,
+    "top": 146,
+    "height": 911
+   },
+   "title": "canalla-native-1796736945.txt — Блокнот"
+  },
+  "error": ""
+ },
+ "file_content": "CANALLA-NATIVE-1796736945-7f3a",
+ "reopen_get_text": {
+  "action": "get_text",
+  "element": {
+   "offscreen": false,
+   "enabled": true,
+   "automation_id": "",
+   "rect": {
+    "left": 1220,
+    "width": 1139,
+    "top": 221,
+    "height": 798
+   },
+   "class_name": "RichEditD2DPT",
+   "value": "CANALLA-NATIVE-1796736945-7f3a",
+   "name": "Редактор текста",
+   "control_type": "Document",
+   "handle": 1050538
+  },
+  "ok": true,
+  "screenshot": "",
+  "observed": "CANALLA-NATIVE-1796736945-7f3a",
+  "window": {
+   "handle": 722982,
+   "focused": true,
+   "class_name": "Notepad",
+   "process_id": 9612,
+   "rect": {
+    "left": 1214,
+    "width": 1151,
+    "top": 146,
+    "height": 911
+   },
+   "title": "canalla-native-1796736945.txt — Блокнот"
+  },
+  "error": ""
+ },
+ "finished_at": "2026-12-08T13:36:06Z",
+ "ok": true
+}

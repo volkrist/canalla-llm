@@ -236,7 +236,7 @@
    "requirement": "Launch an app, inspect UIA, find elements, click, type, use keyboard/mouse/clipboard, save, verify.",
    "engineering_goal": "A native-host scenario through Canalla tools; then the same task model-driven.",
    "dependencies": [],
-   "status": "PENDING",
+   "status": "IMPLEMENTED",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -244,13 +244,16 @@
     "FREE"
    ],
    "blocking_reason": null,
-   "evidence": [],
+   "evidence": [
+    "apps/backend/tests/test_127_windows_uia.py",
+    "artifacts/acceptance-127/live/native-gui.json"
+   ],
    "evidence_type": null,
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU.",
+   "updated_at": "2026-12-08T13:36:51+00:00"
   },
   {
    "id": "A10",
@@ -849,5 +852,5 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-08T13:28:24+00:00"
+ "updated_at": "2026-12-08T13:36:51+00:00"
 }
