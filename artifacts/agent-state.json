@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-08T10:45:11+00:00",
+ "updated_at": "2026-12-08T10:46:42+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+ "current_repository_head": "081b61264a0c149a9253a8defec9b71bd0a3d5f3",
  "current_product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
  "installed_version": "1.2.9",
  "installed_build_identity": {
@@ -80,7 +80,7 @@
     "evidence_type": null
    },
    "A03": {
-    "status": "FAIL",
+    "status": "NOT_TESTED",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "evidence_type": "MODEL_DRIVEN"
    },
@@ -105,7 +105,7 @@
     "evidence_type": "REAL_NETWORK"
    },
    "A08": {
-    "status": "FAIL",
+    "status": "NOT_TESTED",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "evidence_type": "MODEL_DRIVEN"
    },
@@ -115,12 +115,12 @@
     "evidence_type": null
    },
    "A10": {
-    "status": "FAIL",
+    "status": "NOT_TESTED",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "evidence_type": "MODEL_DRIVEN"
    },
    "A11": {
-    "status": "FAIL",
+    "status": "NOT_TESTED",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "evidence_type": "MODEL_DRIVEN"
    },
@@ -130,7 +130,7 @@
     "evidence_type": "OPERATOR"
    },
    "A13": {
-    "status": "FAIL",
+    "status": "NOT_TESTED",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "evidence_type": "MODEL_DRIVEN"
    },
@@ -190,7 +190,7 @@
     "evidence_type": "NATIVE_HOST"
    },
    "A25": {
-    "status": "FAIL",
+    "status": "NOT_TESTED",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
     "evidence_type": "MODEL_DRIVEN"
    },
@@ -215,7 +215,7 @@
     "evidence_type": "NATIVE_HOST"
    },
    "A30": {
-    "status": "FAIL",
+    "status": "PASS",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
     "evidence_type": "PRODUCTION"
    },
@@ -258,7 +258,6 @@
    "A24",
    "A25",
    "A26",
-   "A30",
    "A31"
   ]
  },
@@ -362,6 +361,6 @@
   "shipping_version": null,
   "why": null
  },
- "next_execution_step": "Close or type the open criteria: A02, A03, A04, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A30, A31.",
+ "next_execution_step": "Close or type the open criteria: A02, A03, A04, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }

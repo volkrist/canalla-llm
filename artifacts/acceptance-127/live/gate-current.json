@@ -11,8 +11,8 @@
   "installer_name": "Canalla LLM_1.2.9_x64-setup.exe",
   "installer_exists": true,
   "version": "1.2.9",
-  "captured_at": "2026-12-08T10:44:43+00:00",
-  "repository_head": "760c15720df536cc8e1e4caac5fd817f358c6ba3"
+  "captured_at": "2026-12-08T10:45:51+00:00",
+  "repository_head": "081b61264a0c149a9253a8defec9b71bd0a3d5f3"
  },
  "build_checks": [
   {
@@ -66,7 +66,7 @@
    "detail": "no artifact for this criterion"
   },
   "A03": {
-   "status": "FAIL",
+   "status": "NOT_TESTED",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -92,7 +92,8 @@
      "chat_scoped": true,
      "tests_not_failed": true,
      "evidence_ok": true
-    }
+    },
+    "reason": "the artifact belongs to another build"
    }
   },
   "A04": {
@@ -128,7 +129,7 @@
    "detail": "no Tor browser lifecycle artifact"
   },
   "A08": {
-   "status": "FAIL",
+   "status": "NOT_TESTED",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -154,7 +155,8 @@
      "chat_scoped": true,
      "tests_not_failed": true,
      "evidence_ok": true
-    }
+    },
+    "reason": "the artifact belongs to another build"
    }
   },
   "A09": {
@@ -164,7 +166,7 @@
    "detail": "no artifact for this criterion"
   },
   "A10": {
-   "status": "FAIL",
+   "status": "NOT_TESTED",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -190,11 +192,12 @@
      "chat_scoped": true,
      "tests_passed": true,
      "evidence_ok": true
-    }
+    },
+    "reason": "the artifact belongs to another build"
    }
   },
   "A11": {
-   "status": "FAIL",
+   "status": "NOT_TESTED",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -220,7 +223,8 @@
      "chat_scoped": true,
      "tests_not_failed": true,
      "evidence_ok": true
-    }
+    },
+    "reason": "the artifact belongs to another build"
    }
   },
   "A12": {
@@ -235,7 +239,7 @@
    }
   },
   "A13": {
-   "status": "FAIL",
+   "status": "NOT_TESTED",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -258,7 +262,8 @@
      "not_stale": true,
      "no_replay": true,
      "memory_ok": true
-    }
+    },
+    "reason": "the artifact belongs to another build"
    }
   },
   "A14": {
@@ -366,7 +371,7 @@
    "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
   },
   "A25": {
-   "status": "FAIL",
+   "status": "NOT_TESTED",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -447,12 +452,12 @@
    }
   },
   "A30": {
-   "status": "FAIL",
+   "status": "PASS",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
    "evidence_type": "PRODUCTION",
    "detail": {
     "verdict": "UPGRADED",
-    "health": "1.2.8",
+    "health": "1.2.9",
     "identity_proven": true
    }
   },
@@ -533,7 +538,7 @@
     },
     {
      "id": "A03",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "research",
@@ -558,7 +563,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -587,7 +593,7 @@
     },
     {
      "id": "A08",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "computer",
@@ -612,7 +618,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -623,7 +630,7 @@
     },
     {
      "id": "A10",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "repair",
@@ -648,12 +655,13 @@
        "chat_scoped": true,
        "tests_passed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
      "id": "A11",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "security",
@@ -678,7 +686,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -694,7 +703,7 @@
     },
     {
      "id": "A13",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "memory",
@@ -716,7 +725,8 @@
        "not_stale": true,
        "no_replay": true,
        "memory_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -792,7 +802,7 @@
     },
     {
      "id": "A25",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
      "detail": {
       "checks": {
@@ -846,7 +856,7 @@
     },
     {
      "id": "A03",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "research",
@@ -871,7 +881,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -900,7 +911,7 @@
     },
     {
      "id": "A08",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "computer",
@@ -925,7 +936,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -936,7 +948,7 @@
     },
     {
      "id": "A10",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "repair",
@@ -961,12 +973,13 @@
        "chat_scoped": true,
        "tests_passed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
      "id": "A11",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "security",
@@ -991,7 +1004,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1007,7 +1021,7 @@
     },
     {
      "id": "A13",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "memory",
@@ -1029,7 +1043,8 @@
        "not_stale": true,
        "no_replay": true,
        "memory_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1105,7 +1120,7 @@
     },
     {
      "id": "A25",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
      "detail": {
       "checks": {
@@ -1159,7 +1174,7 @@
     },
     {
      "id": "A03",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "research",
@@ -1184,7 +1199,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1213,7 +1229,7 @@
     },
     {
      "id": "A08",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "computer",
@@ -1238,7 +1254,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1249,7 +1266,7 @@
     },
     {
      "id": "A10",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "repair",
@@ -1274,12 +1291,13 @@
        "chat_scoped": true,
        "tests_passed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
      "id": "A11",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "security",
@@ -1304,7 +1322,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1320,7 +1339,7 @@
     },
     {
      "id": "A13",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "memory",
@@ -1342,7 +1361,8 @@
        "not_stale": true,
        "no_replay": true,
        "memory_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1418,7 +1438,7 @@
     },
     {
      "id": "A25",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
      "detail": {
       "checks": {
@@ -1456,24 +1476,6 @@
       "pod_id": null,
       "compute_stopped": null,
       "provider_confirmed": null
-     }
-    },
-    {
-     "id": "A30",
-     "status": "FAIL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
-     "detail": {
-      "verdict": "UPGRADED",
-      "health": "1.2.8",
-      "identity_proven": true
-     }
-    },
-    {
-     "id": "installed.identity",
-     "status": "CONDITION_FAILED",
-     "detail": {
-      "a30": "FAIL",
-      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json"
      }
     }
    ]
@@ -1490,7 +1492,7 @@
     },
     {
      "id": "A03",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "research",
@@ -1515,7 +1517,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1544,7 +1547,7 @@
     },
     {
      "id": "A08",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "computer",
@@ -1569,7 +1572,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1580,7 +1584,7 @@
     },
     {
      "id": "A10",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "repair",
@@ -1605,12 +1609,13 @@
        "chat_scoped": true,
        "tests_passed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
      "id": "A11",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "security",
@@ -1635,7 +1640,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1651,7 +1657,7 @@
     },
     {
      "id": "A13",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "memory",
@@ -1673,7 +1679,8 @@
        "not_stale": true,
        "no_replay": true,
        "memory_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1749,7 +1756,7 @@
     },
     {
      "id": "A25",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
      "detail": {
       "checks": {
@@ -1787,16 +1794,6 @@
       "pod_id": null,
       "compute_stopped": null,
       "provider_confirmed": null
-     }
-    },
-    {
-     "id": "A30",
-     "status": "FAIL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
-     "detail": {
-      "verdict": "UPGRADED",
-      "health": "1.2.8",
-      "identity_proven": true
      }
     },
     {
@@ -1825,7 +1822,7 @@
     },
     {
      "id": "A03",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "research",
@@ -1850,7 +1847,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1879,7 +1877,7 @@
     },
     {
      "id": "A08",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "computer",
@@ -1904,7 +1902,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1915,7 +1914,7 @@
     },
     {
      "id": "A10",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "repair",
@@ -1940,12 +1939,13 @@
        "chat_scoped": true,
        "tests_passed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
      "id": "A11",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "security",
@@ -1970,7 +1970,8 @@
        "chat_scoped": true,
        "tests_not_failed": true,
        "evidence_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -1986,7 +1987,7 @@
     },
     {
      "id": "A13",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
      "detail": {
       "scenario": "memory",
@@ -2008,7 +2009,8 @@
        "not_stale": true,
        "no_replay": true,
        "memory_ok": true
-      }
+      },
+      "reason": "the artifact belongs to another build"
      }
     },
     {
@@ -2084,7 +2086,7 @@
     },
     {
      "id": "A25",
-     "status": "FAIL",
+     "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
      "detail": {
       "checks": {
@@ -2122,16 +2124,6 @@
       "pod_id": null,
       "compute_stopped": null,
       "provider_confirmed": null
-     }
-    },
-    {
-     "id": "A30",
-     "status": "FAIL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
-     "detail": {
-      "verdict": "UPGRADED",
-      "health": "1.2.8",
-      "identity_proven": true
      }
     },
     {
@@ -2173,5 +2165,5 @@
   "A25",
   "A26"
  ],
- "evidence_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3"
+ "evidence_commit": "081b61264a0c149a9253a8defec9b71bd0a3d5f3"
 }

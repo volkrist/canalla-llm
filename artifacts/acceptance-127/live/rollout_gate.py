@@ -81,6 +81,17 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _only_build_mismatch(checks: dict[str, Any]) -> bool:
+    """True when the *only* failed checks are the artifact's build/backend binding.
+
+    That is not a failed scenario, it is a scenario whose evidence belongs to another build. It
+    must read as NOT_TESTED for this build, never as a product failure.
+    """
+    failed = [name for name, ok in checks.items() if not ok]
+    binding = {"build_matches", "backend_matches"}
+    return bool(failed) and set(failed) <= binding
+
+
 def _same_build(artifact_build: Any, build: dict[str, str]) -> bool:
     if not isinstance(artifact_build, dict):
         return False
@@ -133,24 +144,33 @@ def collect_criteria(
         if not isinstance(entry, dict):
             continue
         result = contract.evaluate(name, entry, build)
+        status = result["scenario_verdict"]
+        detail = {
+            "scenario": name,
+            "product_task_status": result["product_task_status"],
+            "checks": result["checks"],
+        }
+        if status == contract.FAIL and _only_build_mismatch(result["checks"]):
+            # The scenario passed on its own build; it simply is not evidence for this one.
+            status = contract.STATUS_NOT_TESTED
+            detail["reason"] = "the artifact belongs to another build"
         mark(
             criterion_id,
-            result["scenario_verdict"],
+            status,
             str(evidence_dir / EVIDENCE["capabilities"]),
             contract.MODEL_DRIVEN,
-            {
-                "scenario": name,
-                "product_task_status": result["product_task_status"],
-                "checks": result["checks"],
-            },
+            detail,
         )
 
     level7_doc = _load(evidence_dir / EVIDENCE["level7"])
     if level7_doc is not None:
         result = contract.evaluate_level7(level7_doc, build)
+        level7_status = result["scenario_verdict"]
+        if level7_status == contract.FAIL and _only_build_mismatch(result["checks"]):
+            level7_status = contract.STATUS_NOT_TESTED
         mark(
             "A25",
-            result["scenario_verdict"],
+            level7_status,
             str(evidence_dir / EVIDENCE["level7"]),
             contract.MODEL_DRIVEN,
             {"checks": result["checks"], "stored_mismatches": result["stored_mismatches"]},
@@ -517,7 +537,11 @@ def collect_criteria(
     version = str(build.get("version") or "")
     identity = _load(evidence_dir / EVIDENCE["exe_identity"].format(version=version or "unknown"))
 
-    apply_doc = _load(evidence_dir / EVIDENCE["rollout_apply"])
+    apply_doc = None
+    for candidate_name in (f"../rollout-apply-{version}.json", EVIDENCE["rollout_apply"]):
+        apply_doc = _load(evidence_dir / candidate_name)
+        if apply_doc is not None:
+            break
     if apply_doc is not None:
         healthy = str((apply_doc.get("health") or {}).get("version") or "") == version
         identity_ok = bool(identity and identity.get("ok") and identity.get("verdict") == "IDENTITY_PROVEN")

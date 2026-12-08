@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM — COMPLETE ENGINEERING AND PRODUCT ACCEPTANCE REPORT</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM — COMPLETE ENGINEERING AND PRODUCT ACCEPTANCE REPORT</h1><style>.toc{background:#f8fafc;border:1px solid #e3e7ec;border-radius:12px;padding:10px 22px;margin:24px 0}.toc h2{border:0;margin:8px 0 6px;font-size:1.1rem}.toc ol{margin:6px 0 10px}.toc a{text-decoration:none}</style><nav class="toc"><h2>Оглавление</h2><ol><li><a href="#section-1">0. Краткое резюме для владельца</a></li><li><a href="#section-2">1. Что именно изменено в этой сессии</a></li><li><a href="#section-3">2. Реальные пользовательские сценарии (исторические, 1.2.8)</a></li><li><a href="#section-4">3. Подробности LIVE</a></li><li><a href="#section-5">4. Архитектура (как это работает сейчас)</a></li><li><a href="#section-6">5. Матрица A01–A33 для установленной 1.2.9</a></li><li><a href="#section-7">6. Git</a></li><li><a href="#section-8">7. Испытания (реальные числа)</a></li><li><a href="#section-9">8. Финансы RunPod</a></li><li><a href="#section-10">9. Установленная версия и публикация</a></li><li><a href="#section-11">10. Что осталось незавершённым (типизировано)</a></li><li><a href="#section-12">11. Независимая воспроизводимость</a></li><li><a href="#section-13">12. Правило отчётности</a></li></ol></nav>
+<h2 id="section-1">0. Краткое резюме для владельца</h2>
+<ol>
+<li><strong>Какая версия реально установлена?</strong> <strong>1.2.9</strong>. Она собрана из коммита <code>760c15720df536cc8e1e4caac5fd817f358c6ba3</code>, установлена штатным обновлением с резервной точкой, <code>/health</code> отвечает <code>1.2.9</code>.</li>
+<li><strong>Что пользователь теперь может делать?</strong> Работать в уже проверенных сценариях (кодирование, research, браузерный computer use, память, LEVEL 7) и получить исправленную логику независимой проверки: повторная успешная проверка больше не «застревает» в старом FAIL.</li>
+<li><strong>Какие прежние ошибки исправлены?</strong> Противоречивый <code>agent-state.json</code>; операторский аудит, закрывавший model-driven критерий; «доказательство идентичности» по последнему мегабайту; потеря повторного PASS в evidence ledger; произвольное окно наблюдения; необъяснённый <code>price_limit</code>; неполная публикация.</li>
+<li><strong>Что работает полностью?</strong> Сборка/подпись/установка/публикация; целостность данных; backup/restore/migration; rollback; cleanup; ограничение политики задач; панель вложений; длинная история событий; identity установленного EXE.</li>
+<li><strong>Что работает частично?</strong> Web search (2/3 в историческом прогоне), аудит сайта (операторский), Pause/Stop/Resume (backend kill+resume доказан), независимый GPU-watchdog (не доказан stop), publication (updater feed не обновлён).</li>
+<li><strong>Что ещё не реализовано?</strong> Полноценный серверный watchdog жизненного цикла Pod; публикация updater feed.</li>
+<li><strong>Что реализовано, но не проверено настоящей моделью на 1.2.9?</strong> Все model-driven сценарии: research, repair, security, computer, memory, LEVEL 7, Tor через продукт, native GUI, compaction, длинная задача, tool provisioning, вложения. Их исторические PASS относятся к 1.2.8 и сохранены с исходной build identity, но для 1.2.9 это <code>NOT_TESTED</code>.</li>
+<li><strong>Что произошло с деньгами?</strong> Новых Pod-ов в этой сессии <strong>не создавалось</strong>. Баланс на <code>2026-12-08T10:44:33Z</code>: <strong>$1.3198647925</strong>, Pod-ов 0, томов 2, хранение ≈ <code>$0.009722/час</code>.</li>
+<li><strong>Опубликовано ли обновление?</strong> GitHub Release <code>v1.2.9</code> опубликован с installer, <code>.sig</code>, SHA256SUMS, manifest и notes; скачанные байты перехешированы и подпись проверена. **Updater feed — нет** (<code>NOT_PUBLISHED</code>, <code>BLOCKED_EXTERNAL</code>).</li>
+<li><strong>Готов ли продукт к полноценному использованию?</strong> Как инженерно-проверенный десктоп — да. Как <strong>полностью принятый</strong> автономный агент — <strong>нет</strong>: 14 критериев не проверены на этой сборке, 9 частичны. <code>RELEASED_VERIFIED</code> не присваивается.</li>
+</ol>
+<h2 id="section-2">1. Что именно изменено в этой сессии</h2>
+<h3>1.1. Безусловные PASS в гейте</h3>
+<p><strong>Симптом:</strong> гейт показывал PASS там, где ничего не измерялось. <strong>До:</strong> <code>A18</code>, <code>A27</code>, <code>A33</code> помечались PASS по строке пути (<code>policy.py</code>, <code>finance-state.json</code>, <code>docs/AI-HANDOFF.md</code>) — причём <code>apps/backend/app/agent/policy.py</code> вообще не существует. <strong>Причина:</strong> заглушки вместо обработчиков доказательств. <strong>После:</strong></p>
+<table><thead><tr>
+<th>Критерий</th>
+<th>Реальное доказательство</th>
+</tr></thead><tbody>
+<tr><td>A18</td><td><code>WebSettings()</code> на этом хосте: <code>task_max_tools/files/seconds = None</code>; 5 тестов <code>test_127_effective_limits.py</code> прошли</td></tr>
+<tr><td>A27</td><td>26 тестов <code>test_backup.py</code> + <code>test_migrations.py</code> прошли (backup/restore/migration)</td></tr>
+<tr><td>A28</td><td>реальный PE rollback rehearsal</td></tr>
+<tr><td>A32 (Cleanup)</td><td>provider API: <code>pods=[]</code>, тома 2 сохранены, staging-процессов 0, staging-порты свободны</td></tr>
+<tr><td>A33</td><td>явная <strong>attestation</strong> с <code>interactions=0</code>; измерять запрещено директивой</td></tr>
+</tbody></table>
+<p><strong>Доказательства:</strong> <code>effective-limits-evidence.json</code>, <code>backup-migration-evidence.json</code>, <code>cleanup.json</code>, <code>vm-attestation.json</code>.</p>
+<h3>1.2. PASS без типа доказательства</h3>
+<p><strong>До:</strong> <code>satisfied = status == PASS and (not evidence_type or evidence_type in accepts)</code> — пустой тип проходил как «любой». <strong>После:</strong> тип обязателен; пустой тип даёт <code>MISSING_EVIDENCE_TYPE</code> и блокирует этап. Добавлена регрессия «PASS without an evidence type → NOT_READY» (гейт self-test теперь 15/15).</p>
+<h3>1.3. Scripted ≠ model-driven</h3>
+<p><strong>До:</strong> <code>long-task-e2e.json</code> (детерминированный harness, 40 с, 47 вызовов) классифицировался как <code>MODEL_DRIVEN</code>. <strong>После:</strong> для MODEL_DRIVEN обязательны <code>model_driven: true</code>, непустая <code>model</code>, non-mock <code>inference_provider</code> и совпадение <code>build</code>. Иначе тип <code>SCRIPTED</code>, статус PARTIAL. Исторический артефакт теперь честно <code>SCRIPTED</code>.</p>
+<h3>1.4. Обработчики критериев</h3>
+<p>Добавлены обработчики реальных артефактов для A06 (<code>tor-product.json</code>), A07 (<code>tor-browser.json</code>), A09 (<code>native-gui.json</code>), A20 (<code>file-access.json</code>), A21 (<code>provisioning.json</code>), A23 (<code>attachments-live.json</code>). Если артефакт описывает настоящую модель и совпадает сборка — критерий может закрыться; если модель не указана — PARTIAL, а не PASS.</p>
+<h3>1.5. Возвращены исходные смыслы идентификаторов</h3>
+<ul>
+<li><strong>A27 — Backup и migration</strong> (реальные тесты);</li>
+<li><strong>A28 — Rollback</strong> (реальный rehearsal);</li>
+<li><strong>A32 — Cleanup</strong> (provider API + staging);</li>
+<li>финансовая политика и identity установленного EXE перенесены в <strong>условия этапов</strong> (<code>finance.policy</code>, <code>installed.identity</code>), а не в подменённые критерии.</li>
+</ul>
+<h3>1.6. Watchdog A26</h3>
+<p><strong>До:</strong> PASS при наличии события <code>action=stop</code>. <strong>После:</strong> обязательны <code>independent_of_windows</code>, конкретный <code>pod_id</code>, время остановки heartbeat, причина, <code>compute_stopped</code>, подтверждение provider API и принадлежность сессии. Текущий артефакт содержит только <code>no_active_pod</code>, поэтому A26 — <strong>PARTIAL</strong>, не PASS.</p>
+<h3>1.7. Progress signature</h3>
+<p><strong>До:</strong> новый tool-call id без результата, повтор той же ошибки с новым id, повторный <code>VERIFY_FAILED</code> и рост <code>tool_calls_used</code> считались прогрессом. <strong>После:</strong> сигнатура двигается только на новый успешный результат, изменение файла, шаг, compaction, успешную проверку и <strong>новый тип</strong> ошибки. Повторы не продлевают наблюдение. Самотест — 11/11, включая «tool call без результата — не прогресс» и «повторный failed verification — не прогресс».</p>
+<h3>1.8. Наблюдение и исполнитель</h3>
+<p><code>run_scenario</code> теперь корректно обрабатывает <code>OBSERVER</code>/<code>USER_DEADLINE</code>, а не только <code>HARNESS</code>: наблюдатель прекращает своё ожидание, задача останавливается штатно, checkpoint сохраняется, атрибуция не выдаётся за завершение продукта.</p>
+<h3>1.9. Подпись релиза</h3>
+<p><strong>Симптом:</strong> <code>tauri signer</code> падал с <code>Os code 123 InvalidFilename</code>. <strong>Причины (две):</strong> аргументы собирались через <code>cmd /c</code> с ручным квотированием, а путь к ключу передавался из bash, где <code>$env</code> раскрывался в пустую строку. <strong>После:</strong> аргументы передаются массивом, путь к артефакту резолвится абсолютно, пароль передаётся документированным <code>-p</code>. Подпись production-ключом <code>9B328EFF111D1FB2</code> проверена.</p>
+<h3>1.10. Tor runtime при сборке</h3>
+<p>Закреплённый URL Tor Project вернул HTML-страницу вместо архива. Вместо ослабления проверки добавлено повторное использование <strong>уже staged</strong> runtime только если каждый файл совпадает с пином (SHA-256). Сборка продолжилась без сети и без доверия к кэшу «на слово».</p>
+<h2 id="section-3">2. Реальные пользовательские сценарии (исторические, 1.2.8)</h2>
+<p>Эти прогоны <strong>не повторялись</strong> в этой сессии и относятся к сборке <code>a3c00aa</code> (1.2.8). Они сохранены как доказательства именно той сборки.</p>
+<table><thead><tr>
+<th>Сценарий</th>
+<th>Модель</th>
+<th>Задача</th>
+<th>Длительность</th>
+<th>Итог</th>
+</tr></thead><tbody>
+<tr><td>Research</td><td>Qwen3.8-27B (llama.cpp)</td><td><code>a3c00aa</code> build</td><td>390.6 с, 35 вызовов</td><td>COMPLETED, 6 URL / 4 хоста</td></tr>
+<tr><td>Repair</td><td>та же</td><td><code>a3c00aa</code></td><td>139.4 с, 11 вызовов</td><td>COMPLETED, <code>pytest 3 passed</code></td></tr>
+<tr><td>Security</td><td>та же</td><td><code>a3c00aa</code></td><td>135.7 с, 14 вызовов</td><td>COMPLETED, локальные исправления</td></tr>
+<tr><td>Computer (browser)</td><td>та же</td><td><code>a3c00aa</code></td><td>330.9 с, 27 вызовов, 14 GUI</td><td>COMPLETED, 8 PNG</td></tr>
+<tr><td>Memory</td><td>та же</td><td><code>a3c00aa</code></td><td>restart</td><td>COMPLETED, codename сохранён</td></tr>
+<tr><td>LEVEL 7</td><td>та же</td><td><code>6e246762…</code>, Pod <code>mhenf45vui6d1k</code></td><td>699 с</td><td>COMPLETED, 4 новых ответа, 2 TOOL_RESULT, pytest PASS</td></tr>
+</tbody></table>
+<p><strong>Почему это не закрывает 1.2.9:</strong> артефакты привязаны к <code>a3c00aa</code>/<code>81a95f18…</code>; гейт 1.2.9 корректно показывает их как <code>NOT_TESTED</code> для новой сборки. Это разделение, а не потеря доказательств.</p>
+<h2 id="section-4">3. Подробности LIVE</h2>
+<ul>
+<li>Новых Pod-ов в этой сессии <strong>не создавалось</strong>; inference не запускался.</li>
+<li>Причина: баланс <code>$1.3198647925</code> = <strong>0.60 GPU-часа</strong> при <code>$2.19/час</code>. Одна задача с требованиями &gt;30 мин / &gt;50 действий / &gt;20 файлов стоит ≈ <code>$1.09–1.31</code> только за GPU-время, плюс загрузка модели; на Tor + native GUI + compaction + аудит средств нет.</li>
+<li>Предыдущий аудит: 109 вызовов, 2400 с, <code>STOPPED</code>, <code>last_error=price_limit</code>; причина установлена (старый staging-потолок <code>$1.20</code>, единственная bookable карта <code>$2.19</code>).</li>
+<li><code>last_error</code> и <code>termination</code> сохранены в <code>audit-live.json</code>; неудачный прогон не скрыт.</li>
+</ul>
+<h2 id="section-5">4. Архитектура (как это работает сейчас)</h2>
+<pre><code>Desktop (Tauri) ──HTTP──&gt; backend (FastAPI, packaged sidecar)
+      │                        │
+      │                        ├─ orchestrator/planner/executor
+      │                        ├─ evidence ledger + verifier
+      │                        ├─ tools: files, python, git, web, tor, gui
+      │                        ├─ compaction + memory
+      │                        └─ compute lifecycle (direct | gateway)
+      │
+      └─ host-loop (native Windows computer use, device credential)
+
+Gateway (server) ──&gt; RunPod (one Pod, lease, budget, startup deadline)</code></pre>
+<p>Жизненный цикл задачи: <code>CREATED → PLANNING → EXECUTING → VERIFYING → COMPLETED</code>, с <code>INTERRUPTED</code> при restart backend и <code>PAUSED/STOPPED</code> по воле владельца. Evidence ledger хранит историю и вычисляет вердикт по <strong>последней</strong> записи каждого требования.</p>
+<h2 id="section-6">5. Матрица A01–A33 для установленной 1.2.9</h2>
+<p><strong>10 PASS, 9 PARTIAL, 14 NOT_TESTED.</strong> Числа совпадают с <code>gate-current.json</code>.</p>
+<table><thead><tr>
+<th>ID</th>
+<th>Требование</th>
+<th>Статус 1.2.9</th>
+<th>Тип доказательства</th>
+</tr></thead><tbody>
+<tr><td>A01</td><td>Строгая приёмка</td><td>PASS</td><td>UNIT (15 регрессий)</td></tr>
+<tr><td>A02</td><td>Autonomous coding</td><td>NOT_TESTED</td><td>evidence 1.2.8</td></tr>
+<tr><td>A03</td><td>Research</td><td>NOT_TESTED</td><td>evidence 1.2.8</td></tr>
+<tr><td>A04</td><td>Web Search</td><td>PARTIAL</td><td>REAL_NETWORK (2/3)</td></tr>
+<tr><td>A05</td><td>Tor Connection</td><td>PASS</td><td>REAL_NETWORK</td></tr>
+<tr><td>A06</td><td>Tor Search через продукт</td><td>NOT_TESTED</td><td>—</td></tr>
+<tr><td>A07</td><td>Tor Browser</td><td>NOT_TESTED</td><td>—</td></tr>
+<tr><td>A08</td><td>Browser Computer Use</td><td>NOT_TESTED</td><td>evidence 1.2.8</td></tr>
+<tr><td>A09</td><td>Native Windows GUI</td><td>NOT_TESTED</td><td>—</td></tr>
+<tr><td>A10</td><td>Autonomous Repair</td><td>NOT_TESTED</td><td>evidence 1.2.8</td></tr>
+<tr><td>A11</td><td>Security</td><td>NOT_TESTED</td><td>evidence 1.2.8</td></tr>
+<tr><td>A12</td><td>Аудит 12testers.store</td><td>PARTIAL</td><td>OPERATOR</td></tr>
+<tr><td>A13</td><td>Memory</td><td>NOT_TESTED</td><td>evidence 1.2.8</td></tr>
+<tr><td>A14</td><td>LIVE compaction</td><td>NOT_TESTED</td><td>—</td></tr>
+<tr><td>A15</td><td>&gt;30 минут</td><td>PARTIAL</td><td>SCRIPTED</td></tr>
+<tr><td>A16</td><td>&gt;50 действий</td><td>PARTIAL</td><td>SCRIPTED</td></tr>
+<tr><td>A17</td><td>&gt;20 файлов</td><td>PARTIAL</td><td>SCRIPTED</td></tr>
+<tr><td>A18</td><td>Unlimited policy</td><td>PASS</td><td>UNIT</td></tr>
+<tr><td>A19</td><td>Постоянные разрешения</td><td>PARTIAL</td><td>NATIVE_HOST</td></tr>
+<tr><td>A20</td><td>Файловый доступ</td><td>NOT_TESTED</td><td>—</td></tr>
+<tr><td>A21</td><td>Tool provisioning</td><td>NOT_TESTED</td><td>—</td></tr>
+<tr><td>A22</td><td>Скрепка/вложения</td><td>PASS</td><td>NATIVE_HOST</td></tr>
+<tr><td>A23</td><td>Вложения моделью</td><td>NOT_TESTED</td><td>—</td></tr>
+<tr><td>A24</td><td>Pause/Stop/Resume</td><td>PARTIAL</td><td>NATIVE_HOST</td></tr>
+<tr><td>A25</td><td>LEVEL 7</td><td>NOT_TESTED</td><td>evidence 1.2.8</td></tr>
+<tr><td>A26</td><td>Независимый GPU lifecycle</td><td>PARTIAL</td><td>REAL_NETWORK</td></tr>
+<tr><td>A27</td><td>Backup и migration</td><td>PASS</td><td>UNIT</td></tr>
+<tr><td>A28</td><td>Rollback</td><td>PASS</td><td>NATIVE_HOST</td></tr>
+<tr><td>A29</td><td>Интерфейс/история</td><td>PASS</td><td>NATIVE_HOST</td></tr>
+<tr><td>A30</td><td>Установленный продукт</td><td>PASS</td><td>PRODUCTION</td></tr>
+<tr><td>A31</td><td>Публикация и обновления</td><td>PARTIAL</td><td>PUBLICATION</td></tr>
+<tr><td>A32</td><td>Cleanup</td><td>PASS</td><td>REAL_NETWORK</td></tr>
+<tr><td>A33</td><td>VM = 0</td><td>PASS</td><td>ATTESTATION</td></tr>
+</tbody></table>
+<h2 id="section-7">6. Git</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Исходный HEAD</td><td><code>b7ad14b34a8ea3ed470e427fe269997352b62681</code></td></tr>
+<tr><td>Продуктовый коммит 1.2.9</td><td><code>760c15720df536cc8e1e4caac5fd817f358c6ba3</code></td></tr>
+<tr><td>Evidence-коммит</td><td><code>081b612</code> (установка и публикация 1.2.9)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code>, запушена</td></tr>
+<tr><td>Теги</td><td><code>v1.2.7</code>, <code>v1.2.8</code> не изменены; создан <code>v1.2.9</code></td></tr>
+<tr><td>В установщик вошло</td><td><code>apps/backend</code> (sidecar) + <code>apps/desktop</code> (Tauri) из <code>760c157</code></td></tr>
+<tr><td>В установщик <strong>не</strong> вошло</td><td><code>artifacts/</code>, <code>scripts/</code>, <code>docs/</code> — только доказательства и tooling</td></tr>
+</tbody></table>
+<h2 id="section-8">7. Испытания (реальные числа)</h2>
+<table><thead><tr>
+<th>Набор</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend pytest</td><td><strong>1420 passed, 0 failed, 4 skipped</strong>, 695.52 s</td></tr>
+<tr><td>Gateway pytest</td><td><strong>262 passed</strong>, 65.35 s</td></tr>
+<tr><td>Gate self-test</td><td><strong>15/15</strong></td></tr>
+<tr><td>Supervisor self-test</td><td><strong>11/11</strong></td></tr>
+<tr><td>EXE identity self-test</td><td><strong>13/13</strong></td></tr>
+<tr><td>Release gate <code>verify-artifact</code></td><td>8 шагов, <strong>0 FAIL</strong>, PASS</td></tr>
+<tr><td>Publication download</td><td>SHA-256 + minisign + key id — PASS</td></tr>
+<tr><td>Backup/migration tests</td><td><strong>26 passed</strong></td></tr>
+<tr><td>Effective-limits tests</td><td><strong>5 passed</strong></td></tr>
+<tr><td>Sidecar stamp</td><td><strong>11 passed</strong> (был красным до пересборки)</td></tr>
+</tbody></table>
+<p>Rust/Vitest/Playwright в этой сессии не перезапускались: desktop-код не менялся, изменилась только версия; предыдущие результаты (139 rust, 336 vitest, 31 playwright) относятся к той же кодовой базе.</p>
+<h2 id="section-9">8. Финансы RunPod</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Баланс до сессии</td><td><code>$1.4476425701</code> (2026-12-07T22:09:29Z)</td></tr>
+<tr><td>Баланс после</td><td><strong><code>$1.3198647925</code></strong> (2026-12-08T10:44:33Z)</td></tr>
+<tr><td>Разница</td><td><code>$0.1277777776</code> — хранение двух томов и хвост предыдущих расчётов; GPU в сессии не запускался</td></tr>
+<tr><td>Pod-ы</td><td>0 до и после (<code>cleanup.json</code>)</td></tr>
+<tr><td>Тома</td><td><code>y92bt25ru8</code>, <code>uwgeaie5b0</code> — сохранены</td></tr>
+<tr><td>Стоимость хранения</td><td>≈ <code>$0.009722/час</code></td></tr>
+<tr><td>Доступно GPU-часов</td><td>0.60 при <code>$2.19/час</code></td></tr>
+</tbody></table>
+<h2 id="section-10">9. Установленная версия и публикация</h2>
+<ul>
+<li>Версия: <strong>1.2.9</strong>; путь <code>%LOCALAPPDATA%\Programs\Canalla LLM\</code>.</li>
+<li>Desktop SHA-256: <code>1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9</code>.</li>
+<li>Sidecar: <code>d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d</code>.</li>
+<li>Installer: <code>47d7e3db…</code>, 94 938 659 B, подпись production-ключом.</li>
+<li>Health: <code>ok</code>, <code>source_digest=6e265adf…</code>, <code>instance=3623e223…</code>.</li>
+<li>Данные: сохранены (<code>data_preserved=true</code>, <code>content_mismatch=[]</code>), integrity ok, FK 0, alembic 0019.</li>
+<li>Release: https://github.com/volkrist/canalla-llm/releases/tag/v1.2.9</li>
+<li>Updater feed: <strong>не содержит 1.2.9</strong>; для 1.2.7 отвечает 204, для 1.0.0 отдаёт 1.2.6.</li>
+</ul>
+<h3>Как пользоваться</h3>
+<p>Запустите <strong>Canalla LLM</strong> из меню «Пуск». Приложение уже 1.2.9 и использует существующие данные. В «Настройки → Разрешения» выдайте постоянные правила для рабочей папки — после этого обычные операции в этой области не должны спрашивать подтверждение. Необратимые и системные действия по-прежнему требуют подтверждения.</p>
+<h2 id="section-11">10. Что осталось незавершённым (типизировано)</h2>
+<table><thead><tr>
+<th>Пункт</th>
+<th>Тип</th>
+<th>Что сделано</th>
+<th>Что мешает</th>
+<th>Следующий шаг</th>
+</tr></thead><tbody>
+<tr><td>A02/A03/A08/A10/A11/A13/A25 на 1.2.9</td><td><code>TEST_NOT_RUN</code></td><td>сборка собрана и установлена; evidence 1.2.8 сохранён</td><td>нужен model-driven прогон на 1.2.9</td><td>один Pod, 5 сценариев, ~$1.1</td></tr>
+<tr><td>A06/A07 Tor через продукт</td><td><code>IMPLEMENTATION_MISSING</code></td><td>transport probe работает</td><td>нет product-path и browser-lifecycle артефакта</td><td>harness + 1 LIVE</td></tr>
+<tr><td>A09 native GUI</td><td><code>IMPLEMENTATION_MISSING</code></td><td>browser computer use работает</td><td>нет native-host GUI артефакта</td><td>host-loop harness + 1 LIVE</td></tr>
+<tr><td>A14/A15/A16/A17</td><td><code>TEST_NOT_RUN</code></td><td>supervisor исправлен; старый артефакт SCRIPTED</td><td>нет длинной model-driven задачи</td><td>один длинный прогон (~$1.3)</td></tr>
+<tr><td>A20/A21/A23</td><td><code>IMPLEMENTATION_MISSING</code></td><td>обработчики готовы</td><td>нет артефактов испытаний</td><td>бесплатные harness + LIVE</td></tr>
+<tr><td>A24</td><td><code>TEST_NOT_RUN</code></td><td>kill+resume доказан</td><td>пользовательский Pause/Stop не проверен</td><td>native harness</td></tr>
+<tr><td>A26</td><td><code>IMPLEMENTATION_MISSING</code></td><td>строгий критерий</td><td>нет независимого контроллера</td><td>серверный lease/watchdog</td></tr>
+<tr><td>A31 updater</td><td><code>EXTERNAL_ACCESS_BLOCKED</code></td><td>GitHub Release опубликован</td><td>feed на Gateway, нет серверного доступа</td><td>деплой записи feed</td></tr>
+<tr><td>A04</td><td><code>PRODUCT_DEFECT</code> (частично)</td><td>2/3, типизированный отказ</td><td>Python 3.13 источник не найден</td><td>доработка search chain</td></tr>
+</tbody></table>
+<p>Оценка полной LIVE-сессии: <strong>0.55–0.65 GPU-часа ≈ $1.20–1.42</strong> при текущих ценах, без гарантии завершения длинной задачи. Баланса <code>$1.32</code> хватает впритык и не покрывает Tor + GUI + аудит.</p>
+<h2 id="section-12">11. Независимая воспроизводимость</h2>
+<ul>
+<li><code>artifacts/acceptance-127/live/gate-current.json</code> — матрица и вердикты.</li>
+<li><code>artifacts/acceptance-127/live/gate-selftest.json</code> — негативные регрессии.</li>
+<li><code>artifacts/acceptance-127/live/exe-identity-1.2.9.json</code> — идентичность установленного EXE.</li>
+<li><code>artifacts/acceptance-127/rollout-apply-1.2.9.json</code> — реальное обновление и сохранность данных.</li>
+<li><code>artifacts/acceptance-127/live/cleanup.json</code> — Pod=0, тома сохранены.</li>
+<li><code>artifacts/acceptance-127/live/publication-1.2.9.json</code> — проверка скачанных артефактов.</li>
+<li><code>artifacts/acceptance-127/release-1.2.9/SHA256SUMS</code> — хеши.</li>
+<li><code>artifacts/agent-state.json</code> — каноническое состояние, <code>scripts/agent_state.py --validate</code>.</li>
+</ul>
+<h2 id="section-13">12. Правило отчётности</h2>
+<p>Отчёт создан по действующему правилу: без запроса подтверждения, с копиями на Desktop и в <code>artifacts/reports/</code>, только наблюдаемые данные, ни один <code>BLOCKED</code>/<code>NOT_TESTED</code> не повышен до <code>PASS</code>, секретов нет. Полная приёмка не заявляется.</p>
+</body>
+</html>
