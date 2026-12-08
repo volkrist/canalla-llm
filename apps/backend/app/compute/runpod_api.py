@@ -13,6 +13,7 @@ import httpx
 from pydantic import ValidationError
 
 from ..config import Settings
+from . import lease
 from . import storage as storage_layout
 from .schemas import ComputePreferences, GpuOption, PodInfo, VolumeInfo
 
@@ -457,6 +458,9 @@ class RunPodAPI:
             environment = {
                 **environment,
                 "ALEX_GATEWAY_KEY": self.settings.llm_api_key,
+                # Per-session lease authorization. Derived from the deployment secret and this
+                # Pod's unique name, so a Pod id alone cannot extend billing.
+                "ALEX_LEASE_TOKEN": lease.session_token(self.settings.llm_api_key, name),
                 "ALEX_LLM_PORT": str(self.settings.runpod_llm_port),
                 "ALEX_GATEWAY_PORT": str(self.settings.runpod_gateway_port),
                 "ALEX_HEARTBEAT_PORT": str(self.settings.runpod_heartbeat_port),

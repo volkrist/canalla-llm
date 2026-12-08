@@ -910,7 +910,8 @@ class RunPodController:
         # Refresh the in-Pod lease only for the Pod this session actually owns. When this process
         # stops refreshing (sleep, crash, no network), the runtime inside the Pod exits by itself.
         if pod.status in lease.LIVE_STATUSES:
-            lease.ensure_heartbeat(pod.id, self.settings.runpod_heartbeat_port)
+            token = lease.session_token(self.settings.llm_api_key, row.pod_name or pod.id)
+            lease.ensure_heartbeat(pod.id, self.settings.runpod_heartbeat_port, token)
         elif pod.status in {"EXITED", "TERMINATED", "ERROR"}:
             lease.stop_heartbeat(pod.id, self.settings.runpod_heartbeat_port)
 

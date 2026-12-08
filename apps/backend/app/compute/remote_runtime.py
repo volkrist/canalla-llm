@@ -7,6 +7,7 @@ not published. This file uses the container's Python standard library only.
 import hmac
 import http.client
 import json
+import math
 import os
 import select
 import socket
@@ -40,8 +41,34 @@ def model_path(root):
     return root + "/" + MODEL_RELATIVE_PATH
 
 
+CONTROL_PATH = "/heartbeat"
+MAX_CLOCK_SKEW_SECONDS = 300.0
+DEFAULT_GRACE_SECONDS = 120.0
+MIN_TOKEN_BYTES = 32
+
+# The main loop and the HTTP heartbeat handler live in the same process. Serializing their access
+# avoids Windows' share-mode conflict (a reader holding the file makes os.replace fail with
+# WinError 5) while the atomic replace still protects against a crash mid-write.
+_lease_lock = threading.Lock()
+
+
 def _lease_path() -> str:
     return os.environ.get("ALEX_LEASE_FILE", "/tmp/alex-lease")
+
+
+def _read_last_seen() -> float | None:
+    """The persisted heartbeat, or None when it is absent, unreadable or corrupt.
+
+    ``None`` is deliberately indistinguishable from "expired": a damaged lease file must never
+    keep a billable Pod alive. There is no ``last = time.time()`` fallback here.
+    """
+    with _lease_lock:
+        try:
+            text = Path(_lease_path()).read_text(encoding="utf-8").strip()
+            last = float(text)
+        except (OSError, ValueError):
+            return None
+    return last if math.isfinite(last) else None
 
 
 def lease_remaining(now: float | None = None, timeout: float | None = None) -> float:
@@ -49,42 +76,118 @@ def lease_remaining(now: float | None = None, timeout: float | None = None) -> f
 
     This runs inside the Pod, so it does not depend on the client computer being awake. A short
     client restart refreshes the lease long before it expires; a sleeping or dead client does not.
+    A missing, unreadable or corrupt file is treated as expired, never as "now".
     """
     limit = float(timeout if timeout is not None else os.environ.get("ALEX_LEASE_TIMEOUT", "900"))
-    try:
-        last = float(Path(_lease_path()).read_text(encoding="utf-8").strip())
-    except (OSError, ValueError):
-        last = time.time()
-    return limit - ((now if now is not None else time.time()) - last)
+    last = _read_last_seen()
+    if last is None:
+        return float("-inf")
+    current = now if now is not None else time.time()
+    # A clock that jumps backwards would otherwise mint an unbounded lease. Clamp to now: the
+    # worst case is one extra timeout, never an endless one.
+    if last > current + MAX_CLOCK_SKEW_SECONDS:
+        last = current
+    return limit - (current - last)
 
 
 def touch_lease(now: float | None = None) -> None:
-    Path(_lease_path()).write_text(str(now if now is not None else time.time()), encoding="utf-8")
+    """Persist the heartbeat atomically, so a concurrent reader never sees a half-written value.
 
-
-def lease_server(port: int):
-    """An unauthenticated, write-only heartbeat endpoint on its own published port.
-
-    It records only a timestamp and returns nothing else. The Pod id is the only secret in the URL
-    and it is not guessable; a forged heartbeat can extend a Pod but cannot read or change data.
+    Raises OSError when the lease cannot be written. The caller must treat that as fatal for the
+    refresh: an unwritable lease can only ever expire, and that is the safe direction.
     """
+    path = Path(_lease_path())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # A unique temp name per writer: a fixed one collides when two threads refresh at once.
+    temporary = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    with _lease_lock:
+        try:
+            temporary.write_text(str(now if now is not None else time.time()), encoding="utf-8")
+            for attempt in range(20):
+                try:
+                    os.replace(temporary, path)
+                    return
+                except PermissionError:
+                    if attempt == 19:
+                        raise
+                    time.sleep(0.01)
+        finally:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+
+
+def must_exit_for_lease(remaining: float, ready: bool, elapsed: float, grace: float) -> bool:
+    """The decision to stop billing, shared with the tests.
+
+    During the initial connection window a missing heartbeat is expected, so the predicate stays
+    quiet until the bounded grace has elapsed. Once the model is ready it is immediate.
+    """
+    return remaining < 0 and (ready or elapsed >= grace)
+
+
+def lease_server(port: int, token: str):
+    """A write-only heartbeat endpoint authenticated for one compute session.
+
+    ``token`` is derived on the client from a deployment secret and the session's Pod name, so a
+    Pod id alone is not an authorization. Only ``POST /heartbeat`` touches the lease: a plain GET
+    (a health check, a browser prefetch, a crawler) is refused and cannot extend billing.
+    """
+    if not token or len(token.encode("utf-8")) < MIN_TOKEN_BYTES:
+        raise ValueError("A lease token of at least 32 bytes is required")
 
     class Lease(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.0"
+
         def log_message(self, format: str, *args: Any) -> None:
             return
 
-        def _beat(self) -> None:
-            touch_lease()
-            body = b'{"ok":true}'
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
+        def _reply(self, status: int, body: bytes = b"") -> None:
+            self.send_response(status)
+            if body:
+                self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body)
+            if body:
+                self.wfile.write(body)
 
-        do_GET = _beat
-        do_POST = _beat
-        do_HEAD = _beat
+        def _reject_auth(self) -> None:
+            self._reply(401)
+
+        def do_POST(self) -> None:
+            supplied = self.headers.get("Authorization", "")
+            expected = "Bearer " + token
+            if not hmac.compare_digest(supplied.encode(), expected.encode()):
+                self._reject_auth()
+                return
+            if self.path != CONTROL_PATH:
+                self._reply(404)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self._reply(400)
+                return
+            if length < 0 or length > 1024:
+                self._reply(413)
+                return
+            try:
+                if length:
+                    self.rfile.read(length)
+                touch_lease()
+            except OSError:
+                # The lease could not be persisted. Do not acknowledge a refresh that did not
+                # happen; the Pod will expire instead of billing forever.
+                self._reply(503)
+                return
+            self._reply(200, b'{"ok":true}')
+
+        def do_GET(self) -> None:
+            self._reply(405)
+
+        def do_HEAD(self) -> None:
+            self._reply(405)
 
     return ThreadingHTTPServer(("0.0.0.0", port), Lease)
 
@@ -218,12 +321,15 @@ def main():
         print("ALEX_LLM_PHASE=" + value, flush=True)
 
     key = os.environ["ALEX_GATEWAY_KEY"]
+    lease_token = os.environ["ALEX_LEASE_TOKEN"]
     port = int(os.environ.get("ALEX_LLM_PORT", "8080"))
     gateway_port = int(os.environ.get("ALEX_GATEWAY_PORT", "9000"))
     heartbeat_port = int(os.environ.get("ALEX_HEARTBEAT_PORT", "9001"))
     lease_timeout = float(os.environ.get("ALEX_LEASE_TIMEOUT", "900"))
+    lease_grace = float(os.environ.get("ALEX_LEASE_GRACE", str(DEFAULT_GRACE_SECONDS)))
     model = os.environ["ALEX_LLM_MODEL"]
     timeout = int(os.environ.get("ALEX_STARTUP_TIMEOUT", "900"))
+    started_monotonic = time.monotonic()
     root = model_root()
     gguf = model_path(root)
     with open("/tmp/alex-llm-runtime.lock", "w") as lock:
@@ -243,9 +349,14 @@ def main():
                 return
         server = gateway_server(key, port, gateway_port)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        lease = lease_server(heartbeat_port)
+        lease = lease_server(heartbeat_port, lease_token)
         threading.Thread(target=lease.serve_forever, daemon=True).start()
-        touch_lease()
+        # Establish the initial timestamp. If this write fails the lease stays unreadable, which
+        # lease_remaining() treats as expired; the grace window below is the only reprieve.
+        try:
+            touch_lease()
+        except OSError as error:
+            print("ALEX_LLM_LEASE_UNWRITABLE=" + str(error), flush=True)
         if model_state(port, model) == "absent":
             phase("starting_llm")
             environment = {name: value for name, value in os.environ.items() if name != "ALEX_GATEWAY_KEY"}
@@ -262,9 +373,20 @@ def main():
                 if time.monotonic() >= next_dump and not ready:
                     _dump_logs(root)
                     next_dump = time.monotonic() + 30
+                # The lease is enforced in *every* phase, not only after `ready`. During the
+                # initial connection window a missing heartbeat is expected, so enforcement
+                # starts after a bounded grace period; after readiness it is immediate.
+                if must_exit_for_lease(
+                    lease_remaining(timeout=lease_timeout),
+                    ready,
+                    time.monotonic() - started_monotonic,
+                    lease_grace,
+                ):
+                    print("ALEX_LLM_LEASE_EXPIRED", flush=True)
+                    phase("lease_expired")
+                    return
                 if state == "ready":
                     if not ready:
-                        touch_lease()
                         try:
                             with open("/tmp/alex-llm-check.log", "ab") as log:
                                 checked = subprocess.run(
@@ -293,10 +415,6 @@ def main():
                     # The lease is enforced inside the Pod. If the controlling session disappears
                     # (Windows sleep, crash, no internet), no heartbeat arrives and the container
                     # exits, which ends provider billing. A short reconnect refreshes it in time.
-                    if lease_remaining(timeout=lease_timeout) < 0:
-                        print("ALEX_LLM_LEASE_EXPIRED", flush=True)
-                        phase("lease_expired")
-                        return
                 elif ready or state == "wrong_model" or time.monotonic() >= deadline:
                     print("ALEX_LLM_STATE=" + state, flush=True)
                     _dump_logs(root)

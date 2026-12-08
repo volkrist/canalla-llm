@@ -34,9 +34,12 @@ os.environ["RUNPOD_API_KEY"] = key_or_exit()
 os.environ["RUNPOD_LEASE_TIMEOUT"] = str(LEASE_SECONDS)
 os.environ.setdefault("RUNPOD_HEARTBEAT_PORT", "9001")
 
+from app.compute import lease as lease_client  # noqa: E402
 from app.compute.runpod_api import RunPodAPI  # noqa: E402
 from app.compute.schemas import ComputePreferences  # noqa: E402
 from app.config import get_settings  # noqa: E402
+
+LEASE_NAME = "alex-llm-lease-test"
 
 
 def now() -> str:
@@ -55,11 +58,15 @@ def ready(pod_id: str, key: str) -> bool:
         return False
 
 
-def heartbeat(pod_id: str) -> bool:
+def heartbeat(pod_id: str, token: str) -> bool:
+    request = urllib.request.Request(
+        f"https://{pod_id}-9001.proxy.runpod.net/heartbeat",
+        data=b"",
+        method="POST",
+        headers={"Authorization": f"Bearer {token}"},
+    )
     try:
-        with urllib.request.urlopen(
-            f"https://{pod_id}-9001.proxy.runpod.net/heartbeat", timeout=10
-        ) as response:
+        with urllib.request.urlopen(request, timeout=10) as response:
             return response.status == 200
     except Exception:  # noqa: BLE001
         return False
@@ -122,7 +129,7 @@ async def main() -> int:
     pod = None
     try:
         pod = await api.create_pod(
-            "alex-llm-lease-test",
+            LEASE_NAME,
             gpu,
             cloud=gpu.cloud if hasattr(gpu, "cloud") else None,
             datacenter=gpu.datacenter if hasattr(gpu, "datacenter") else None,
@@ -131,6 +138,10 @@ async def main() -> int:
         )
         result["pod_id"] = pod.id
         result["pod_created_at"] = now()
+        token = lease_client.session_token(settings.llm_api_key, LEASE_NAME)
+        # A real client heartbeats during startup too, and an unauthenticated request must fail.
+        result["unauthenticated_heartbeat"] = heartbeat(pod.id, "0" * 64)
+        startup_beats = 0
         print(f"pod={pod.id}", flush=True)
         deadline = time.time() + 900
         while time.time() < deadline:
@@ -138,18 +149,21 @@ async def main() -> int:
             if pod.status in {"EXITED", "TERMINATED", "ERROR"}:
                 result["failed_before_ready"] = pod.status
                 return 3
+            if heartbeat(pod.id, token):
+                startup_beats += 1
             if ready(pod.id, settings.llm_api_key):
                 break
             await asyncio.sleep(10)
         else:
             result["failed_before_ready"] = "timeout"
             return 3
+        result["startup_heartbeats"] = startup_beats
         result["ready_at"] = now()
         print("ready", flush=True)
-        result["heartbeat_1"] = heartbeat(pod.id)
+        result["heartbeat_1"] = heartbeat(pod.id, token)
         await asyncio.sleep(60)
         result["heartbeat_2_at"] = now()
-        result["heartbeat_2"] = heartbeat(pod.id)
+        result["heartbeat_2"] = heartbeat(pod.id, token)
         # Stop refreshing here. The Pod must decide on its own.
         result["last_heartbeat_at"] = now()
         stopped = None
