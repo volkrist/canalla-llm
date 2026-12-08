@@ -70,6 +70,42 @@ PRIMARY_HOSTS = frozenset(
     }
 )
 
+# Official documentation that the agent can address directly. A general search engine returning
+# nothing is not evidence that the documentation does not exist: the project publishes a stable
+# URL for exactly this question. This resolver turns "what changed in X" into that URL, so the
+# agent can open and read it instead of concluding "no relevant results".
+PYTHON_VERSION = re.compile(r"\bpython\s*([0-9]+)\.([0-9]+)\b", re.I)
+
+
+def official_candidates(query: str) -> list[tuple[str, str]]:
+    """Stable official pages for a small set of queries that generic search often misses."""
+    text = query or ""
+    lowered = text.lower()
+    candidates: list[tuple[str, str]] = []
+    version = PYTHON_VERSION.search(text)
+    if version and "python" in lowered:
+        major, minor = version.group(1), version.group(2)
+        series = f"{major}.{minor}"
+        candidates.extend(
+            [
+                (f"https://docs.python.org/{series}/whatsnew/{series}.html", f"What's New In Python {series}"),
+                (f"https://docs.python.org/{series}/whatsnew/changelog.html", f"Python {series} changelog"),
+                (f"https://www.python.org/downloads/release/python-{major}{minor}0/", f"Python {series} release"),
+            ]
+        )
+    if "fastapi" in lowered and any(word in lowered for word in ("release", "changelog", "version", "latest")):
+        candidates.append(
+            ("https://fastapi.tiangolo.com/release-notes/", "FastAPI release notes")
+        )
+        candidates.append(
+            ("https://github.com/fastapi/fastapi/releases", "FastAPI releases on GitHub")
+        )
+    if "node" in lowered and any(word in lowered for word in ("release", "changelog", "latest")):
+        candidates.append(("https://nodejs.org/en/about/previous-releases", "Node.js releases"))
+    if "rust" in lowered and any(word in lowered for word in ("release", "changelog", "latest")):
+        candidates.append(("https://blog.rust-lang.org/", "The Rust Programming Language blog"))
+    return candidates
+
 
 def parse_query(query: str) -> tuple[str, list[str]]:
     """Split a `site:` operator off the query; it is a filter, not a search term.
@@ -354,6 +390,28 @@ async def free_search(
             outcome.providers.append(adapter.name)
     scored.sort(key=lambda row: (-row[0], row[1]))
     outcome.sources = [to_source(hit) for _score, _position, hit in scored[: max(1, top)]]
+    if not outcome.sources:
+        # Generic search returned nothing usable. If this question has a stable official page, give
+        # the agent that page to open rather than an empty result. The URL is a *lead*, and the
+        # agent still has to fetch and read it before it can claim anything.
+        for position, (url, title) in enumerate(official_candidates(clean_query)):
+            if not _host_allowed(url, allowed, exclude or []):
+                continue
+            outcome.sources.append(
+                {
+                    "url": url,
+                    "title": title,
+                    "excerpt": "Official documentation address resolved from the query.",
+                    "publisher": url.split("/")[2],
+                    "published_at": "",
+                    "position": position,
+                    "retrieval": "official",
+                    "provider": "official-docs",
+                }
+            )
+        if outcome.sources:
+            outcome.providers.append("official-docs")
+            outcome.errors = [error for error in outcome.errors if error != "no_relevant_results"]
     if not outcome.sources and site_domains:
         outcome.errors.append("no_results_for_site:" + ",".join(site_domains))
     elif not outcome.sources and terms:

@@ -1,0 +1,14 @@
+{
+ "kind": "provider capacity snapshot for the LIVE session",
+ "checked_at": "2026-12-08T11:35:00+00:00",
+ "method": "RunPod v2 catalogue through the product's own allocator, both authorized datacenters",
+ "placements": [
+  {"datacenter": "US-TX-3", "volume": "uwgeaie5b0"},
+  {"datacenter": "US-MO-1", "volume": "y92bt25ru8"}
+ ],
+ "result": "no_selectable_gpu",
+ "detail": "Every compatible card (48 GB+) reported availability NONE in both datacenters across four bounded checks 30 s apart. A price is not a booking; no Pod was created.",
+ "typed_reason": "EXTERNAL_SERVICE_UNAVAILABLE",
+ "money_not_the_cause": "Balance was positive and the authorized ceiling ($2.19/hour) covered the cheapest compatible card.",
+ "next": "Re-run lease_live_test.py when the provider reports stock; the lease code and its unit tests are in place."
+}

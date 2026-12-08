@@ -459,6 +459,8 @@ class RunPodAPI:
                 "ALEX_GATEWAY_KEY": self.settings.llm_api_key,
                 "ALEX_LLM_PORT": str(self.settings.runpod_llm_port),
                 "ALEX_GATEWAY_PORT": str(self.settings.runpod_gateway_port),
+                "ALEX_HEARTBEAT_PORT": str(self.settings.runpod_heartbeat_port),
+                "ALEX_LEASE_TIMEOUT": str(self.settings.runpod_lease_timeout),
                 "ALEX_LLM_MODEL": self.settings.llm_model,
                 "ALEX_STARTUP_TIMEOUT": str(self.settings.runpod_startup_timeout),
             }
@@ -481,7 +483,14 @@ class RunPodAPI:
                 "dataCenterIds": [datacenter or self.settings.runpod_datacenter],
                 "disk": 10,
                 "mounts": mounts,
-                "ports": [f"{self.settings.runpod_gateway_port}/http"] if real else [],
+                "ports": (
+                    [
+                        f"{self.settings.runpod_gateway_port}/http",
+                        f"{self.settings.runpod_heartbeat_port}/http",
+                    ]
+                    if real
+                    else []
+                ),
                 "env": environment,
                 "startJupyter": False,
                 "startSsh": False,

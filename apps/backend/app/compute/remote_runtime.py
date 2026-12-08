@@ -40,6 +40,55 @@ def model_path(root):
     return root + "/" + MODEL_RELATIVE_PATH
 
 
+def _lease_path() -> str:
+    return os.environ.get("ALEX_LEASE_FILE", "/tmp/alex-lease")
+
+
+def lease_remaining(now: float | None = None, timeout: float | None = None) -> float:
+    """Seconds left on the lease, from the persisted heartbeat. Negative means expired.
+
+    This runs inside the Pod, so it does not depend on the client computer being awake. A short
+    client restart refreshes the lease long before it expires; a sleeping or dead client does not.
+    """
+    limit = float(timeout if timeout is not None else os.environ.get("ALEX_LEASE_TIMEOUT", "900"))
+    try:
+        last = float(Path(_lease_path()).read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        last = time.time()
+    return limit - ((now if now is not None else time.time()) - last)
+
+
+def touch_lease(now: float | None = None) -> None:
+    Path(_lease_path()).write_text(str(now if now is not None else time.time()), encoding="utf-8")
+
+
+def lease_server(port: int):
+    """An unauthenticated, write-only heartbeat endpoint on its own published port.
+
+    It records only a timestamp and returns nothing else. The Pod id is the only secret in the URL
+    and it is not guessable; a forged heartbeat can extend a Pod but cannot read or change data.
+    """
+
+    class Lease(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+        def _beat(self) -> None:
+            touch_lease()
+            body = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        do_GET = _beat
+        do_POST = _beat
+        do_HEAD = _beat
+
+    return ThreadingHTTPServer(("0.0.0.0", port), Lease)
+
+
 def gateway_server(key, llm_port, port):
     if len(key) < 32:
         raise ValueError("Gateway key is required")
@@ -171,6 +220,8 @@ def main():
     key = os.environ["ALEX_GATEWAY_KEY"]
     port = int(os.environ.get("ALEX_LLM_PORT", "8080"))
     gateway_port = int(os.environ.get("ALEX_GATEWAY_PORT", "9000"))
+    heartbeat_port = int(os.environ.get("ALEX_HEARTBEAT_PORT", "9001"))
+    lease_timeout = float(os.environ.get("ALEX_LEASE_TIMEOUT", "900"))
     model = os.environ["ALEX_LLM_MODEL"]
     timeout = int(os.environ.get("ALEX_STARTUP_TIMEOUT", "900"))
     root = model_root()
@@ -192,6 +243,9 @@ def main():
                 return
         server = gateway_server(key, port, gateway_port)
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        lease = lease_server(heartbeat_port)
+        threading.Thread(target=lease.serve_forever, daemon=True).start()
+        touch_lease()
         if model_state(port, model) == "absent":
             phase("starting_llm")
             environment = {name: value for name, value in os.environ.items() if name != "ALEX_GATEWAY_KEY"}
@@ -210,6 +264,7 @@ def main():
                     next_dump = time.monotonic() + 30
                 if state == "ready":
                     if not ready:
+                        touch_lease()
                         try:
                             with open("/tmp/alex-llm-check.log", "ab") as log:
                                 checked = subprocess.run(
@@ -235,6 +290,13 @@ def main():
                             return
                     ready = True
                     phase("ready")
+                    # The lease is enforced inside the Pod. If the controlling session disappears
+                    # (Windows sleep, crash, no internet), no heartbeat arrives and the container
+                    # exits, which ends provider billing. A short reconnect refreshes it in time.
+                    if lease_remaining(timeout=lease_timeout) < 0:
+                        print("ALEX_LLM_LEASE_EXPIRED", flush=True)
+                        phase("lease_expired")
+                        return
                 elif ready or state == "wrong_model" or time.monotonic() >= deadline:
                     print("ALEX_LLM_STATE=" + state, flush=True)
                     _dump_logs(root)
@@ -243,6 +305,7 @@ def main():
                 time.sleep(3)
         finally:
             server.shutdown()
+            lease.shutdown()
 
 
 if __name__ == "__main__":

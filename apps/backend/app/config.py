@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     # not a queue-admission budget: the headers themselves keep their own bound.
     llm_stream_first_line_seconds: float = Field(default=20, ge=1, le=120)
     runpod_gateway_port: int = Field(default=9000, ge=1024, le=65535)
+    # The in-Pod lease. The heartbeat port is published next to the gateway port; the timeout is
+    # enforced by the runtime inside the Pod, so it survives a sleeping or dead client computer.
+    runpod_heartbeat_port: int = Field(default=9001, ge=1024, le=65535)
+    runpod_lease_timeout: int = Field(default=900, ge=120, le=86400)
     presence_heartbeat_seconds: int = Field(default=20, ge=10, le=30)
     presence_idle_seconds: int = Field(default=300, ge=30, le=3600)
     presence_offline_seconds: int = Field(default=75, ge=40, le=180)

@@ -1,19 +1,81 @@
 {
- "started_at": "2026-12-07T10:27:07+00:00",
+ "started_at": "2026-12-08T11:18:13+00:00",
  "cases": {
   "technical_topic": {
    "query": "Python 3.13 release notes",
    "cleaned_query": "Python 3.13 release notes",
    "site_filter": [],
-   "providers": [],
-   "errors": [
-    "no_relevant_results"
+   "providers": [
+    "official-docs"
    ],
-   "sources": [],
-   "relevant": [],
-   "primary_first": false,
+   "errors": [],
+   "sources": [
+    {
+     "url": "https://docs.python.org/3.13/whatsnew/3.13.html",
+     "title": "What's New In Python 3.13",
+     "excerpt": "Official documentation address resolved from the query.",
+     "publisher": "docs.python.org",
+     "published_at": "",
+     "position": 0,
+     "retrieval": "official",
+     "provider": "official-docs"
+    },
+    {
+     "url": "https://docs.python.org/3.13/whatsnew/changelog.html",
+     "title": "Python 3.13 changelog",
+     "excerpt": "Official documentation address resolved from the query.",
+     "publisher": "docs.python.org",
+     "published_at": "",
+     "position": 1,
+     "retrieval": "official",
+     "provider": "official-docs"
+    },
+    {
+     "url": "https://www.python.org/downloads/release/python-3130/",
+     "title": "Python 3.13 release",
+     "excerpt": "Official documentation address resolved from the query.",
+     "publisher": "www.python.org",
+     "published_at": "",
+     "position": 2,
+     "retrieval": "official",
+     "provider": "official-docs"
+    }
+   ],
+   "relevant": [
+    {
+     "url": "https://docs.python.org/3.13/whatsnew/3.13.html",
+     "overlap": [
+      "3.13",
+      "python"
+     ]
+    },
+    {
+     "url": "https://docs.python.org/3.13/whatsnew/changelog.html",
+     "overlap": [
+      "3.13",
+      "python"
+     ]
+    },
+    {
+     "url": "https://www.python.org/downloads/release/python-3130/",
+     "overlap": [
+      "3.13",
+      "python",
+      "release"
+     ]
+    }
+   ],
+   "primary_first": true,
    "site_respected": true,
-   "ok": false
+   "ok": true,
+   "version_named": true,
+   "fetched": {
+    "url": "https://docs.python.org/3.13/whatsnew/3.13.html",
+    "chars": 474871,
+    "head": "<!DOCTYPE html>\n\n<html lang=\"en\" data-content_root=\"../\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<meta property=\"og:title\" content=\"What’s New In Python 3.13\" />\n<meta property=\"og:type\" content=\"website\" />\n<meta property=\"og:url\" content=\"https://docs.",
+    "contains_query_term": true
+   },
+   "page_names_version": true
   },
   "product_changes": {
    "query": "FastAPI latest release changelog release notes",
@@ -50,7 +112,7 @@
    "release_page": true,
    "fetched": {
     "url": "https://github.com/fastapi/fastapi/releases/tag/0.165.2",
-    "chars": 157637,
+    "chars": 157759,
     "head": "\n\n\n\n\n  \n\n<!DOCTYPE html>\n<html\n  lang=\"en\"\n  \n  data-color-mode=\"auto\" data-light-theme=\"light\" data-dark-theme=\"dark\"\n  data-a11y-animated-images=\"system\" data-a11y-link-underlines=\"true\"\n  data-css-features=\"site_disable_smooth_scrolling\"\n  >\n\n\n\n\n  <head>\n    <meta charset=\"utf-8\">\n  <link rel=\"dns-prefetch\" href=\"https://github.githubassets.com\">\n  <link rel=\"dns-prefetch\" href=\"https://avatars",
     "contains_query_term": true
    }
@@ -164,7 +226,7 @@
    "fetched": {
     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44431",
     "chars": 4212,
-    "head": "{\"resultsPerPage\":1,\"startIndex\":0,\"totalResults\":1,\"format\":\"NVD_CVE\",\"version\":\"2.0\",\"timestamp\":\"2026-12-07T10:27:16.197\",\"vulnerabilities\":[{\"cve\":{\"id\":\"CVE-2026-44431\",\"sourceIdentifier\":\"security-advisories@github.com\",\"published\":\"2026-05-13T16:16:57.150\",\"lastModified\":\"2026-11-11T20:10:00.273\",\"vulnStatus\":\"Modified\",\"cveTags\":[],\"descriptions\":[{\"lang\":\"en\",\"value\":\"urllib3 is an HTTP c",
+    "head": "{\"resultsPerPage\":1,\"startIndex\":0,\"totalResults\":1,\"format\":\"NVD_CVE\",\"version\":\"2.0\",\"timestamp\":\"2026-12-08T11:18:24.705\",\"vulnerabilities\":[{\"cve\":{\"id\":\"CVE-2026-44431\",\"sourceIdentifier\":\"security-advisories@github.com\",\"published\":\"2026-05-13T16:16:57.150\",\"lastModified\":\"2026-11-11T20:10:00.273\",\"vulnStatus\":\"Modified\",\"cveTags\":[],\"descriptions\":[{\"lang\":\"en\",\"value\":\"urllib3 is an HTTP c",
     "contains_query_term": true
    },
    "cve_ids": [
@@ -173,6 +235,6 @@
    "page_states_applicability": true
   }
  },
- "finished_at": "2026-12-07T10:27:16+00:00",
- "ok": false
+ "finished_at": "2026-12-08T11:18:24+00:00",
+ "ok": true
 }

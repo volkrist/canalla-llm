@@ -259,10 +259,21 @@ def test_a_site_operator_filters_instead_of_being_searched_as_text():
 
 
 def test_no_relevant_results_is_a_typed_answer_not_a_silent_empty():
+    # A topic with no official-documentation candidate: the fallback must not invent one.
     adapter = FakeAdapter("wikipedia", [Hit("https://example.com/x", "Monty Python")])
-    outcome = run(free_search("Python 3.13 release notes", adapters=[adapter]))
+    outcome = run(free_search("qwertyuiop zxcvbnm asdfgh release notes", adapters=[adapter]))
     assert outcome.sources == []
     assert "no_relevant_results" in outcome.errors
+
+
+def test_official_documentation_is_found_when_generic_search_has_nothing():
+    # The real 2/3 failure: a general engine returned nothing relevant for a Python release query.
+    # The resolver must offer the official page instead of an empty answer.
+    adapter = FakeAdapter("wikipedia", [Hit("https://example.com/x", "Monty Python")])
+    outcome = run(free_search("Python 3.13 release notes", adapters=[adapter]))
+    urls = [source["url"] for source in outcome.sources]
+    assert "https://docs.python.org/3.13/whatsnew/3.13.html" in urls
+    assert outcome.providers == ["official-docs"]
 
 
 def test_intent_separates_version_release_and_advisory():

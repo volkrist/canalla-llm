@@ -20,6 +20,7 @@ from ..models import Message, User, now
 from ..providers import LlamaCppProvider
 from ..security import can_start_compute
 from . import candidates as candidate_policy
+from . import lease
 from . import storage as storage_layout
 from .models import (
     ComputeControl,
@@ -906,6 +907,12 @@ class RunPodController:
             row.hourly_rate = pod.cost
         row.billable_seconds, row.estimated_cost = estimate(row, self.clock())
         row.updated_at = self.clock()
+        # Refresh the in-Pod lease only for the Pod this session actually owns. When this process
+        # stops refreshing (sleep, crash, no network), the runtime inside the Pod exits by itself.
+        if pod.status in lease.LIVE_STATUSES:
+            lease.ensure_heartbeat(pod.id, self.settings.runpod_heartbeat_port)
+        elif pod.status in {"EXITED", "TERMINATED", "ERROR"}:
+            lease.stop_heartbeat(pod.id, self.settings.runpod_heartbeat_port)
 
     def finish_stopped(self, db, row, reason):
         row.status, row.stopped_at, row.stop_reason = "stopped", self.clock(), reason

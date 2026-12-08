@@ -6,13 +6,13 @@
   "commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
   "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
   "desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
-  "sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
-  "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+  "sidecar_sha256": "6e93ca9718c72e38de29a3f9127685190018b310d380e8dc91692471a1647138",
+  "source_digest": "8512bbcf7b7763f9a253bd107ffe655e862cc3a011821aa0f93685a97f9b241e",
   "installer_name": "Canalla LLM_1.2.9_x64-setup.exe",
   "installer_exists": true,
   "version": "1.2.9",
-  "captured_at": "2026-12-08T10:45:51+00:00",
-  "repository_head": "081b61264a0c149a9253a8defec9b71bd0a3d5f3"
+  "captured_at": "2026-12-08T11:39:57+00:00",
+  "repository_head": "c2c0087c442b2ff10508b2d88996194c95326b0f"
  },
  "build_checks": [
   {
@@ -22,8 +22,8 @@
     "commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
     "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
     "desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
-    "sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
-    "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1"
+    "sidecar_sha256": "6e93ca9718c72e38de29a3f9127685190018b310d380e8dc91692471a1647138",
+    "source_digest": "8512bbcf7b7763f9a253bd107ffe655e862cc3a011821aa0f93685a97f9b241e"
    }
   },
   {
@@ -97,13 +97,14 @@
    }
   },
   "A04": {
-   "status": "PARTIAL",
+   "status": "PASS",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
    "evidence_type": "REAL_NETWORK",
    "detail": {
     "passed": [
      "dependency_advisory",
-     "product_changes"
+     "product_changes",
+     "technical_topic"
     ],
     "total": 3
    }
@@ -568,18 +569,6 @@
      }
     },
     {
-     "id": "A04",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
-     "detail": {
-      "passed": [
-       "dependency_advisory",
-       "product_changes"
-      ],
-      "total": 3
-     }
-    },
-    {
      "id": "A06",
      "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
@@ -883,18 +872,6 @@
        "evidence_ok": true
       },
       "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A04",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
-     "detail": {
-      "passed": [
-       "dependency_advisory",
-       "product_changes"
-      ],
-      "total": 3
      }
     },
     {
@@ -1204,18 +1181,6 @@
      }
     },
     {
-     "id": "A04",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
-     "detail": {
-      "passed": [
-       "dependency_advisory",
-       "product_changes"
-      ],
-      "total": 3
-     }
-    },
-    {
      "id": "A06",
      "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
@@ -1519,18 +1484,6 @@
        "evidence_ok": true
       },
       "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A04",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
-     "detail": {
-      "passed": [
-       "dependency_advisory",
-       "product_changes"
-      ],
-      "total": 3
      }
     },
     {
@@ -1852,18 +1805,6 @@
      }
     },
     {
-     "id": "A04",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
-     "detail": {
-      "passed": [
-       "dependency_advisory",
-       "product_changes"
-      ],
-      "total": 3
-     }
-    },
-    {
      "id": "A06",
      "status": "NOT_TESTED",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
@@ -2144,7 +2085,6 @@
  "blocked": [
   "A02",
   "A03",
-  "A04",
   "A06",
   "A07",
   "A08",
@@ -2165,5 +2105,5 @@
   "A25",
   "A26"
  ],
- "evidence_commit": "081b61264a0c149a9253a8defec9b71bd0a3d5f3"
+ "evidence_commit": "c2c0087c442b2ff10508b2d88996194c95326b0f"
 }
