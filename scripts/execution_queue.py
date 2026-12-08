@@ -394,22 +394,36 @@ def write(queue: dict[str, Any]) -> None:
         ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
     ).stdout.strip()
     probe = load(REPO / "artifacts" / "acceptance-127" / "live" / "capacity-probe.json")
+    finance = load(REPO / "artifacts" / "finance-state.json")
+    try:
+        balance = float(finance.get("balance_usd") or 0)
+    except (TypeError, ValueError):
+        balance = 0.0
     rounds = probe.get("rounds") or []
-    if rounds:
-        last = rounds[-1]
+    if rounds or finance:
+        last = rounds[-1] if rounds else {}
+        selectable = any(
+            bucket.get("selectable", 0) > 0 for bucket in (last.get("summary") or {}).values()
+        )
+        state = (
+            "RESOURCE_EXHAUSTED"
+            if balance <= 0
+            else "INTERMITTENT"
+            if selectable
+            else "NO_SELECTABLE_OFFER"
+        )
         queue["resource_status"] = {
             "GPU": {
-                "state": "INTERMITTENT"
-                if any(
-                    bucket.get("selectable", 0) > 0
-                    for bucket in (last.get("summary") or {}).values()
-                )
-                else "NO_SELECTABLE_OFFER",
+                "state": state,
+                "balance_usd": finance.get("balance_usd"),
+                "balance_read_at": finance.get("read_at"),
+                "pods_active": finance.get("pods_active"),
                 "read_at": last.get("read_at"),
                 "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+                "finance_evidence": "artifacts/finance-state.json",
                 "summary": last.get("summary"),
-                "note": "A catalogue read is free and creates no Pod. Selectable means Secure, "
-                "48 GB+, within the owner's $2.19/h ceiling and reported in stock.",
+                "note": "A catalogue read is free and creates no Pod. RESOURCE_EXHAUSTED means the "
+                "provider balance is not positive; no GPU task can start without an owner top-up.",
             }
         }
     QUEUE.parent.mkdir(parents=True, exist_ok=True)
@@ -553,6 +567,12 @@ def by_id(queue: dict[str, Any], task_id: str) -> dict[str, Any]:
 
 def is_ready(queue: dict[str, Any], row: dict[str, Any]) -> bool:
     if row.get("status") not in {"PENDING", "RETRY_REQUIRED"}:
+        return False
+    gpu_state = str(((queue.get("resource_status") or {}).get("GPU") or {}).get("state") or "")
+    if gpu_state in {"NO_SELECTABLE_OFFER", "RESOURCE_EXHAUSTED"} and "GPU" in (
+        row.get("resources") or []
+    ):
+        # A queue that keeps proposing a GPU task it cannot fund is not a queue; it is a loop.
         return False
     for dependency in row.get("dependencies") or []:
         dep = by_id(queue, dependency)

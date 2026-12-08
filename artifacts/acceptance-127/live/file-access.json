@@ -1,0 +1,46 @@
+{
+ "started_at": "2026-12-08T15:04:42Z",
+ "home": "C:\\Users\\Volkr",
+ "unique_name": "canalla тест 测试 1796742282 файл.txt",
+ "checks": {
+  "long_path": true,
+  "symlink_all_user": true,
+  "secret_denied_id_rsa": true,
+  "secret_denied_x": true
+ },
+ "locations": [
+  {
+   "label": "Desktop",
+   "path": "C:\\Users\\Volkr\\Desktop\\canalla тест 测试 1796742282 файл.txt",
+   "exists": true,
+   "assert_local_path": "C:\\Users\\Volkr\\Desktop\\canalla тест 测试 1796742282 файл.txt",
+   "all_user_files_allowed": true,
+   "content": "canalla-native-file",
+   "read_ok": true,
+   "workspace_refused": true
+  },
+  {
+   "label": "Documents",
+   "path": "C:\\Users\\Volkr\\Documents\\canalla тест 测试 1796742282 файл.txt",
+   "exists": true,
+   "assert_local_path": "C:\\Users\\Volkr\\Documents\\canalla тест 测试 1796742282 файл.txt",
+   "all_user_files_allowed": true,
+   "content": "canalla-native-file",
+   "read_ok": true,
+   "workspace_refused": true
+  },
+  {
+   "label": "Downloads",
+   "path": "C:\\Users\\Volkr\\Downloads\\canalla тест 测试 1796742282 файл.txt",
+   "exists": true,
+   "assert_local_path": "C:\\Users\\Volkr\\Downloads\\canalla тест 测试 1796742282 файл.txt",
+   "all_user_files_allowed": true,
+   "content": "canalla-native-file",
+   "read_ok": true,
+   "workspace_refused": true
+  }
+ ],
+ "long_path_length": 420,
+ "finished_at": "2026-12-08T15:04:42Z",
+ "ok": true
+}

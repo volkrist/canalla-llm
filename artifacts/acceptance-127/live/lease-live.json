@@ -1,0 +1,22 @@
+{
+ "started_at": "2026-12-08T14:47:22+00:00",
+ "lease_seconds": 120,
+ "gpu": {
+  "id": "NVIDIA A100 80GB PCIe",
+  "rate": "2.09"
+ },
+ "placement": {
+  "datacenter": "US-MO-1",
+  "volume": "y92bt25ru8"
+ },
+ "build": {
+  "version": ""
+ },
+ "pod_id": "quzskmsrmtb3j0",
+ "pod_created_at": "2026-12-08T14:47:24+00:00",
+ "unauthenticated_heartbeat": false,
+ "logs": "\n[logs (plain) → HTTP 404: b'{\"detail\":\"pod not found\",\"status\":404,\"title\":\"Not Found\"}\\n']\n[logs ?follow=true → HTTP 404: b'{\"detail\":\"pod not found\",\"status\":404,\"title\":\"Not Found\"}\\n']\n[logs ?tail=500 → HTTP 404: b'{\"detail\":\"pod not found\",\"status\":404,\"title\":\"Not Found\"}\\n']",
+ "failed_before_ready": "timeout",
+ "cleanup": "cleanup_failed:Ресурс больше не существует в RunPod.",
+ "pods_final": []
+}

@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-08T13:30:47+00:00",
+ "updated_at": "2026-12-08T15:07:16+00:00",
  "branch": "",
- "current_repository_head": "477faf2b8eb3dcd92526856156159da31287b5f1",
+ "current_repository_head": "9b4221149ca6eb44ba7dd015b8f6c7176712a819",
  "current_product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
  "installed_version": "1.2.9",
  "installed_build_identity": {
@@ -45,8 +45,8 @@
    "verified_at": "2026-12-08T19:41:41.6732303+09:00"
   },
   "SOURCE_HEAD": {
-   "commit": "477faf2b8eb3dcd92526856156159da31287b5f1",
-   "source_digest": "9367622f61106258f13aa05295e81bfece63ac8e7b406487486d1737591ded63",
+   "commit": "9b4221149ca6eb44ba7dd015b8f6c7176712a819",
+   "source_digest": "83f4e77a550ab5688c68d1f5a27cb8efb2a00de42d7ce03920b1bc2c09c348c6",
    "source_files": 172,
    "packaged": false
   },
@@ -290,8 +290,8 @@
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-08T10:44:33+00:00",
-  "balance_usd": "1.3198647925",
+  "read_at": "2026-12-08T15:02:57+00:00",
+  "balance_usd": "-0.0767192313",
   "pods_active": 0,
   "volumes": [
    {
@@ -390,18 +390,20 @@
    "apps/backend/app/compute/remote_runtime.py",
    "apps/backend/app/compute/runpod_api.py",
    "apps/backend/app/config.py",
+   "apps/backend/app/tools/local/provider.py",
    "apps/backend/app/tools/local/scope.py",
    "apps/backend/app/tools/local/task.py",
    "apps/backend/app/tools/permissions.py",
    "apps/backend/app/tools/search/chain.py",
-   "apps/backend/app/tools/tor/socks.py"
+   "apps/backend/app/tools/tor/socks.py",
+   "apps/desktop/src-tauri/src/uia.ps1"
   ],
-  "source_digest": "9367622f61106258f13aa05295e81bfece63ac8e7b406487486d1737591ded63",
+  "source_digest": "83f4e77a550ab5688c68d1f5a27cb8efb2a00de42d7ce03920b1bc2c09c348c6",
   "installed_source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
   "shipping_version": null,
   "next_version": "1.2.10 (requires an explicit version bump)",
   "why": "The source digest differs from the digest the installed build reports. A packaged change is not in the installed binary until the next patch is built, installed and re-verified; a commit or a test run does not ship it."
  },
- "next_execution_step": "Build the next patch release from HEAD, sign it with the production key and install it, because the installed build does not contain: apps/backend/app/compute/controller.py, apps/backend/app/compute/lease.py, apps/backend/app/compute/remote_runtime.py, apps/backend/app/compute/runpod_api.py, apps/backend/app/config.py, apps/backend/app/tools/local/scope.py, apps/backend/app/tools/local/task.py, apps/backend/app/tools/permissions.py, apps/backend/app/tools/search/chain.py, apps/backend/app/tools/tor/socks.py. Close or type the open criteria: A02, A03, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
+ "next_execution_step": "Build the next patch release from HEAD, sign it with the production key and install it, because the installed build does not contain: apps/backend/app/compute/controller.py, apps/backend/app/compute/lease.py, apps/backend/app/compute/remote_runtime.py, apps/backend/app/compute/runpod_api.py, apps/backend/app/config.py, apps/backend/app/tools/local/provider.py, apps/backend/app/tools/local/scope.py, apps/backend/app/tools/local/task.py, apps/backend/app/tools/permissions.py, apps/backend/app/tools/search/chain.py, apps/backend/app/tools/tor/socks.py, apps/desktop/src-tauri/src/uia.ps1. Close or type the open criteria: A02, A03, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }

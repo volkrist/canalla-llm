@@ -23,12 +23,15 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "apps" / "backend"))
 sys.path.insert(0, str(REPO / "scripts"))
-from runpod_api_tools import key_or_exit  # noqa: E402
+from runpod_api_tools import key_or_exit, read_logs  # noqa: E402
 
 LEASE_SECONDS = 120
 OUT = Path(__file__).resolve().parent / "lease-live.json"
 os.environ.setdefault("JWT_SECRET", "lease-live-test-0123456789abcdef0123456789")
 os.environ.setdefault("LLM_API_KEY", secrets.token_hex(24))
+# Without this the provider stays `mock`: the Pod runs only start-llm.sh, never the runtime that
+# publishes the gateway port, and the readiness poll can only time out.
+os.environ.setdefault("LLM_PROVIDER", "llamacpp")
 # The provider key lives in the Credential Manager, exactly as the installed product stores it.
 os.environ["RUNPOD_API_KEY"] = key_or_exit()
 os.environ["RUNPOD_LEASE_TIMEOUT"] = str(LEASE_SECONDS)
@@ -144,18 +147,30 @@ async def main() -> int:
         startup_beats = 0
         print(f"pod={pod.id}", flush=True)
         deadline = time.time() + 900
+        last_log = time.time()
         while time.time() < deadline:
             pod = await api.get_pod(pod.id)
             if pod.status in {"EXITED", "TERMINATED", "ERROR"}:
                 result["failed_before_ready"] = pod.status
+                result["logs"] = await asyncio.to_thread(
+                    read_logs, os.environ["RUNPOD_API_KEY"], pod.id, 5
+                )
                 return 3
             if heartbeat(pod.id, token):
                 startup_beats += 1
+            if time.time() - last_log >= 30:
+                result["logs"] = await asyncio.to_thread(
+                    read_logs, os.environ["RUNPOD_API_KEY"], pod.id, 6
+                )
+                last_log = time.time()
             if ready(pod.id, settings.llm_api_key):
                 break
             await asyncio.sleep(10)
         else:
             result["failed_before_ready"] = "timeout"
+            result["logs"] = await asyncio.to_thread(
+                read_logs, os.environ["RUNPOD_API_KEY"], pod.id, 6
+            )
             return 3
         result["startup_heartbeats"] = startup_beats
         result["ready_at"] = now()
@@ -193,8 +208,10 @@ async def main() -> int:
                 result["pods_final"] = [row.id for row in await api.list_pods()]
             except Exception:  # noqa: BLE001
                 pass
+        result["finished_at"] = now()
+        result["ok"] = bool(result.get("self_stopped"))
         OUT.write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-        print(json.dumps(result, ensure_ascii=False, indent=1, default=str))
+        print(json.dumps(result, ensure_ascii=True, indent=1, default=str))
 
 
 if __name__ == "__main__":

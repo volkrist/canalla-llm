@@ -1,0 +1,36 @@
+{
+ "checked_at": "2026-12-09T00:06:00Z",
+ "endpoint": "https://gateway.12testers.store/updates/latest",
+ "client_user_agent": "tauri-plugin-updater/2.8.0",
+ "results": [
+  {
+   "current_version": "1.2.8",
+   "url": "https://gateway.12testers.store/updates/latest?target=windows-x86_64&arch=x86_64&current_version=1.2.8",
+   "http_status": 204,
+   "body_bytes": 0
+  },
+  {
+   "current_version": "1.2.9",
+   "url": "https://gateway.12testers.store/updates/latest?target=windows-x86_64&arch=x86_64&current_version=1.2.9",
+   "http_status": 204,
+   "body_bytes": 0
+  }
+ ],
+ "artifacts": [
+  {
+   "url": "https://gateway.12testers.store/downloads/Canalla%20LLM_1.2.9_x64-setup.exe",
+   "http_status": 404
+  },
+  {
+   "url": "https://gateway.12testers.store/downloads/Canalla%20LLM_1.2.9_x64-setup.exe.sig",
+   "http_status": 404
+  }
+ ],
+ "github_release_asset": {
+  "name": "Canalla.LLM_1.2.9_x64-setup.exe",
+  "signed_name": "Canalla LLM_1.2.9_x64-setup.exe",
+  "binding": "refused: GitHub dot-normalised the asset name"
+ },
+ "valid_manifest": "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json",
+ "conclusion": "The feed is empty (204) and the installer is not served at the signed name (404). A valid manifest exists and the Gateway loader accepts it, but publishing needs operator access to the Gateway host."
+}

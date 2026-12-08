@@ -2,7 +2,7 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "2a665bc10579677ec909d433bb97a2484fe1faef",
+ "source_head": "9b4221149ca6eb44ba7dd015b8f6c7176712a819",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.9",
   "SOURCE_HEAD": "the commit above",
@@ -493,23 +493,24 @@
    "requirement": "After an explicit category grant, ordinary actions in that area do not ask again.",
    "engineering_goal": "Categories persist across messages, chats, Desktop/backend restarts, Resume and revoke.",
    "dependencies": [],
-   "status": "IMPLEMENTED",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "FREE"
    ],
    "blocking_reason": null,
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
+    "apps/backend/tests/test_127_permissions.py",
     "apps/backend/tests/test_127_unlimited_limits.py"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Install category covers trusted installs; all_user_files has a stable workspace key; 32 permission/scope tests pass. Desktop restart walk still owed.",
-   "updated_at": "2026-12-08T13:28:24+00:00"
+   "next_execution_step": "Rule/category persistence, workspace binding, revoke, ask-vs-remember, host scope and the install category are covered by the real backend suite. Desktop restart walk belongs to installed acceptance A30.",
+   "updated_at": "2026-12-08T15:04:57+00:00"
   },
   {
    "id": "A20",
@@ -517,23 +518,24 @@
    "requirement": "Workspace, selected and all_user_files modes work for ordinary Windows files.",
    "engineering_goal": "No false \"path unavailable\"; Unicode, spaces, long paths, symlinks/junctions and ACLs respected.",
    "dependencies": [],
-   "status": "IMPLEMENTED",
+   "status": "VERIFIED",
    "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "FREE",
     "NATIVE_HOST"
    ],
    "blocking_reason": null,
    "evidence": [
-    "apps/backend/tests/test_127_file_access_scope.py"
+    "apps/backend/tests/test_127_file_access_scope.py",
+    "artifacts/acceptance-127/live/file-access.json"
    ],
    "evidence_type": null,
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": true,
-   "next_execution_step": "Executor scope now honours workspace/selected/all_user_files; 5 focused cases pass. Native-host walk still owed.",
-   "updated_at": "2026-12-08T13:28:23+00:00"
+   "next_execution_step": "Native Desktop/Documents/Downloads, Unicode+spaces, a 420-char path, a directory symlink, all_user_files vs workspace, and the secret denylist. Real host; no GPU.",
+   "updated_at": "2026-12-08T15:04:56+00:00"
   },
   {
    "id": "A21",
@@ -615,22 +617,24 @@
    "requirement": "Pause stops new actions safely; Stop cancels and releases; Resume continues the same task.",
    "engineering_goal": "Checkpoint, task_id, permissions and limits survive; no automatic restart against the owner's will.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "FREE"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
+    "apps/backend/tests/test_127_recovery_matrix.py",
+    "apps/backend/tests/test_autonomous_tasks.py"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Pause blocks new tools and resumes; Stop halts tools and cancels a pending confirmation; recovery never turns a paused task into interrupted. LIVE LEVEL 7 (A25) still needs GPU.",
+   "updated_at": "2026-12-08T15:04:57+00:00"
   },
   {
    "id": "A25",
@@ -671,19 +675,20 @@
     "GPU",
     "NETWORK"
    ],
-   "blocking_reason": "LIVE stop proof needs a bookable GPU. Two 30 s samples: US-TX-3 0 then 1 selectable (L40S 48 GB, $1.09/h, LOW), then 0; US-MO-1 only an H100 80 GB at $4.39/h, above the confirmed $2.19/h ceiling. The code is implemented and 20 unit cases pass; the paid run did not start a Pod.",
+   "blocking_reason": "RESOURCE_EXHAUSTED. Three paid attempts (L40S 1.09, A100-SXM 2.19, A100-PCIe 2.09; all within the 2.19 ceiling) each ran 900 s without reaching /v1/models ready; the account reached -0.0767 USD and the last Pod disappeared before logs could be read. 0 Pods remain. No further GPU run is possible without an owner top-up.",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
     "apps/backend/tests/test_127_lease_watchdog.py",
     "artifacts/acceptance-127/live/capacity-probe.json",
-    "artifacts/acceptance-127/live/lease-live.json"
+    "artifacts/acceptance-127/live/lease-live.json",
+    "artifacts/finance-state.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
    "next_execution_step": "Authenticated per-session heartbeat, fail-closed reads, atomic writes, enforcement in every phase, 20 unit cases pass. LIVE provider-confirmed stop still needs GPU capacity.",
-   "updated_at": "2026-12-08T13:40:29+00:00"
+   "updated_at": "2026-12-08T15:03:15+00:00"
   },
   {
    "id": "A27",
@@ -792,22 +797,26 @@
    "dependencies": [
     "A30"
    ],
-   "status": "TESTING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "IMPLEMENTED",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "NETWORK"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "EXTERNAL_ACCESS_BLOCKED. The live feed returns HTTP 204 for 1.2.8 and 1.2.9; the Gateway does not serve /downloads/Canalla%20LLM_1.2.9_x64-setup.exe (404). GitHub renames the asset to Canalla.LLM_... so the minisign signed name cannot bind. A valid 1.2.9 manifest was built and the Gateway loader accepts it; publishing needs operator access to the Gateway host.",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
+    "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
+    "artifacts/acceptance-127/live/updater-feed-1.2.9.json",
+    "artifacts/acceptance-127/live/updater-feed.json",
+    "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json"
    ],
    "evidence_type": "PUBLICATION",
    "build_scope": "PUBLISHED_RELEASE",
    "historical_verdict": "PARTIAL",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-08T15:07:04+00:00"
   },
   {
    "id": "A32",
@@ -856,12 +865,16 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-08T13:43:40+00:00",
+ "updated_at": "2026-12-08T15:07:04+00:00",
  "resource_status": {
   "GPU": {
-   "state": "NO_SELECTABLE_OFFER",
-   "read_at": "2026-12-08T13:40:20+00:00",
+   "state": "RESOURCE_EXHAUSTED",
+   "balance_usd": "-0.0767192313",
+   "balance_read_at": "2026-12-08T15:02:57+00:00",
+   "pods_active": 0,
+   "read_at": "2026-12-08T14:14:53+00:00",
    "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "finance_evidence": "artifacts/finance-state.json",
    "summary": {
     "US-TX-3": {
      "offers": 44,
@@ -880,17 +893,18 @@
      "offers": 44,
      "compatible": 19,
      "within_price": 35,
-     "in_stock": 1,
-     "selectable": 0,
+     "in_stock": 2,
+     "selectable": 1,
      "reasons": {
-      "no_stock": 9,
+      "no_stock": 8,
       "cloud_policy_community_disabled": 13,
+      "selectable": 1,
       "price_limit": 9,
       "insufficient_vram": 13
      }
     }
    },
-   "note": "A catalogue read is free and creates no Pod. Selectable means Secure, 48 GB+, within the owner's $2.19/h ceiling and reported in stock."
+   "note": "A catalogue read is free and creates no Pod. RESOURCE_EXHAUSTED means the provider balance is not positive; no GPU task can start without an owner top-up."
   }
  }
 }

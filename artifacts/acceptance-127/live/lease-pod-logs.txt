@@ -1,0 +1,4 @@
+
+[logs (plain) → HTTP 404: b'{"detail":"pod not found","status":404,"title":"Not Found"}\n']
+[logs ?follow=true → HTTP 404: b'{"detail":"pod not found","status":404,"title":"Not Found"}\n']
+[logs ?tail=500 → HTTP 404: b'{"detail":"pod not found","status":404,"title":"Not Found"}\n']

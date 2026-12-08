@@ -8,10 +8,34 @@ passed through as text rather than silently dropped.
 
 from __future__ import annotations
 
+import base64
 import html
 import re
 import sys
 from pathlib import Path
+
+IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+_BASE_DIR = Path(".")
+
+
+def data_uri(path: str) -> str:
+    """A self-contained image: the HTML must open offline, next to no asset tree."""
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        candidate = _BASE_DIR / candidate
+    try:
+        blob = candidate.read_bytes()
+    except OSError:
+        return ""
+    suffix = candidate.suffix.lower()
+    mime = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".gif": "image/gif",
+        ".webp": "image/webp",
+    }.get(suffix, "application/octet-stream")
+    return f"data:{mime};base64," + base64.b64encode(blob).decode("ascii")
 
 INLINE = (
     (re.compile(r"`([^`]+)`"), r"<code>\1</code>"),
@@ -21,9 +45,28 @@ INLINE = (
 
 
 def inline(text: str) -> str:
+    images: list[tuple[str, str]] = []
+
+    def stash(match: re.Match) -> str:
+        images.append((match.group(1), match.group(2)))
+        return f"\x00CANALLA_IMG_{len(images) - 1}\x00"
+
+    text = IMAGE.sub(stash, text)
     escaped = html.escape(text, quote=False)
     for pattern, replacement in INLINE:
         escaped = pattern.sub(replacement, escaped)
+    for index, (alt, path) in enumerate(images):
+        source = data_uri(path)
+        if source:
+            escaped = escaped.replace(
+                f"\x00CANALLA_IMG_{index}\x00",
+                f'<img alt="{html.escape(alt)}" src="{source}">',
+            )
+        else:
+            escaped = escaped.replace(
+                f"\x00CANALLA_IMG_{index}\x00",
+                f"<em>[missing image: {html.escape(path)}]</em>",
+            )
     return escaped
 
 
@@ -41,7 +84,10 @@ def is_separator(line: str) -> bool:
     return bool(cells) and all(re.fullmatch(r":?-{2,}:?", cell or "") for cell in cells)
 
 
-def render(source: str) -> str:
+def render(source: str, base_dir: Path | None = None) -> str:
+    global _BASE_DIR
+    if base_dir is not None:
+        _BASE_DIR = base_dir
     lines = source.splitlines()
     out: list[str] = []
     index = 0
@@ -183,6 +229,7 @@ blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
 hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
 ul, ol { margin: 10px 0 14px; padding-left: 26px; }
 li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
 a { color: #0b62d6; }
 @media (prefers-color-scheme: dark) {
   body { background: #0b0f14; color: #dbe3ec; }
@@ -207,7 +254,7 @@ def main() -> int:
         (line.lstrip("# ").strip() for line in source.splitlines() if line.startswith("# ")),
         "Report",
     )
-    body = render(source)
+    body = render(source, Path(sys.argv[1]).parent)
     document = (
         "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n<meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
