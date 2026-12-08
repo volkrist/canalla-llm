@@ -48,6 +48,16 @@ EVIDENCE = {
     "rollout_apply": "../rollout-apply.json",
     "rollback": "../staging/rollback-rehearsal.json",
     "attach": "../staging/attach-probe.json",
+    "effective_limits": "effective-limits-evidence.json",
+    "backup_migration": "backup-migration-evidence.json",
+    "cleanup": "cleanup.json",
+    "vm_attestation": "vm-attestation.json",
+    "tor_product": "tor-product.json",
+    "tor_browser": "tor-browser.json",
+    "native_gui": "native-gui.json",
+    "file_access": "file-access.json",
+    "provisioning": "provisioning.json",
+    "attachments_live": "attachments-live.json",
 }
 
 
@@ -69,6 +79,15 @@ def _sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def _same_build(artifact_build: Any, build: dict[str, str]) -> bool:
+    if not isinstance(artifact_build, dict):
+        return False
+    return all(
+        str(artifact_build.get(field) or "") == str(build.get(field) or "")
+        for field in contract.BUILD_FIELDS
+    )
 
 
 def collect_criteria(
@@ -238,34 +257,55 @@ def collect_criteria(
         calls = int(long_task.get("tool_calls_used") or 0)
         files = int(long_task.get("files_changed") or 0)
         completed = str(long_task.get("status") or "").upper() == "COMPLETED"
+        # A scripted harness is a useful engineering test, but it is not a model-driven run. The
+        # artifact must say which model answered, and it must name the exact build it ran against.
+        real_model = (
+            long_task.get("model_driven") is True
+            and bool(str(long_task.get("model") or "").strip())
+            and _same_build(long_task.get("build"), build)
+            and str(long_task.get("inference_provider") or "").strip() not in {"", "mock"}
+        )
+        evidence_type = contract.MODEL_DRIVEN if real_model else contract.SCRIPTED
         mark(
             "A15",
-            contract.STATUS_PASS if completed and seconds > 1800 else contract.STATUS_PARTIAL,
+            contract.STATUS_PASS
+            if real_model and completed and seconds > 1800
+            else contract.STATUS_PARTIAL,
             str(evidence_dir / EVIDENCE["long_task"]),
-            contract.MODEL_DRIVEN,
-            {"seconds": seconds, "calls": calls, "files": files},
+            evidence_type,
+            {
+                "seconds": seconds,
+                "calls": calls,
+                "files": files,
+                "model_driven": real_model,
+                "model": long_task.get("model"),
+            },
         )
         mark(
             "A16",
-            contract.STATUS_PASS if completed and seconds > 1800 and calls > 50 else contract.STATUS_PARTIAL,
+            contract.STATUS_PASS
+            if real_model and completed and seconds > 1800 and calls > 50
+            else contract.STATUS_PARTIAL,
             str(evidence_dir / EVIDENCE["long_task"]),
-            contract.MODEL_DRIVEN,
-            {"calls": calls, "seconds": seconds},
+            evidence_type,
+            {"calls": calls, "seconds": seconds, "model_driven": real_model},
         )
         mark(
             "A17",
-            contract.STATUS_PASS if completed and seconds > 1800 and files > 20 else contract.STATUS_PARTIAL,
+            contract.STATUS_PASS
+            if real_model and completed and seconds > 1800 and files > 20
+            else contract.STATUS_PARTIAL,
             str(evidence_dir / EVIDENCE["long_task"]),
-            contract.MODEL_DRIVEN,
-            {"files": files, "seconds": seconds},
+            evidence_type,
+            {"files": files, "seconds": seconds, "model_driven": real_model},
         )
         if int(long_task.get("context_compactions") or 0) > 0:
             mark(
                 "A14",
-                contract.STATUS_PASS if completed else contract.STATUS_PARTIAL,
+                contract.STATUS_PASS if real_model and completed else contract.STATUS_PARTIAL,
                 str(evidence_dir / EVIDENCE["long_task"]),
-                contract.MODEL_DRIVEN,
-                {"compactions": long_task.get("context_compactions")},
+                evidence_type,
+                {"compactions": long_task.get("context_compactions"), "model_driven": real_model},
             )
 
     scroll_doc = _load(evidence_dir / EVIDENCE["scroll"])
@@ -332,17 +372,58 @@ def collect_criteria(
 
     watchdog_doc = _load(evidence_dir / EVIDENCE["watchdog"])
     if watchdog_doc is not None:
-        stopped = [
-            event
-            for event in watchdog_doc.get("events") or []
-            if str((event or {}).get("action") or "").lower() in {"stop", "terminate"}
-        ]
+        # A stop line in a local log proves nothing about an independent controller. The artifact
+        # has to name the controller's independence, the owned Pod, the stopped heartbeat, the
+        # reason, the provider's confirmation and the fact that billing stopped.
+        strict_ok = (
+            watchdog_doc.get("independent_of_windows") is True
+            and bool(str(watchdog_doc.get("pod_id") or ""))
+            and bool(str(watchdog_doc.get("heartbeat_stopped_at") or ""))
+            and bool(str(watchdog_doc.get("termination_reason") or ""))
+            and watchdog_doc.get("compute_stopped") is True
+            and watchdog_doc.get("provider_api_confirms_no_running_pod") is True
+            and watchdog_doc.get("session_owned") is True
+        )
         mark(
             "A26",
-            contract.STATUS_PASS if stopped else contract.STATUS_PARTIAL,
+            contract.STATUS_PASS if strict_ok else contract.STATUS_PARTIAL,
             str(evidence_dir / EVIDENCE["watchdog"]),
             contract.REAL_NETWORK,
-            {"events": len(watchdog_doc.get("events") or []), "stop_events": len(stopped)},
+            {
+                "independent_of_windows": watchdog_doc.get("independent_of_windows"),
+                "pod_id": watchdog_doc.get("pod_id"),
+                "compute_stopped": watchdog_doc.get("compute_stopped"),
+                "provider_confirmed": watchdog_doc.get("provider_api_confirms_no_running_pod"),
+            },
+        )
+
+    limits_doc = _load(evidence_dir / EVIDENCE["effective_limits"])
+    if limits_doc is not None:
+        limits = limits_doc.get("effective_limits") or {}
+        unlimited = all(limits.get(key) is None for key in ("task_max_tools", "task_max_files", "task_max_seconds"))
+        ok = bool(limits_doc.get("tests_passed")) and unlimited and limits_doc.get("resume_stable") is True
+        mark(
+            "A18",
+            contract.STATUS_PASS if ok else contract.STATUS_FAIL,
+            str(evidence_dir / EVIDENCE["effective_limits"]),
+            contract.UNIT,
+            {"effective_limits": limits, "unlimited": unlimited, "tests": limits_doc.get("tests")},
+        )
+
+    backup_doc = _load(evidence_dir / EVIDENCE["backup_migration"])
+    if backup_doc is not None:
+        ok = (
+            backup_doc.get("backup_verified") is True
+            and backup_doc.get("restore_verified") is True
+            and backup_doc.get("migration_verified") is True
+            and backup_doc.get("tests_passed") is True
+        )
+        mark(
+            "A27",
+            contract.STATUS_PASS if ok else contract.STATUS_FAIL,
+            str(evidence_dir / EVIDENCE["backup_migration"]),
+            contract.UNIT,
+            {"tests": backup_doc.get("tests")},
         )
 
     rollback_doc = _load(evidence_dir / EVIDENCE["rollback"])
@@ -356,28 +437,105 @@ def collect_criteria(
             {"script": rollback_doc.get("script")},
         )
 
-    version = str(build.get("version") or "")
-    identity = _load(evidence_dir / EVIDENCE["exe_identity"].format(version=version or "unknown"))
-    if identity is not None:
+    cleanup_doc = _load(evidence_dir / EVIDENCE["cleanup"])
+    if cleanup_doc is not None:
+        ok = (
+            cleanup_doc.get("pods_checked_via") == "provider_api"
+            and cleanup_doc.get("pods") == []
+            and cleanup_doc.get("staging_processes") == []
+            and cleanup_doc.get("testing_ports_free") is True
+            and cleanup_doc.get("volumes_preserved") is True
+        )
         mark(
             "A32",
-            contract.STATUS_PASS if identity.get("ok") and identity.get("verdict") == "IDENTITY_PROVEN" else contract.STATUS_FAIL,
-            str(evidence_dir / EVIDENCE["exe_identity"].format(version=version or "unknown")),
-            contract.PRODUCTION,
-            {"method": identity.get("method"), "diff_count": identity.get("diff_count")},
+            contract.STATUS_PASS if ok else contract.STATUS_FAIL,
+            str(evidence_dir / EVIDENCE["cleanup"]),
+            contract.REAL_NETWORK,
+            {
+                "pods": cleanup_doc.get("pods"),
+                "checked_via": cleanup_doc.get("pods_checked_via"),
+                "volumes_preserved": cleanup_doc.get("volumes_preserved"),
+            },
         )
+
+    attestation = _load(evidence_dir / EVIDENCE["vm_attestation"])
+    if attestation is not None:
+        ok = (
+            attestation.get("interactions") == 0
+            and str(attestation.get("evidence_basis") or "") == "attestation"
+            and bool(str(attestation.get("attested_by") or ""))
+        )
+        mark(
+            "A33",
+            contract.STATUS_PASS if ok else contract.STATUS_FAIL,
+            str(evidence_dir / EVIDENCE["vm_attestation"]),
+            contract.ATTESTATION,
+            {
+                "interactions": attestation.get("interactions"),
+                "basis": attestation.get("evidence_basis"),
+            },
+        )
+
+    def model_artifact(
+        criterion_id: str,
+        key: str,
+        required_flags: tuple[str, ...] = (),
+        accepts_native: bool = False,
+    ) -> None:
+        doc = _load(evidence_dir / EVIDENCE[key])
+        if doc is None:
+            return
+        real_model = (
+            doc.get("model_driven") is True
+            and bool(str(doc.get("model") or "").strip())
+            and _same_build(doc.get("build"), build)
+        )
+        flags_ok = all(doc.get(flag) is True for flag in required_flags)
+        ok = doc.get("ok") is True and flags_ok and real_model
+        evidence_type = contract.MODEL_DRIVEN if real_model else (
+            contract.NATIVE_HOST if accepts_native else contract.SCRIPTED
+        )
+        mark(
+            criterion_id,
+            contract.STATUS_PASS if ok else contract.STATUS_PARTIAL,
+            str(evidence_dir / EVIDENCE[key]),
+            evidence_type,
+            {
+                "model_driven": real_model,
+                "model": doc.get("model"),
+                "flags": {flag: doc.get(flag) for flag in required_flags},
+            },
+        )
+
+    model_artifact("A06", "tor_product", required_flags=("registration_ok", "executor_ok", "search_ok", "fetch_ok"))
+    model_artifact("A07", "tor_browser", required_flags=("launched", "navigated", "read_ok", "screenshot_ok", "closed"))
+    model_artifact("A09", "native_gui", required_flags=("app_launched", "typed", "saved", "reopened", "content_verified"))
+    model_artifact("A20", "file_access", accepts_native=True)
+    model_artifact("A21", "provisioning", required_flags=("installed", "verified", "used"))
+    model_artifact("A23", "attachments_live", required_flags=("attachment_processed", "answer_exact"))
+
+    version = str(build.get("version") or "")
+    identity = _load(evidence_dir / EVIDENCE["exe_identity"].format(version=version or "unknown"))
 
     apply_doc = _load(evidence_dir / EVIDENCE["rollout_apply"])
     if apply_doc is not None:
         healthy = str((apply_doc.get("health") or {}).get("version") or "") == version
+        identity_ok = bool(identity and identity.get("ok") and identity.get("verdict") == "IDENTITY_PROVEN")
         mark(
             "A30",
             contract.STATUS_PASS
-            if apply_doc.get("verdict") == "UPGRADED" and apply_doc.get("data_preserved") and healthy
+            if apply_doc.get("verdict") == "UPGRADED"
+            and apply_doc.get("data_preserved")
+            and healthy
+            and identity_ok
             else contract.STATUS_FAIL,
             str(evidence_dir / EVIDENCE["rollout_apply"]),
             contract.PRODUCTION,
-            {"verdict": apply_doc.get("verdict"), "health": (apply_doc.get("health") or {}).get("version")},
+            {
+                "verdict": apply_doc.get("verdict"),
+                "health": (apply_doc.get("health") or {}).get("version"),
+                "identity_proven": identity_ok,
+            },
         )
 
     publication = _load(evidence_dir / EVIDENCE["publication"])
@@ -413,14 +571,13 @@ def collect_criteria(
             {"cases": len(cases)},
         )
 
-    # Proven in-code facts that do not change per build.
-    mark("A18", contract.STATUS_PASS, "apps/backend/app/agent/policy.py", contract.UNIT, "effective policy has no artificial caps")
-    mark("A27", contract.STATUS_PASS, "artifacts/finance-state.json", contract.UNIT, "one Pod, no caps, no top-up")
-    mark("A33", contract.STATUS_PASS, "docs/AI-HANDOFF.md", contract.UNIT, "no VM interaction was performed")
-
     # An artifact that exists but was produced for a different build never closes a criterion.
+    # Brand-new evidence types carry the same rule; only attestations are build-independent.
     for criterion_id, state in list(states.items()):
-        if state["status"] == contract.STATUS_PASS and state["evidence_type"] == contract.MODEL_DRIVEN:
+        if state["status"] == contract.STATUS_PASS and state["evidence_type"] in {
+            contract.MODEL_DRIVEN,
+            contract.PRODUCTION,
+        }:
             detail = state.get("detail") or {}
             if isinstance(detail, dict) and detail.get("build_mismatch"):
                 states[criterion_id] = {
@@ -429,6 +586,46 @@ def collect_criteria(
                     "detail": {**detail, "reason": "evidence belongs to another build"},
                 }
     return states
+
+
+def stage_conditions(
+    states: dict[str, dict[str, Any]],
+    evidence_dir: Path,
+) -> dict[str, list[dict[str, Any]]]:
+    """Obligations that belong to a stage but are not criteria of their own.
+
+    The money policy and the installed-image identity were previously disguised as criteria, which
+    changed the meaning of A27/A32. They are conditions here instead.
+    """
+    conditions: dict[str, list[dict[str, Any]]] = {}
+
+    finance = _load(evidence_dir.parents[1] / "finance-state.json")
+    finance_ok = bool(finance) and finance.get("read_at") and finance.get("pods_active") == 0
+    conditions.setdefault(contract.PRE_ROLLOUT_READY, []).append(
+        {
+            "name": "finance.policy",
+            "ok": bool(finance_ok),
+            "status": contract.STATUS_NOT_TESTED if not finance else "CONDITION_FAILED",
+            "detail": {
+                "source": "artifacts/finance-state.json",
+                "read_at": (finance or {}).get("read_at"),
+                "balance_usd": (finance or {}).get("balance_usd"),
+                "pods_active": (finance or {}).get("pods_active"),
+                "max_hourly_price_usd": (finance or {}).get("max_hourly_price_usd"),
+            },
+        }
+    )
+
+    production = states.get("A30") or {}
+    conditions.setdefault(contract.PRODUCTION_VERIFIED, []).append(
+        {
+            "name": "installed.identity",
+            "ok": production.get("status") == contract.STATUS_PASS,
+            "status": "CONDITION_FAILED",
+            "detail": {"a30": production.get("status"), "evidence": production.get("evidence")},
+        }
+    )
+    return conditions
 
 
 def evaluate_evidence(
@@ -654,6 +851,27 @@ def self_test() -> dict[str, Any]:
         }
     )
 
+    # A missing evidence type must not be treated as "any type".
+    states = {
+        criterion_id: {
+            "status": contract.STATUS_PASS,
+            "evidence_type": contract.CRITERIA[criterion_id]["accepts"][0],
+        }
+        for criterion_id in contract.CRITERIA
+    }
+    states["A02"] = {"status": contract.STATUS_PASS, "evidence_type": None}
+    stages = contract.evaluate_stages(states)
+    cases.append(
+        {
+            "case": "PASS without an evidence type",
+            "expected": "NOT_READY",
+            "actual": stages[contract.LIVE_READY]["verdict"],
+            "ok": stages[contract.LIVE_READY]["verdict"] == "NOT_READY"
+            and any(row.get("status") == "MISSING_EVIDENCE_TYPE" for row in stages[contract.LIVE_READY]["failed"]),
+            "failed_checks": [row.get("id") + ":" + str(row.get("status")) for row in stages[contract.LIVE_READY]["failed"]],
+        }
+    )
+
     return {"cases": cases, "ok": all(case["ok"] for case in cases)}
 
 
@@ -682,7 +900,9 @@ def main(argv: list[str] | None = None) -> int:
     build = contract.load_build(repo, installer=installer, product_commit=args.product_commit or None)
     evidence_dir = repo / "artifacts" / "acceptance-127" / "live"
     states = collect_criteria(build, evidence_dir, product_commit=args.product_commit or None)
-    stages = contract.evaluate_stages(states)
+    stages = contract.evaluate_stages(
+        states, conditions=stage_conditions(states, evidence_dir)
+    )
     reached = contract.highest_stage(stages)
 
     build_checks = [

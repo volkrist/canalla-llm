@@ -322,6 +322,11 @@ NATIVE_HOST = "NATIVE_HOST"
 REAL_NETWORK = "REAL_NETWORK"
 PRODUCTION = "PRODUCTION"
 PUBLICATION = "PUBLICATION"
+# A deterministic script that drives the product, and an owner/operator attestation for a negative
+# property that cannot be measured from inside the process. Both are real evidence of their kind,
+# and neither is a model-driven run.
+SCRIPTED = "SCRIPTED"
+ATTESTATION = "ATTESTATION"
 
 ENGINEERING_READY = "ENGINEERING_READY"
 NATIVE_READY = "NATIVE_READY"
@@ -375,13 +380,13 @@ CRITERIA: dict[str, dict[str, Any]] = {
     "A24": {"title": "Pause, Stop and Resume", "stage": NATIVE_READY, "accepts": (NATIVE_HOST, MODEL_DRIVEN)},
     "A25": {"title": "LEVEL 7 restart", "stage": LIVE_READY, "accepts": (MODEL_DRIVEN,)},
     "A26": {"title": "Independent compute watchdog", "stage": LIVE_READY, "accepts": (REAL_NETWORK, PRODUCTION)},
-    "A27": {"title": "Finance policy", "stage": ENGINEERING_READY, "accepts": (UNIT, REAL_NETWORK)},
-    "A28": {"title": "Backup, migration and rollback", "stage": ENGINEERING_READY, "accepts": (UNIT, NATIVE_HOST)},
+    "A27": {"title": "Backup and migration", "stage": ENGINEERING_READY, "accepts": (UNIT, NATIVE_HOST)},
+    "A28": {"title": "Rollback", "stage": ENGINEERING_READY, "accepts": (NATIVE_HOST, PRODUCTION)},
     "A29": {"title": "Event history UI", "stage": NATIVE_READY, "accepts": (NATIVE_HOST,)},
-    "A30": {"title": "Post-install smoke", "stage": PRODUCTION_VERIFIED, "accepts": (PRODUCTION,)},
-    "A31": {"title": "Publication", "stage": PUBLICATION_VERIFIED, "accepts": (PUBLICATION,)},
-    "A32": {"title": "Installed product verification", "stage": PRODUCTION_VERIFIED, "accepts": (PRODUCTION,)},
-    "A33": {"title": "Zero VM interactions", "stage": ENGINEERING_READY, "accepts": (UNIT,)},
+    "A30": {"title": "Installed product", "stage": PRODUCTION_VERIFIED, "accepts": (PRODUCTION,)},
+    "A31": {"title": "Publication and automatic updates", "stage": PUBLICATION_VERIFIED, "accepts": (PUBLICATION,)},
+    "A32": {"title": "Cleanup", "stage": LIVE_READY, "accepts": (REAL_NETWORK, PRODUCTION, NATIVE_HOST)},
+    "A33": {"title": "Zero VM interactions", "stage": ENGINEERING_READY, "accepts": (ATTESTATION,)},
 }
 
 
@@ -396,15 +401,22 @@ def stage_requirements(stage: str) -> list[str]:
 
 
 def evaluate_stages(
-    states: dict[str, dict[str, Any]], waivers: dict[str, str] | None = None
+    states: dict[str, dict[str, Any]],
+    waivers: dict[str, str] | None = None,
+    conditions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """One verdict per stage. A stage is PASS only when every required criterion really passed.
 
     `states[id]` carries `status`, `evidence_type` and `detail`. A criterion that only has an
     operator-assisted artifact can never satisfy a criterion that accepts MODEL_DRIVEN evidence,
-    and a waiver is honoured only when it was explicitly granted by the owner for that criterion.
+    a criterion without an evidence type satisfies nothing, and a waiver is honoured only when it
+    was explicitly granted by the owner for that criterion.
+
+    `conditions[stage]` adds stage-level obligations that are not criteria of their own (the money
+    policy, the installed-image identity). A failing condition blocks that stage.
     """
     waivers = waivers or {}
+    conditions = conditions or {}
     per_stage: dict[str, Any] = {}
     for stage in STAGE_ORDER:
         required = stage_requirements(stage)
@@ -415,17 +427,19 @@ def evaluate_stages(
             status = str(state.get("status") or STATUS_NOT_TESTED)
             evidence_type = str(state.get("evidence_type") or "")
             accepts = set(CRITERIA[criterion_id]["accepts"])
-            satisfied = status == STATUS_PASS and (not evidence_type or evidence_type in accepts)
-            if status == STATUS_PASS and evidence_type and evidence_type not in accepts:
+            if status == STATUS_PASS and evidence_type not in accepts:
                 failures.append(
                     {
                         "id": criterion_id,
-                        "status": "WRONG_EVIDENCE_TYPE",
-                        "evidence_type": evidence_type,
+                        "status": "WRONG_EVIDENCE_TYPE"
+                        if evidence_type
+                        else "MISSING_EVIDENCE_TYPE",
+                        "evidence_type": evidence_type or None,
                         "accepts": sorted(accepts),
                     }
                 )
                 continue
+            satisfied = status == STATUS_PASS
             if not satisfied and criterion_id in waivers:
                 satisfied = True
             if status == STATUS_BLOCKED_EXTERNAL:
@@ -439,6 +453,17 @@ def evaluate_stages(
                         "detail": state.get("detail"),
                     }
                 )
+        for condition in conditions.get(stage) or []:
+            if not condition.get("ok"):
+                failures.append(
+                    {
+                        "id": condition.get("name") or "condition",
+                        "status": condition.get("status") or "CONDITION_FAILED",
+                        "detail": condition.get("detail"),
+                    }
+                )
+                if condition.get("status") == STATUS_BLOCKED_EXTERNAL:
+                    blocked = True
         verdict = "PASS" if not failures else ("BLOCKED" if blocked else "NOT_READY")
         per_stage[stage] = {
             "verdict": verdict,

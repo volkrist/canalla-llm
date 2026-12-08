@@ -59,59 +59,64 @@ POLL_SECONDS = 4.0
 
 
 def progress_signature(detail: dict) -> tuple:
-    """What actually advanced, not how many rows the journal has.
+    """What actually advanced, not how many rows or ids the journal has.
 
-    `len(events)` counted heartbeats, repeated identical errors and empty model responses as
-    progress. This signature only moves when a new tool result, file change, completed step,
-    compaction, verification or requirement actually appears, and it drops repeated identical
-    failures so a loop cannot masquerade as work.
+    Counting tool-call ids made a new call with no result look like progress, and keying failures by
+    call id made the same failure under a new id look new. This signature moves only on a *useful*
+    outcome: a new successful result, a file change, a completed step, a compaction, a verification
+    that passed, or a genuinely new kind of failure (diagnostic information, counted once).
     """
     events = detail.get("events") or []
-    tool_ids: set[str] = set()
-    useful_results = 0
-    seen_results: set[tuple[str, str]] = set()
+    successful: set[tuple[str, str, str]] = set()
+    failures: set[tuple[str, str]] = set()
+    passed_checks: set[str] = set()
+    failed_checks: set[str] = set()
     files_changed = 0
     steps_done = 0
     compactions = 0
-    verifications = 0
-    distinct_errors: set[str] = set()
+    requirements = 0
     for event in events:
         kind = str(event.get("kind") or "")
         payload = event.get("payload") or {}
-        if kind == "MODEL_TOOL_CALL":
-            call_id = str(payload.get("tool_call_id") or "")
-            if call_id:
-                tool_ids.add(call_id)
-        elif kind == "TOOL_RESULT":
-            call_id = str(payload.get("tool_call_id") or "")
+        if kind == "TOOL_RESULT":
+            tool = str(payload.get("tool") or "")
             error = str(payload.get("error") or "")
-            # The same failure repeated under the same id is a loop, not progress. A repeated
-            # successful call under a new id *is* a new action, and counts.
-            key = (call_id, error)
-            if key not in seen_results:
-                seen_results.add(key)
-                useful_results += 1
+            if error:
+                failures.add((tool, error[:200]))
+            else:
+                successful.add(
+                    (
+                        tool,
+                        str(payload.get("arguments_digest") or ""),
+                        str(payload.get("result_digest") or ""),
+                    )
+                )
             files_changed += int(payload.get("files_changed") or 0)
             steps_done += int(payload.get("steps_completed") or 0)
-            if error:
-                distinct_errors.add(error[:200])
+        elif kind == "FILE_CHANGED":
+            files_changed += 1
         elif kind == "STEP_COMPLETED":
             steps_done += 1
         elif kind == "CONTEXT_COMPACTED":
             compactions += 1
-        elif kind in {"VERIFY_PASSED", "VERIFY_FAILED"}:
-            verifications += 1
+        elif kind == "VERIFY_PASSED":
+            passed_checks.add(str(payload.get("target") or payload.get("subject") or ""))
+        elif kind == "VERIFY_FAILED":
+            failed_checks.add(str(payload.get("target") or payload.get("subject") or ""))
+        elif kind == "REQUIREMENT_SATISFIED":
+            requirements += 1
     return (
         detail.get("status"),
         str(detail.get("phase") or ""),
-        len(tool_ids),
-        useful_results,
+        len(successful),
         files_changed,
         steps_done,
         compactions,
-        verifications,
-        tuple(sorted(distinct_errors)),
-        int(detail.get("tool_calls_used") or 0),
+        len(passed_checks),
+        tuple(sorted(passed_checks)),
+        requirements,
+        len(failures),
+        len(failed_checks),
     )
 
 
@@ -579,16 +584,18 @@ def run_scenario(
     row, termination = wait_terminal(
         http, task_id, seconds, page, watchdog=FinanceWatchdog(http)
     )
-    if termination.get("termination_source") == "HARNESS":
-        # One slow scenario must not wedge the rest of the batch: stop it and let its artifact
-        # check decide. The stop is attributed to the harness, never presented as the product
-        # finishing on its own.
+    if termination.get("termination_source") in {"OBSERVER", "USER_DEADLINE", "HARNESS"}:
+        # The observer ended *its own* wait. The backend still owns the task, so it is stopped
+        # gracefully: the checkpoint is kept, the Pod is released by the product's own lifecycle,
+        # and the artifact check decides the outcome. The stop is never presented as the product
+        # completing the task.
         try:
             http.post(f"/tasks/{task_id}/stop")
         except httpx.HTTPError:
             pass
-        row, stopped = wait_terminal(http, task_id, 30, page)
+        row, stopped = wait_terminal(http, task_id, 60, page)
         termination.setdefault("stop_status", stopped.get("termination_reason"))
+        termination["executor_continues"] = stopped.get("executor_continues")
     entry["termination"] = termination
     entry["seconds"] = round(time.time() - started, 1)
     entry["final"] = {

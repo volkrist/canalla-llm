@@ -242,6 +242,45 @@ def clean(dest: Path) -> None:
         print(f"nothing staged at {dest}")
 
 
+def verified_staged(dest: Path, manifest: dict) -> bool:
+    """An already staged runtime that still matches every pin needs no network.
+
+    The Tor Project removes superseded release directories, so the pinned archive can become
+    undownloadable while the verified bytes are already on this machine. Re-hashing them against
+    the same pins is just as strict as downloading again, and it keeps a rebuild reproducible.
+    """
+    metadata_path = dest / METADATA_NAME
+    if not metadata_path.is_file():
+        return False
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if str(metadata.get("version") or "") != str(manifest.get("version") or ""):
+        return False
+    archive = metadata.get("archive") or {}
+    pinned = (manifest.get("platforms") or {}).get(metadata.get("platform") or "") or {}
+    if not pinned and archive.get("sha256"):
+        pinned = next(
+            (
+                entry
+                for entry in (manifest.get("platforms") or {}).values()
+                if entry.get("sha256") == archive.get("sha256")
+            ),
+            {},
+        )
+    if not pinned or archive.get("sha256") != pinned.get("sha256"):
+        return False
+    files = metadata.get("files") or {}
+    if not files:
+        return False
+    for name, expected in files.items():
+        target = dest / name
+        if not target.is_file() or sha256_of(target) != expected:
+            return False
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fetch, verify and stage the Tor runtime Canalla ships.")
     parser.add_argument("--platform", default=None, help="windows-x86_64 or linux-x86_64")
@@ -270,6 +309,19 @@ def main(argv: list[str] | None = None) -> int:
     entry["_license_texts"] = manifest.get("license_texts") or []
 
     dest = Path(args.dest) if args.dest else STAGING
+
+    if (
+        not args.archive
+        and not args.cache
+        and not args.clean
+        and not args.verify_only
+        and verified_staged(dest, manifest)
+    ):
+        print(
+            f"reusing the verified tor {manifest['version']} runtime already staged in {dest}: "
+            "every file still matches its pin"
+        )
+        return 0
 
     if args.clean:
         clean(dest)

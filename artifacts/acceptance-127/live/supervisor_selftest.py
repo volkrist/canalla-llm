@@ -53,10 +53,19 @@ def _heartbeat(count):
     return [{"kind": "HEARTBEAT", "payload": {}} for _ in range(count)]
 
 
-def _tool_result(call_id, error=None):
+def _tool_result(call_id, error=None, tool="read_file", result="r1"):
     return [
-        {"kind": "MODEL_TOOL_CALL", "payload": {"tool_call_id": call_id, "tool": "read_file"}},
-        {"kind": "TOOL_RESULT", "payload": {"tool_call_id": call_id, "tool": "read_file", "error": error}},
+        {"kind": "MODEL_TOOL_CALL", "payload": {"tool_call_id": call_id, "tool": tool}},
+        {
+            "kind": "TOOL_RESULT",
+            "payload": {
+                "tool_call_id": call_id,
+                "tool": tool,
+                "arguments_digest": "a-" + call_id,
+                "result_digest": result,
+                "error": error,
+            },
+        },
     ]
 
 
@@ -76,10 +85,32 @@ def run() -> dict:
     two = cg.progress_signature(_row(events=_tool_result("1") + _tool_result("2")))
     case("a new tool result is progress", one != two, {"one": one, "two": two})
 
-    # 3. Repeating the same error is not progress.
+    # 2b. A tool call with no result is not progress, however many ids appear.
+    call_only = [{"kind": "MODEL_TOOL_CALL", "payload": {"tool_call_id": str(i), "tool": "read_file"}} for i in range(5)]
+    empty = cg.progress_signature(_row(events=call_only))
+    baseline = cg.progress_signature(_row())
+    case("a tool call without a result is not progress", empty == baseline, {"a": empty, "b": baseline})
+
+    # 3. Repeating the same error is not progress, even under a new call id.
     err_a = cg.progress_signature(_row(events=_tool_result("1", "boom")))
-    err_b = cg.progress_signature(_row(events=_tool_result("1", "boom") + _tool_result("1", "boom")))
+    err_b = cg.progress_signature(
+        _row(events=_tool_result("1", "boom") + _tool_result("2", "boom"))
+    )
     case("a repeated identical error is not progress", err_a == err_b, {"a": err_a, "b": err_b})
+
+    # 3b. A repeated failed verification of the same target is not progress either.
+    def verify(kind, target):
+        return [{"kind": kind, "payload": {"target": target}}]
+
+    vf1 = cg.progress_signature(_row(events=verify("VERIFY_FAILED", "a.txt")))
+    vf2 = cg.progress_signature(
+        _row(events=verify("VERIFY_FAILED", "a.txt") + verify("VERIFY_FAILED", "a.txt"))
+    )
+    case("a repeated failed verification is not progress", vf1 == vf2, {"a": vf1, "b": vf2})
+    vp = cg.progress_signature(
+        _row(events=verify("VERIFY_FAILED", "a.txt") + verify("VERIFY_PASSED", "a.txt"))
+    )
+    case("a verification that passes is progress", vp != vf2, {"failed": vf2, "passed": vp})
 
     # 4. A completed task is attributed to the product.
     client = _Client([_row("RUNNING"), _row("COMPLETED")])
