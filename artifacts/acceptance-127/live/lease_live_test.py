@@ -24,8 +24,9 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "apps" / "backend"))
 sys.path.insert(0, str(REPO / "scripts"))
 from runpod_api_tools import key_or_exit, read_logs  # noqa: E402
+from live_preflight import config_errors  # noqa: E402
 
-LEASE_SECONDS = 120
+LEASE_SECONDS = 300
 OUT = Path(__file__).resolve().parent / "lease-live.json"
 os.environ.setdefault("JWT_SECRET", "lease-live-test-0123456789abcdef0123456789")
 os.environ.setdefault("LLM_API_KEY", secrets.token_hex(24))
@@ -77,6 +78,14 @@ def heartbeat(pod_id: str, token: str) -> bool:
 
 async def main() -> int:
     settings = get_settings()
+    errors = config_errors(settings)
+    if errors:
+        print(
+            json.dumps(
+                {"ok": False, "reason": "live_preflight_failed", "errors": errors}, indent=1
+            )
+        )
+        return 2
     api = RunPodAPI(settings)
     prefs = ComputePreferences(
         max_hourly_price=Decimal("2.19"),

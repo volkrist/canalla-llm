@@ -1,5 +1,5 @@
 {
- "started_at": "2026-12-08T14:14:53+00:00",
+ "started_at": "2026-12-08T23:17:54+00:00",
  "method": "GET /catalog/gpus include=AVAILABILITY, one read per round; no Pod created",
  "filters": {
   "min_vram_gb": 48,
@@ -24,8 +24,8 @@
  "rounds": [
   {
    "index": 1,
-   "read_at": "2026-12-08T14:14:53+00:00",
-   "elapsed_seconds": 2.255,
+   "read_at": "2026-12-08T23:17:54+00:00",
+   "elapsed_seconds": 1.27,
    "provider_error": null,
    "offers": [
     {
@@ -119,8 +119,8 @@
      "secure": true,
      "community": true,
      "data_centers": {
+      "EUR-IS-1": "LOW",
       "US-MD-1": "LOW",
-      "US-MO-1": "LOW",
       "US-WA-1": "LOW"
      },
      "price": {
@@ -144,7 +144,7 @@
       },
       {
        "datacenter": "US-MO-1",
-       "availability": "LOW",
+       "availability": "MISSING",
        "secure": true,
        "community": true,
        "vram_gb": 80,
@@ -153,8 +153,8 @@
        "effective_price_per_hr": "2.19",
        "compatible": true,
        "within_price": true,
-       "selectable": true,
-       "exclusion": null
+       "selectable": false,
+       "exclusion": "no_stock"
       }
      ]
     },
@@ -164,7 +164,10 @@
      "vram_gb": 48,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "CA-MTL-1": "LOW",
+      "EU-SE-1": "LOW"
+     },
      "price": {
       "secure": "0.59",
       "community": "0.35"
@@ -252,6 +255,7 @@
      "secure": true,
      "community": true,
      "data_centers": {
+      "EU-NL-1": "LOW",
       "EUR-IS-1": "LOW",
       "US-WA-2": "LOW"
      },
@@ -632,7 +636,12 @@
      "vram_gb": 24,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "US-IL-1": "LOW"
+     },
      "price": {
       "secure": "0.89",
       "community": "0.34"
@@ -762,6 +771,7 @@
      "community": true,
      "data_centers": {
       "AP-IN-1": "LOW",
+      "AP-IN-2": "LOW",
       "AP-JP-1": "LOW",
       "CA-MTL-1": "LOW",
       "EU-FR-1": "LOW",
@@ -815,7 +825,8 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "US-CA-2": "LOW"
+      "US-CA-2": "LOW",
+      "US-GA-2": "LOW"
      },
      "price": {
       "secure": "3.19",
@@ -907,6 +918,7 @@
       "EUR-IS-4": "LOW",
       "EUR-IS-5": "LOW",
       "US-CA-2": "LOW",
+      "US-CO-1": "LOW",
       "US-GA-2": "LOW",
       "US-NC-1": "LOW",
       "US-TX-4": "LOW"
@@ -994,7 +1006,11 @@
      "vram_gb": 24,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "US-MO-2": "LOW"
+     },
      "price": {
       "secure": "0.69",
       "community": "0.44"
@@ -1120,7 +1136,9 @@
      "vram_gb": 16,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW"
+     },
      "price": {
       "secure": "0.24",
       "community": "0.5"
@@ -1246,9 +1264,7 @@
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {
-      "US-WA-1": "LOW"
-     },
+     "data_centers": {},
      "price": {
       "secure": "1.09",
       "community": "0.74"
@@ -1458,7 +1474,9 @@
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-SE-1": "LOW"
+     },
      "price": {
       "secure": "0.69",
       "community": "0.33"
@@ -1500,7 +1518,9 @@
      "vram_gb": 24,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW"
+     },
      "price": {
       "secure": "0.57",
       "community": "0.5"
@@ -1715,9 +1735,12 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "EU-RO-1": "LOW",
+      "CA-MTL-3": "LOW",
+      "EUR-IS-1": "LOW",
+      "EUR-IS-2": "LOW",
       "US-NC-1": "LOW",
       "US-NC-2": "LOW",
+      "US-NC-3": "LOW",
       "US-PA-1": "LOW"
      },
      "price": {
@@ -1946,12 +1969,11 @@
      "offers": 44,
      "compatible": 19,
      "within_price": 35,
-     "in_stock": 2,
-     "selectable": 1,
+     "in_stock": 1,
+     "selectable": 0,
      "reasons": {
-      "no_stock": 8,
+      "no_stock": 9,
       "cloud_policy_community_disabled": 13,
-      "selectable": 1,
       "price_limit": 9,
       "insufficient_vram": 13
      }
@@ -1961,5 +1983,5 @@
  ],
  "money_spent_usd": "0.00",
  "pod_created": false,
- "finished_at": "2026-12-08T14:14:55+00:00"
+ "finished_at": "2026-12-08T23:17:56+00:00"
 }

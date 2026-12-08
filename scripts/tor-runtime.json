@@ -25,7 +25,7 @@
   ],
   "platforms": {
     "windows-x86_64": {
-      "url": "https://dist.torproject.org/torbrowser/16.0.1/tor-expert-bundle-windows-x86_64-16.0.1.tar.gz",
+      "url": "https://archive.torproject.org/tor-package-archive/torbrowser/16.0.1/tor-expert-bundle-windows-x86_64-16.0.1.tar.gz",
       "bytes": 23767908,
       "sha256": "9eed3c3ff1fe43df034ce360196c9ec95472560d77ff55614d0cd5120edea27b",
       "binary": "tor/tor.exe",
@@ -35,7 +35,7 @@
       "daemon_version": "0.4.9.16"
     },
     "linux-x86_64": {
-      "url": "https://dist.torproject.org/torbrowser/16.0.1/tor-expert-bundle-linux-x86_64-16.0.1.tar.gz",
+      "url": "https://archive.torproject.org/tor-package-archive/torbrowser/16.0.1/tor-expert-bundle-linux-x86_64-16.0.1.tar.gz",
       "bytes": 33731966,
       "sha256": "7039cb16060ab22e669852e55774d894b55f25ea8bd0ab7194d3478429a58725",
       "binary": "tor/tor",
