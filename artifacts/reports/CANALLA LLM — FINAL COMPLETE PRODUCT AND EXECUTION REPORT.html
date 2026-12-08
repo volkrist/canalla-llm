@@ -43,7 +43,7 @@ a { color: #0b62d6; }
 </head>
 <body>
 <h1>CANALLA LLM — FINAL COMPLETE PRODUCT AND EXECUTION REPORT</h1>
-<p><strong>Дата отчёта:</strong> 2026-12-09 (UTC) <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> <strong>Исходный HEAD на старте:</strong> <code>dcb7703c26d0c9eaf0a3cbd5526fe8b7a4c2aba0</code> <strong>HEAD после инженерной работы:</strong> <code>9b4221149ca6eb44ba7dd015b8f6c7176712a819</code> <strong>Продуктовый коммит установленной 1.2.9:</strong> <code>760c15720df536cc8e1e4caac5fd817f358c6ba3</code> <strong>Установленная версия:</strong> Canalla LLM 1.2.9 — <strong>не содержит</strong> изменений этой сессии <strong>Исполнитель:</strong> Zed coding agent, текущая сессия; программного исполнителя агентных циклов на машине нет <strong>Денежный итог:</strong> баланс RunPod <strong>−0.0767192313 USD</strong>, активных Pod <strong>0</strong></p>
+<p><strong>Дата отчёта:</strong> 2026-12-09 (UTC) <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> <strong>Исходный HEAD на старте:</strong> <code>dcb7703c26d0c9eaf0a3cbd5526fe8b7a4c2aba0</code> <strong>HEAD после инженерной работы:</strong> <code>9b4221149ca6eb44ba7dd015b8f6c7176712a819</code> <strong>Коммит с отчётом и первичными доказательствами:</strong> <code>0c5cb2a</code> <strong>Продуктовый коммит установленной 1.2.9:</strong> <code>760c15720df536cc8e1e4caac5fd817f358c6ba3</code> <strong>Установленная версия:</strong> Canalla LLM 1.2.9 — <strong>не содержит</strong> изменений этой сессии <strong>Исполнитель:</strong> Zed coding agent, текущая сессия; программного исполнителя агентных циклов на машине нет <strong>Денежный итог:</strong> баланс RunPod <strong>−0.0767192313 USD</strong>, активных Pod <strong>0</strong></p>
 <hr>
 <h2>1. Резюме для владельца</h2>
 <p>Простым языком:</p>
@@ -271,7 +271,7 @@ text_persisted_after_reopen=true</code></pre>
 <th>Команда</th>
 <th>Результат</th>
 </tr></thead><tbody>
-<tr><td>Backend, полный набор</td><td><code>apps/backend/.venv/Scripts/python.exe -m pytest tests -q</code></td><td><strong>1449 passed, 7 skipped</strong>, 761.89 s</td></tr>
+<tr><td>Backend, полный набор</td><td><code>apps/backend/.venv/Scripts/python.exe -m pytest tests -q</code></td><td><strong>1449 passed, 7 skipped</strong>, 685.75 s (повтор после финального Gateway-фикса)</td></tr>
 <tr><td>Gateway, полный набор</td><td><code>../backend/.venv/Scripts/python.exe -m pytest tests -q</code> (из <code>apps/gateway</code>)</td><td><strong>262 passed</strong>, 76.18 s</td></tr>
 <tr><td>Ruff backend</td><td><code>ruff check app tests/...</code></td><td><strong>All checks passed</strong></td></tr>
 <tr><td>Lease unit</td><td><code>pytest tests/test_127_lease_watchdog.py</code></td><td><strong>20 passed</strong></td></tr>
@@ -375,7 +375,7 @@ text_persisted_after_reopen=true</code></pre>
 <p><strong>Итог:</strong> свободные инженерные задачи, которые можно было выполнить без GPU, закрыты. Остальные требуют денег/модели или доступа к Gateway-хосту.</p>
 <hr>
 <h2>10. Git</h2>
-<p><strong>Диапазон:</strong> <code>dcb7703..9b42211</code> (плюс финальные коммиты отчёта/очереди).</p>
+<p><strong>Диапазон:</strong> <code>dcb7703..0c5cb2a</code> (плюс коммит метаданных отчёта).</p>
 <table><thead><tr>
 <th>Коммит</th>
 <th>Тема</th>
@@ -387,6 +387,7 @@ text_persisted_after_reopen=true</code></pre>
 <tr><td><code>2a665bc</code></td><td>Make native Windows input reliable and inspectable</td></tr>
 <tr><td><code>9044bb6</code></td><td>Prove the Tor Browser lifecycle and record raw GPU capacity</td></tr>
 <tr><td><code>9b42211</code></td><td>Keep shared-mode Pod creation working with the lease</td></tr>
+<tr><td><code>0c5cb2a</code></td><td>Record the verified free work and the real resource boundary</td></tr>
 </tbody></table>
 <p><strong>Push:</strong> не выполнялся. <strong>Теги:</strong> <code>v1.2.9</code> не перемещался; новых тегов нет. <strong>Release URL:</strong> https://github.com/volkrist/canalla-llm/releases/tag/v1.2.9</p>
 <p><strong>Что вошло в установленный продукт:</strong> ничего из перечисленного. Установленная 1.2.9 собрана из <code>760c157</code>; её source digest <code>6e265a...</code>; source digest HEAD <code>936762...</code>.</p>

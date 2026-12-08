@@ -4,6 +4,7 @@
 **Ветка:** `feature/canalla-1.2.7-overnight`
 **Исходный HEAD на старте:** `dcb7703c26d0c9eaf0a3cbd5526fe8b7a4c2aba0`
 **HEAD после инженерной работы:** `9b4221149ca6eb44ba7dd015b8f6c7176712a819`
+**Коммит с отчётом и первичными доказательствами:** `0c5cb2a`
 **Продуктовый коммит установленной 1.2.9:** `760c15720df536cc8e1e4caac5fd817f358c6ba3`
 **Установленная версия:** Canalla LLM 1.2.9 — **не содержит** изменений этой сессии
 **Исполнитель:** Zed coding agent, текущая сессия; программного исполнителя агентных циклов на машине нет
@@ -279,7 +280,7 @@ text_persisted_after_reopen=true
 
 | Проверка | Команда | Результат |
 |---|---|---|
-| Backend, полный набор | `apps/backend/.venv/Scripts/python.exe -m pytest tests -q` | **1449 passed, 7 skipped**, 761.89 s |
+| Backend, полный набор | `apps/backend/.venv/Scripts/python.exe -m pytest tests -q` | **1449 passed, 7 skipped**, 685.75 s (повтор после финального Gateway-фикса) |
 | Gateway, полный набор | `../backend/.venv/Scripts/python.exe -m pytest tests -q` (из `apps/gateway`) | **262 passed**, 76.18 s |
 | Ruff backend | `ruff check app tests/...` | **All checks passed** |
 | Lease unit | `pytest tests/test_127_lease_watchdog.py` | **20 passed** |
@@ -389,7 +390,7 @@ text_persisted_after_reopen=true
 
 ## 10. Git
 
-**Диапазон:** `dcb7703..9b42211` (плюс финальные коммиты отчёта/очереди).
+**Диапазон:** `dcb7703..0c5cb2a` (плюс коммит метаданных отчёта).
 
 | Коммит | Тема |
 |---|---|
@@ -400,6 +401,7 @@ text_persisted_after_reopen=true
 | `2a665bc` | Make native Windows input reliable and inspectable |
 | `9044bb6` | Prove the Tor Browser lifecycle and record raw GPU capacity |
 | `9b42211` | Keep shared-mode Pod creation working with the lease |
+| `0c5cb2a` | Record the verified free work and the real resource boundary |
 
 **Push:** не выполнялся. **Теги:** `v1.2.9` не перемещался; новых тегов нет. **Release URL:** https://github.com/volkrist/canalla-llm/releases/tag/v1.2.9
 
