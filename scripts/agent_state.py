@@ -37,10 +37,10 @@ REPO = Path(__file__).resolve().parents[1]
 STATE = REPO / "artifacts" / "agent-state.json"
 HISTORY = REPO / "artifacts" / "history"
 FINANCE = REPO / "artifacts" / "finance-state.json"
-MANIFEST = REPO / "artifacts" / "acceptance-127" / "release-manifest-1.2.8.json"
+MANIFEST = REPO / "artifacts" / "acceptance-127" / "release-manifest-1.2.9.json"
 GATE = REPO / "artifacts" / "acceptance-127" / "live" / "gate-current.json"
-PUBLICATION = REPO / "artifacts" / "acceptance-127" / "live" / "publication.json"
-ROLLOUT = REPO / "artifacts" / "acceptance-127" / "rollout-apply.json"
+PUBLICATION = REPO / "artifacts" / "acceptance-127" / "live" / "publication-1.2.9.json"
+ROLLOUT = REPO / "artifacts" / "acceptance-127" / "rollout-apply-1.2.9.json"
 BASELINE = REPO / "artifacts" / "acceptance-127" / "production-baseline.json"
 
 CRITERIA_REQUIRED_KEYS = {
@@ -229,7 +229,7 @@ def build_state() -> dict[str, Any]:
             "packaged_sidecar_sha256": sidecar.get("packaged_sidecar_sha256") or sidecar.get("sha256"),
             "bundler_substitutions": desktop.get("bundler_substitutions") or [],
             "alembic_head": manifest.get("alembic_head"),
-            "tag": "v1.2.8",
+            "tag": f"v{version}",
         },
         "historical_release": {
             "v1.2.7": {
@@ -239,9 +239,15 @@ def build_state() -> dict[str, Any]:
             },
             "v1.2.8": {
                 "tag": "v1.2.8",
+                "product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+                "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+                "note": "GitHub Release with installer and signature; the updater feed never carried it",
+            },
+            "v1.2.9": {
+                "tag": f"v{version}",
                 "product_commit": product_commit,
-                "state": "SOURCE_AND_TAG_ONLY",
-                "note": "the tag exists; whether the release assets exist is read from publication_status",
+                "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+                "note": "ships the evidence-ledger fix; installed with a fresh rollback point",
             },
             "previous_balance_usd": "5.1816487123",
             "previous_balance_note": "historical measurement; never current money",

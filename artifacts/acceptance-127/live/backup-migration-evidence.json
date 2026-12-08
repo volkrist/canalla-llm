@@ -1,0 +1,17 @@
+{
+ "kind": "backup, verified restore and migration suites",
+ "checked_at": "2026-12-08T10:08:15+00:00",
+ "backup_verified": true,
+ "restore_verified": true,
+ "migration_verified": true,
+ "tests_passed": true,
+ "tests": {
+  "modules": [
+   "tests/test_backup.py",
+   "tests/test_migrations.py"
+  ],
+  "exit_code": 0,
+  "summary": "26 passed, 10 warnings in 25.17s",
+  "passed": true
+ }
+}

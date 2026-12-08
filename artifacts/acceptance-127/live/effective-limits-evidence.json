@@ -1,0 +1,23 @@
+{
+ "kind": "effective task policy, measured on this host",
+ "checked_at": "2026-12-08T10:08:15+00:00",
+ "effective_limits": {
+  "task_max_tools": null,
+  "task_max_files": null,
+  "task_max_seconds": null,
+  "task_max_plan_revisions": null,
+  "access_mode": "workspace",
+  "autonomy_mode": "remember"
+ },
+ "tests": {
+  "modules": [
+   "tests/test_127_effective_limits.py"
+  ],
+  "exit_code": 0,
+  "summary": "5 passed, 2 warnings in 1.12s",
+  "passed": true
+ },
+ "tests_passed": true,
+ "resume_stable": true,
+ "source": "app.tools.policy.WebSettings() defaults + test_127_effective_limits.py"
+}

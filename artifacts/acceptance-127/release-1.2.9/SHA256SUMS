@@ -1,0 +1,8 @@
+47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492  Canalla.LLM_1.2.9_x64-setup.exe
+8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8  alex-llm.exe.compiled
+1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9  alex-llm.exe.installed
+d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d  alex-backend.exe
+
+# The published installer asset has dots where the local file has spaces (GitHub normalises asset
+# names). Its bytes and SHA-256 are identical to "Canalla LLM_1.2.9_x64-setup.exe"; the minisign
+# trusted comment records the original name.

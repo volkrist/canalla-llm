@@ -1,0 +1,44 @@
+{
+ "kind": "canalla release manifest",
+ "version": "1.2.9",
+ "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+ "built_at": "2026-12-08T10:20:00Z",
+ "alembic_head": "0019",
+ "installer": {
+  "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.9_x64-setup.exe",
+  "sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
+  "bytes": 94938659,
+  "signature_file": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.9_x64-setup.exe.sig",
+  "signature_key_id": "9B328EFF111D1FB2"
+ },
+ "desktop": {
+  "sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
+  "compiled_desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
+  "packaged_desktop_sha256": null,
+  "packaged_desktop_status": "NOT_EXTRACTED",
+  "packaged_desktop_note": "The NSIS payload is LZMA-compressed and no NSIS extractor is installed. The installed image is proven by a full-file PE comparison: every section is hashed and the only differing bytes are the declared bundle-type constant.",
+  "expected_installed_desktop_sha256": "1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9",
+  "identity_method": "full-file-pe-proof",
+  "bundler_substitutions": [
+   {
+    "offset": 5537730,
+    "before_hex": "554e4b",
+    "after_hex": "4e5353",
+    "section": ".rdata",
+    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS"
+   }
+  ]
+ },
+ "sidecar": {
+  "sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
+  "packaged_sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
+  "packaged_sidecar_note": "The NSIS script copies the sidecar verbatim, so the built and packaged hashes are the same file."
+ },
+ "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+ "source_files": 171,
+ "updater": {
+  "key_id": "9B328EFF111D1FB2",
+  "signature_file": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.9_x64-setup.exe.sig"
+ },
+ "authentication": "WAIVED_BY_OWNER (unsigned installer is release policy)"
+}

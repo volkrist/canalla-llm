@@ -12,8 +12,9 @@
      0,
      0,
      0,
-     0,
      [],
+     0,
+     0,
      0
     ],
     "b": [
@@ -24,8 +25,9 @@
      0,
      0,
      0,
-     0,
      [],
+     0,
+     0,
      0
     ]
    }
@@ -38,24 +40,58 @@
      "RUNNING",
      "running",
      1,
-     1,
      0,
      0,
      0,
      0,
      [],
+     0,
+     0,
      0
     ],
     "two": [
      "RUNNING",
      "running",
      2,
-     2,
      0,
      0,
      0,
      0,
      [],
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "case": "a tool call without a result is not progress",
+   "ok": true,
+   "detail": {
+    "a": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0,
+     0,
+     0
+    ],
+    "b": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0,
+     0,
      0
     ]
    }
@@ -67,30 +103,94 @@
     "a": [
      "RUNNING",
      "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0,
      1,
-     1,
-     0,
-     0,
-     0,
-     0,
-     [
-      "boom"
-     ],
      0
     ],
     "b": [
      "RUNNING",
      "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0,
      1,
-     1,
-     0,
-     0,
-     0,
-     0,
-     [
-      "boom"
-     ],
      0
+    ]
+   }
+  },
+  {
+   "case": "a repeated failed verification is not progress",
+   "ok": true,
+   "detail": {
+    "a": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0,
+     0,
+     1
+    ],
+    "b": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "case": "a verification that passes is progress",
+   "ok": true,
+   "detail": {
+    "failed": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     0,
+     [],
+     0,
+     0,
+     1
+    ],
+    "passed": [
+     "RUNNING",
+     "running",
+     0,
+     0,
+     0,
+     0,
+     1,
+     [
+      "a.txt"
+     ],
+     0,
+     0,
+     1
     ]
    }
   },

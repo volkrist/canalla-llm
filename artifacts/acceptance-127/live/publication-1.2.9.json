@@ -1,0 +1,39 @@
+{
+ "tag": "v1.2.9",
+ "checked_at": "2026-12-08T10:45:03+00:00",
+ "release_url": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.9",
+ "steps": {
+  "SOURCE_PUSHED": {
+   "ok": true,
+   "detail": "tag ref present on origin"
+  },
+  "TAG_PUBLISHED": {
+   "ok": true,
+   "detail": "v1.2.9"
+  },
+  "GITHUB_RELEASE_CREATED": {
+   "ok": true,
+   "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.9"
+  },
+  "INSTALLER_ASSET_PUBLISHED": {
+   "ok": true,
+   "detail": {
+    "size": 94938659,
+    "digest": "sha256:47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492"
+   }
+  },
+  "SIGNATURE_ASSET_PUBLISHED": {
+   "ok": true,
+   "detail": 424
+  },
+  "DOWNLOAD_VERIFIED": {
+   "ok": true,
+   "detail": {
+    "sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
+    "signature_verified": true,
+    "key_id_matches": true
+   }
+  }
+ },
+ "ok": true
+}

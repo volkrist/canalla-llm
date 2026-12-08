@@ -3,50 +3,50 @@
  "target": "PRE_ROLLOUT_READY",
  "highest_stage": "ENGINEERING_READY",
  "build": {
-  "commit": "a3c00aab7f772a85211036da84c4f4331119b349",
-  "installer_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
-  "desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
-  "sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
-  "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596",
-  "installer_name": "Canalla LLM_1.2.8_x64-setup.exe",
+  "commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+  "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
+  "desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
+  "sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
+  "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+  "installer_name": "Canalla LLM_1.2.9_x64-setup.exe",
   "installer_exists": true,
-  "version": "1.2.8",
-  "captured_at": "2026-12-07T22:09:43+00:00",
-  "repository_head": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0"
+  "version": "1.2.9",
+  "captured_at": "2026-12-08T10:44:43+00:00",
+  "repository_head": "760c15720df536cc8e1e4caac5fd817f358c6ba3"
  },
  "build_checks": [
   {
    "name": "build.complete",
    "ok": true,
    "detail": {
-    "commit": "a3c00aab7f772a85211036da84c4f4331119b349",
-    "installer_sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9",
-    "desktop_sha256": "1fce3b2670b098924ad2752aaf62215ca9914ba39616cb089beb0f92f30b27c3",
-    "sidecar_sha256": "e1ca935cafe8e366f49b8698d914e09bd86b9e559d898e87f015b84eb9abd115",
-    "source_digest": "81a95f184b1d39b5987287d6dc7f0331e32108f059af23a2572513a7c120c596"
+    "commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+    "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
+    "desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
+    "sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
+    "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1"
    }
   },
   {
    "name": "build.installer_present",
    "ok": true,
    "detail": {
-    "name": "Canalla LLM_1.2.8_x64-setup.exe",
-    "sha256": "60bd31f7785b93c048a145baade2658c92497415dae7226e4478dee543100ea9"
+    "name": "Canalla LLM_1.2.9_x64-setup.exe",
+    "sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492"
    }
   },
   {
    "name": "build.installer_version",
    "ok": true,
    "detail": {
-    "version": "1.2.8"
+    "version": "1.2.9"
    }
   },
   {
    "name": "build.product_commit",
    "ok": true,
    "detail": {
-    "expected": "a3c00aab7f772a85211036da84c4f4331119b349",
-    "build": "a3c00aab7f772a85211036da84c4f4331119b349"
+    "expected": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+    "build": "760c15720df536cc8e1e4caac5fd817f358c6ba3"
    }
   }
  ],
@@ -56,17 +56,17 @@
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\gate-selftest.json",
    "evidence_type": "UNIT",
    "detail": {
-    "cases": 14
+    "cases": 15
    }
   },
   "A02": {
-   "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
-   "evidence_type": "MODEL_DRIVEN",
-   "detail": "the LEVEL 7 task is the coding task; its pytest run passed"
+   "status": "NOT_TESTED",
+   "evidence": null,
+   "evidence_type": null,
+   "detail": "no artifact for this criterion"
   },
   "A03": {
-   "status": "PASS",
+   "status": "FAIL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -78,14 +78,14 @@
      "task_id_present": true,
      "run_id_present": true,
      "timestamps_sane": true,
-     "build_matches": true,
+     "build_matches": false,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
      "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
      "no_repeated_side_effects": true,
-     "backend_matches": true,
+     "backend_matches": false,
      "not_stale": true,
      "no_replay": true,
      "product_terminated_it": true,
@@ -128,7 +128,7 @@
    "detail": "no Tor browser lifecycle artifact"
   },
   "A08": {
-   "status": "PASS",
+   "status": "FAIL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -140,14 +140,14 @@
      "task_id_present": true,
      "run_id_present": true,
      "timestamps_sane": true,
-     "build_matches": true,
+     "build_matches": false,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
      "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
      "no_repeated_side_effects": true,
-     "backend_matches": true,
+     "backend_matches": false,
      "not_stale": true,
      "no_replay": true,
      "product_terminated_it": true,
@@ -164,7 +164,7 @@
    "detail": "no artifact for this criterion"
   },
   "A10": {
-   "status": "PASS",
+   "status": "FAIL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -176,14 +176,14 @@
      "task_id_present": true,
      "run_id_present": true,
      "timestamps_sane": true,
-     "build_matches": true,
+     "build_matches": false,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
      "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
      "no_repeated_side_effects": true,
-     "backend_matches": true,
+     "backend_matches": false,
      "not_stale": true,
      "no_replay": true,
      "product_terminated_it": true,
@@ -194,7 +194,7 @@
    }
   },
   "A11": {
-   "status": "PASS",
+   "status": "FAIL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -206,14 +206,14 @@
      "task_id_present": true,
      "run_id_present": true,
      "timestamps_sane": true,
-     "build_matches": true,
+     "build_matches": false,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
      "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
      "no_repeated_side_effects": true,
-     "backend_matches": true,
+     "backend_matches": false,
      "not_stale": true,
      "no_replay": true,
      "product_terminated_it": true,
@@ -235,7 +235,7 @@
    }
   },
   "A13": {
-   "status": "PASS",
+   "status": "FAIL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -247,14 +247,14 @@
      "task_id_present": true,
      "run_id_present": true,
      "timestamps_sane": true,
-     "build_matches": true,
+     "build_matches": false,
      "artifact_ok": true,
      "artifact_fields": true,
      "tool_actions_present": true,
      "no_duplicate_ids": true,
      "tool_call_ids_unique": true,
      "no_repeated_side_effects": true,
-     "backend_matches": true,
+     "backend_matches": false,
      "not_stale": true,
      "no_replay": true,
      "memory_ok": true
@@ -270,36 +270,58 @@
   "A15": {
    "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "evidence_type": "SCRIPTED",
    "detail": {
     "seconds": 0,
     "calls": 47,
-    "files": 45
+    "files": 45,
+    "model_driven": false,
+    "model": null
    }
   },
   "A16": {
    "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "evidence_type": "SCRIPTED",
    "detail": {
     "calls": 47,
-    "seconds": 0
+    "seconds": 0,
+    "model_driven": false
    }
   },
   "A17": {
    "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "evidence_type": "SCRIPTED",
    "detail": {
     "files": 45,
-    "seconds": 0
+    "seconds": 0,
+    "model_driven": false
    }
   },
   "A18": {
    "status": "PASS",
-   "evidence": "apps/backend/app/agent/policy.py",
+   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\effective-limits-evidence.json",
    "evidence_type": "UNIT",
-   "detail": "effective policy has no artificial caps"
+   "detail": {
+    "effective_limits": {
+     "task_max_tools": null,
+     "task_max_files": null,
+     "task_max_seconds": null,
+     "task_max_plan_revisions": null,
+     "access_mode": "workspace",
+     "autonomy_mode": "remember"
+    },
+    "unlimited": true,
+    "tests": {
+     "modules": [
+      "tests/test_127_effective_limits.py"
+     ],
+     "exit_code": 0,
+     "summary": "5 passed, 2 warnings in 1.12s",
+     "passed": true
+    }
+   }
   },
   "A19": {
    "status": "PARTIAL",
@@ -344,7 +366,7 @@
    "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
   },
   "A25": {
-   "status": "PASS",
+   "status": "FAIL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
    "evidence_type": "MODEL_DRIVEN",
    "detail": {
@@ -365,8 +387,8 @@
      "live_mode": true,
      "live_mode_has_inference": true,
      "actions_before_kill": true,
-     "build_matches": true,
-     "backend_matches": true,
+     "build_matches": false,
+     "backend_matches": false,
      "run_id_present": true,
      "timestamps_sane": true,
      "product_task_completed": true
@@ -379,15 +401,27 @@
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
    "evidence_type": "REAL_NETWORK",
    "detail": {
-    "events": 5,
-    "stop_events": 0
+    "independent_of_windows": null,
+    "pod_id": null,
+    "compute_stopped": null,
+    "provider_confirmed": null
    }
   },
   "A27": {
    "status": "PASS",
-   "evidence": "artifacts/finance-state.json",
+   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\backup-migration-evidence.json",
    "evidence_type": "UNIT",
-   "detail": "one Pod, no caps, no top-up"
+   "detail": {
+    "tests": {
+     "modules": [
+      "tests/test_backup.py",
+      "tests/test_migrations.py"
+     ],
+     "exit_code": 0,
+     "summary": "26 passed, 10 warnings in 25.17s",
+     "passed": true
+    }
+   }
   },
   "A28": {
    "status": "PASS",
@@ -413,12 +447,13 @@
    }
   },
   "A30": {
-   "status": "PASS",
+   "status": "FAIL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
    "evidence_type": "PRODUCTION",
    "detail": {
     "verdict": "UPGRADED",
-    "health": "1.2.8"
+    "health": "1.2.8",
+    "identity_proven": true
    }
   },
   "A31": {
@@ -435,18 +470,22 @@
   },
   "A32": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\exe-identity-1.2.8.json",
-   "evidence_type": "PRODUCTION",
+   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\cleanup.json",
+   "evidence_type": "REAL_NETWORK",
    "detail": {
-    "method": "full-file-pe-proof",
-    "diff_count": 3
+    "pods": [],
+    "checked_via": "provider_api",
+    "volumes_preserved": true
    }
   },
   "A33": {
    "status": "PASS",
-   "evidence": "docs/AI-HANDOFF.md",
-   "evidence_type": "UNIT",
-   "detail": "no VM interaction was performed"
+   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\vm-attestation.json",
+   "evidence_type": "ATTESTATION",
+   "detail": {
+    "interactions": 0,
+    "basis": "attestation"
+   }
   }
  },
  "stages": {
@@ -484,8 +523,44 @@
   },
   "LIVE_READY": {
    "verdict": "NOT_READY",
-   "required": 30,
+   "required": 31,
    "failed": [
+    {
+     "id": "A02",
+     "status": "NOT_TESTED",
+     "evidence": null,
+     "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A03",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "research",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
     {
      "id": "A04",
      "status": "PARTIAL",
@@ -511,10 +586,100 @@
      "detail": "no Tor browser lifecycle artifact"
     },
     {
+     "id": "A08",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "computer",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A09",
      "status": "NOT_TESTED",
      "evidence": null,
      "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A10",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "repair",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_passed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
+     "id": "A11",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "security",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
     },
     {
      "id": "A12",
@@ -525,6 +690,33 @@
       "model_driven": false,
       "model_attempt": "STOPPED",
       "reason": "operator-assisted audit cannot close a model-driven criterion"
+     }
+    },
+    {
+     "id": "A13",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "memory",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "memory_ok": true
+      }
      }
     },
     {
@@ -540,7 +732,9 @@
      "detail": {
       "seconds": 0,
       "calls": 47,
-      "files": 45
+      "files": 45,
+      "model_driven": false,
+      "model": null
      }
     },
     {
@@ -549,7 +743,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "calls": 47,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -558,7 +753,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "files": 45,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -595,20 +791,89 @@
      "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
     },
     {
+     "id": "A25",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+     "detail": {
+      "checks": {
+       "backend_process_killed": true,
+       "backend_really_restarted": true,
+       "old_process_confirmed_gone": true,
+       "same_task_id": true,
+       "same_pod_adopted": true,
+       "new_model_response_after_restart": true,
+       "new_tool_result_after_restart": true,
+       "new_tool_call_id_after_restart": true,
+       "counter_tallies_consistent": true,
+       "tests_passed": true,
+       "evidence_ok": true,
+       "exactly_one_completed": true,
+       "task_completed": true,
+       "live_mode": true,
+       "live_mode_has_inference": true,
+       "actions_before_kill": true,
+       "build_matches": false,
+       "backend_matches": false,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "product_task_completed": true
+      },
+      "stored_mismatches": {}
+     }
+    },
+    {
      "id": "A26",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
      "detail": {
-      "events": 5,
-      "stop_events": 0
+      "independent_of_windows": null,
+      "pod_id": null,
+      "compute_stopped": null,
+      "provider_confirmed": null
      }
     }
    ]
   },
   "PRE_ROLLOUT_READY": {
    "verdict": "NOT_READY",
-   "required": 30,
+   "required": 31,
    "failed": [
+    {
+     "id": "A02",
+     "status": "NOT_TESTED",
+     "evidence": null,
+     "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A03",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "research",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
     {
      "id": "A04",
      "status": "PARTIAL",
@@ -634,10 +899,100 @@
      "detail": "no Tor browser lifecycle artifact"
     },
     {
+     "id": "A08",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "computer",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A09",
      "status": "NOT_TESTED",
      "evidence": null,
      "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A10",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "repair",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_passed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
+     "id": "A11",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "security",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
     },
     {
      "id": "A12",
@@ -648,6 +1003,33 @@
       "model_driven": false,
       "model_attempt": "STOPPED",
       "reason": "operator-assisted audit cannot close a model-driven criterion"
+     }
+    },
+    {
+     "id": "A13",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "memory",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "memory_ok": true
+      }
      }
     },
     {
@@ -663,7 +1045,9 @@
      "detail": {
       "seconds": 0,
       "calls": 47,
-      "files": 45
+      "files": 45,
+      "model_driven": false,
+      "model": null
      }
     },
     {
@@ -672,7 +1056,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "calls": 47,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -681,7 +1066,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "files": 45,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -718,12 +1104,45 @@
      "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
     },
     {
+     "id": "A25",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+     "detail": {
+      "checks": {
+       "backend_process_killed": true,
+       "backend_really_restarted": true,
+       "old_process_confirmed_gone": true,
+       "same_task_id": true,
+       "same_pod_adopted": true,
+       "new_model_response_after_restart": true,
+       "new_tool_result_after_restart": true,
+       "new_tool_call_id_after_restart": true,
+       "counter_tallies_consistent": true,
+       "tests_passed": true,
+       "evidence_ok": true,
+       "exactly_one_completed": true,
+       "task_completed": true,
+       "live_mode": true,
+       "live_mode_has_inference": true,
+       "actions_before_kill": true,
+       "build_matches": false,
+       "backend_matches": false,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "product_task_completed": true
+      },
+      "stored_mismatches": {}
+     }
+    },
+    {
      "id": "A26",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
      "detail": {
-      "events": 5,
-      "stop_events": 0
+      "independent_of_windows": null,
+      "pod_id": null,
+      "compute_stopped": null,
+      "provider_confirmed": null
      }
     }
    ]
@@ -733,6 +1152,42 @@
    "required": 32,
    "failed": [
     {
+     "id": "A02",
+     "status": "NOT_TESTED",
+     "evidence": null,
+     "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A03",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "research",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A04",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
@@ -757,10 +1212,100 @@
      "detail": "no Tor browser lifecycle artifact"
     },
     {
+     "id": "A08",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "computer",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A09",
      "status": "NOT_TESTED",
      "evidence": null,
      "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A10",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "repair",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_passed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
+     "id": "A11",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "security",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
     },
     {
      "id": "A12",
@@ -771,6 +1316,33 @@
       "model_driven": false,
       "model_attempt": "STOPPED",
       "reason": "operator-assisted audit cannot close a model-driven criterion"
+     }
+    },
+    {
+     "id": "A13",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "memory",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "memory_ok": true
+      }
      }
     },
     {
@@ -786,7 +1358,9 @@
      "detail": {
       "seconds": 0,
       "calls": 47,
-      "files": 45
+      "files": 45,
+      "model_driven": false,
+      "model": null
      }
     },
     {
@@ -795,7 +1369,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "calls": 47,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -804,7 +1379,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "files": 45,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -841,12 +1417,63 @@
      "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
     },
     {
+     "id": "A25",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+     "detail": {
+      "checks": {
+       "backend_process_killed": true,
+       "backend_really_restarted": true,
+       "old_process_confirmed_gone": true,
+       "same_task_id": true,
+       "same_pod_adopted": true,
+       "new_model_response_after_restart": true,
+       "new_tool_result_after_restart": true,
+       "new_tool_call_id_after_restart": true,
+       "counter_tallies_consistent": true,
+       "tests_passed": true,
+       "evidence_ok": true,
+       "exactly_one_completed": true,
+       "task_completed": true,
+       "live_mode": true,
+       "live_mode_has_inference": true,
+       "actions_before_kill": true,
+       "build_matches": false,
+       "backend_matches": false,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "product_task_completed": true
+      },
+      "stored_mismatches": {}
+     }
+    },
+    {
      "id": "A26",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
      "detail": {
-      "events": 5,
-      "stop_events": 0
+      "independent_of_windows": null,
+      "pod_id": null,
+      "compute_stopped": null,
+      "provider_confirmed": null
+     }
+    },
+    {
+     "id": "A30",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
+     "detail": {
+      "verdict": "UPGRADED",
+      "health": "1.2.8",
+      "identity_proven": true
+     }
+    },
+    {
+     "id": "installed.identity",
+     "status": "CONDITION_FAILED",
+     "detail": {
+      "a30": "FAIL",
+      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json"
      }
     }
    ]
@@ -856,6 +1483,42 @@
    "required": 33,
    "failed": [
     {
+     "id": "A02",
+     "status": "NOT_TESTED",
+     "evidence": null,
+     "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A03",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "research",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A04",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
@@ -880,10 +1543,100 @@
      "detail": "no Tor browser lifecycle artifact"
     },
     {
+     "id": "A08",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "computer",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A09",
      "status": "NOT_TESTED",
      "evidence": null,
      "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A10",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "repair",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_passed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
+     "id": "A11",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "security",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
     },
     {
      "id": "A12",
@@ -894,6 +1647,33 @@
       "model_driven": false,
       "model_attempt": "STOPPED",
       "reason": "operator-assisted audit cannot close a model-driven criterion"
+     }
+    },
+    {
+     "id": "A13",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "memory",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "memory_ok": true
+      }
      }
     },
     {
@@ -909,7 +1689,9 @@
      "detail": {
       "seconds": 0,
       "calls": 47,
-      "files": 45
+      "files": 45,
+      "model_driven": false,
+      "model": null
      }
     },
     {
@@ -918,7 +1700,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "calls": 47,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -927,7 +1710,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "files": 45,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -964,12 +1748,55 @@
      "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
     },
     {
+     "id": "A25",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+     "detail": {
+      "checks": {
+       "backend_process_killed": true,
+       "backend_really_restarted": true,
+       "old_process_confirmed_gone": true,
+       "same_task_id": true,
+       "same_pod_adopted": true,
+       "new_model_response_after_restart": true,
+       "new_tool_result_after_restart": true,
+       "new_tool_call_id_after_restart": true,
+       "counter_tallies_consistent": true,
+       "tests_passed": true,
+       "evidence_ok": true,
+       "exactly_one_completed": true,
+       "task_completed": true,
+       "live_mode": true,
+       "live_mode_has_inference": true,
+       "actions_before_kill": true,
+       "build_matches": false,
+       "backend_matches": false,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "product_task_completed": true
+      },
+      "stored_mismatches": {}
+     }
+    },
+    {
      "id": "A26",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
      "detail": {
-      "events": 5,
-      "stop_events": 0
+      "independent_of_windows": null,
+      "pod_id": null,
+      "compute_stopped": null,
+      "provider_confirmed": null
+     }
+    },
+    {
+     "id": "A30",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
+     "detail": {
+      "verdict": "UPGRADED",
+      "health": "1.2.8",
+      "identity_proven": true
      }
     },
     {
@@ -991,6 +1818,42 @@
    "required": 33,
    "failed": [
     {
+     "id": "A02",
+     "status": "NOT_TESTED",
+     "evidence": null,
+     "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A03",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "research",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A04",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
@@ -1015,10 +1878,100 @@
      "detail": "no Tor browser lifecycle artifact"
     },
     {
+     "id": "A08",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "computer",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
      "id": "A09",
      "status": "NOT_TESTED",
      "evidence": null,
      "detail": "no artifact for this criterion"
+    },
+    {
+     "id": "A10",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "repair",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_passed": true,
+       "evidence_ok": true
+      }
+     }
+    },
+    {
+     "id": "A11",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "security",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "product_terminated_it": true,
+       "chat_scoped": true,
+       "tests_not_failed": true,
+       "evidence_ok": true
+      }
+     }
     },
     {
      "id": "A12",
@@ -1029,6 +1982,33 @@
       "model_driven": false,
       "model_attempt": "STOPPED",
       "reason": "operator-assisted audit cannot close a model-driven criterion"
+     }
+    },
+    {
+     "id": "A13",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+     "detail": {
+      "scenario": "memory",
+      "product_task_status": "COMPLETED",
+      "checks": {
+       "task_reached_expected_status": true,
+       "no_final_error": true,
+       "task_id_present": true,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "build_matches": false,
+       "artifact_ok": true,
+       "artifact_fields": true,
+       "tool_actions_present": true,
+       "no_duplicate_ids": true,
+       "tool_call_ids_unique": true,
+       "no_repeated_side_effects": true,
+       "backend_matches": false,
+       "not_stale": true,
+       "no_replay": true,
+       "memory_ok": true
+      }
      }
     },
     {
@@ -1044,7 +2024,9 @@
      "detail": {
       "seconds": 0,
       "calls": 47,
-      "files": 45
+      "files": 45,
+      "model_driven": false,
+      "model": null
      }
     },
     {
@@ -1053,7 +2035,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "calls": 47,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -1062,7 +2045,8 @@
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
      "detail": {
       "files": 45,
-      "seconds": 0
+      "seconds": 0,
+      "model_driven": false
      }
     },
     {
@@ -1099,12 +2083,55 @@
      "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
     },
     {
+     "id": "A25",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+     "detail": {
+      "checks": {
+       "backend_process_killed": true,
+       "backend_really_restarted": true,
+       "old_process_confirmed_gone": true,
+       "same_task_id": true,
+       "same_pod_adopted": true,
+       "new_model_response_after_restart": true,
+       "new_tool_result_after_restart": true,
+       "new_tool_call_id_after_restart": true,
+       "counter_tallies_consistent": true,
+       "tests_passed": true,
+       "evidence_ok": true,
+       "exactly_one_completed": true,
+       "task_completed": true,
+       "live_mode": true,
+       "live_mode_has_inference": true,
+       "actions_before_kill": true,
+       "build_matches": false,
+       "backend_matches": false,
+       "run_id_present": true,
+       "timestamps_sane": true,
+       "product_task_completed": true
+      },
+      "stored_mismatches": {}
+     }
+    },
+    {
      "id": "A26",
      "status": "PARTIAL",
      "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
      "detail": {
-      "events": 5,
-      "stop_events": 0
+      "independent_of_windows": null,
+      "pod_id": null,
+      "compute_stopped": null,
+      "provider_confirmed": null
+     }
+    },
+    {
+     "id": "A30",
+     "status": "FAIL",
+     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
+     "detail": {
+      "verdict": "UPGRADED",
+      "health": "1.2.8",
+      "identity_proven": true
      }
     },
     {
@@ -1123,11 +2150,17 @@
   }
  },
  "blocked": [
+  "A02",
+  "A03",
   "A04",
   "A06",
   "A07",
+  "A08",
   "A09",
+  "A10",
+  "A11",
   "A12",
+  "A13",
   "A14",
   "A15",
   "A16",
@@ -1137,7 +2170,8 @@
   "A21",
   "A23",
   "A24",
+  "A25",
   "A26"
  ],
- "evidence_commit": "2efcc697acc5fd2bfdfaff1c03c854bef1d465b0"
+ "evidence_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3"
 }

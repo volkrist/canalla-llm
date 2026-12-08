@@ -124,6 +124,15 @@
    "failed_checks": [
     "A26"
    ]
+  },
+  {
+   "case": "PASS without an evidence type",
+   "expected": "NOT_READY",
+   "actual": "NOT_READY",
+   "ok": true,
+   "failed_checks": [
+    "A02:MISSING_EVIDENCE_TYPE"
+   ]
   }
  ],
  "ok": true

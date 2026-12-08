@@ -25,6 +25,10 @@ param(
   # The commit the binaries were built from. A report/evidence commit made later must not
   # invalidate an unchanged binary, and an actual code change must require a rebuild.
   [string]$ProductCommit = '',
+  # The readiness stage this install is claiming. PRE_ROLLOUT_READY is the release default;
+  # ENGINEERING_READY is an explicit candidate install whose LIVE matrix is not closed yet, and it
+  # is recorded as such instead of silently treating the candidate as fully accepted.
+  [string]$Target = 'PRE_ROLLOUT_READY',
   [string]$OutFile = 'artifacts\acceptance-127\rollout-check.json',
   # Isolation for a native staging rehearsal. Empty means the real product/data paths.
   [string]$ProductDir = '',
@@ -360,6 +364,8 @@ $gateArgs = @(
   '--installer', $installerPath
 )
 if ($ProductCommit) { $gateArgs += @('--product-commit', $ProductCommit) }
+$gateArgs += @('--target', $Target)
+$report.target_stage = $Target
 if (Test-Path -LiteralPath $stageExe) { $gateArgs += @('--stage-exe', $stageExe) }
 $gateText = & $py @gateArgs 2>&1 | Out-String
 $gateExit = $LASTEXITCODE

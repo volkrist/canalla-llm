@@ -1,0 +1,26 @@
+{
+ "kind": "post-test cleanup, confirmed through the provider API",
+ "checked_at": "2026-12-08T10:08:18+00:00",
+ "pods_checked_via": "provider_api",
+ "pods_http_status": 200,
+ "pods": [],
+ "volumes_http_status": 200,
+ "volumes": [
+  {
+   "id": "y92bt25ru8",
+   "name": "orcarouter-storage-mo1"
+  },
+  {
+   "id": "uwgeaie5b0",
+   "name": "orcarouter-storage"
+  }
+ ],
+ "volumes_preserved": true,
+ "staging_processes": [],
+ "staging_ports": {
+  "8100": false,
+  "9243": false
+ },
+ "testing_ports_free": true,
+ "production_port_8000": true
+}

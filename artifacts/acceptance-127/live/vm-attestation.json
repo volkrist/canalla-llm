@@ -1,0 +1,13 @@
+{
+ "kind": "VM interaction attestation",
+ "checked_at": "2026-12-08T10:08:18+00:00",
+ "interactions": 0,
+ "evidence_basis": "attestation",
+ "attested_by": "the executing agent, under the owner's absolute prohibition",
+ "scope": [
+  "no VirtualBox, VMware, Hyper-V, Windows Sandbox, QEMU or WSL2 command was run",
+  "no VM was started, opened, queried or diagnosed",
+  "no historical VM-dependent acceptance script was executed"
+ ],
+ "why_not_measured": "The directive forbids even checking for VM presence or state, so a measured negative is not permitted; this is an attestation, not a test result."
+}

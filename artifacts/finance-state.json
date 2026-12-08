@@ -1,10 +1,10 @@
 {
- "read_at": "2026-12-07T22:09:29+00:00",
- "balance_usd": "1.4476425701",
+ "read_at": "2026-12-08T10:44:33+00:00",
+ "balance_usd": "1.3198647925",
  "reserve_usd": "0.00",
  "reserve_waived_by_owner": true,
  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
- "above_reserve_usd": "1.4476425701",
+ "above_reserve_usd": "1.3198647925",
  "volume_count": 2,
  "volumes": [
   {
@@ -23,37 +23,37 @@
   }
  ],
  "storage": {
-  "per_volume_per_day_usd": "0.11666667088866234",
-  "per_hour_usd": "0.009722",
-  "measured_30d_total_usd": "7.213889149948955",
-  "provider_current_spend_per_hr": "0.013"
+  "per_volume_per_day_usd": "0.11944444850087166",
+  "per_hour_usd": "0.009954",
+  "measured_30d_total_usd": "7.111111367121339",
+  "provider_current_spend_per_hr": "0.01"
  },
  "projection": "hours_to_zero_balance",
- "hours_left_at_storage_only": "148.90",
- "days_left_at_storage_only": "6.20",
+ "hours_left_at_storage_only": "132.60",
+ "days_left_at_storage_only": "5.53",
  "billing": {
-  "gpu_today_usd": "3.478451",
-  "storage_30d_total_usd": "7.213889149948955",
+  "gpu_today_usd": "0.000000",
+  "storage_30d_total_usd": "7.111111367121339",
   "note": "provider records, not a balance delta"
  },
  "options": {
   "A_keep_both": {
-   "daily_usd": "0.2333",
-   "hours_left": "148.90",
+   "daily_usd": "0.2389",
+   "hours_left": "132.60",
    "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
   },
   "B_keep_one": {
-   "daily_usd": "0.1167",
-   "hours_left": "297.80",
+   "daily_usd": "0.1194",
+   "hours_left": "265.20",
    "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
   },
   "C_top_up": {
-   "daily_usd": "0.2333",
+   "daily_usd": "0.2389",
    "note": "owner action; the only option that both keeps both volumes and buys a LIVE window"
   }
  },
  "pods_active": 0,
  "pods": [],
- "max_gpu_hours_at_authorized_ceiling": "0.66",
+ "max_gpu_hours_at_authorized_ceiling": "0.60",
  "max_hourly_price_usd": "2.19"
 }
