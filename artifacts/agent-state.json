@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-08T10:46:42+00:00",
+ "updated_at": "2026-12-08T11:40:20+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "081b61264a0c149a9253a8defec9b71bd0a3d5f3",
+ "current_repository_head": "ec663737c5d22a70fc4ab1777592f3c2d0e47a7f",
  "current_product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
  "installed_version": "1.2.9",
  "installed_build_identity": {
@@ -85,7 +85,7 @@
     "evidence_type": "MODEL_DRIVEN"
    },
    "A04": {
-    "status": "PARTIAL",
+    "status": "PASS",
     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
     "evidence_type": "REAL_NETWORK"
    },
@@ -238,7 +238,6 @@
   "not_passed": [
    "A02",
    "A03",
-   "A04",
    "A06",
    "A07",
    "A08",
@@ -263,8 +262,8 @@
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-08T10:44:33+00:00",
-  "balance_usd": "1.3198647925",
+  "read_at": "2026-12-08T11:17:41+00:00",
+  "balance_usd": "1.3101425703",
   "pods_active": 0,
   "volumes": [
    {
@@ -356,11 +355,18 @@
  "open_defects": [],
  "current_phase": "FINAL_COMPLETION",
  "pending_source_changes": {
-  "source_ahead_of_installed": false,
-  "files": [],
-  "shipping_version": null,
-  "why": null
+  "source_ahead_of_installed": true,
+  "files": [
+   "apps/backend/app/compute/controller.py",
+   "apps/backend/app/compute/lease.py",
+   "apps/backend/app/compute/remote_runtime.py",
+   "apps/backend/app/compute/runpod_api.py",
+   "apps/backend/app/config.py",
+   "apps/backend/app/tools/search/chain.py"
+  ],
+  "shipping_version": "1.2.9 (not built)",
+  "why": "The installed 1.2.8 sidecar is built from the product commit. A packaged source change is not in the installed binary until 1.2.9 is built, installed and re-verified."
  },
- "next_execution_step": "Close or type the open criteria: A02, A03, A04, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
+ "next_execution_step": "Build the next patch release from HEAD, sign it with the production key and install it, because the installed build does not contain: apps/backend/app/compute/controller.py, apps/backend/app/compute/lease.py, apps/backend/app/compute/remote_runtime.py, apps/backend/app/compute/runpod_api.py, apps/backend/app/config.py, apps/backend/app/tools/search/chain.py. Close or type the open criteria: A02, A03, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }

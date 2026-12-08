@@ -149,8 +149,8 @@ def next_step(product_commit: str, gate: dict[str, Any]) -> str:
     parts: list[str] = []
     if pending.get("files"):
         parts.append(
-            "Build 1.2.9 from HEAD, sign it with the production key and install it, because the "
-            "installed 1.2.8 does not contain: " + ", ".join(pending["files"]) + "."
+            "Build the next patch release from HEAD, sign it with the production key and install it, "
+            "because the installed build does not contain: " + ", ".join(pending["files"]) + "."
         )
     if open_criteria:
         parts.append("Close or type the open criteria: " + ", ".join(open_criteria) + ".")
