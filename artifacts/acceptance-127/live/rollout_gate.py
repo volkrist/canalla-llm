@@ -962,6 +962,8 @@ def main(argv: list[str] | None = None) -> int:
                 "detail": {"stage": _sha256(stage_exe), "desktop": build.get("desktop_sha256")},
             }
         )
+    identity_build_checks, build_identity = identity_checks(repo, build)
+    build_checks.extend(identity_build_checks)
 
     target_stage = stages[args.target]
     target_build_ok = all(check["ok"] for check in build_checks)
@@ -971,6 +973,7 @@ def main(argv: list[str] | None = None) -> int:
         "target": args.target,
         "highest_stage": reached,
         "build": build,
+        "build_identity": build_identity,
         "build_checks": build_checks,
         "criteria": states,
         "stages": stages,
@@ -991,6 +994,76 @@ def _git_head(repo: Path) -> str:
         ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=False
     )
     return completed.stdout.strip()
+
+
+def identity_checks(repo: Path, build: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Separate build scopes and refuse a manifest assembled from different builds.
+
+    The same version can be rebuilt, and a later source tree can sit next to an older installer.
+    A criterion proved on SOURCE_HEAD is not a property of INSTALLED_BUILD, so this returns the
+    explicit scopes and a check that the on-disk artifacts still match the release manifest.
+    """
+    version = str(build.get("version") or "")
+    manifest_path = repo / "artifacts" / "acceptance-127" / f"release-manifest-{version}.json"
+    manifest = _load(manifest_path) or {}
+    rollout = _load(repo / "artifacts" / "acceptance-127" / f"rollout-apply-{version}.json") or {}
+    publication = _load(
+        repo / "artifacts" / "acceptance-127" / "live" / f"publication-{version}.json"
+    ) or {}
+    health = rollout.get("health") or {}
+    checks: list[dict[str, Any]] = []
+    if manifest:
+        expected_installer = str((manifest.get("installer") or {}).get("sha256") or "")
+        expected_sidecar = str((manifest.get("sidecar") or {}).get("packaged_sidecar_sha256") or "")
+        expected_digest = str(manifest.get("source_digest") or "")
+        checks = [
+            {
+                "name": "build.installer_matches_manifest",
+                "ok": not expected_installer
+                or expected_installer == str(build.get("installer_sha256") or ""),
+                "detail": {"manifest": expected_installer, "disk": build.get("installer_sha256")},
+            },
+            {
+                "name": "build.sidecar_matches_manifest",
+                "ok": not expected_sidecar
+                or expected_sidecar == str(build.get("sidecar_sha256") or ""),
+                "detail": {"manifest": expected_sidecar, "disk": build.get("sidecar_sha256")},
+            },
+            {
+                "name": "build.source_matches_manifest",
+                "ok": not expected_digest
+                or expected_digest == str(build.get("source_digest") or ""),
+                "detail": {"manifest": expected_digest, "stamp": build.get("source_digest")},
+            },
+        ]
+    identity = {
+        "INSTALLED_BUILD": {
+            "version": str(health.get("version") or ""),
+            "source_digest": str((health.get("build") or {}).get("source_digest") or ""),
+            "verified_at": str(rollout.get("at") or "") or None,
+        },
+        "SOURCE_HEAD": {
+            "commit": str(build.get("repository_head") or ""),
+            "build_commit": str(build.get("commit") or ""),
+            "source_digest": str(build.get("source_digest") or ""),
+            "packaged": False,
+        },
+        "STAGING_BUILD": None,
+        "RELEASE_CANDIDATE": {
+            "version": version,
+            "installer_sha256": str((manifest.get("installer") or {}).get("sha256") or ""),
+            "product_commit": str(manifest.get("product_commit") or ""),
+        },
+        "PUBLISHED_RELEASE": {
+            "tag": f"v{version}" if version and publication else None,
+            "assets_complete": bool(publication)
+            and all(
+                (row or {}).get("ok") is True
+                for row in (publication.get("steps") or {}).values()
+            ),
+        },
+    }
+    return checks, identity
 
 
 if __name__ == "__main__":

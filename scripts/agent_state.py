@@ -50,6 +50,7 @@ CRITERIA_REQUIRED_KEYS = {
     "installed_build_identity",
     "candidate_version",
     "candidate_build_identity",
+    "build_identities",
     "historical_release",
     "current_acceptance_matrix",
     "current_finance",
@@ -60,6 +61,50 @@ CRITERIA_REQUIRED_KEYS = {
     "current_phase",
     "next_execution_step",
 }
+
+# The same inputs `scripts/backend-sidecar-stamp.py` hashes. Tests are excluded on purpose: a test
+# change must not make a packaged sidecar look stale.
+SOURCE_INPUTS = ("app", "alembic", "alembic.ini", "alex-backend.spec", "pyproject.toml")
+SOURCE_SKIP_DIRS = {
+    "__pycache__",
+    ".venv",
+    "dist",
+    "build",
+    ".pytest_cache",
+    ".mypy_cache",
+    "tests",
+}
+SOURCE_SKIP_SUFFIXES = (".pyc", ".pyo", ".db", ".db-wal", ".db-shm")
+
+
+def current_source_digest() -> tuple[str, int]:
+    """SHA-256 over the backend source inputs, independent of the build stamp.
+
+    This is what separates SOURCE_HEAD from INSTALLED_BUILD. A gate result produced on the source
+    tree may not be attributed to an installed binary whose digest differs.
+    """
+    backend = REPO / "apps" / "backend"
+    digest = hashlib.sha256()
+    files: list[Path] = []
+    for name in SOURCE_INPUTS:
+        target = backend / name
+        if target.is_dir():
+            for path in sorted(target.rglob("*")):
+                if not path.is_file():
+                    continue
+                if any(part in SOURCE_SKIP_DIRS for part in path.relative_to(backend).parts):
+                    continue
+                if path.suffix in SOURCE_SKIP_SUFFIXES:
+                    continue
+                files.append(path)
+        elif target.is_file():
+            files.append(target)
+    for path in sorted(files, key=lambda item: item.relative_to(backend).as_posix()):
+        content = path.read_bytes().replace(b"\r\n", b"\n")
+        digest.update(path.relative_to(backend).as_posix().encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(hashlib.sha256(content).digest())
+    return digest.hexdigest(), len(files)
 
 
 def sha256_file(path: Path) -> str:
@@ -107,12 +152,14 @@ def is_product_change(path: str) -> bool:
     return not any(part in NON_PACKAGED_PARTS for part in normalised.split("/")[:-1])
 
 
-def pending_source_changes(product_commit: str) -> dict[str, Any]:
+def pending_source_changes(
+    product_commit: str, source_digest: str = "", installed_digest: str = ""
+) -> dict[str, Any]:
     """Packaged code that HEAD carries and the installed binary does not.
 
-    A green test suite on a source tree is not a shipped product. When this list is not empty the
-    installed version is older than the source, and shipping the difference needs the next patch
-    release (1.2.9) built, installed and re-verified — not merely committed.
+    A green test suite on a source tree is not a shipped product. The authoritative comparison is
+    the source digest against the digest the installed build reports, not a version string: the
+    same version can be rebuilt, and a later version string does not prove a later binary.
     """
     if not product_commit:
         return {"source_ahead_of_installed": None, "files": []}
@@ -126,21 +173,32 @@ def pending_source_changes(product_commit: str) -> dict[str, Any]:
         check=False,
     )
     files = [line for line in completed.stdout.splitlines() if line.strip() and is_product_change(line)]
+    ahead = (
+        source_digest != installed_digest
+        if source_digest and installed_digest
+        else bool(files)
+    )
     return {
-        "source_ahead_of_installed": bool(files),
+        "source_ahead_of_installed": ahead,
         "files": files,
-        "shipping_version": "1.2.9 (not built)" if files else None,
+        "source_digest": source_digest or None,
+        "installed_source_digest": installed_digest or None,
+        "shipping_version": None,
+        "next_version": "1.2.10 (requires an explicit version bump)" if ahead else None,
         "why": (
-            "The installed 1.2.8 sidecar is built from the product commit. A packaged source change "
-            "is not in the installed binary until 1.2.9 is built, installed and re-verified."
+            "The source digest differs from the digest the installed build reports. A packaged "
+            "change is not in the installed binary until the next patch is built, installed and "
+            "re-verified; a commit or a test run does not ship it."
         )
-        if files
+        if ahead
         else None,
     }
 
 
-def next_step(product_commit: str, gate: dict[str, Any]) -> str:
-    pending = pending_source_changes(product_commit)
+def next_step(
+    product_commit: str, gate: dict[str, Any], source_digest: str = "", installed_digest: str = ""
+) -> str:
+    pending = pending_source_changes(product_commit, source_digest, installed_digest)
     open_criteria = sorted(
         criterion_id
         for criterion_id, row in (gate.get("criteria") or {}).items()
@@ -182,6 +240,15 @@ def build_state() -> dict[str, Any]:
         }
         for criterion_id, row in (gate.get("criteria") or {}).items()
     }
+    source_digest_now, source_files_now = current_source_digest()
+    installed_health = rollout.get("health") or {}
+    installed_digest = str(
+        (installed_health.get("build") or {}).get("source_digest")
+        or ((rollout.get("after") or {}).get("build") or {}).get("source_digest")
+        or sidecar.get("source_digest")
+        or manifest.get("source_digest")
+        or ""
+    )
 
     publication_steps = (publication or {}).get("steps") or {}
     publication_ok = bool(publication) and all(
@@ -208,13 +275,7 @@ def build_state() -> dict[str, Any]:
             "version": str((rollout.get("health") or {}).get("version") or ""),
             "desktop_sha256": sha256_file(installed_exe),
             "sidecar_sha256": sha256_file(installed_sidecar),
-            "source_digest": str(
-                ((rollout.get("health") or {}).get("build") or {}).get("source_digest")
-                or ((rollout.get("after") or {}).get("build") or {}).get("source_digest")
-                or sidecar.get("source_digest")
-                or manifest.get("source_digest")
-                or ""
-            ),
+            "source_digest": installed_digest,
             "rollout_verdict": rollout.get("verdict"),
             "verified_at": str(rollout.get("at") or ""),
         },
@@ -230,6 +291,37 @@ def build_state() -> dict[str, Any]:
             "bundler_substitutions": desktop.get("bundler_substitutions") or [],
             "alembic_head": manifest.get("alembic_head"),
             "tag": f"v{version}",
+        },
+        "build_identities": {
+            # The five scopes are deliberately separate. A scenario that ran on SOURCE_HEAD may not
+            # be reported as a property of INSTALLED_BUILD, and a published release is not proved
+            # by a local build.
+            "INSTALLED_BUILD": {
+                "version": str(installed_health.get("version") or ""),
+                "desktop_sha256": sha256_file(installed_exe),
+                "sidecar_sha256": sha256_file(installed_sidecar),
+                "source_digest": installed_digest,
+                "source": str(ROLLOUT.relative_to(REPO)) if ROLLOUT.is_file() else None,
+                "verified_at": str(rollout.get("at") or ""),
+            },
+            "SOURCE_HEAD": {
+                "commit": head,
+                "source_digest": source_digest_now,
+                "source_files": source_files_now,
+                "packaged": False,
+            },
+            "STAGING_BUILD": None,
+            "RELEASE_CANDIDATE": {
+                "version": version,
+                "product_commit": product_commit,
+                "installer_sha256": str((manifest.get("installer") or {}).get("sha256") or ""),
+                "tag": f"v{version}" if version else None,
+            },
+            "PUBLISHED_RELEASE": {
+                "tag": f"v{version}" if version and git("tag", "--list", f"v{version}") else None,
+                "assets_complete": publication_ok,
+                "source": str(PUBLICATION.relative_to(REPO)) if PUBLICATION.is_file() else None,
+            },
         },
         "historical_release": {
             "v1.2.7": {
@@ -305,8 +397,12 @@ def build_state() -> dict[str, Any]:
             for defect in (publication.get("open_defects") if isinstance(publication, dict) else None) or []
         ],
         "current_phase": "FINAL_COMPLETION" if (gate.get("highest_stage") or "NONE") != "FULL_ACCEPTANCE_VERIFIED" else "RELEASED_VERIFIED",
-        "pending_source_changes": pending_source_changes(product_commit),
-        "next_execution_step": next_step(product_commit, gate),
+        "pending_source_changes": pending_source_changes(
+            product_commit, source_digest_now, installed_digest
+        ),
+        "next_execution_step": next_step(
+            product_commit, gate, source_digest_now, installed_digest
+        ),
     }
     # The state machine is derived, never asserted independently.
     reached = gate.get("highest_stage") or "NONE"
@@ -336,6 +432,34 @@ def validate(state: dict[str, Any], *, check_git: bool = True) -> list[str]:
     for name, value in (("current_repository_head", head), ("current_product_commit", product_commit)):
         if len(value) != 40 or any(char not in "0123456789abcdef" for char in value.lower()):
             fail(f"{name} is not a full 40-hex commit: {value!r}")
+
+    identities = state.get("build_identities") or {}
+    for scope in (
+        "INSTALLED_BUILD",
+        "SOURCE_HEAD",
+        "STAGING_BUILD",
+        "RELEASE_CANDIDATE",
+        "PUBLISHED_RELEASE",
+    ):
+        if scope not in identities:
+            fail(f"build_identities is missing {scope}")
+    installed = identities.get("INSTALLED_BUILD") or {}
+    installed_row = state.get("installed_build_identity") or {}
+    if str(installed.get("source_digest") or "") != str(installed_row.get("source_digest") or ""):
+        fail("build_identities.INSTALLED_BUILD.source_digest disagrees with installed_build_identity")
+    source = identities.get("SOURCE_HEAD") or {}
+    if source.get("commit") != head:
+        fail("build_identities.SOURCE_HEAD.commit disagrees with current_repository_head")
+    if source.get("packaged") is not False:
+        fail("build_identities.SOURCE_HEAD.packaged must be false: the source tree is not a package")
+    pending = state.get("pending_source_changes") or {}
+    if source.get("source_digest") and installed.get("source_digest"):
+        expected_ahead = source["source_digest"] != installed["source_digest"]
+        if bool(pending.get("source_ahead_of_installed")) != expected_ahead:
+            fail(
+                "pending_source_changes.source_ahead_of_installed disagrees with the source and "
+                "installed digests"
+            )
     if check_git and head:
         actual = git("rev-parse", "HEAD")
         if actual and actual != head:

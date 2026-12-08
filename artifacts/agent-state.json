@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-08T11:40:20+00:00",
- "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "ec663737c5d22a70fc4ab1777592f3c2d0e47a7f",
+ "updated_at": "2026-12-08T13:30:47+00:00",
+ "branch": "",
+ "current_repository_head": "477faf2b8eb3dcd92526856156159da31287b5f1",
  "current_product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
  "installed_version": "1.2.9",
  "installed_build_identity": {
@@ -34,6 +34,34 @@
   ],
   "alembic_head": "0019",
   "tag": "v1.2.9"
+ },
+ "build_identities": {
+  "INSTALLED_BUILD": {
+   "version": "1.2.9",
+   "desktop_sha256": "1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9",
+   "sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
+   "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+   "source": "artifacts\\acceptance-127\\rollout-apply-1.2.9.json",
+   "verified_at": "2026-12-08T19:41:41.6732303+09:00"
+  },
+  "SOURCE_HEAD": {
+   "commit": "477faf2b8eb3dcd92526856156159da31287b5f1",
+   "source_digest": "9367622f61106258f13aa05295e81bfece63ac8e7b406487486d1737591ded63",
+   "source_files": 172,
+   "packaged": false
+  },
+  "STAGING_BUILD": null,
+  "RELEASE_CANDIDATE": {
+   "version": "1.2.9",
+   "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+   "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
+   "tag": "v1.2.9"
+  },
+  "PUBLISHED_RELEASE": {
+   "tag": "v1.2.9",
+   "assets_complete": true,
+   "source": "artifacts\\acceptance-127\\live\\publication-1.2.9.json"
+  }
  },
  "historical_release": {
   "v1.2.7": {
@@ -262,8 +290,8 @@
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-08T11:17:41+00:00",
-  "balance_usd": "1.3101425703",
+  "read_at": "2026-12-08T10:44:33+00:00",
+  "balance_usd": "1.3198647925",
   "pods_active": 0,
   "volumes": [
    {
@@ -362,11 +390,18 @@
    "apps/backend/app/compute/remote_runtime.py",
    "apps/backend/app/compute/runpod_api.py",
    "apps/backend/app/config.py",
-   "apps/backend/app/tools/search/chain.py"
+   "apps/backend/app/tools/local/scope.py",
+   "apps/backend/app/tools/local/task.py",
+   "apps/backend/app/tools/permissions.py",
+   "apps/backend/app/tools/search/chain.py",
+   "apps/backend/app/tools/tor/socks.py"
   ],
-  "shipping_version": "1.2.9 (not built)",
-  "why": "The installed 1.2.8 sidecar is built from the product commit. A packaged source change is not in the installed binary until 1.2.9 is built, installed and re-verified."
+  "source_digest": "9367622f61106258f13aa05295e81bfece63ac8e7b406487486d1737591ded63",
+  "installed_source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+  "shipping_version": null,
+  "next_version": "1.2.10 (requires an explicit version bump)",
+  "why": "The source digest differs from the digest the installed build reports. A packaged change is not in the installed binary until the next patch is built, installed and re-verified; a commit or a test run does not ship it."
  },
- "next_execution_step": "Build the next patch release from HEAD, sign it with the production key and install it, because the installed build does not contain: apps/backend/app/compute/controller.py, apps/backend/app/compute/lease.py, apps/backend/app/compute/remote_runtime.py, apps/backend/app/compute/runpod_api.py, apps/backend/app/config.py, apps/backend/app/tools/search/chain.py. Close or type the open criteria: A02, A03, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
+ "next_execution_step": "Build the next patch release from HEAD, sign it with the production key and install it, because the installed build does not contain: apps/backend/app/compute/controller.py, apps/backend/app/compute/lease.py, apps/backend/app/compute/remote_runtime.py, apps/backend/app/compute/runpod_api.py, apps/backend/app/config.py, apps/backend/app/tools/local/scope.py, apps/backend/app/tools/local/task.py, apps/backend/app/tools/permissions.py, apps/backend/app/tools/search/chain.py, apps/backend/app/tools/tor/socks.py. Close or type the open criteria: A02, A03, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }
