@@ -1,0 +1,18 @@
+{
+ "version": "1.2.10",
+ "product_commit": "8b99bfbb1aa7fa5f9388a959ca2754851f62fb7e",
+ "source_digest": "5ac1f2d24366f754222f88eb23621359bbf7a56876691a9bf189cedccd95bddf",
+ "source_files": 172,
+ "desktop_sha256": "6f82f77d4ffab7a13051915b38cb1eace484b49390c551cea720b6a8274a139c",
+ "sidecar_sha256": "5edf478441db95c6a1b6654a689b98b9dd893aadb1a36892a4c28a1521a86200",
+ "installer_name": "Canalla LLM_1.2.10_x64-setup.exe",
+ "installer_sha256": "8de7d5549ddf2f71f27a1e7b07b8300e69c16fcfad2336c0e5fba9c5e0385921",
+ "installer_bytes": 92112497,
+ "signature_sha256": "ac1fc6fcd20cc5469c2c44592b688b303d2ec2bd95f6a35a7d71689bdddeb5d2",
+ "signature_key_id": "9B328EFF111D1FB2",
+ "signed_name": "Canalla LLM_1.2.10_x64-setup.exe",
+ "alembic_head": "0019",
+ "gateway_url": "https://gateway.12testers.store",
+ "build_scope": "RELEASE_CANDIDATE",
+ "built_at": "2026-12-08T23:48:07Z"
+}
