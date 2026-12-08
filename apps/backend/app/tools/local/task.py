@@ -240,7 +240,11 @@ class LocalTaskController:
         from .scope import build_scope
 
         roots = list(getattr(getattr(context, "settings", None), "workspace_roots", None) or [])
-        preview_scope = build_scope(prompt, roots, "pending")
+        access_mode = getattr(getattr(context, "settings", None), "access_mode", "workspace")
+        allowed_paths = getattr(getattr(context, "settings", None), "allowed_paths", ()) or ()
+        preview_scope = build_scope(
+            prompt, roots, "pending", access_mode=access_mode, allowed_paths=allowed_paths
+        )
         if git_task and workspace.git_root:
             lock_key = workspace.git_root
         elif computer_only and preview_scope.primary_root:
@@ -343,10 +347,17 @@ class LocalTaskController:
         context.task_title = row.title
         from .scope import build_scope
 
-        scope = build_scope(prompt, roots, row.id)
+        scope = build_scope(
+            prompt, roots, row.id, access_mode=access_mode, allowed_paths=allowed_paths
+        )
         context.task_scope = scope
         facts = dict(row.facts or {})
-        facts["scope"] = {"primary_root": scope.primary_root, "scratch": scope.scratch}
+        facts["scope"] = {
+            "primary_root": scope.primary_root,
+            "scratch": scope.scratch,
+            "access_mode": scope.access_mode,
+            "allowed_paths": list(allowed_paths),
+        }
         facts["autonomy"] = "HIGH"
         facts["research_depth"] = "DEEP"
         row.facts = facts
@@ -408,10 +419,18 @@ class LocalTaskController:
 
         facts = row.facts or {}
         roots = list(getattr(getattr(context, "settings", None), "workspace_roots", None) or [])
+        access_mode = getattr(getattr(context, "settings", None), "access_mode", "workspace")
+        allowed_paths = getattr(getattr(context, "settings", None), "allowed_paths", ()) or ()
         scope = build_scope(
-            row.original_user_request or getattr(context, "user_prompt", "") or "", roots, row.id
+            row.original_user_request or getattr(context, "user_prompt", "") or "",
+            roots,
+            row.id,
+            access_mode=access_mode,
+            allowed_paths=allowed_paths,
         )
         stored = facts.get("scope") or {}
+        if stored.get("access_mode"):
+            scope.access_mode = stored["access_mode"]
         if stored.get("primary_root"):
             scope.primary_root = stored["primary_root"]
         if stored.get("scratch"):

@@ -162,6 +162,48 @@ def test_a_category_rule_covers_commands_in_scope_only():
         assert not category_rule_allows(rule, python_definition(), WORKSPACE, {})
 
 
+def test_an_install_category_covers_installs_but_not_uninstalls_or_deletes():
+    """The owner's "trusted tools" category must stop asking per package, nothing broader."""
+
+    class Empty(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+    def definition(name, capability, risk):
+        return ToolDefinition(name, name, Empty, capability, risk, "free", 10, "fake")
+
+    with SessionLocal() as db:
+        user = _user(db)
+        install_rule = remember(
+            db,
+            user_id=user,
+            workspace=WORKSPACE,
+            tool_name="*",
+            capability="install",
+            kind="category",
+        )
+        assert category_rule_allows(
+            install_rule, definition("install_software", "local_install", RiskLevel.SENSITIVE), WORKSPACE, {}
+        )
+        assert not category_rule_allows(
+            install_rule, definition("uninstall_software", "local_install", RiskLevel.SENSITIVE), WORKSPACE, {}
+        )
+        assert not category_rule_allows(
+            install_rule, definition("install_software", "local_install", RiskLevel.CRITICAL), WORKSPACE, {}
+        )
+
+        write_rule = remember(
+            db,
+            user_id=user,
+            workspace=WORKSPACE,
+            tool_name="*",
+            capability="write",
+            kind="category",
+        )
+        assert not category_rule_allows(
+            write_rule, definition("delete_file", "local_fs", RiskLevel.SENSITIVE), WORKSPACE, {}
+        )
+
+
 def test_the_confirm_route_can_remember_a_category(scope):
     headers, context, client, _user = scope
     provider, registry = FakeProvider(), ToolRegistry()

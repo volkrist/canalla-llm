@@ -1,0 +1,847 @@
+{
+ "schema": 1,
+ "project": "Canalla LLM",
+ "branch": "feature/canalla-1.2.7-overnight",
+ "source_head": "dcb7703c26d0c9eaf0a3cbd5526fe8b7a4c2aba0",
+ "build_identity": {
+  "INSTALLED_BUILD": "1.2.9",
+  "SOURCE_HEAD": "the commit above",
+  "STAGING_BUILD": null,
+  "RELEASE_CANDIDATE": null,
+  "PUBLISHED_RELEASE": "v1.2.9"
+ },
+ "executor": {
+  "probed_at": "2026-12-08T13:13:23+00:00",
+  "zed_cli": {
+   "path": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Zed\\bin\\zed.EXE",
+   "has_agent_subcommand": false
+  },
+  "gemini_cli": {
+   "path": "C:\\Users\\Volkr\\AppData\\Roaming\\npm\\gemini.CMD",
+   "state": "not_authenticated"
+  },
+  "automatic_model_executor_available": false,
+  "fallback": "in-session agent cycles; the queue survives between them",
+  "note": "Zed's CLI only opens the editor. Gemini CLI is installed but has no auth method configured, and no credential is extracted or purchased by this project."
+ },
+ "tasks": [
+  {
+   "id": "A01",
+   "title": "Строгая достоверная приёмка",
+   "requirement": "Acceptance must not mix builds, must not upgrade untested rows to PASS, and must keep real failures.",
+   "engineering_goal": "One evidence ledger per build scope; model-driven rows require a model-driven artifact.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\gate-selftest.json"
+   ],
+   "evidence_type": "UNIT",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A02",
+   "title": "Автономное программирование",
+   "requirement": "Canalla studies a project, finds a root cause, edits code, chooses tests, runs them and verifies the result.",
+   "engineering_goal": "A model-driven coding task that changes code and passes its own selected tests.",
+   "dependencies": [
+    "A01"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [],
+   "evidence_type": null,
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A03",
+   "title": "Deep Research",
+   "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
+   "engineering_goal": "A model-driven research task whose claims are checked against fetched sources.",
+   "dependencies": [
+    "A04"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL",
+    "NETWORK"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+   ],
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A04",
+   "title": "Актуальный Web Search",
+   "requirement": "Search works for arbitrary projects and questions, not four hardcoded acceptance queries.",
+   "engineering_goal": "Entity/version/goal resolution plus general search; answer correctness is verified.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "NETWORK",
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json"
+   ],
+   "evidence_type": "REAL_NETWORK",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A05",
+   "title": "Tor Connection",
+   "requirement": "A persisted SOCKS5h circuit proof, fail-closed to Tor, no clearnet fallback.",
+   "engineering_goal": "The product routes a real request through Tor and proves the exit is Tor.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "NETWORK",
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json"
+   ],
+   "evidence_type": "REAL_NETWORK",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A06",
+   "title": "Tor Search через продукт",
+   "requirement": "A search executed through the product's tool registration, authorization and executor.",
+   "engineering_goal": "Backend executor -> Tor provider -> results -> tool answer, with no hidden clearnet path.",
+   "dependencies": [
+    "A05"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "NETWORK",
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json"
+   ],
+   "evidence_type": "REAL_NETWORK",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A07",
+   "title": "Tor Browser",
+   "requirement": "Real browser navigation through Tor: load, content, navigate, screenshot, close, reopen.",
+   "engineering_goal": "A Tor browser lifecycle driven by the backend, with a control page as evidence.",
+   "dependencies": [
+    "A05",
+    "A06"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "NETWORK",
+    "NATIVE_HOST",
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json"
+   ],
+   "evidence_type": "REAL_NETWORK",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A08",
+   "title": "Browser Computer Use",
+   "requirement": "The agent operates a real browser through tools, not by writing files.",
+   "engineering_goal": "Model-driven browser action with an observed result.",
+   "dependencies": [
+    "A01"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL",
+    "NATIVE_HOST"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+   ],
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A09",
+   "title": "Native Windows Computer Use",
+   "requirement": "Launch an app, inspect UIA, find elements, click, type, use keyboard/mouse/clipboard, save, verify.",
+   "engineering_goal": "A native-host scenario through Canalla tools; then the same task model-driven.",
+   "dependencies": [],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "NATIVE_HOST",
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [],
+   "evidence_type": null,
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A10",
+   "title": "Autonomous Repair",
+   "requirement": "The model diagnoses a failing project, repairs it and proves the repair with tests.",
+   "engineering_goal": "A live repair task with a failing baseline and a green result.",
+   "dependencies": [
+    "A02"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+   ],
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A11",
+   "title": "Security",
+   "requirement": "An authorized local security assessment with applicable findings and fixes.",
+   "engineering_goal": "Model-driven assessment of an allowed local project, verified independently.",
+   "dependencies": [
+    "A02"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+   ],
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A12",
+   "title": "Самостоятельный аудит 12testers.store",
+   "requirement": "Canalla audits its own authorized local copy; production checks are non-destructive.",
+   "engineering_goal": "Replace the operator audit with a model-driven one and reconcile CSP/X-Frame contradictions.",
+   "dependencies": [
+    "A02"
+   ],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL",
+    "NETWORK"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json"
+   ],
+   "evidence_type": "OPERATOR",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A13",
+   "title": "Memory",
+   "requirement": "The task keeps requirements and tool results outside the context window and can retrieve them.",
+   "engineering_goal": "A model-driven task that retrieves an earlier stored result.",
+   "dependencies": [],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+   ],
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A14",
+   "title": "LIVE context compaction",
+   "requirement": "A real task crosses the threshold, compacts, keeps the same task_id and continues usefully.",
+   "engineering_goal": "Evidence before/after, the compaction event, preserved requirements and a completed task.",
+   "dependencies": [
+    "A13"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [],
+   "evidence_type": null,
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A15",
+   "title": "Завершённая длительная задача",
+   "requirement": "A useful task runs longer than 30 minutes and finishes COMPLETED.",
+   "engineering_goal": "One task, one task_id, no artificial sleep, verified result.",
+   "dependencies": [
+    "A13",
+    "A19",
+    "A20"
+   ],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json"
+   ],
+   "evidence_type": "SCRIPTED",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A16",
+   "title": "Более 50 необходимых действий",
+   "requirement": "More than 50 necessary tool actions in the same task, each doing useful work.",
+   "engineering_goal": "Counted actions backed by real artifacts.",
+   "dependencies": [
+    "A15"
+   ],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json"
+   ],
+   "evidence_type": "SCRIPTED",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A17",
+   "title": "Работа более чем с 20 файлами",
+   "requirement": "More than 20 necessary files touched in the same task.",
+   "engineering_goal": "A verified multi-file change.",
+   "dependencies": [
+    "A15"
+   ],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json"
+   ],
+   "evidence_type": "SCRIPTED",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A18",
+   "title": "Unlimited и effective limits",
+   "requirement": "No fixed 40 calls / 20 files / 30 minutes return on create, resume, restart or compaction.",
+   "engineering_goal": "None means no fixed limit; useful-progress supervision ignores new ids and repeated failures.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\effective-limits-evidence.json"
+   ],
+   "evidence_type": "UNIT",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A19",
+   "title": "Постоянные разрешения",
+   "requirement": "After an explicit category grant, ordinary actions in that area do not ask again.",
+   "engineering_goal": "Categories persist across messages, chats, Desktop/backend restarts, Resume and revoke.",
+   "dependencies": [],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json"
+   ],
+   "evidence_type": "NATIVE_HOST",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": true,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A20",
+   "title": "Файловый доступ",
+   "requirement": "Workspace, selected and all_user_files modes work for ordinary Windows files.",
+   "engineering_goal": "No false \"path unavailable\"; Unicode, spaces, long paths, symlinks/junctions and ACLs respected.",
+   "dependencies": [],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "FREE",
+    "NATIVE_HOST"
+   ],
+   "blocking_reason": null,
+   "evidence": [],
+   "evidence_type": null,
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": true,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A21",
+   "title": "Самостоятельная установка инструментов",
+   "requirement": "DISCOVER -> SELECT -> VERIFY -> INSTALL -> TEST -> USE -> CONTINUE.",
+   "engineering_goal": "The model obtains a missing tool from a verified source and continues the original task.",
+   "dependencies": [
+    "A02"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL",
+    "NETWORK"
+   ],
+   "blocking_reason": null,
+   "evidence": [],
+   "evidence_type": null,
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A22",
+   "title": "Скрепка и attachment lifecycle",
+   "requirement": "The attach dialog opens, closes, honours Escape, keeps focus and never blocks the UI.",
+   "engineering_goal": "Multiple attachments, individual removal, reopen, chat switch and restart.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "FREE",
+    "NATIVE_HOST"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\attach-probe.json"
+   ],
+   "evidence_type": "NATIVE_HOST",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A23",
+   "title": "Чтение вложений настоящей моделью",
+   "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
+   "engineering_goal": "A document with unique facts is attached in the real Desktop and answered by Qwen.",
+   "dependencies": [
+    "A22"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL",
+    "NATIVE_HOST"
+   ],
+   "blocking_reason": null,
+   "evidence": [],
+   "evidence_type": null,
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A24",
+   "title": "Pause / Stop / Resume",
+   "requirement": "Pause stops new actions safely; Stop cancels and releases; Resume continues the same task.",
+   "engineering_goal": "Checkpoint, task_id, permissions and limits survive; no automatic restart against the owner's will.",
+   "dependencies": [],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json"
+   ],
+   "evidence_type": "NATIVE_HOST",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": true,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A25",
+   "title": "LEVEL 7",
+   "requirement": "A live task survives a real backend restart and continues with new model output.",
+   "engineering_goal": "Same task_id, new actions after restart, no replay.",
+   "dependencies": [
+    "A24"
+   ],
+   "status": "PENDING",
+   "implementation_status": "PENDING",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "MODEL"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json"
+   ],
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "NOT_TESTED",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A26",
+   "title": "Независимый GPU lifecycle",
+   "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
+   "engineering_goal": "Authenticated heartbeat, fail-closed lease, enforcement in every phase, provider-confirmed stop.",
+   "dependencies": [],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "GPU",
+    "NETWORK"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json"
+   ],
+   "evidence_type": "REAL_NETWORK",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": true,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A27",
+   "title": "Backup и migration",
+   "requirement": "No migration without a verified pre-upgrade backup; secrets and machine identity stay out.",
+   "engineering_goal": "Verified restore on real binaries and a preserved data set.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\backup-migration-evidence.json"
+   ],
+   "evidence_type": "UNIT",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A28",
+   "title": "Rollback",
+   "requirement": "A critical failure rolls back to a verified point without corrupting production.",
+   "engineering_goal": "A rehearsed rollback on the real installer and binaries.",
+   "dependencies": [
+    "A27"
+   ],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "NATIVE_HOST"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json"
+   ],
+   "evidence_type": "NATIVE_HOST",
+   "build_scope": "STAGING_BUILD",
+   "historical_verdict": "PASS",
+   "needs_regression": false,
+   "next_execution_step": "Historical PASS kept; re-run only if its component changed.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A29",
+   "title": "Интерфейс и длинная история",
+   "requirement": "The Desktop shows real state and survives more than 1000 events with independent scrolling.",
+   "engineering_goal": "No fictional readiness, no fake unlimited denominators, keyboard and focus work.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "FREE",
+    "NATIVE_HOST"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\scroll-1000.json"
+   ],
+   "evidence_type": "NATIVE_HOST",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A30",
+   "title": "Установленный проверенный продукт",
+   "requirement": "The installed build is the verified build, with data preserved and a restart proven.",
+   "engineering_goal": "Installed version, hashes, health, GUI smoke and an ordinary task on the installed product.",
+   "dependencies": [
+    "A27",
+    "A28"
+   ],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "NATIVE_HOST",
+    "GPU"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json"
+   ],
+   "evidence_type": "PRODUCTION",
+   "build_scope": "RELEASE_CANDIDATE",
+   "historical_verdict": "PASS",
+   "needs_regression": false,
+   "next_execution_step": "Historical PASS kept; re-run only if its component changed.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A31",
+   "title": "Публикация и автоматические обновления",
+   "requirement": "A published release with signed assets and a working updater chain.",
+   "engineering_goal": "Fetch -> download -> verify signature -> integrity -> install -> data preserved -> launch -> rollback.",
+   "dependencies": [
+    "A30"
+   ],
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "resources": [
+    "NETWORK"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json"
+   ],
+   "evidence_type": "PUBLICATION",
+   "build_scope": "PUBLISHED_RELEASE",
+   "historical_verdict": "PARTIAL",
+   "needs_regression": false,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A32",
+   "title": "Cleanup",
+   "requirement": "Test Pods, staging processes and ports are released; Network Volumes are untouched.",
+   "engineering_goal": "Provider-confirmed no test Pods, updated finance ledger, no accidental recreate.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "NETWORK"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\cleanup.json"
+   ],
+   "evidence_type": "REAL_NETWORK",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  },
+  {
+   "id": "A33",
+   "title": "VM INTERACTIONS = 0",
+   "requirement": "No VirtualBox/VMware/Hyper-V/QEMU/Sandbox/WSL2 interaction at all.",
+   "engineering_goal": "An attestation with zero interactions and a real-Windows host.",
+   "dependencies": [],
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
+   "resources": [
+    "FREE"
+   ],
+   "blocking_reason": null,
+   "evidence": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\vm-attestation.json"
+   ],
+   "evidence_type": "ATTESTATION",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
+   "needs_regression": true,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "updated_at": "2026-12-08T13:13:21+00:00"
+  }
+ ],
+ "updated_at": "2026-12-08T13:13:23+00:00"
+}

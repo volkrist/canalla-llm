@@ -32,6 +32,7 @@ class TaskScope:
     read_outside_scope: bool = False
     write_outside_scope: bool = False
     scratch: str = ""
+    access_mode: str = "workspace"
 
 
 def _norm(path: str) -> str:
@@ -133,11 +134,42 @@ def infer_primary(prompt: str, roots: list[str], known_desktop: str = "") -> str
     return (roots or [""])[0]
 
 
-def build_scope(prompt: str, roots: list[str], task_id: str, known_desktop: str = "") -> TaskScope:
+def build_scope(
+    prompt: str,
+    roots: list[str],
+    task_id: str,
+    known_desktop: str = "",
+    *,
+    access_mode: str = "workspace",
+    allowed_paths: tuple[str, ...] | list[str] = (),
+) -> TaskScope:
+    """The task's allowed roots, derived from the owner's access mode.
+
+    The policy layer already honours ``all_user_files`` and ``selected``; without the same mode
+    here the executor refused the very paths policy had authorized, which is what produced the
+    user-visible "path unavailable or forbidden" for ordinary Desktop/Documents work. Secret
+    files are still denied by ``deny_secret`` and SENSITIVE/CRITICAL actions still ask.
+    """
     primary = infer_primary(prompt, roots, known_desktop)
+    if not primary and access_mode == "all_user_files":
+        # A whole-profile grant still needs a stable workspace key: an empty key meant a saved
+        # category rule could never match, so the owner was asked again for every action.
+        primary = os.path.expanduser("~")
+    if not primary and access_mode == "selected" and allowed_paths:
+        primary = str(allowed_paths[0])
     scratch = scratch_dir(task_id) if task_id and task_id != "pending" else ""
     allowed = [item for item in [primary, scratch, *(roots or [])] if item]
-    return TaskScope(primary_root=primary, allowed_roots=allowed, scratch=scratch)
+    if access_mode == "selected":
+        allowed += [item for item in (allowed_paths or []) if item]
+    return TaskScope(
+        primary_root=primary,
+        allowed_roots=allowed,
+        # "all_user_files" is the owner's explicit grant over the whole profile. It is not a
+        # credential bypass: deny_secret, UAC and the SENSITIVE/CRITICAL confirmation still apply.
+        write_outside_scope=access_mode == "all_user_files",
+        scratch=scratch,
+        access_mode=access_mode,
+    )
 
 
 def _is_absolute_path_argument(text: str) -> bool:

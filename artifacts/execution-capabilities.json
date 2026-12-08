@@ -1,0 +1,14 @@
+{
+ "probed_at": "2026-12-08T13:13:23+00:00",
+ "zed_cli": {
+  "path": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Zed\\bin\\zed.EXE",
+  "has_agent_subcommand": false
+ },
+ "gemini_cli": {
+  "path": "C:\\Users\\Volkr\\AppData\\Roaming\\npm\\gemini.CMD",
+  "state": "not_authenticated"
+ },
+ "automatic_model_executor_available": false,
+ "fallback": "in-session agent cycles; the queue survives between them",
+ "note": "Zed's CLI only opens the editor. Gemini CLI is installed but has no auth method configured, and no credential is extracted or purchased by this project."
+}

@@ -85,6 +85,13 @@ CATEGORY_LABELS = {
     "gpu": "управление GPU",
 }
 
+# A category is ordinary trust, so it never covers SENSITIVE or CRITICAL actions — with one
+# explicit exception the owner asked for: "installation of trusted tools" is its own category and
+# must not ask for every package. Uninstalling, deleting and credential use stay per-action.
+SENSITIVE_CATEGORY_TOOLS = {
+    "install": frozenset({"install_software"}),
+}
+
 
 def category_of_name(name: str, capability: str = "", risk_level: str = "") -> str:
     """The action category a tool belongs to, as the owner sees it in the dialog.
@@ -353,7 +360,11 @@ def category_rule_allows(rule, definition, workspace: str, payload: dict | None 
     category = category_of(definition)
     if category not in AUTO_CATEGORIES or rule.capability != category:
         return False
-    if definition.risk_level in {RiskLevel.CRITICAL, RiskLevel.SENSITIVE}:
+    if definition.risk_level == RiskLevel.CRITICAL:
+        return False
+    if definition.risk_level == RiskLevel.SENSITIVE and definition.name not in SENSITIVE_CATEGORY_TOOLS.get(
+        category, frozenset()
+    ):
         return False
     cwd = str((payload or {}).get("cwd") or "")
     if cwd and not inside_trusted(cwd, [workspace]):
