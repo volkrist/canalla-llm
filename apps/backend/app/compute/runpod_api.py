@@ -438,6 +438,11 @@ class RunPodAPI:
         real = self.settings.llm_provider == "llamacpp"
         if real and len(self.settings.llm_api_key) < 32:
             raise RunPodError("llm_key_missing", 422)
+        # The Gateway's settings class is separate and does not carry the local lease knobs yet.
+        # Reading them with the documented defaults keeps shared mode able to create a Pod instead
+        # of failing with `create_unknown` on an AttributeError.
+        heartbeat_port = int(getattr(self.settings, "runpod_heartbeat_port", 9001))
+        lease_timeout = int(getattr(self.settings, "runpod_lease_timeout", 900))
         args = startup_command(
             self.settings.runpod_llm_port, self.settings.runpod_startup_timeout, plan.model_root
         )
@@ -463,8 +468,8 @@ class RunPodAPI:
                 "ALEX_LEASE_TOKEN": lease.session_token(self.settings.llm_api_key, name),
                 "ALEX_LLM_PORT": str(self.settings.runpod_llm_port),
                 "ALEX_GATEWAY_PORT": str(self.settings.runpod_gateway_port),
-                "ALEX_HEARTBEAT_PORT": str(self.settings.runpod_heartbeat_port),
-                "ALEX_LEASE_TIMEOUT": str(self.settings.runpod_lease_timeout),
+                "ALEX_HEARTBEAT_PORT": str(heartbeat_port),
+                "ALEX_LEASE_TIMEOUT": str(lease_timeout),
                 "ALEX_LLM_MODEL": self.settings.llm_model,
                 "ALEX_STARTUP_TIMEOUT": str(self.settings.runpod_startup_timeout),
             }
@@ -490,7 +495,7 @@ class RunPodAPI:
                 "ports": (
                     [
                         f"{self.settings.runpod_gateway_port}/http",
-                        f"{self.settings.runpod_heartbeat_port}/http",
+                        f"{heartbeat_port}/http",
                     ]
                     if real
                     else []

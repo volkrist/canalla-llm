@@ -8,6 +8,7 @@ from app.tools.contracts import ToolProvider, ToolResult
 from app.tools.registry import make_registry
 from app.tools.tor.browser import TorBrowserProvider, browser_status
 from app.tools.tor.provider import TorFetchProvider
+from app.tools.tor.socks import TorTransport
 
 ONION = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.onion"
 ROOT = "http://" + ONION + "/"
@@ -691,8 +692,12 @@ def test_bare_host_is_normalised_to_https_and_retried_once_inside_tor(
     fetches = [row for row in runs if row["tool_name"] == "tor_fetch"]
     assert len(fetches) == 1, runs
     assert "https://example.com" in json.dumps(fetches[0]["input_summary"])
-    # One bounded recovery proves the route first; the single https attempt then fails typed.
-    assert requests == [("example.com", 443, 3)]
+    # One bounded recovery proves the route first; the single https fetch then fails typed. A
+    # transport reset inside that fetch may be retried a bounded number of times, still as a name
+    # and still inside Tor: no second route recovery and no clearnet fetch.
+    assert requests
+    assert all(request == ("example.com", 443, 3) for request in requests)
+    assert len(requests) <= TorTransport.OPEN_RETRIES + 1
     assert fetches[0]["error_code"] == "tor_unavailable"
     assert service.recovery_calls == 1
     assert clearnet_runs(runs) == []
