@@ -390,6 +390,28 @@ def load(path: Path) -> dict[str, Any]:
 
 def write(queue: dict[str, Any]) -> None:
     queue["updated_at"] = now()
+    queue["source_head"] = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
+    ).stdout.strip()
+    probe = load(REPO / "artifacts" / "acceptance-127" / "live" / "capacity-probe.json")
+    rounds = probe.get("rounds") or []
+    if rounds:
+        last = rounds[-1]
+        queue["resource_status"] = {
+            "GPU": {
+                "state": "INTERMITTENT"
+                if any(
+                    bucket.get("selectable", 0) > 0
+                    for bucket in (last.get("summary") or {}).values()
+                )
+                else "NO_SELECTABLE_OFFER",
+                "read_at": last.get("read_at"),
+                "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+                "summary": last.get("summary"),
+                "note": "A catalogue read is free and creates no Pod. Selectable means Secure, "
+                "48 GB+, within the owner's $2.19/h ceiling and reported in stock.",
+            }
+        }
     QUEUE.parent.mkdir(parents=True, exist_ok=True)
     QUEUE.write_text(json.dumps(queue, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -577,6 +599,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("seed")
     sub.add_parser("status")
+    sub.add_parser("sync")
     sub.add_parser("next")
     sub.add_parser("capabilities")
     start = sub.add_parser("start")
@@ -606,6 +629,10 @@ def main() -> int:
 
     if args.command == "status":
         return status(queue)
+    if args.command == "sync":
+        write(queue)
+        print(f"synced source_head={queue.get('source_head')}")
+        return 0
     if args.command == "next":
         row = pick_next(queue)
         print(json.dumps(row, ensure_ascii=False, indent=1) if row else "none ready")

@@ -2,7 +2,7 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "dcb7703c26d0c9eaf0a3cbd5526fe8b7a4c2aba0",
+ "source_head": "2a665bc10579677ec909d433bb97a2484fe1faef",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.9",
   "SOURCE_HEAD": "the commit above",
@@ -184,9 +184,9 @@
     "A05",
     "A06"
    ],
-   "status": "PENDING",
+   "status": "VERIFIED",
    "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "NETWORK",
     "NATIVE_HOST",
@@ -194,14 +194,16 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "artifacts/acceptance-127/live/tor-browser.json",
+    "artifacts/acceptance-127/live/tor-browser.png"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Installed Tor Browser 15.0.22 driven by the product's Marionette controller: launch, navigate example.com, title and rendered text, real UIA screenshot, second navigation, close with all PIDs gone, reopen example.net with content. Isolated profile; managed Tor on 19051.",
+   "updated_at": "2026-12-08T13:43:32+00:00"
   },
   {
    "id": "A08",
@@ -662,24 +664,26 @@
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
    "engineering_goal": "Authenticated heartbeat, fail-closed lease, enforcement in every phase, provider-confirmed stop.",
    "dependencies": [],
-   "status": "IMPLEMENTED",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "IMPLEMENTED",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "NETWORK"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "LIVE stop proof needs a bookable GPU. Two 30 s samples: US-TX-3 0 then 1 selectable (L40S 48 GB, $1.09/h, LOW), then 0; US-MO-1 only an H100 80 GB at $4.39/h, above the confirmed $2.19/h ceiling. The code is implemented and 20 unit cases pass; the paid run did not start a Pod.",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
-    "apps/backend/tests/test_127_lease_watchdog.py"
+    "apps/backend/tests/test_127_lease_watchdog.py",
+    "artifacts/acceptance-127/live/capacity-probe.json",
+    "artifacts/acceptance-127/live/lease-live.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
    "next_execution_step": "Authenticated per-session heartbeat, fail-closed reads, atomic writes, enforcement in every phase, 20 unit cases pass. LIVE provider-confirmed stop still needs GPU capacity.",
-   "updated_at": "2026-12-08T13:28:23+00:00"
+   "updated_at": "2026-12-08T13:40:29+00:00"
   },
   {
    "id": "A27",
@@ -852,5 +856,41 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-08T13:36:51+00:00"
+ "updated_at": "2026-12-08T13:43:40+00:00",
+ "resource_status": {
+  "GPU": {
+   "state": "NO_SELECTABLE_OFFER",
+   "read_at": "2026-12-08T13:40:20+00:00",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "summary": {
+    "US-TX-3": {
+     "offers": 44,
+     "compatible": 19,
+     "within_price": 35,
+     "in_stock": 0,
+     "selectable": 0,
+     "reasons": {
+      "no_stock": 9,
+      "cloud_policy_community_disabled": 13,
+      "price_limit": 9,
+      "insufficient_vram": 13
+     }
+    },
+    "US-MO-1": {
+     "offers": 44,
+     "compatible": 19,
+     "within_price": 35,
+     "in_stock": 1,
+     "selectable": 0,
+     "reasons": {
+      "no_stock": 9,
+      "cloud_policy_community_disabled": 13,
+      "price_limit": 9,
+      "insufficient_vram": 13
+     }
+    }
+   },
+   "note": "A catalogue read is free and creates no Pod. Selectable means Secure, 48 GB+, within the owner's $2.19/h ceiling and reported in stock."
+  }
+ }
 }

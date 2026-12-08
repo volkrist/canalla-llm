@@ -1,0 +1,86 @@
+{
+ "started_at": "2026-12-08T13:42:32Z",
+ "tor_browser": "C:\\Users\\Volkr\\Desktop\\Tor Browser\\Browser\\firefox.exe",
+ "port": 19051,
+ "checks": {
+  "managed_tor_ready": true,
+  "browser_launched": true,
+  "navigated": true,
+  "title_read": true,
+  "content_read": true,
+  "screenshot_saved": true,
+  "second_navigation": true,
+  "browser_closed": true,
+  "window_gone": true,
+  "reopened": true,
+  "reopened_content": true
+ },
+ "first_page": {
+  "url": "https://example.com/",
+  "title": "Example Domain",
+  "text": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n\nهذا النطاق مُخصص للاستخدام في أمثلة التوثيق دون الحاجة إلى إذن. هذه ليست خدمة، يُرجى تجنب الاعتماد عليها لأغراض الاختبار والمراقبة.\n\n该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。\n\nL’usage de ce domaine est réservé à des exemples de documentation, ",
+  "links": [
+   {
+    "url": "https://iana.org/help/example-domains",
+    "text": "Learn more",
+    "source_page": "https://example.com/",
+    "is_onion": false,
+    "is_clearnet": true,
+    "same_host": false,
+    "id": "L1"
+   }
+  ]
+ },
+ "screenshot": {
+  "action": "screenshot",
+  "element": null,
+  "ok": true,
+  "screenshot": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\artifacts\\acceptance-127\\live\\tor-browser.png",
+  "observed": "screenshot C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\artifacts\\acceptance-127\\live\\tor-browser.png",
+  "window": {
+   "handle": 1181752,
+   "focused": true,
+   "class_name": "MozillaWindowClass",
+   "process_id": 13224,
+   "rect": {
+    "left": 4,
+    "width": 1416,
+    "top": 4,
+    "height": 993
+   },
+   "title": "Example Domain — Tor Browser"
+  },
+  "error": ""
+ },
+ "second_page": {
+  "url": "https://example.org/",
+  "title": "Example Domain",
+  "text": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n\nهذا النطاق مُخصص للاستخدام في أمثلة التوثيق دون الحاجة إلى إذن. هذه ليست خدمة، يُرجى تجنب الاعتماد عليها لأغراض الاختبار والمراقبة.\n\n该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。\n\nL’usage de ce domaine est réservé à des exemples de documentation, "
+ },
+ "closed": {
+  "closed": true,
+  "started_by_alex": true,
+  "session_id": "fa2d6fb17bd5442e",
+  "tool_run_id": "tor-browser-check",
+  "process_ids": [
+   22092,
+   13224,
+   17760,
+   12812,
+   22064,
+   11452,
+   10836,
+   7960,
+   8536,
+   21088,
+   20240
+  ]
+ },
+ "reopened": {
+  "url": "https://example.net/",
+  "title": "Example Domain",
+  "text": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n\nهذا النطاق مُخصص للاستخدام في أمثلة التوثيق دون الحاجة إلى إذن. هذه ليست خدمة، يُرجى تجنب الاعتماد عليها لأغراض الاختبار والمراقبة.\n\n该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。\n\nL’usage de ce domaine est réservé à des exemples de documentation, "
+ },
+ "finished_at": "2026-12-08T13:43:28Z",
+ "ok": true
+}
