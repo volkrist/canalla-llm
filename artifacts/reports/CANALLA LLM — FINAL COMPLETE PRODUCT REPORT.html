@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM — FINAL COMPLETE PRODUCT REPORT</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM — FINAL COMPLETE PRODUCT REPORT</h1><style>.toc{background:#f8fafc;border:1px solid #e3e7ec;border-radius:12px;padding:10px 22px;margin:24px 0}.toc h2{border:0;margin:8px 0 6px;font-size:1.1rem}.toc ol{margin:6px 0 10px}.toc a{text-decoration:none}</style><nav class="toc"><h2>Оглавление</h2><ol><li><a href="#section-1">1. Резюме понятным языком</a></li><li><a href="#section-2">2. Исправленные функции</a></li><li><a href="#section-3">3. Реальные задачи</a></li><li><a href="#section-4">4. Скриншоты</a></li><li><a href="#section-5">5. Архитектура</a></li><li><a href="#section-6">6. Матрица A01–A33 (установленная 1.2.9)</a></li><li><a href="#section-7">7. Финансы RunPod</a></li><li><a href="#section-8">8. GitHub</a></li><li><a href="#section-9">9. Установленный продукт</a></li><li><a href="#section-10">10. Что реально умеет Canalla</a></li><li><a href="#section-11">11. Оставшиеся проблемы (типизировано)</a></li><li><a href="#section-12">12. Независимая проверяемость</a></li></ol></nav>
+<p><strong>Дата:</strong> 2026-12-08 · <strong>Установлено:</strong> 1.2.9 · <strong>Ветка:</strong> <code>feature/canalla-1.2.7-overnight</code> · <strong>HEAD:</strong> <code>7fce5fb</code> · <strong>Тег:</strong> <code>v1.2.9</code> (коммит <code>760c157</code>)</p>
+<h2 id="section-1">1. Резюме понятным языком</h2>
+<ul>
+<li><strong>Установлена 1.2.9.</strong> <code>/health</code> отвечает <code>1.2.9</code>, sidecar <code>d6e2896e…</code>, desktop <code>1db9e617…</code>, данные сохранены.</li>
+<li><strong>Что исправлено в этот раз:</strong> поиск официальной документации (Python 3.13 release notes больше не даёт пустой результат) и независимая от Windows защита GPU: аренда живёт внутри Pod.</li>
+<li><strong>Что теперь умеет:</strong> находить официальные документы при пустой выдаче общего поиска; Pod завершает себя сам, если heartbeat прекратился.</li>
+<li><strong>Реальные поручения:</strong> три поисковых сценария выполнены реальной сетью (3/3). Новых model-driven LIVE-задач нет: провайдер не дал GPU.</li>
+<li><strong>Проблемы остаются:</strong> Tor через продукт, native GUI, вложения моделью, compaction, длинная задача, provisioning, Pause/Stop, аудит, updater.</li>
+<li><strong>Почему:</strong> у RunPod в обоих авторизованных ДЦ нет stock ни для одной карты 48 ГБ+ (<code>availability: NONE</code>, 4 проверки по 30 с). Это не деньги: баланс <code>$1.3101425703</code>.</li>
+<li><strong>Автообновление:</strong> feed не содержит 1.2.9 (204 для 1.2.7, 1.2.6 для 1.0.0).</li>
+<li><strong>Потрачено:</strong> новых Pod не создавалось; баланс уменьшился только на хранение.</li>
+</ul>
+<h2 id="section-2">2. Исправленные функции</h2>
+<h3>2.1. Web Search: официальный источник вместо пустого ответа</h3>
+<ul>
+<li><strong>Симптом:</strong> запрос «Python 3.13 release notes» → <code>no_relevant_results</code>.</li>
+<li><strong>Причина:</strong> общий провайдер не возвращал релевантных хитов, а цепочка не имела пути к официальной странице.</li>
+<li><strong>Код:</strong> <code>apps/backend/app/tools/search/chain.py</code> — <code>official_candidates()</code>, fallback в <code>free_search()</code> (<code>retrieval: "official"</code>, <code>provider: "official-docs"</code>).</li>
+<li><strong>Поведение после:</strong> ссылка на <code>docs.python.org/3.13/whatsnew/3.13.html</code> попадает в источники; агент обязан её прочитать, ссылка не считается фактом.</li>
+<li><strong>Проверено:</strong> <code>search_probe.py</code> реальной сетью — Python 3.13, FastAPI, NVD: <strong>3/3</strong>.</li>
+<li><strong>Тесты:</strong> <code>tests/test_free_search.py</code> — новый тест официального fallback + отдельный тест «неизвестная тема не выдумывает источник».</li>
+</ul>
+<h3>2.2. Независимый GPU lifecycle: аренда внутри Pod</h3>
+<ul>
+<li><strong>Симптом:</strong> при сне/выключении Windows Pod продолжал тарифицироваться.</li>
+<li><strong>Причина:</strong> watchdog был локальным процессом на Windows.</li>
+<li><strong>Код:</strong></li>
+<li><code>apps/backend/app/compute/remote_runtime.py</code> — heartbeat-сервер на отдельном порту и выход контейнера при истечении аренды (<code>ALEX_LEASE_TIMEOUT</code>);</li>
+<li><code>apps/backend/app/compute/lease.py</code> — клиентский refresher, один на Pod;</li>
+<li><code>runpod_api.py</code> — публикует порт 9001 и передаёт настройки;</li>
+<li><code>controller.py</code> — запускает heartbeat только для своего Pod.</li>
+<li><strong>Поведение после:</strong> нет heartbeat → Pod завершается сам, без локального компьютера. Краткий restart обновляет аренду и не убивает Pod; LEVEL 7 совместим.</li>
+<li><strong>Проверено:</strong> 4 unit-теста (арифметика, реальный HTTP heartbeat, истечение, single-flight).</li>
+<li><strong>Не проверено:</strong> реальный Pod — провайдер не дал capacity; статус <code>PARTIAL</code>, не PASS.</li>
+</ul>
+<h3>2.3. Подпись и сборка (предыдущий этап, сохранено)</h3>
+<p><code>tauri signer</code> теперь получает аргументы массивом и абсолютный путь; подпись production-ключом <code>9B328EFF111D1FB2</code> проверена. Tor runtime переиспользуется только при совпадении каждого файла с пином.</p>
+<h2 id="section-3">3. Реальные задачи</h2>
+<table><thead><tr>
+<th>Сценарий</th>
+<th>Модель</th>
+<th>Build</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Python 3.13 release notes</td><td>нет модели (search layer)</td><td>source <code>7fce5fb</code></td><td>PASS, официальная страница прочитана</td></tr>
+<tr><td>FastAPI release</td><td>нет модели</td><td><code>7fce5fb</code></td><td>PASS, GitHub release page</td></tr>
+<tr><td>NVD advisory</td><td>нет модели</td><td><code>7fce5fb</code></td><td>PASS, CVE-2026-44431</td></tr>
+<tr><td>Pod lease</td><td>нет модели</td><td><code>7fce5fb</code></td><td>не запущен: <code>no_selectable_gpu</code> в US-TX-3 и US-MO-1</td></tr>
+</tbody></table>
+<p>Model-driven LIVE (research/repair/security/computer/memory/LEVEL 7) относится к 1.2.8 (<code>a3c00aa</code>) и сохранён с исходной build identity; на 1.2.9 он <code>NOT_TESTED</code>.</p>
+<h2 id="section-4">4. Скриншоты</h2>
+<p>В этой сессии новых скриншотов не создавалось (LIVE не запускался). Существующие безопасные скриншоты previous acceptance остаются в <code>artifacts/acceptance-127/live/shots/</code>; они не выдаются за доказательство новой сборки.</p>
+<h2 id="section-5">5. Архитектура</h2>
+<p>Desktop (Tauri) → backend (FastAPI, sidecar) → orchestrator/planner/executor → tools (files/python/git/web/tor/gui) → evidence ledger/verifier → compaction/memory. Compute: direct-режим управляет Pod через <code>RunPodAPI</code>; внутри Pod <code>remote_runtime.py</code> держит gateway, llama.cpp и <strong>аренду</strong>. Gateway (server) — альтернативный control plane. Обновления — Tauri updater + minisign; GitHub Release хранит installer/<code>.sig</code>/manifest.</p>
+<h2 id="section-6">6. Матрица A01–A33 (установленная 1.2.9)</h2>
+<p><strong>11 PASS, 8 PARTIAL, 14 NOT_TESTED.</strong> Источник: <code>artifacts/acceptance-127/live/gate-current.json</code>.</p>
+<table><thead><tr>
+<th>Статус</th>
+<th>Критерии</th>
+</tr></thead><tbody>
+<tr><td>PASS (11)</td><td>A01, A04, A05, A18, A22, A27, A28, A29, A30, A32, A33</td></tr>
+<tr><td>PARTIAL (8)</td><td>A12, A15, A16, A17, A19, A24, A26, A31</td></tr>
+<tr><td>NOT_TESTED (14)</td><td>A02, A03, A06, A07, A08, A09, A10, A11, A13, A14, A20, A21, A23, A25</td></tr>
+</tbody></table>
+<ul>
+<li>A26: механизм реализован и покрыт тестами, LIVE на Pod не выполнен → <code>PARTIAL</code>.</li>
+<li>A15–A17: артефакт <code>long-task-e2e.json</code> — <code>SCRIPTED</code>, не model-driven → <code>PARTIAL</code>.</li>
+<li>A02/A03/A08/A10/A11/A13/A25: доказательства принадлежат 1.2.8 → <code>NOT_TESTED</code> для 1.2.9.</li>
+<li>A31: GitHub-часть PASS, updater feed/flow — нет.</li>
+</ul>
+<h2 id="section-7">7. Финансы RunPod</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Баланс</td><td><code>$1.3101425703</code> (2026-12-08T11:17:41Z)</td></tr>
+<tr><td>Pod</td><td>0</td></tr>
+<tr><td>GPU в этой сессии</td><td>не создавался</td></tr>
+<tr><td>Capacity</td><td><code>availability: NONE</code> для всех 48 ГБ+ в US-TX-3 и US-MO-1</td></tr>
+<tr><td>Причина отказа</td><td>провайдер, не деньги; потолок <code>$2.19</code> покрывал карты</td></tr>
+<tr><td>Тома</td><td><code>y92bt25ru8</code>, <code>uwgeaie5b0</code> сохранены</td></tr>
+</tbody></table>
+<h2 id="section-8">8. GitHub</h2>
+<ul>
+<li>HEAD <code>7fce5fb</code>; продуктовый коммит установленной 1.2.9 <code>760c157</code> (тег <code>v1.2.9</code>).</li>
+<li><code>ec66373</code> — search + in-Pod lease; <code>081b612</code> — установка/публикация 1.2.9.</li>
+<li>Release: https://github.com/volkrist/canalla-llm/releases/tag/v1.2.9 — installer, <code>.sig</code>, SHA256SUMS, manifest, notes; скачивание проверено.</li>
+<li>Updater: не содержит 1.2.9.</li>
+</ul>
+<h2 id="section-9">9. Установленный продукт</h2>
+<p>Версия 1.2.9; путь <code>%LOCALAPPDATA%\Programs\Canalla LLM\</code>; desktop <code>1db9e617…</code>, sidecar <code>d6e2896e…</code>, installer <code>47d7e3db…</code>; alembic <code>0019</code>; данные сохранены (<code>content_mismatch=[]</code>); <code>/health</code> ok. Реальный smoke новой сборки не проводился (LIVE-блокер).</p>
+<h2 id="section-10">10. Что реально умеет Canalla</h2>
+<p>Проверено: программирование/repair/security/браузерный computer use/память/LEVEL 7 — на 1.2.8; поиск официальной документации — на текущем коде; backup/restore/migration, rollback, cleanup, история 1000+ событий, вложения (панель), identity установленного EXE.</p>
+<h2 id="section-11">11. Оставшиеся проблемы (типизировано)</h2>
+<table><thead><tr>
+<th>Пункт</th>
+<th>Тип</th>
+<th>Причина</th>
+</tr></thead><tbody>
+<tr><td>A02/A03/A08/A10/A11/A13/A25 на 1.2.9</td><td><code>TEST_NOT_RUN</code></td><td>нет GPU capacity</td></tr>
+<tr><td>A06/A07 Tor</td><td><code>IMPLEMENTATION_MISSING</code></td><td>нет product-path/browser артефакта</td></tr>
+<tr><td>A09 native GUI</td><td><code>IMPLEMENTATION_MISSING</code></td><td>нет native-GUI артефакта</td></tr>
+<tr><td>A14/A15–A17</td><td><code>TEST_NOT_RUN</code></td><td>нет model-driven длинной задачи</td></tr>
+<tr><td>A20/A21/A23</td><td><code>IMPLEMENTATION_MISSING</code></td><td>обработчики есть, испытаний нет</td></tr>
+<tr><td>A24</td><td><code>TEST_NOT_RUN</code></td><td>пользовательский Pause/Stop не проверен</td></tr>
+<tr><td>A26</td><td><code>TEST_NOT_RUN</code></td><td>Pod не создан: <code>EXTERNAL_SERVICE_UNAVAILABLE</code></td></tr>
+<tr><td>A31 updater</td><td><code>EXTERNAL_ACCESS_BLOCKED</code></td><td>feed на Gateway, нет серверного доступа</td></tr>
+<tr><td>A12</td><td><code>TEST_FAILED</code>/<code>PARTIAL</code></td><td>model-driven аудит STOPPED ранее</td></tr>
+</tbody></table>
+<h2 id="section-12">12. Независимая проверяемость</h2>
+<ul>
+<li>Гейт: <code>artifacts/acceptance-127/live/gate-current.json</code>.</li>
+<li>Поиск: <code>search-live.json</code> + <code>search_probe.py</code>.</li>
+<li>Аренда: <code>tests/test_127_lease_watchdog.py</code>, <code>capacity-1.2.9.json</code>, <code>lease_live_test.py</code>.</li>
+<li>Установка: <code>rollout-apply-1.2.9.json</code>, <code>exe-identity-1.2.9.json</code>.</li>
+<li>Публикация: <code>publication-1.2.9.json</code>, <code>release-1.2.9/SHA256SUMS</code>.</li>
+<li>Состояние: <code>artifacts/agent-state.json</code> (<code>scripts/agent_state.py --validate</code>).</li>
+</ul>
+<p><strong>Полная приёмка не достигнута.</strong> Отчёт не заменяет незавершённые испытания и не объявляет их выполненными.</p>
+</body>
+</html>
