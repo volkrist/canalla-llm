@@ -1,0 +1,22 @@
+{
+ "manifest_url": "https://github.com/volkrist/canalla-llm/releases/download/v1.2.10/latest.json",
+ "version": "1.2.10",
+ "url": "https://github.com/volkrist/canalla-llm/releases/download/v1.2.10/Canalla.LLM_1.2.10_x64-setup.exe",
+ "url_serves_name": true,
+ "downloaded_bytes": 95074873,
+ "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+ "manifest_sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+ "hash_matches_manifest": true,
+ "manifest_signature_is_sig_content": true,
+ "gate_positive": {
+  "signature_verifies": true,
+  "signed_name": true,
+  "key_identity": true,
+  "sha256_step": true
+ },
+ "gate_negative": {
+  "signature_rejected": true,
+  "signature_step_absent": true
+ },
+ "ok": true
+}
