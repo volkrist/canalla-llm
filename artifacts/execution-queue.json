@@ -2,13 +2,14 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "ca4d3e36ad4d290114dabac43e11d3b5fcd2d0cc",
+ "source_head": "9b113126608a30c398ce1077b992fe98d179b9a0",
  "build_identity": {
-  "INSTALLED_BUILD": "1.2.9",
-  "SOURCE_HEAD": "the commit above",
+  "INSTALLED_BUILD": "1.2.11",
+  "SOURCE_HEAD": "9b113126608a30c398ce1077b992fe98d179b9a0",
   "STAGING_BUILD": null,
-  "RELEASE_CANDIDATE": null,
-  "PUBLISHED_RELEASE": "v1.2.9"
+  "RELEASE_CANDIDATE": "1.2.11",
+  "PUBLISHED_RELEASE": "v1.2.11",
+  "source": "installed build-stamp, release-manifest-*.json, publication-*.json, git HEAD"
  },
  "executor": {
   "probed_at": "2026-12-08T13:13:23+00:00",
@@ -893,14 +894,14 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-09T10:29:33+00:00",
+ "updated_at": "2026-12-09T12:37:47+00:00",
  "resource_status": {
   "GPU": {
    "state": "NO_SELECTABLE_OFFER",
-   "balance_usd": "0.8118457841",
-   "balance_read_at": "2026-12-09T10:04:57+00:00",
+   "balance_usd": "10.3674567369",
+   "balance_read_at": "2026-12-09T12:27:13+00:00",
    "pods_active": 0,
-   "read_at": "2026-12-09T10:10:12+00:00",
+   "read_at": "2026-12-09T12:27:17+00:00",
    "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
    "finance_evidence": "artifacts/finance-state.json",
    "summary": {

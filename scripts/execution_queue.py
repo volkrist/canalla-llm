@@ -388,11 +388,92 @@ def load(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def write(queue: dict[str, Any]) -> None:
-    queue["updated_at"] = now()
-    queue["source_head"] = subprocess.run(
+def _newest(pattern: str) -> Path | None:
+    rows = sorted(REPO.glob(pattern), key=lambda path: path.stat().st_mtime)
+    return rows[-1] if rows else None
+
+
+def installed_stamp() -> dict[str, Any]:
+    product = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Canalla LLM"
+    stamp = product / "sidecar" / "alex-backend" / "build-stamp.json"
+    try:
+        return json.loads(stamp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _version_key(value: str) -> tuple[int, ...]:
+    parts = []
+    for part in (value or "").split("."):
+        digits = "".join(character for character in part if character.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts)
+
+
+def published_release() -> str | None:
+    """The newest publication whose assets were actually verified, never a version literal."""
+    best: tuple[str, str] | None = None
+    for path in REPO.glob("artifacts/acceptance-127/live/publication-*.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        steps = data.get("steps") or {}
+        required = (
+            "SOURCE_PUSHED",
+            "TAG_PUBLISHED",
+            "GITHUB_RELEASE_CREATED",
+            "INSTALLER_ASSET_PUBLISHED",
+            "SIGNATURE_ASSET_PUBLISHED",
+            "DOWNLOAD_VERIFIED",
+        )
+        complete = data.get("assets_complete")
+        if complete is None:
+            complete = all((steps.get(name) or {}).get("ok") is True for name in required)
+        if complete is not True:
+            continue
+        version = str(data.get("version") or "")
+        if not version:
+            continue
+        if best is None or _version_key(version) > _version_key(best[0]):
+            best = (version, path.name)
+    return f"v{best[0]}" if best else None
+
+
+def refresh_build_identity(queue: dict[str, Any]) -> None:
+    """Derive the five build scopes from their own sources, never from a stale literal.
+
+    `INSTALLED_BUILD` and `PUBLISHED_RELEASE` were hand-written as 1.2.9 and stayed there after
+    1.2.10 and 1.2.11 were installed and published. The queue now reads the installed sidecar
+    stamp, the release manifests and the publication records, and names the HEAD it is describing.
+    """
+    head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
     ).stdout.strip()
+    queue["source_head"] = head
+    stamp = installed_stamp()
+    manifest = _newest("artifacts/acceptance-127/release-manifest-*.json")
+    candidate = ""
+    if manifest is not None:
+        try:
+            candidate = str(json.loads(manifest.read_text(encoding="utf-8")).get("version") or "")
+        except (OSError, ValueError):
+            candidate = ""
+    queue["build_identity"] = {
+        "INSTALLED_BUILD": str(stamp.get("product_version") or ""),
+        "SOURCE_HEAD": head,
+        "STAGING_BUILD": (queue.get("build_identity") or {}).get("STAGING_BUILD"),
+        "RELEASE_CANDIDATE": candidate or None,
+        "PUBLISHED_RELEASE": published_release(),
+        "source": "installed build-stamp, release-manifest-*.json, publication-*.json, git HEAD",
+    }
+
+
+def write(queue: dict[str, Any]) -> None:
+    queue["updated_at"] = now()
+    refresh_build_identity(queue)
     probe = load(REPO / "artifacts" / "acceptance-127" / "live" / "capacity-probe.json")
     finance = load(REPO / "artifacts" / "finance-state.json")
     try:
