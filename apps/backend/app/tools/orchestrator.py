@@ -136,6 +136,66 @@ class ToolOrchestrator:
                 selected.append(definition)
         return selected
 
+    def _compact_if_needed(self, planning, context, notes, *, force: bool = False) -> bool:
+        """Shrink the planning transcript *before* the request, not after it.
+
+        The old check ran only after a successful planner response, so a transcript that had
+        already grown past the served window failed the request with a 400 and the task halted
+        before any compaction was considered. Sizing the prompt first prevents the failure instead
+        of explaining it. `False` means nothing could be reduced and the caller decides.
+        """
+        window = 0
+        try:
+            from ..config import get_settings as _settings_here
+
+            window = int(_settings_here().llm_context_window or 0)
+        except Exception:  # noqa: BLE001 - a missing window simply skips this trigger
+            window = 0
+        from ..database import SessionLocal
+        from .local.compaction import content_chars, should_compact, summarise
+
+        current_chars = content_chars(planning[2:])
+        last = int(getattr(context, "context_compacted_chars", 0) or 0)
+        # Anti-thrash: a summary is not smaller than a tiny window, so without this guard the next
+        # iteration compacts again and the model never sees its last result.
+        grown = not last or current_chars >= max(last * 1.5, context.limits.max_chars)
+        over = current_chars >= context.limits.max_chars * 2 or should_compact(
+            planning[2:], window=window
+        )
+        if not (over and (grown or force)):
+            return False
+        from .local.journal import append_event
+
+        budget = int(window * 3 * 0.4) if window else 24000
+        with SessionLocal() as compact_db:
+            compacted = summarise(
+                compact_db,
+                context,
+                messages=planning,
+                max_chars=max(6000, budget),
+                window_tokens=window,
+                # The planner needs room to emit a tool call; 2048 tokens is the adapter's ceiling.
+                reserve_tokens=2048,
+            )
+            if compacted is None:
+                return False
+            append_event(
+                compact_db,
+                context.task_id,
+                "CONTEXT_COMPACTED",
+                compacted.to_dict(),
+                getattr(context, "secrets", ()),
+            )
+            compact_db.commit()
+        planning[:] = compacted.messages
+        context.context_compacted_chars = compacted.after_chars
+        notes.append(
+            "Context compacted "
+            f"({compacted.before_chars} -> {compacted.after_chars} chars, "
+            f"{compacted.completed_tools} completed tools kept)."
+        )
+        return True
+
     async def _server_policy_tor_url(self, context, prompt, tor_intent, notes) -> bool:
         """The server's own decision about a Tor-required prompt that names a URL.
 
@@ -482,6 +542,9 @@ class ToolOrchestrator:
                             }
                         )
                         continue
+                # Size the prompt BEFORE sending it. A request that is already over the served
+                # window fails with 400 and never reaches the post-response check below.
+                self._compact_if_needed(planning, context, notes)
                 try:
                     async with asyncio.timeout(context.limits.remaining):
                         decision = await provider.plan_tools(planning, tools, usage)
@@ -497,10 +560,24 @@ class ToolOrchestrator:
                 except LLMError as error:
                     with SessionLocal() as transcript_db:
                         LocalTaskController().save_transcript(transcript_db, context, planning)
+                    if error.code == "prompt_too_long":
+                        # The endpoint refused the size of the request, not the tool schema. One
+                        # forced compaction is the honest recovery; if that changes nothing, the
+                        # task must stop and say so instead of blaming the tool schema.
+                        if not self._compact_if_needed(planning, context, notes, force=True):
+                            notes.append("The request no longer fits the model window.")
+                            await context.emit(
+                                "web_status", {"state": "failed", "code": "prompt_too_long"}
+                            )
+                            context.skip_final_stream = True
+                            context.task_halt = "prompt_too_long"
+                            break
+                        continue
                     if error.code == "tools_unsupported":
                         # The endpoint refused the tool schema itself (for example llama-server
-                        # without --jinja). Retrying through WAITING_LLM would hide that: no tool
-                        # ran, and the user must see the real cause.
+                        # without --jinja). Retrying through WAITING_LLM would hide that: the user
+                        # must see the real cause. The wording no longer claims that no tool ran;
+                        # a late refusal can follow dozens of executed calls.
                         await context.emit(
                             "web_status", {"state": "failed", "code": "model_tools_unsupported"}
                         )
@@ -640,59 +717,12 @@ class ToolOrchestrator:
                     )
                     with SessionLocal() as transcript_db:
                         LocalTaskController().save_transcript(transcript_db, context, planning)
-                too_long = (
-                    sum(len(str(m.get("content", ""))) for m in planning[2:]) > context.limits.max_chars * 2
-                )
-                window = 0
-                try:
-                    from ..config import get_settings as _settings_here
+                from .local.compaction import content_chars
 
-                    window = int(_settings_here().llm_context_window or 0)
-                except Exception:  # noqa: BLE001 - a missing window simply skips this trigger
-                    window = 0
-                from .local.compaction import content_chars, should_compact, summarise
-
-                current_chars = content_chars(planning[2:])
-                last = int(getattr(context, "context_compacted_chars", 0) or 0)
-                # Anti-thrash: a summary is not smaller than a tiny window, so without this guard
-                # the next iteration compacts again and the model never sees its last result.
-                grown = not last or current_chars >= max(last * 1.5, context.limits.max_chars)
-                if (too_long or should_compact(planning[2:], window=window)) and grown:
-                    # A long task does not end because the transcript outgrew the window. The
-                    # checkpoint already holds what matters; the transcript is replaced by its
-                    # summary and the same task continues. Deterministic, no extra model call.
-                    from .local.journal import append_event
-
-                    budget = int(window * 3 * 0.4) if window else 24000
-                    with SessionLocal() as compact_db:
-                        compacted = summarise(
-                            compact_db,
-                            context,
-                            messages=planning,
-                            max_chars=max(6000, budget),
-                            window_tokens=window,
-                            # The planner needs room to emit a tool call; 2048 tokens is the
-                            # adapter's own ceiling (`PLANNER_MAX_TOKENS`).
-                            reserve_tokens=2048,
-                        )
-                        if compacted is not None:
-                            append_event(
-                                compact_db,
-                                context.task_id,
-                                "CONTEXT_COMPACTED",
-                                compacted.to_dict(),
-                                getattr(context, "secrets", ()),
-                            )
-                            compact_db.commit()
-                    if compacted is not None:
-                        planning[:] = compacted.messages
-                        context.context_compacted_chars = compacted.after_chars
-                        notes.append(
-                            "Context compacted "
-                            f"({compacted.before_chars} -> {compacted.after_chars} chars, "
-                            f"{compacted.completed_tools} completed tools kept)."
-                        )
-                        continue
+                too_long = content_chars(planning[2:]) > context.limits.max_chars * 2
+                if self._compact_if_needed(planning, context, notes):
+                    # The same task continues on its own summary; the loop re-plans immediately.
+                    continue
                 if too_long:
                     notes.append("Tool context limit reached.")
                     exit_reason = "context_limit"

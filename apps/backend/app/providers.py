@@ -507,6 +507,29 @@ class LlamaCppProvider(LLMProvider):
         payload.update(extra)
         return payload
 
+    def _tool_error_code(self, status: int, body: str) -> str:
+        """Name a planner failure for what it is.
+
+        Every 400 used to become `tools_unsupported`, so a prompt that had simply outgrown the
+        served window was reported as "the model rejected tool calling" — and the halt message
+        went on to claim no tool had run, while the journal held thirty-four executed calls.
+        """
+        lowered = (body or "").lower()
+        if any(
+            marker in lowered
+            for marker in (
+                "exceed_context_size",
+                "exceeds the available context size",
+                "context length",
+                "too many tokens",
+                "prompt is too long",
+            )
+        ):
+            return "prompt_too_long"
+        if status == 413:
+            return "prompt_too_long"
+        return "tools_unsupported" if status == 400 else "llm_unavailable"
+
     async def plan_tools(self, messages, tools, usage):
         request_id = uuid.uuid4().hex
         started = time.monotonic()
@@ -525,7 +548,7 @@ class LlamaCppProvider(LLMProvider):
                 if not response.is_success:
                     body = " ".join(response.text[:300].split())
                     logger.warning("model_plan_failed status=%s body=%s", response.status_code, body)
-                    raise LLMError("tools_unsupported" if response.status_code == 400 else "llm_unavailable")
+                    raise LLMError(self._tool_error_code(response.status_code, response.text))
                 if len(response.content) > 256000:
                     raise LLMError("malformed_response")
                 value = response.json()
@@ -760,10 +783,17 @@ class LLMError(RuntimeError):
             # A manual Stop/Disconnect is a deliberate state, not a transient outage: the chat
             # says so instead of silently re-creating compute.
             "manual_disconnect": ("AI остановлен вручную. Нажмите «Запустить AI», чтобы включить его снова."),
-            # The model endpoint refused the tool schema itself. Never dressed as a network fault.
+            # The model endpoint refused the tool schema itself. Never dressed as a network fault,
+            # and never claiming that no tool ran: a late refusal can follow real work.
             "tools_unsupported": (
-                "Сервер модели отклонил вызовы инструментов (tools_unsupported). "
-                "Ни один инструмент не выполнялся."
+                "Сервер модели отклонил следующий вызов инструментов (tools_unsupported). "
+                "Ход остановлен; выполненные действия сохранены в истории задачи."
+            ),
+            # The request itself outgrew the served window. A different failure from a refused
+            # tool schema, and the one that actually happens after a long tool loop.
+            "prompt_too_long": (
+                "Запрос перестал помещаться в окно модели (prompt_too_long). "
+                "Задача остановлена; выполненные действия сохранены."
             ),
         }
         super().__init__(messages.get(code, messages["llm_unavailable"]))

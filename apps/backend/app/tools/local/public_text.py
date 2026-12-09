@@ -20,7 +20,12 @@ HALT_MESSAGES = {
     "host_offline": "Device offline. Task will continue after the computer reconnects.",
     "llm_unavailable": "LLM unavailable. Task will continue after recovery.",
     "tools_unsupported": (
-        "Модель отклонила вызовы инструментов (tools_unsupported). Ни один инструмент не выполнялся."
+        "Сервер модели отклонил следующий вызов инструментов (tools_unsupported). "
+        "Ход остановлен; выполненные действия и их результаты сохранены в истории задачи."
+    ),
+    "prompt_too_long": (
+        "Запрос перестал помещаться в окно модели (prompt_too_long). Задача остановлена; "
+        "выполненные действия сохранены, задачу можно продолжить."
     ),
     "browser_no_page_result": (
         "Страница не получена: браузерный инструмент не вернул результат (browser_no_page_result)."
@@ -42,6 +47,7 @@ HALT_REASONS = {
     "host_offline": "потеряна связь с Computer host (host_offline)",
     "empty_model_answer": "модель завершила ход без текста",
     "tool_call_in_final_answer": "модель вызвала инструмент вместо итогового текста",
+    "prompt_too_long": "запрос перестал помещаться в окно модели (prompt_too_long)",
 }
 
 # Sent once when the model answers with a tool call instead of prose. It names the real state so

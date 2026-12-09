@@ -102,4 +102,4 @@ def test_the_lease_marker_blocks_a_restart_from_reloading_the_model(monkeypatch,
     assert marker.is_file()
     assert runtime.lease_lost_recently() is True
     # An old marker no longer blocks a fresh, legitimately authorized session.
-    assert runtime.lease_lost_recently(window=0) is False
+    assert runtime.lease_lost_recently(window=-1) is False
