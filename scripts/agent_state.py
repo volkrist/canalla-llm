@@ -37,10 +37,29 @@ REPO = Path(__file__).resolve().parents[1]
 STATE = REPO / "artifacts" / "agent-state.json"
 HISTORY = REPO / "artifacts" / "history"
 FINANCE = REPO / "artifacts" / "finance-state.json"
-MANIFEST = REPO / "artifacts" / "acceptance-127" / "release-manifest-1.2.9.json"
+MANIFEST = REPO / "artifacts" / "acceptance-127" / "release-manifest-1.2.10.json"
 GATE = REPO / "artifacts" / "acceptance-127" / "live" / "gate-current.json"
-PUBLICATION = REPO / "artifacts" / "acceptance-127" / "live" / "publication-1.2.9.json"
-ROLLOUT = REPO / "artifacts" / "acceptance-127" / "rollout-apply-1.2.9.json"
+
+
+def newest(pattern: str, fallback: Path) -> Path:
+    """The newest record matching a pattern, so the state tool never describes an old release.
+
+    These paths were hardcoded to 1.2.9 by filename. After 1.2.10 was installed the derived state
+    still reported 1.2.9 as the installed build, which is exactly the stale-status defect the state
+    file exists to prevent. A version in a constant is fine for a release note, not for a reader.
+    """
+    candidates = sorted(REPO.glob(pattern), key=lambda path: path.stat().st_mtime)
+    return candidates[-1] if candidates else fallback
+
+
+PUBLICATION = newest(
+    "artifacts/acceptance-127/live/publication-*.json",
+    REPO / "artifacts" / "acceptance-127" / "live" / "publication-1.2.9.json",
+)
+ROLLOUT = newest(
+    "artifacts/acceptance-127/rollout-apply-*.json",
+    REPO / "artifacts" / "acceptance-127" / "rollout-apply-1.2.9.json",
+)
 BASELINE = REPO / "artifacts" / "acceptance-127" / "production-baseline.json"
 
 CRITERIA_REQUIRED_KEYS = {

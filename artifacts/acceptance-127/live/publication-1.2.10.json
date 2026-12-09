@@ -1,0 +1,44 @@
+{
+ "steps": {
+  "SOURCE_PUSHED": {
+   "ok": true,
+   "detail": "f9ce565"
+  },
+  "TAG_PUBLISHED": {
+   "ok": true,
+   "detail": "v1.2.10"
+  },
+  "GITHUB_RELEASE_CREATED": {
+   "ok": true,
+   "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.10"
+  },
+  "INSTALLER_ASSET_PUBLISHED": {
+   "ok": true,
+   "detail": {
+    "size": 95074873,
+    "digest": "sha256:0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85"
+   }
+  },
+  "SIGNATURE_ASSET_PUBLISHED": {
+   "ok": true,
+   "detail": 424
+  },
+  "DOWNLOAD_VERIFIED": {
+   "ok": true,
+   "detail": {
+    "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+    "signature_verified": true,
+    "key_id_matches": true
+   }
+  },
+  "TAMPERED_ARTIFACT_REJECTED": {
+   "ok": true,
+   "detail": true
+  },
+  "UPDATER_FEED_PUBLISHED": {
+   "ok": false,
+   "status": "EXTERNAL_ACCESS_BLOCKED",
+   "detail": "gateway feed 204, downloads 404"
+  }
+ }
+}

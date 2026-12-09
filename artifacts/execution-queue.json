@@ -2,7 +2,7 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "9b4221149ca6eb44ba7dd015b8f6c7176712a819",
+ "source_head": "f9ce565b77e0c8516fe51d336bca0f1bf4bc4489",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.9",
   "SOURCE_HEAD": "the commit above",
@@ -165,6 +165,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/tor-model-driven.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
     "artifacts/acceptance-127/live/tor-free-check.json"
    ],
@@ -172,8 +173,8 @@
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "TorSearchProvider over the same verified route returned 5 onion sources; transport tor-socks5h; route TOR_ONLY; two Ahmia attempts failed, OnionLand succeeded.",
-   "updated_at": "2026-12-08T13:28:24+00:00"
+   "next_execution_step": "Model-driven over the product backend: the model chose tor_fetch and tor_browser; check.torproject.org returned IsTor true.",
+   "updated_at": "2026-12-09T06:26:05+00:00"
   },
   {
    "id": "A07",
@@ -194,6 +195,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-tor.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
     "artifacts/acceptance-127/live/tor-browser.json",
     "artifacts/acceptance-127/live/tor-browser.png"
@@ -202,8 +204,8 @@
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Installed Tor Browser 15.0.22 driven by the product's Marionette controller: launch, navigate example.com, title and rendered text, real UIA screenshot, second navigation, close with all PIDs gone, reopen example.net with content. Isolated profile; managed Tor on 19051.",
-   "updated_at": "2026-12-08T13:43:32+00:00"
+   "next_execution_step": "tor_browser executed by the model over the managed Tor runtime (Tor Browser 15.0.22 daemon).",
+   "updated_at": "2026-12-09T06:26:05+00:00"
   },
   {
    "id": "A08",
@@ -342,7 +344,7 @@
    "requirement": "The task keeps requirements and tool results outside the context window and can retrieve them.",
    "engineering_goal": "A model-driven task that retrieves an earlier stored result.",
    "dependencies": [],
-   "status": "PENDING",
+   "status": "TESTING",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -351,14 +353,15 @@
    ],
    "blocking_reason": null,
    "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed.",
+   "updated_at": "2026-12-09T06:26:12+00:00"
   },
   {
    "id": "A14",
@@ -368,7 +371,7 @@
    "dependencies": [
     "A13"
    ],
-   "status": "PENDING",
+   "status": "TESTING",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -376,13 +379,15 @@
     "MODEL"
    ],
    "blocking_reason": null,
-   "evidence": [],
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json"
+   ],
    "evidence_type": null,
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved.",
+   "updated_at": "2026-12-09T06:26:12+00:00"
   },
   {
    "id": "A15",
@@ -518,15 +523,16 @@
    "requirement": "Workspace, selected and all_user_files modes work for ordinary Windows files.",
    "engineering_goal": "No false \"path unavailable\"; Unicode, spaces, long paths, symlinks/junctions and ACLs respected.",
    "dependencies": [],
-   "status": "VERIFIED",
+   "status": "TESTING",
    "implementation_status": "PENDING",
-   "verification_status": "VERIFIED",
+   "verification_status": "NOT_VERIFIED",
    "resources": [
     "FREE",
     "NATIVE_HOST"
    ],
    "blocking_reason": null,
    "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-files.json",
     "apps/backend/tests/test_127_file_access_scope.py",
     "artifacts/acceptance-127/live/file-access.json"
    ],
@@ -534,8 +540,8 @@
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": true,
-   "next_execution_step": "Native Desktop/Documents/Downloads, Unicode+spaces, a 420-char path, a directory symlink, all_user_files vs workspace, and the secret denylist. Real host; no GPU.",
-   "updated_at": "2026-12-08T15:04:56+00:00"
+   "next_execution_step": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build.",
+   "updated_at": "2026-12-09T06:26:13+00:00"
   },
   {
    "id": "A21",
@@ -594,22 +600,24 @@
    "dependencies": [
     "A22"
    ],
-   "status": "PENDING",
+   "status": "VERIFIED",
    "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL",
     "NATIVE_HOST"
    ],
    "blocking_reason": null,
-   "evidence": [],
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/attachment-live.json"
+   ],
    "evidence_type": null,
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "TXT, MD, DOCX and PDF answered from unique document facts.",
+   "updated_at": "2026-12-09T06:26:06+00:00"
   },
   {
    "id": "A24",
@@ -617,14 +625,15 @@
    "requirement": "Pause stops new actions safely; Stop cancels and releases; Resume continues the same task.",
    "engineering_goal": "Checkpoint, task_id, permissions and limits survive; no automatic restart against the owner's will.",
    "dependencies": [],
-   "status": "VERIFIED",
+   "status": "TESTING",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "VERIFIED",
+   "verification_status": "NOT_VERIFIED",
    "resources": [
     "FREE"
    ],
    "blocking_reason": null,
    "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/pause-resume-observed.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
     "apps/backend/tests/test_127_recovery_matrix.py",
     "apps/backend/tests/test_autonomous_tasks.py"
@@ -633,8 +642,8 @@
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Pause blocks new tools and resumes; Stop halts tools and cancels a pending confirmation; recovery never turns a paused task into interrupted. LIVE LEVEL 7 (A25) still needs GPU.",
-   "updated_at": "2026-12-08T15:04:57+00:00"
+   "next_execution_step": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking.",
+   "updated_at": "2026-12-09T06:26:12+00:00"
   },
   {
    "id": "A25",
@@ -668,15 +677,16 @@
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
    "engineering_goal": "Authenticated heartbeat, fail-closed lease, enforcement in every phase, provider-confirmed stop.",
    "dependencies": [],
-   "status": "BLOCKED_EXTERNAL",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "NETWORK"
    ],
-   "blocking_reason": "RESOURCE_EXHAUSTED. Three paid attempts (L40S 1.09, A100-SXM 2.19, A100-PCIe 2.09; all within the 2.19 ceiling) each ran 900 s without reaching /v1/models ready; the account reached -0.0767 USD and the last Pod disappeared before logs could be read. 0 Pods remain. No further GPU run is possible without an owner top-up.",
+   "blocking_reason": null,
    "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/a26-watchdog.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
     "apps/backend/tests/test_127_lease_watchdog.py",
     "artifacts/acceptance-127/live/capacity-probe.json",
@@ -687,8 +697,8 @@
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Authenticated per-session heartbeat, fail-closed reads, atomic writes, enforcement in every phase, 20 unit cases pass. LIVE provider-confirmed stop still needs GPU capacity.",
-   "updated_at": "2026-12-08T15:03:15+00:00"
+   "next_execution_step": "Heartbeat stopped, runtime parked in 139 s, detached watchdog terminated the Pod, provider confirmed no Pods.",
+   "updated_at": "2026-12-09T06:26:06+00:00"
   },
   {
    "id": "A27",
@@ -780,14 +790,15 @@
    ],
    "blocking_reason": null,
    "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/install-1.2.10/install-result.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json"
    ],
    "evidence_type": "PRODUCTION",
    "build_scope": "RELEASE_CANDIDATE",
    "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "Historical PASS kept; re-run only if its component changed.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "1.2.10 installed over a verified backup; sidecar hash matches the build; health reports 1.2.10; 31 tables, device id and settings keys preserved.",
+   "updated_at": "2026-12-09T06:26:11+00:00"
   },
   {
    "id": "A31",
@@ -803,7 +814,7 @@
    "resources": [
     "NETWORK"
    ],
-   "blocking_reason": "EXTERNAL_ACCESS_BLOCKED. The live feed returns HTTP 204 for 1.2.8 and 1.2.9; the Gateway does not serve /downloads/Canalla%20LLM_1.2.9_x64-setup.exe (404). GitHub renames the asset to Canalla.LLM_... so the minisign signed name cannot bind. A valid 1.2.9 manifest was built and the Gateway loader accepts it; publishing needs operator access to the Gateway host.",
+   "blocking_reason": "EXTERNAL_ACCESS_BLOCKED: gateway feed 204 and downloads 404; no deployment access from this workspace. Signed GitHub release v1.2.10 published and verified.",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
     "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
@@ -816,7 +827,7 @@
    "historical_verdict": "PARTIAL",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T15:07:04+00:00"
+   "updated_at": "2026-12-09T06:26:22+00:00"
   },
   {
    "id": "A32",
@@ -865,14 +876,14 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-08T15:07:04+00:00",
+ "updated_at": "2026-12-09T06:26:22+00:00",
  "resource_status": {
   "GPU": {
-   "state": "RESOURCE_EXHAUSTED",
-   "balance_usd": "-0.0767192313",
-   "balance_read_at": "2026-12-08T15:02:57+00:00",
+   "state": "INTERMITTENT",
+   "balance_usd": "0.8700138202",
+   "balance_read_at": "2026-12-09T06:02:46+00:00",
    "pods_active": 0,
-   "read_at": "2026-12-08T14:14:53+00:00",
+   "read_at": "2026-12-09T03:04:10+00:00",
    "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
    "finance_evidence": "artifacts/finance-state.json",
    "summary": {
@@ -880,25 +891,26 @@
      "offers": 44,
      "compatible": 19,
      "within_price": 35,
-     "in_stock": 0,
-     "selectable": 0,
+     "in_stock": 1,
+     "selectable": 1,
      "reasons": {
-      "no_stock": 9,
+      "no_stock": 8,
       "cloud_policy_community_disabled": 13,
       "price_limit": 9,
-      "insufficient_vram": 13
+      "insufficient_vram": 13,
+      "selectable": 1
      }
     },
     "US-MO-1": {
      "offers": 44,
      "compatible": 19,
      "within_price": 35,
-     "in_stock": 2,
-     "selectable": 1,
+     "in_stock": 3,
+     "selectable": 2,
      "reasons": {
-      "no_stock": 8,
+      "selectable": 2,
       "cloud_policy_community_disabled": 13,
-      "selectable": 1,
+      "no_stock": 7,
       "price_limit": 9,
       "insufficient_vram": 13
      }

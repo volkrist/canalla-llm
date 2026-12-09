@@ -1,0 +1,15 @@
+{
+ "version": "1.2.10",
+ "product_commit": "1f361fb8d52746939e7a5e2dfa2228d3394895c9",
+ "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+ "alembic_head": "0019",
+ "installer": {
+  "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+  "bytes": 95074873,
+  "name": "Canalla LLM_1.2.10_x64-setup.exe"
+ },
+ "signature": {
+  "sha256": "368adc38d9241c8a4ff9d3d71178ab09c0bab1512a65bb8ecf6cd14ca98d9e55",
+  "key_id": "9B328EFF111D1FB2"
+ }
+}

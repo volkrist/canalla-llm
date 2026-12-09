@@ -1,0 +1,415 @@
+{
+ "schema": 2,
+ "project": "Canalla LLM Desktop",
+ "updated_at": "2026-12-08T15:07:16+00:00",
+ "branch": "",
+ "current_repository_head": "9b4221149ca6eb44ba7dd015b8f6c7176712a819",
+ "current_product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+ "installed_version": "1.2.10",
+ "installed_build_identity": {
+  "version": "1.2.10",
+  "desktop_sha256": "72fceb94bb12a719ed68b2aba584976b383cea6a8475ebebac38f8b06a39a274",
+  "sidecar_sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
+  "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+  "rollout_verdict": "UPGRADED",
+  "verified_at": "2026-12-09T06:22:00+00:00"
+ },
+ "candidate_version": "1.2.10",
+ "candidate_build_identity": {
+  "version": "1.2.9",
+  "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+  "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
+  "installer_bytes": 94938659,
+  "compiled_desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
+  "expected_installed_desktop_sha256": "1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9",
+  "packaged_sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
+  "bundler_substitutions": [
+   {
+    "offset": 5537730,
+    "before_hex": "554e4b",
+    "after_hex": "4e5353",
+    "section": ".rdata",
+    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS"
+   }
+  ],
+  "alembic_head": "0019",
+  "tag": "v1.2.9"
+ },
+ "build_identities": {
+  "INSTALLED_BUILD": {
+   "version": "1.2.10",
+   "desktop_sha256": "72fceb94bb12a719ed68b2aba584976b383cea6a8475ebebac38f8b06a39a274",
+   "sidecar_sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
+   "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+   "rollout_verdict": "UPGRADED",
+   "verified_at": "2026-12-09T06:22:00+00:00",
+   "source": "artifacts/acceptance-127/install-1.2.10/install-result.json"
+  },
+  "SOURCE_HEAD": {
+   "commit": "f9ce565b77e0c8516fe51d336bca0f1bf4bc4489",
+   "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+   "source_files": 172,
+   "packaged": false
+  },
+  "STAGING_BUILD": null,
+  "RELEASE_CANDIDATE": {
+   "version": "1.2.10",
+   "product_commit": "f9ce565b77e0c8516fe51d336bca0f1bf4bc4489",
+   "installer_sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+   "tag": "v1.2.10"
+  },
+  "PUBLISHED_RELEASE": {
+   "version": "1.2.10",
+   "tag": "v1.2.10",
+   "release_url": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.10",
+   "asset": "Canalla.LLM_1.2.10_x64-setup.exe",
+   "installer_sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+   "signature_key_id": "9B328EFF111D1FB2"
+  }
+ },
+ "historical_release": {
+  "v1.2.7": {
+   "tag": "v1.2.7",
+   "status": "RELEASED",
+   "note": "kept with its original evidence; never retagged"
+  },
+  "v1.2.8": {
+   "tag": "v1.2.8",
+   "product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+   "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+   "note": "GitHub Release with installer and signature; the updater feed never carried it"
+  },
+  "v1.2.9": {
+   "tag": "v1.2.9",
+   "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+   "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+   "note": "ships the evidence-ledger fix; installed with a fresh rollback point"
+  },
+  "previous_balance_usd": "5.1816487123",
+  "previous_balance_note": "historical measurement; never current money"
+ },
+ "current_acceptance_matrix": {
+  "source": "artifacts\\acceptance-127\\live\\gate-current.json",
+  "highest_stage": "ENGINEERING_READY",
+  "stages": {
+   "ENGINEERING_READY": "PASS",
+   "NATIVE_READY": "NOT_READY",
+   "LIVE_READY": "NOT_READY",
+   "PRE_ROLLOUT_READY": "NOT_READY",
+   "PRODUCTION_VERIFIED": "NOT_READY",
+   "PUBLICATION_VERIFIED": "NOT_READY",
+   "FULL_ACCEPTANCE_VERIFIED": "NOT_READY"
+  },
+  "criteria": {
+   "A01": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\gate-selftest.json",
+    "evidence_type": "UNIT"
+   },
+   "A02": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A03": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A04": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A05": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A06": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A07": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A08": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A09": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A10": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A11": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A12": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
+    "evidence_type": "OPERATOR"
+   },
+   "A13": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A14": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A15": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
+    "evidence_type": "SCRIPTED"
+   },
+   "A16": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
+    "evidence_type": "SCRIPTED"
+   },
+   "A17": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
+    "evidence_type": "SCRIPTED"
+   },
+   "A18": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\effective-limits-evidence.json",
+    "evidence_type": "UNIT"
+   },
+   "A19": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A20": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A21": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A22": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\attach-probe.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A23": {
+    "status": "NOT_TESTED",
+    "evidence": null,
+    "evidence_type": null
+   },
+   "A24": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A25": {
+    "status": "NOT_TESTED",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A26": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A27": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\backup-migration-evidence.json",
+    "evidence_type": "UNIT"
+   },
+   "A28": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A29": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\scroll-1000.json",
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A30": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
+    "evidence_type": "PRODUCTION"
+   },
+   "A31": {
+    "status": "PARTIAL",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
+    "evidence_type": "PUBLICATION"
+   },
+   "A32": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\cleanup.json",
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A33": {
+    "status": "PASS",
+    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\vm-attestation.json",
+    "evidence_type": "ATTESTATION"
+   }
+  },
+  "not_passed": [
+   "A02",
+   "A03",
+   "A06",
+   "A07",
+   "A08",
+   "A09",
+   "A10",
+   "A11",
+   "A12",
+   "A13",
+   "A14",
+   "A15",
+   "A16",
+   "A17",
+   "A19",
+   "A20",
+   "A21",
+   "A23",
+   "A24",
+   "A25",
+   "A26",
+   "A31"
+  ]
+ },
+ "current_finance": {
+  "source": "artifacts\finance-state.json",
+  "read_at": "2026-12-09T06:02:46+00:00",
+  "balance_usd": "0.8700138202",
+  "pods_active": 0,
+  "volumes": [
+   {
+    "id": "uwgeaie5b0",
+    "name": "orcarouter-storage",
+    "size_gb": 50,
+    "type": "STANDARD",
+    "datacenter": null
+   },
+   {
+    "id": "y92bt25ru8",
+    "name": "orcarouter-storage-mo1",
+    "size_gb": 50,
+    "type": "STANDARD",
+    "datacenter": null
+   }
+  ],
+  "storage_per_hour_usd": "0.009954",
+  "max_hourly_price_usd": "2.19",
+  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)"
+ },
+ "production_status": {
+  "installed_version": "1.2.9",
+  "health": {
+   "status": "ok",
+   "provider": "llamacpp",
+   "llm_ready": false,
+   "product": "alex-llm",
+   "version": "1.2.9",
+   "build": {
+    "version": "1.2.9",
+    "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+    "backend_exe_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
+    "source_files": 171
+   },
+   "runtime_protocol_version": 1,
+   "instance": "3623e22328d189fa1897d9cb34797bab"
+  },
+  "data_preserved": true,
+  "alembic": "0019",
+  "integrity": "ok",
+  "foreign_key_violations": 0,
+  "verdict": "UPGRADED"
+ },
+ "publication_status": {
+  "source": "artifacts/acceptance-127/updater-1.2.10/published-update-acceptance.json",
+  "steps": {
+   "SOURCE_PUSHED": {
+    "ok": true,
+    "detail": "f9ce565b77e0c8516fe51d336bca0f1bf4bc4489"
+   },
+   "TAG_PUBLISHED": {
+    "ok": true,
+    "detail": "v1.2.10"
+   },
+   "GITHUB_RELEASE_CREATED": {
+    "ok": true,
+    "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.10"
+   },
+   "INSTALLER_ASSET_PUBLISHED": {
+    "ok": true,
+    "detail": {
+     "size": 95074873,
+     "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85"
+    }
+   },
+   "MANIFEST_PUBLISHED": {
+    "ok": true,
+    "detail": "latest.json"
+   },
+   "DOWNLOAD_VERIFIED": {
+    "ok": true,
+    "detail": {
+     "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+     "signature_verified": true,
+     "key_id_matches": true
+    }
+   },
+   "TAMPERED_ARTIFACT_REJECTED": {
+    "ok": true,
+    "detail": "one altered byte fails signature verification"
+   }
+  },
+  "assets_complete": true,
+  "tag_exists": true,
+  "note": "The asset is published under the dotted name GitHub serves; the signature names that exact file."
+ },
+ "updater_status": {
+  "feed": "https://gateway.12testers.store/updates/latest answers 204 (not serving any manifest)",
+  "key_id": "9B328EFF111D1FB2",
+  "signature_required": true,
+  "published_channel": "https://github.com/volkrist/canalla-llm/releases/download/v1.2.10/latest.json",
+  "published_channel_verified": true,
+  "installed_endpoint_can_reach_release": false
+ },
+ "open_defects": [
+  {
+   "id": "RETRY-LOOP-ON-HOST-OFFLINE",
+   "severity": "high",
+   "status": "OPEN",
+   "summary": "After the host agent went offline a task retried the same read_file every ~13 s for more than eight minutes instead of parking in WAITING_DEVICE.",
+   "evidence": "artifacts/acceptance-127/live/pause-resume-observed.json",
+   "code": "apps/backend/app/tools/local/task.py observe_tool error branch"
+  },
+  {
+   "id": "NON-REPRODUCIBLE-DESKTOP-EXE",
+   "severity": "low",
+   "status": "OPEN",
+   "summary": "The installed alex-llm.exe differs from the repository artifact by three bytes in a MIME table at offset 5540218, same size and version.",
+   "evidence": "artifacts/acceptance-127/install-1.2.10/install-result.json"
+  }
+ ],
+ "current_phase": "INSTALLED_1.2.10_ACCEPTANCE_PARTIAL",
+ "pending_source_changes": [],
+ "next_execution_step": "Continue LIVE verification on 1.2.10 with a replenished balance: A13/A14 completion after compaction, A24/A25 with a recorded restart boundary, A02/A10/A11 on this build, and the retry-loop defect on host loss.",
+ "state_machine": "NOT_RELEASED_VERIFIED"
+}

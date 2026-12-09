@@ -1,66 +1,58 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-08T15:07:16+00:00",
- "branch": "",
- "current_repository_head": "9b4221149ca6eb44ba7dd015b8f6c7176712a819",
- "current_product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
- "installed_version": "1.2.9",
+ "updated_at": "2026-12-09T06:27:42+00:00",
+ "branch": "feature/canalla-1.2.7-overnight",
+ "current_repository_head": "f9ce565b77e0c8516fe51d336bca0f1bf4bc4489",
+ "current_product_commit": "1f361fb8d52746939e7a5e2dfa2228d3394895c9",
+ "installed_version": "1.2.10",
  "installed_build_identity": {
-  "version": "1.2.9",
-  "desktop_sha256": "1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9",
-  "sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
-  "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+  "version": "1.2.10",
+  "desktop_sha256": "72fceb94bb12a719ed68b2aba584976b383cea6a8475ebebac38f8b06a39a274",
+  "sidecar_sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
+  "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
   "rollout_verdict": "UPGRADED",
-  "verified_at": "2026-12-08T19:41:41.6732303+09:00"
+  "verified_at": "2026-12-09T06:22:00+00:00"
  },
- "candidate_version": "1.2.9",
+ "candidate_version": "1.2.10",
  "candidate_build_identity": {
-  "version": "1.2.9",
-  "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
-  "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
-  "installer_bytes": 94938659,
-  "compiled_desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
-  "expected_installed_desktop_sha256": "1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9",
-  "packaged_sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
-  "bundler_substitutions": [
-   {
-    "offset": 5537730,
-    "before_hex": "554e4b",
-    "after_hex": "4e5353",
-    "section": ".rdata",
-    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS"
-   }
-  ],
+  "version": "1.2.10",
+  "product_commit": "1f361fb8d52746939e7a5e2dfa2228d3394895c9",
+  "installer_sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+  "installer_bytes": 95074873,
+  "compiled_desktop_sha256": null,
+  "expected_installed_desktop_sha256": null,
+  "packaged_sidecar_sha256": null,
+  "bundler_substitutions": [],
   "alembic_head": "0019",
-  "tag": "v1.2.9"
+  "tag": "v1.2.10"
  },
  "build_identities": {
   "INSTALLED_BUILD": {
-   "version": "1.2.9",
-   "desktop_sha256": "1db9e6177874ed320ac4a6ed74451acfb72e2746ddb864bf6c701078bd80a3e9",
-   "sidecar_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
-   "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
-   "source": "artifacts\\acceptance-127\\rollout-apply-1.2.9.json",
-   "verified_at": "2026-12-08T19:41:41.6732303+09:00"
+   "version": "1.2.10",
+   "desktop_sha256": "72fceb94bb12a719ed68b2aba584976b383cea6a8475ebebac38f8b06a39a274",
+   "sidecar_sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
+   "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+   "source": "artifacts\\acceptance-127\\rollout-apply-1.2.10.json",
+   "verified_at": "2026-12-09T06:22:00+00:00"
   },
   "SOURCE_HEAD": {
-   "commit": "9b4221149ca6eb44ba7dd015b8f6c7176712a819",
-   "source_digest": "83f4e77a550ab5688c68d1f5a27cb8efb2a00de42d7ce03920b1bc2c09c348c6",
+   "commit": "f9ce565b77e0c8516fe51d336bca0f1bf4bc4489",
+   "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
    "source_files": 172,
    "packaged": false
   },
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": {
-   "version": "1.2.9",
-   "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
-   "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
-   "tag": "v1.2.9"
+   "version": "1.2.10",
+   "product_commit": "1f361fb8d52746939e7a5e2dfa2228d3394895c9",
+   "installer_sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
+   "tag": "v1.2.10"
   },
   "PUBLISHED_RELEASE": {
-   "tag": "v1.2.9",
+   "tag": null,
    "assets_complete": true,
-   "source": "artifacts\\acceptance-127\\live\\publication-1.2.9.json"
+   "source": "artifacts\\acceptance-127\\live\\publication-1.2.10.json"
   }
  },
  "historical_release": {
@@ -76,8 +68,8 @@
    "note": "GitHub Release with installer and signature; the updater feed never carried it"
   },
   "v1.2.9": {
-   "tag": "v1.2.9",
-   "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+   "tag": "v1.2.10",
+   "product_commit": "1f361fb8d52746939e7a5e2dfa2228d3394895c9",
    "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
    "note": "ships the evidence-ledger fix; installed with a fresh rollback point"
   },
@@ -290,8 +282,8 @@
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-08T15:02:57+00:00",
-  "balance_usd": "-0.0767192313",
+  "read_at": "2026-12-09T06:02:46+00:00",
+  "balance_usd": "0.8700138202",
   "pods_active": 0,
   "volumes": [
    {
@@ -314,48 +306,41 @@
   "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)"
  },
  "production_status": {
-  "installed_version": "1.2.9",
+  "installed_version": "1.2.10",
   "health": {
-   "status": "ok",
+   "version": "1.2.10",
+   "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+   "backend_exe_sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
+   "source_files": 172,
    "provider": "llamacpp",
-   "llm_ready": false,
-   "product": "alex-llm",
-   "version": "1.2.9",
-   "build": {
-    "version": "1.2.9",
-    "source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
-    "backend_exe_sha256": "d6e2896e38825a1d331d5466652542fbc81484de6dfde5d3d96a2755287ec55d",
-    "source_files": 171
-   },
-   "runtime_protocol_version": 1,
-   "instance": "3623e22328d189fa1897d9cb34797bab"
+   "llm_ready": false
   },
-  "data_preserved": true,
-  "alembic": "0019",
-  "integrity": "ok",
-  "foreign_key_violations": 0,
+  "data_preserved": null,
+  "alembic": null,
+  "integrity": null,
+  "foreign_key_violations": null,
   "verdict": "UPGRADED"
  },
  "publication_status": {
-  "source": "artifacts\\acceptance-127\\live\\publication-1.2.9.json",
+  "source": "artifacts\\acceptance-127\\live\\publication-1.2.10.json",
   "steps": {
    "SOURCE_PUSHED": {
     "ok": true,
-    "detail": "tag ref present on origin"
+    "detail": "f9ce565"
    },
    "TAG_PUBLISHED": {
     "ok": true,
-    "detail": "v1.2.9"
+    "detail": "v1.2.10"
    },
    "GITHUB_RELEASE_CREATED": {
     "ok": true,
-    "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.9"
+    "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.10"
    },
    "INSTALLER_ASSET_PUBLISHED": {
     "ok": true,
     "detail": {
-     "size": 94938659,
-     "digest": "sha256:47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492"
+     "size": 95074873,
+     "digest": "sha256:0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85"
     }
    },
    "SIGNATURE_ASSET_PUBLISHED": {
@@ -365,10 +350,19 @@
    "DOWNLOAD_VERIFIED": {
     "ok": true,
     "detail": {
-     "sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
+     "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85",
      "signature_verified": true,
      "key_id_matches": true
     }
+   },
+   "TAMPERED_ARTIFACT_REJECTED": {
+    "ok": true,
+    "detail": true
+   },
+   "UPDATER_FEED_PUBLISHED": {
+    "ok": false,
+    "status": "EXTERNAL_ACCESS_BLOCKED",
+    "detail": "gateway feed 204, downloads 404"
    }
   },
   "assets_complete": true,
@@ -376,34 +370,21 @@
   "note": null
  },
  "updater_status": {
-  "feed": "NOT_CHECKED",
+  "feed": "EXTERNAL_ACCESS_BLOCKED",
   "key_id": "9B328EFF111D1FB2",
   "signature_required": true
  },
  "open_defects": [],
  "current_phase": "FINAL_COMPLETION",
  "pending_source_changes": {
-  "source_ahead_of_installed": true,
-  "files": [
-   "apps/backend/app/compute/controller.py",
-   "apps/backend/app/compute/lease.py",
-   "apps/backend/app/compute/remote_runtime.py",
-   "apps/backend/app/compute/runpod_api.py",
-   "apps/backend/app/config.py",
-   "apps/backend/app/tools/local/provider.py",
-   "apps/backend/app/tools/local/scope.py",
-   "apps/backend/app/tools/local/task.py",
-   "apps/backend/app/tools/permissions.py",
-   "apps/backend/app/tools/search/chain.py",
-   "apps/backend/app/tools/tor/socks.py",
-   "apps/desktop/src-tauri/src/uia.ps1"
-  ],
-  "source_digest": "83f4e77a550ab5688c68d1f5a27cb8efb2a00de42d7ce03920b1bc2c09c348c6",
-  "installed_source_digest": "6e265adf89f3cbd4face105e672e2a7f78500236376fee491fb9bc1c09b39ff1",
+  "source_ahead_of_installed": false,
+  "files": [],
+  "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+  "installed_source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
   "shipping_version": null,
-  "next_version": "1.2.10 (requires an explicit version bump)",
-  "why": "The source digest differs from the digest the installed build reports. A packaged change is not in the installed binary until the next patch is built, installed and re-verified; a commit or a test run does not ship it."
+  "next_version": null,
+  "why": null
  },
- "next_execution_step": "Build the next patch release from HEAD, sign it with the production key and install it, because the installed build does not contain: apps/backend/app/compute/controller.py, apps/backend/app/compute/lease.py, apps/backend/app/compute/remote_runtime.py, apps/backend/app/compute/runpod_api.py, apps/backend/app/config.py, apps/backend/app/tools/local/provider.py, apps/backend/app/tools/local/scope.py, apps/backend/app/tools/local/task.py, apps/backend/app/tools/permissions.py, apps/backend/app/tools/search/chain.py, apps/backend/app/tools/tor/socks.py, apps/desktop/src-tauri/src/uia.ps1. Close or type the open criteria: A02, A03, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
+ "next_execution_step": "Close or type the open criteria: A02, A03, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }

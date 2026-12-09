@@ -50,3 +50,5 @@ apps/desktop/src-tauri/runtime/
 artifacts/private/
 
 artifacts/acceptance-127/updater-1.2.10/*.exe
+
+artifacts/acceptance-127/updater-1.2.10/download/
