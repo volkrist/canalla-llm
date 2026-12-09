@@ -19,15 +19,13 @@ import json
 import os
 import pathlib
 import subprocess
-import sys
 import threading
 import time
 from datetime import datetime, timezone
 
 import httpx
-
-import product_backend
 from evidence_scope import select_task
+from proc import pid_alive
 
 API = "http://127.0.0.1:8010"
 HERE = pathlib.Path(__file__).resolve().parent
@@ -112,15 +110,32 @@ def start_host() -> subprocess.Popen:
     return process
 
 
-def host_online(http: httpx.Client) -> bool:
+ONLINE = "online"
+OFFLINE = "offline"
+UNKNOWN = "unknown"
+HOST_NAME = "live-host-127"
+
+
+def host_state(http: httpx.Client) -> str:
+    """Three states, because a failed read is not proof that the host is gone.
+
+    Treating an exception as `False` let the harness "confirm" an offline host while the backend
+    was simply unreachable, and then it sent a paid prompt into an unproven precondition.
+    """
     try:
         rows = http.get("/tools/devices").json()
     except Exception:  # noqa: BLE001
-        return False
-    for row in rows if isinstance(rows, list) else []:
-        if not row.get("revoked_at") and row.get("online"):
-            return True
-    return False
+        return UNKNOWN
+    if not isinstance(rows, list):
+        return UNKNOWN
+    mine = [
+        row
+        for row in rows
+        if isinstance(row, dict) and row.get("display_name") == HOST_NAME and not row.get("revoked_at")
+    ]
+    if not mine:
+        return OFFLINE
+    return ONLINE if any(row.get("online") for row in mine) else OFFLINE
 
 
 def host_processes() -> list[int]:
@@ -149,17 +164,17 @@ def host_processes() -> list[int]:
 
 
 def stop_host(process: subprocess.Popen, seconds: float = 30) -> bool:
-    """Kill this repository's host and prove nothing is left to serve a tool."""
+    """Kill this repository's host and prove both the launcher and every worker are gone."""
     subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, check=False)
     deadline = time.time() + seconds
     while time.time() < deadline:
         pids = host_processes()
-        if not pids:
+        if not pids and not pid_alive(process.pid):
             return True
         for pid in pids:
             subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
         time.sleep(1)
-    return not host_processes()
+    return not host_processes() and not pid_alive(process.pid)
 
 
 def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
@@ -247,15 +262,18 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
         print(json.dumps({"stage": name, **detail}, ensure_ascii=False), flush=True)
 
     host = start_host()
-    online = False
+    state = UNKNOWN
     for _ in range(40):
-        if host_online(http):
-            online = True
+        state = host_state(http)
+        if state == ONLINE:
+            break
+        if state == OFFLINE:
             break
         time.sleep(2)
-    stage("host_online", online=online, pid=host.pid)
-    if not online:
+    stage("host_online", state=state, pid=host.pid)
+    if state != ONLINE:
         data["ok"] = False
+        data["precondition"] = f"host did not reach a confirmed ONLINE state (got {state})"
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
         return data
 
@@ -267,15 +285,25 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
     stage("host_killed", pid=host.pid, phase="before_prompt", host_processes_gone=killed)
     # The device row keeps a fresh heartbeat for a grace period. Sending the prompt inside that
     # window lets the backend hand the call to a host that is already dead, which is a race, not a
-    # proof. Wait until the product itself stops calling the device online.
+    # proof. Wait until the product itself reports OFFLINE; UNKNOWN never counts as proof.
+    state = UNKNOWN
     offline_after = None
     deadline = time.time() + 90
     while time.time() < deadline:
-        if not host_online(http):
+        state = host_state(http)
+        if state == OFFLINE:
             offline_after = round(time.time() - killed_at, 1)
             break
         time.sleep(2)
-    stage("host_offline", seconds_after_kill=offline_after, online=host_online(http))
+    stage("host_offline", seconds_after_kill=offline_after, state=state, processes_gone=killed)
+    if not killed or state != OFFLINE:
+        data["ok"] = False
+        data["precondition"] = (
+            f"host loss was not proved (processes_gone={killed}, state={state}); refusing to spend a "
+            "model turn on an invalid scenario"
+        )
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        return data
 
     run_started = now()
     chat = http.post("/chats", json={"title": HOST_PROMPT[:60]}).json()["id"]
@@ -338,13 +366,20 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
     )
 
     restarted = start_host()
-    online = False
+    state = UNKNOWN
     for _ in range(40):
-        if host_online(http):
-            online = True
+        state = host_state(http)
+        if state == ONLINE:
+            break
+        if state == OFFLINE:
             break
         time.sleep(2)
-    stage("host_restarted", online=online, pid=restarted.pid, seconds_offline=round(time.time() - killed_at, 1))
+    stage("host_restarted", state=state, pid=restarted.pid, seconds_offline=round(time.time() - killed_at, 1))
+    if state != ONLINE:
+        data["ok"] = False
+        data["precondition"] = f"restarted host never reached a confirmed ONLINE state (got {state})"
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        return data
 
     revived = False
     progressed = False

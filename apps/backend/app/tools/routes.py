@@ -683,6 +683,22 @@ def pair_device(body: PairRequest, user: User = Depends(current_user), db: Sessi
     )
     db.add(row)
     db.commit()
+    if body.previous_device_id:
+        # A re-pair is the same installation asking for a new credential, so open tasks that were
+        # bound to the old row belong to this host. Moving them here keeps automatic revive
+        # working without ever letting an unrelated device adopt someone else's task.
+        from .local import machine
+        from .models import LocalTask
+
+        for task in db.scalars(
+            select(LocalTask).where(
+                LocalTask.user_id == user.id,
+                LocalTask.device_id == body.previous_device_id,
+                LocalTask.status.notin_(machine.TERMINAL),
+            )
+        ):
+            task.device_id = row.id
+        db.commit()
     payload = public_device(row)
     payload["credential"] = credential
     return payload

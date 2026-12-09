@@ -1,0 +1,35 @@
+{
+ "started_at": "2026-12-09T12:31:02+00:00",
+ "api": "http://127.0.0.1:8011",
+ "provider": "mock",
+ "stages": [
+  {
+   "stage": "online",
+   "at": "2026-12-09T12:31:14+00:00",
+   "state": "online",
+   "seconds": 1.0,
+   "pid": 24500,
+   "host_processes": [
+    24500
+   ]
+  },
+  {
+   "stage": "offline",
+   "at": "2026-12-09T12:31:58+00:00",
+   "state": "offline",
+   "seconds": 42.2,
+   "processes_gone": true,
+   "remaining_processes": [],
+   "launcher_alive": false
+  },
+  {
+   "stage": "reonline",
+   "at": "2026-12-09T12:31:59+00:00",
+   "state": "online",
+   "seconds": 1.0,
+   "pid": 6228
+  }
+ ],
+ "ok": true,
+ "finished_at": "2026-12-09T12:32:01+00:00"
+}

@@ -74,13 +74,66 @@ def test_a_reachable_host_revives_the_same_task():
 def test_a_stale_device_does_not_revive_anything():
     with SessionLocal() as db:
         user = _user(db, "revive-stale@example.com")
-        _device(db, user, age_seconds=600)
-        task = _task(db, user, machine.WAITING_DEVICE)
+        device = _device(db, user, age_seconds=600)
+        task = _task(db, user, machine.WAITING_DEVICE, device_id=device.id)
         task_id = task.id
         assert revive_waiting_device(db) == []
 
     with SessionLocal() as db:
         assert db.get(LocalTask, task_id).status == machine.WAITING_DEVICE
+
+
+def test_another_online_device_does_not_revive_a_bound_task():
+    """The wait ends on the host that was actually running the task, not any device of the user."""
+    with SessionLocal() as db:
+        user = _user(db, "revive-other@example.com")
+        _device(db, user)  # online, but not this task's host
+        offline = _device(db, user, age_seconds=600)
+        task = _task(db, user, machine.WAITING_DEVICE, device_id=offline.id)
+        task_id = task.id
+        assert revive_waiting_device(db) == []
+
+    with SessionLocal() as db:
+        row = db.get(LocalTask, task_id)
+        assert row.status == machine.WAITING_DEVICE
+        assert row.device_id == offline.id
+
+
+def test_an_unbound_task_binds_to_the_live_device_on_revive():
+    with SessionLocal() as db:
+        user = _user(db, "revive-bind@example.com")
+        device = _device(db, user)
+        task = _task(db, user, machine.WAITING_DEVICE)
+        task_id = task.id
+        assert revive_waiting_device(db) == [task_id]
+
+    with SessionLocal() as db:
+        assert db.get(LocalTask, task_id).device_id == device.id
+
+
+def test_a_repair_moves_open_tasks_to_the_new_device():
+    """A deliberate re-pair is the same installation, so automatic revive keeps working."""
+    from app.tools.local.devices import PairRequest
+    from app.tools.routes import pair_device
+
+    with SessionLocal() as db:
+        user = _user(db, "repair@example.com")
+        old = _device(db, user, age_seconds=600)
+        task = _task(db, user, machine.WAITING_DEVICE, device_id=old.id)
+        task_id, old_id = task.id, old.id
+        new = pair_device(
+            PairRequest(display_name="same machine", previous_device_id=old_id), user, db
+        )
+        new_id = new["device_id"]
+
+    with SessionLocal() as db:
+        row = db.get(LocalTask, task_id)
+        assert row.device_id == new_id
+        assert db.get(PairedDevice, old_id).revoked_at
+        assert revive_waiting_device(db) == [task_id]
+
+    with SessionLocal() as db:
+        assert db.get(LocalTask, task_id).status == machine.READY
 
 
 def test_a_stopped_or_paused_task_is_not_revived_by_a_heartbeat():

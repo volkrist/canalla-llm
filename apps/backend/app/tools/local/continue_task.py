@@ -295,7 +295,8 @@ def revive_waiting_device(db) -> list[str]:
     unreachable, so the same heartbeat that proves reachability is what may end it. A task the
     owner stopped or paused is never revived here, and the same task id is kept.
     """
-    from .devices import active_device
+    from ..models import PairedDevice
+    from .devices import active_device, public_device
     from .journal import append_event
 
     revived: list[str] = []
@@ -303,7 +304,20 @@ def revive_waiting_device(db) -> list[str]:
     for row in rows:
         if row.stop_requested or row.pause_requested:
             continue
-        if active_device(db, row.user_id) is None:
+        # The heartbeat that ends the wait must come from the host this task was actually using.
+        # `active_device` returns the newest online device of the user, so another machine — or a
+        # freshly paired host — used to revive a task whose own workspace and permissions it never
+        # had. A task with no binding yet is bound to the live device here, once.
+        device = None
+        if row.device_id:
+            bound = db.get(PairedDevice, row.device_id)
+            if bound is not None and not bound.revoked_at and public_device(bound)["online"]:
+                device = bound
+        else:
+            device = active_device(db, row.user_id)
+            if device is not None:
+                row.device_id = device.id
+        if device is None:
             continue
         try:
             machine.transition(row, machine.RECOVERING)
@@ -314,6 +328,7 @@ def revive_waiting_device(db) -> list[str]:
         facts["auto_continue"] = True
         facts["task_continuation"] = True
         facts["resumed_by"] = "host_reconnected"
+        facts["resumed_device_id"] = device.id
         row.facts = facts
         row.last_error = None
         row.updated_at = now()
