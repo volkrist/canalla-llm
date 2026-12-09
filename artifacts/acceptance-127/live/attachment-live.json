@@ -1,0 +1,38 @@
+{
+ "at": "2026-12-09T04:34:39+00:00",
+ "criterion": "A23 attachment reading by the real model",
+ "model": "orcarouter-qwen38-27b-q5km",
+ "turns": [
+  {
+   "answer_file": "product-task-attach-txt.json",
+   "prompt": "What is the permitted pressure and the primary coolant for project HALCYON-7734? Answer only from the attached documents and name the file each fact came from.",
+   "files": "halcyon.txt",
+   "expected_facts": "permitted pressure 47.3 bar; primary coolant Marceline",
+   "answer": "According to the document **[D1]** (halcyon.txt):\n\n*   The permitted pressure is **47.3 bar**.\n*   The primary coolant is **Marceline**.",
+   "all_expected_facts_present": true,
+   "elapsed_seconds": 5.3,
+   "stream_status": 200
+  },
+  {
+   "answer_file": "product-task-attach-pdf.json",
+   "prompt": "From the attached documents only: what serial number and torque limit does the pump certificate state, and what reserved frequency does the internal memo state? Name the file for each fact.",
+   "files": "certificate.pdf + memo.docx",
+   "expected_facts": "serial PUMP-9K44; torque 812 Nm; reserved frequency 5.812 GHz",
+   "answer": "Based on the provided documents:\n\n*   **Serial Number:** `PUMP-9K44` [D1]\n*   **Torque Limit:** `812 Nm` [D1]\n    *   *Source File:* `certificate.pdf`\n*   **Reserved Frequency:** `5.812 GHz` [D2]\n    *   *Source File:* `memo.docx`",
+   "all_expected_facts_present": true,
+   "elapsed_seconds": 5.1,
+   "stream_status": 200
+  },
+  {
+   "answer_file": "product-task-attach-md.json",
+   "prompt": "From the attached documents only: what is the maximum operating temperature of vessel V-882, and on what date was its last ultrasonic test? Name the source file.",
+   "files": "vessel.md",
+   "expected_facts": "max operating temperature 611.4 K; last ultrasonic test 2027-03-19",
+   "answer": "Based on the provided documents:\n\n*   **Maximum operating temperature of vessel V-882:** 611.4 K\n*   **Date of last ultrasonic test:** 2027-03-19\n*   **Source file:** vessel.md [D1]",
+   "all_expected_facts_present": true,
+   "elapsed_seconds": 65.4,
+   "stream_status": 200
+  }
+ ],
+ "all_turns_passed": true
+}

@@ -1,0 +1,394 @@
+{
+ "at": "2026-12-09T04:34:39+00:00",
+ "chat_id": "ab2db18e-790b-4425-915f-1d9f631ab746",
+ "stream_status": 200,
+ "elapsed_seconds": 65.4,
+ "prompt": "From the attached documents only: what is the maximum operating temperature of vessel V-882, and on what date was its last ultrasonic test? Name the source file.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "4781603d-52f9-49cc-a99c-65704ea6f499",
+    "chat_id": "ab2db18e-790b-4425-915f-1d9f631ab746",
+    "role": "user",
+    "content": "From the attached documents only: what is the maximum operating temperature of vessel V-882, and on what date was its last ultrasonic test? Name the source file.",
+    "created_at": "2026-12-09T04:33:34.117861Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "38b746d8-78c3-4d42-8981-3939666a7778",
+    "chat_id": "ab2db18e-790b-4425-915f-1d9f631ab746",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-09T04:33:34.165339Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-09T04:33:34.165339Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "4781603d-52f9-49cc-a99c-65704ea6f499"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Based"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "on"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "provided"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "documents"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Maximum"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "operating"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "temperature"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "of"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "vessel"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "V"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "6"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "."
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "K"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Date"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "of"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "last"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ultr"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "asonic"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "test"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "0"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "0"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "3"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Source"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "file"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "vessel"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".md"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "38b746d8-78c3-4d42-8981-3939666a7778"
+  }
+ ],
+ "assistant_content": "Based on the provided documents:\n\n*   **Maximum operating temperature of vessel V-882:** 611.4 K\n*   **Date of last ultrasonic test:** 2027-03-19\n*   **Source file:** vessel.md [D1]",
+ "stream_text_tail": "event: meta\ndata: {\"user\": {\"id\": \"4781603d-52f9-49cc-a99c-65704ea6f499\", \"chat_id\": \"ab2db18e-790b-4425-915f-1d9f631ab746\", \"role\": \"user\", \"content\": \"From the attached documents only: what is the maximum operating temperature of vessel V-882, and on what date was its last ultrasonic test? Name the source file.\", \"created_at\": \"2026-12-09T04:33:34.117861Z\", \"status\": \"complete\", \"edited_at\": null, \"generation_started_at\": null, \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"assistant\": {\"id\": \"38b746d8-78c3-4d42-8981-3939666a7778\", \"chat_id\": \"ab2db18e-790b-4425-915f-1d9f631ab746\", \"role\": \"assistant\", \"content\": \"\", \"created_at\": \"2026-12-09T04:33:34.165339Z\", \"status\": \"generating\", \"edited_at\": null, \"generation_started_at\": \"2026-12-09T04:33:34.165339Z\", \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"replace_after_id\": \"4781603d-52f9-49cc-a99c-65704ea6f499\"}\nevent: delta\ndata: {\"content\": \"Based\"}\nevent: delta\ndata: {\"content\": \"on\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"provided\"}\nevent: delta\ndata: {\"content\": \"documents\"}\nevent: delta\ndata: {\"content\": \":\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"Maximum\"}\nevent: delta\ndata: {\"content\": \"operating\"}\nevent: delta\ndata: {\"content\": \"temperature\"}\nevent: delta\ndata: {\"content\": \"of\"}\nevent: delta\ndata: {\"content\": \"vessel\"}\nevent: delta\ndata: {\"content\": \"V\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"8\"}\nevent: delta\ndata: {\"content\": \"8\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \":**\"}\nevent: delta\ndata: {\"content\": \"6\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"K\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"Date\"}\nevent: delta\ndata: {\"content\": \"of\"}\nevent: delta\ndata: {\"content\": \"last\"}\nevent: delta\ndata: {\"content\": \"ultr\"}\nevent: delta\ndata: {\"content\": \"asonic\"}\nevent: delta\ndata: {\"content\": \"test\"}\nevent: delta\ndata: {\"content\": \":**\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \"0\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \"7\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"0\"}\nevent: delta\ndata: {\"content\": \"3\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"Source\"}\nevent: delta\ndata: {\"content\": \"file\"}\nevent: delta\ndata: {\"content\": \":**\"}\nevent: delta\ndata: {\"content\": \"vessel\"}\nevent: delta\ndata: {\"content\": \".md\"}\nevent: delta\ndata: {\"content\": \"[\"}\nevent: delta\ndata: {\"content\": \"D\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"]\"}\nevent: done\ndata: {\"message_id\": \"38b746d8-78c3-4d42-8981-3939666a7778\"}\n"
+}

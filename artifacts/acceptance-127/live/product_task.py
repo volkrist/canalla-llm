@@ -87,16 +87,25 @@ def main() -> int:
                 break
 
     # The task row is the product's own journal: plan, steps, tools and the final verdict.
+    # Only a task created by THIS prompt counts. A chat turn that needed no tools creates no
+    # LocalTask, and reporting an older task as this run's would be a false claim.
     latest = None
+    prefix = args.prompt.strip()[:60]
     deadline = time.time() + 120
     while time.time() < deadline:
         tasks = http.get("/tasks", params={"limit": 20}).json()
-        if tasks:
-            latest = tasks[0]
+        mine = [row for row in tasks if str(row.get("title") or "").startswith(prefix[:50])]
+        if mine:
+            latest = mine[0]
             if str(latest.get("status") or "").upper() in TERMINAL:
                 break
+        elif time.time() > deadline - 60:
+            break
         time.sleep(3)
     detail = http.get(f"/tasks/{latest['id']}", params={"include_events": "true"}).json() if latest else {}
+    messages = http.get(f"/chats/{chat_id}/messages").json()
+    assistant = [row for row in messages if row.get("role") == "assistant"]
+    assistant_content = assistant[-1]["content"] if assistant else ""
 
     out = {
         "at": now(),
@@ -114,6 +123,7 @@ def main() -> int:
             "events": (detail.get("events") or [])[:400],
         },
         "stream_events": events[:600],
+        "assistant_content": assistant_content,
         "stream_text_tail": text[-8000:],
     }
     target = Path(args.out)
