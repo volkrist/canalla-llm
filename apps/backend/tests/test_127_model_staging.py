@@ -93,6 +93,47 @@ def test_a_copy_records_full_and_sampled_digests(tmp_path: Path):
     assert manifest["bytes"] == len(payload)
     assert manifest["sha256"] == __import__("hashlib").sha256(payload).hexdigest()
     assert manifest["samples"] == runtime.sample_digest(str(destination), len(payload))["samples"]
+    assert manifest["source_samples"] == runtime.sample_digest(str(source), len(payload))["samples"]
+    assert manifest["source_size"] == len(payload)
+
+
+def test_a_changed_source_of_the_same_size_is_not_reused(tmp_path: Path):
+    payload = bytes(range(256)) * 64
+    source = tmp_path / "source.gguf"
+    source.write_bytes(payload)
+    destination = tmp_path / "copy.gguf"
+    runtime.copy_model(str(source), str(destination))
+    # Same length, different content in a sampled region.
+    changed = bytearray(payload)
+    changed[len(changed) // 2] ^= 0xFF
+    source.write_bytes(changed)
+    assert runtime.copy_model(str(source), str(destination))[0] == "copied"
+    assert destination.read_bytes() == bytes(changed)
+
+
+def test_a_local_copy_corrupted_outside_the_samples_is_not_reused(tmp_path: Path):
+    """The full sha256 of the local copy is checked, not only head/middle/tail."""
+    payload = bytes(range(256)) * 40000  # > 3 sample windows
+    source = tmp_path / "source.gguf"
+    source.write_bytes(payload)
+    destination = tmp_path / "copy.gguf"
+    runtime.copy_model(str(source), str(destination))
+    data = bytearray(destination.read_bytes())
+    offset = runtime.SAMPLE_CHUNK + 12345  # outside 0, middle and tail windows
+    data[offset] ^= 0xFF
+    destination.write_bytes(bytes(data))
+    assert runtime.copy_model(str(source), str(destination))[0] == "copied"
+    assert destination.read_bytes() == payload
+
+
+def test_a_source_with_a_different_mtime_is_not_reused(tmp_path: Path):
+    source = tmp_path / "source.gguf"
+    source.write_bytes(b"x" * 4096)
+    destination = tmp_path / "copy.gguf"
+    runtime.copy_model(str(source), str(destination))
+    stat = source.stat()
+    __import__("os").utime(source, (stat.st_atime + 60, stat.st_mtime + 60))
+    assert runtime.copy_model(str(source), str(destination))[0] == "copied"
 
 
 def test_copy_reports_insufficient_space_instead_of_failing(monkeypatch, tmp_path: Path):

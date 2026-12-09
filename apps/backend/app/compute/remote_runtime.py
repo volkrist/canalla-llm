@@ -180,18 +180,47 @@ def sample_digest(path: str, size: int) -> dict:
     return result
 
 
-def _manifest_matches(destination: str, source_size: int) -> bool:
+def _sha256_file(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(COPY_CHUNK), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _manifest_matches(destination: str, source: str, source_size: int) -> bool:
+    """Whether the local copy is provably the model the current source holds.
+
+    Three independent facts are required: the manifest names this size, the local copy's *full*
+    sha256 equals the digest computed while copying it, and the source still has the size, mtime
+    and head/middle/tail samples recorded at copy time. Size alone was never proof, and a stale
+    manifest produced from an arbitrary file was not either.
+    """
     try:
         manifest = json.loads(Path(destination + ".json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
     if int(manifest.get("bytes") or -1) != source_size:
         return False
+    if int(manifest.get("source_size") or -1) != source_size:
+        return False
+    expected = str(manifest.get("sha256") or "")
+    if len(expected) != 64:
+        return False
     try:
-        current = sample_digest(destination, source_size)
+        if _sha256_file(destination) != expected:
+            return False
     except OSError:
         return False
-    return current.get("samples") == manifest.get("samples")
+    recorded_mtime = manifest.get("source_mtime_ns")
+    try:
+        if recorded_mtime is not None and int(recorded_mtime) != int(os.stat(source).st_mtime_ns):
+            return False
+        if sample_digest(source, source_size).get("samples") != manifest.get("source_samples"):
+            return False
+    except OSError:
+        return False
+    return True
 
 
 def copy_model(source: str, destination: str, lease_check=None) -> tuple[str, float]:
@@ -206,7 +235,7 @@ def copy_model(source: str, destination: str, lease_check=None) -> tuple[str, fl
     if (
         os.path.isfile(destination)
         and os.path.getsize(destination) == source_size
-        and _manifest_matches(destination, source_size)
+        and _manifest_matches(destination, source, source_size)
     ):
         return "reuse", 0.0
     free = shutil.disk_usage(str(Path(destination).parent)).free
@@ -230,6 +259,10 @@ def copy_model(source: str, destination: str, lease_check=None) -> tuple[str, fl
             **sample_digest(destination, source_size),
             "sha256": digest.hexdigest(),
             "source": os.path.basename(source),
+            "source_size": source_size,
+            "source_sha256": digest.hexdigest(),
+            "source_mtime_ns": os.stat(source).st_mtime_ns,
+            "source_samples": sample_digest(source, source_size).get("samples"),
             "copied_at": int(started),
         }
         Path(destination + ".json").write_text(json.dumps(manifest), encoding="utf-8")
