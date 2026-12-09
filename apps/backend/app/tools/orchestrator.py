@@ -1960,4 +1960,10 @@ class ToolOrchestrator:
                 row = LocalTaskController()._row(db, context)
                 if row:
                     await context.emit("task", LocalTaskController().public(db, row))
+            if error.code == "host_offline":
+                # The host is gone: the task is parked and the loop must stop here. Waiting for the
+                # next iteration to re-read the task row only gives the model one more paid turn
+                # in which it can call the same failing tool again.
+                context.task_halt = "host_offline"
+                context.skip_final_stream = True
             return packed

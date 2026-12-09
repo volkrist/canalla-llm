@@ -287,12 +287,50 @@ async def finish_resumed_task(task_id: str, provider, history, context) -> str |
     return text
 
 
+def revive_waiting_device(db) -> list[str]:
+    """A host that is back means the wait is over; resume the same task, never a stopped one.
+
+    `WAITING_DEVICE` had no automatic exit at all: nothing observed the device heartbeat, so a task
+    stayed parked until the user pressed Continue by hand. The wait exists because the host was
+    unreachable, so the same heartbeat that proves reachability is what may end it. A task the
+    owner stopped or paused is never revived here, and the same task id is kept.
+    """
+    from .devices import active_device
+    from .journal import append_event
+
+    revived: list[str] = []
+    rows = db.scalars(select(LocalTask).where(LocalTask.status == machine.WAITING_DEVICE)).all()
+    for row in rows:
+        if row.stop_requested or row.pause_requested:
+            continue
+        if active_device(db, row.user_id) is None:
+            continue
+        try:
+            machine.transition(row, machine.RECOVERING)
+            machine.transition(row, machine.READY)
+        except Exception:  # noqa: BLE001 - an impossible state is left alone, not forced
+            continue
+        facts = dict(row.facts or {})
+        facts["auto_continue"] = True
+        facts["task_continuation"] = True
+        facts["resumed_by"] = "host_reconnected"
+        row.facts = facts
+        row.last_error = None
+        row.updated_at = now()
+        append_event(db, row.id, "RESUMED", {"auto": "host_reconnected"})
+        revived.append(row.id)
+    db.commit()
+    return revived
+
+
 async def continue_pending(orchestrator, provider, *, user_id=None, host_online=True, emit=None):
     from ...compute.demand import finish_simple_chat, provider_ready
     from . import machine
 
     if await provider_ready(provider):
         with SessionLocal() as db:
+            # A device that answers its heartbeat is the only proof the wait is over.
+            revive_waiting_device(db)
             query = select(LocalTask).where(LocalTask.status == machine.WAITING_LLM)
             if user_id:
                 query = query.where(LocalTask.user_id == user_id)

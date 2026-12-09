@@ -1505,12 +1505,22 @@ class LocalTaskController:
         db.commit()
 
     def waiting_device(self, db, context):
+        """Record that the task is waiting for its host, without raising on an awkward state.
+
+        This used a bare transition. When the task was PAUSED (or in another state without an
+        edge to WAITING_DEVICE) the transition raised `invalid_task_transition` *before* the event
+        was written, so the wait was invisible, the state did not change, and the orchestrator's
+        own `halt == host_offline` check never saw it. A real run then retried `read_file` every
+        13 seconds for eight minutes. Losing the host is a fact; recording it must never fail.
+        """
         row = self._row(db, context)
         if not row or row.status in machine.TERMINAL:
             return
-        machine.transition(row, machine.WAITING_DEVICE)
+        moved = self._observe_transition(db, row, machine.WAITING_DEVICE, reason="host_offline")
         row.last_error = "host_offline"
-        append_event(db, row.id, "WAITING_DEVICE", {})
+        # The wait is recorded in every case, with the state the task actually kept. A paused task
+        # stays paused; that is still a true "nothing can run until the host returns".
+        append_event(db, row.id, "WAITING_DEVICE", {"from": row.status, "moved": moved})
         row.updated_at = now()
         db.commit()
 

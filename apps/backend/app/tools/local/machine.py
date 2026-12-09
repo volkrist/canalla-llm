@@ -94,6 +94,10 @@ TRANSITIONS = {
         INTERRUPTED,
         WAITING_LLM,
         QUEUED,
+        # The host can disappear while the task is being planned, confirmed, or while it waits for
+        # another resource. Losing the device is a fact about every non-terminal state, and a
+        # refused transition used to raise out of the controller before the wait was even recorded.
+        WAITING_DEVICE,
     },
     READY: set(_WORK),
     INSPECTING: set(_WORK),
@@ -101,9 +105,29 @@ TRANSITIONS = {
     EXECUTING: set(_WORK),
     VERIFYING: set(_WORK),
     RETRYING: set(_WORK),
-    WAITING_CONFIRMATION: {EXECUTING, READY, PAUSED, STOPPING, STOPPED, FAILED, INTERRUPTED, VERIFYING},
+    WAITING_CONFIRMATION: {
+        EXECUTING,
+        READY,
+        PAUSED,
+        STOPPING,
+        STOPPED,
+        FAILED,
+        INTERRUPTED,
+        VERIFYING,
+        WAITING_DEVICE,
+    },
     WAITING_DEVICE: {RECOVERING, READY, EXECUTING, PAUSED, STOPPING, STOPPED, INTERRUPTED, FAILED},
-    WAITING_LLM: {RECOVERING, READY, EXECUTING, PAUSED, STOPPING, STOPPED, INTERRUPTED, FAILED},
+    WAITING_LLM: {
+        RECOVERING,
+        READY,
+        EXECUTING,
+        PAUSED,
+        STOPPING,
+        STOPPED,
+        INTERRUPTED,
+        FAILED,
+        WAITING_DEVICE,
+    },
     WAITING_WORKSPACE: {
         RECOVERING,
         READY,
@@ -113,6 +137,7 @@ TRANSITIONS = {
         STOPPED,
         FAILED,
         INTERRUPTED,
+        WAITING_DEVICE,
     },
     WAITING_USER: {
         READY,
@@ -122,6 +147,7 @@ TRANSITIONS = {
         STOPPED,
         FAILED,
         INTERRUPTED,
+        WAITING_DEVICE,
     },
     PAUSED: {READY, RECOVERING, STOPPING, STOPPED, FAILED, WAITING_WORKSPACE},
     STOPPING: {STOPPED, INTERRUPTED, FAILED},
@@ -141,7 +167,7 @@ TRANSITIONS = {
         PAUSED,
         STOPPING,
     },
-    CONFLICT: {RETRYING, EXECUTING, INSPECTING, FAILED, PAUSED, STOPPING, INTERRUPTED},
+    CONFLICT: {RETRYING, EXECUTING, INSPECTING, FAILED, PAUSED, STOPPING, INTERRUPTED, WAITING_DEVICE},
 }
 
 
