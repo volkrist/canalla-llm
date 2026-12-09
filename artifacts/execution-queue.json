@@ -2,7 +2,7 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "f9ce565b77e0c8516fe51d336bca0f1bf4bc4489",
+ "source_head": "ca4d3e36ad4d290114dabac43e11d3b5fcd2d0cc",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.9",
   "SOURCE_HEAD": "the commit above",
@@ -56,21 +56,23 @@
    "dependencies": [
     "A01"
    ],
-   "status": "PENDING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": null,
-   "evidence": [],
+   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "evidence": [
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
    "evidence_type": null,
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-09T10:28:29+00:00"
   },
   {
    "id": "A03",
@@ -80,7 +82,7 @@
    "dependencies": [
     "A04"
    ],
-   "status": "PENDING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -88,16 +90,17 @@
     "MODEL",
     "NETWORK"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-09T10:28:29+00:00"
   },
   {
    "id": "A04",
@@ -156,9 +159,9 @@
    "dependencies": [
     "A05"
    ],
-   "status": "VERIFIED",
+   "status": "TESTING",
    "implementation_status": "PENDING",
-   "verification_status": "VERIFIED",
+   "verification_status": "NOT_VERIFIED",
    "resources": [
     "NETWORK",
     "FREE"
@@ -167,14 +170,15 @@
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/tor-model-driven.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-    "artifacts/acceptance-127/live/tor-free-check.json"
+    "artifacts/acceptance-127/live/tor-free-check.json",
+    "artifacts/acceptance-127/live/tor-model-driven.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Model-driven over the product backend: the model chose tor_fetch and tor_browser; check.torproject.org returned IsTor true.",
-   "updated_at": "2026-12-09T06:26:05+00:00"
+   "next_execution_step": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced",
+   "updated_at": "2026-12-09T10:28:23+00:00"
   },
   {
    "id": "A07",
@@ -215,7 +219,7 @@
    "dependencies": [
     "A01"
    ],
-   "status": "PENDING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -223,16 +227,17 @@
     "MODEL",
     "NATIVE_HOST"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-09T10:28:30+00:00"
   },
   {
    "id": "A09",
@@ -267,23 +272,24 @@
    "dependencies": [
     "A02"
    ],
-   "status": "PENDING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-09T10:28:30+00:00"
   },
   {
    "id": "A11",
@@ -293,23 +299,24 @@
    "dependencies": [
     "A02"
    ],
-   "status": "PENDING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-09T10:28:30+00:00"
   },
   {
    "id": "A12",
@@ -498,9 +505,9 @@
    "requirement": "After an explicit category grant, ordinary actions in that area do not ask again.",
    "engineering_goal": "Categories persist across messages, chats, Desktop/backend restarts, Resume and revoke.",
    "dependencies": [],
-   "status": "VERIFIED",
+   "status": "TESTING",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "VERIFIED",
+   "verification_status": "NOT_VERIFIED",
    "resources": [
     "FREE"
    ],
@@ -508,14 +515,15 @@
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
     "apps/backend/tests/test_127_permissions.py",
-    "apps/backend/tests/test_127_unlimited_limits.py"
+    "apps/backend/tests/test_127_unlimited_limits.py",
+    "artifacts/acceptance-127/live/permissions-task-e2e.json"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Rule/category persistence, workspace binding, revoke, ask-vs-remember, host scope and the install category are covered by the real backend suite. Desktop restart walk belongs to installed acceptance A30.",
-   "updated_at": "2026-12-08T15:04:57+00:00"
+   "next_execution_step": "install category and stable workspace key fixed; restart and Resume persistence proof is pending",
+   "updated_at": "2026-12-09T10:28:24+00:00"
   },
   {
    "id": "A20",
@@ -551,7 +559,7 @@
    "dependencies": [
     "A02"
    ],
-   "status": "PENDING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -559,14 +567,16 @@
     "MODEL",
     "NETWORK"
    ],
-   "blocking_reason": null,
-   "evidence": [],
+   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "evidence": [
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
    "evidence_type": null,
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-09T10:28:31+00:00"
   },
   {
    "id": "A22",
@@ -600,9 +610,9 @@
    "dependencies": [
     "A22"
    ],
-   "status": "VERIFIED",
+   "status": "TESTING",
    "implementation_status": "PENDING",
-   "verification_status": "VERIFIED",
+   "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "MODEL",
@@ -610,14 +620,15 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/attachment-live.json"
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/attachment-live.json",
+    "artifacts/acceptance-127/live/attachment-live.json"
    ],
    "evidence_type": null,
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "TXT, MD, DOCX and PDF answered from unique document facts.",
-   "updated_at": "2026-12-09T06:26:06+00:00"
+   "next_execution_step": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending",
+   "updated_at": "2026-12-09T10:28:24+00:00"
   },
   {
    "id": "A24",
@@ -653,23 +664,24 @@
    "dependencies": [
     "A24"
    ],
-   "status": "PENDING",
+   "status": "BLOCKED_EXTERNAL",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "updated_at": "2026-12-09T10:28:31+00:00"
   },
   {
    "id": "A26",
@@ -677,9 +689,9 @@
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
    "engineering_goal": "Authenticated heartbeat, fail-closed lease, enforcement in every phase, provider-confirmed stop.",
    "dependencies": [],
-   "status": "VERIFIED",
+   "status": "TESTING",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "VERIFIED",
+   "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "NETWORK"
@@ -689,6 +701,7 @@
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/a26-watchdog.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
     "apps/backend/tests/test_127_lease_watchdog.py",
+    "artifacts/acceptance-127/live/a26-watchdog.json",
     "artifacts/acceptance-127/live/capacity-probe.json",
     "artifacts/acceptance-127/live/lease-live.json",
     "artifacts/finance-state.json"
@@ -697,8 +710,8 @@
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "Heartbeat stopped, runtime parked in 139 s, detached watchdog terminated the Pod, provider confirmed no Pods.",
-   "updated_at": "2026-12-09T06:26:06+00:00"
+   "next_execution_step": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)",
+   "updated_at": "2026-12-09T10:28:24+00:00"
   },
   {
    "id": "A27",
@@ -714,14 +727,15 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\backup-migration-evidence.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\backup-migration-evidence.json",
+    "artifacts/acceptance-127/install-1.2.11/install-result.json"
    ],
    "evidence_type": "UNIT",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PASS",
    "needs_regression": true,
-   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "pre-upgrade backup verified; user rows and device id preserved across the 1.2.11 install",
+   "updated_at": "2026-12-09T10:28:25+00:00"
   },
   {
    "id": "A28",
@@ -731,22 +745,23 @@
    "dependencies": [
     "A27"
    ],
-   "status": "VERIFIED",
+   "status": "TESTING",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "VERIFIED",
+   "verification_status": "NOT_VERIFIED",
    "resources": [
     "NATIVE_HOST"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json",
+    "artifacts/acceptance-127/rollback-point.json"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "Historical PASS kept; re-run only if its component changed.",
-   "updated_at": "2026-12-08T13:13:21+00:00"
+   "next_execution_step": "a rollback point exists; a restore rehearsal on 1.2.11 has not run",
+   "updated_at": "2026-12-09T10:28:25+00:00"
   },
   {
    "id": "A29",
@@ -791,14 +806,15 @@
    "blocking_reason": null,
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/install-1.2.10/install-result.json",
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json"
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
+    "artifacts/acceptance-127/install-1.2.11/install-result.json"
    ],
    "evidence_type": "PRODUCTION",
    "build_scope": "RELEASE_CANDIDATE",
    "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "1.2.10 installed over a verified backup; sidecar hash matches the build; health reports 1.2.10; 31 tables, device id and settings keys preserved.",
-   "updated_at": "2026-12-09T06:26:11+00:00"
+   "next_execution_step": "installed 1.2.11: health, installed Desktop and sidecar hashes equal the predicted build",
+   "updated_at": "2026-12-09T10:28:26+00:00"
   },
   {
    "id": "A31",
@@ -814,12 +830,13 @@
    "resources": [
     "NETWORK"
    ],
-   "blocking_reason": "EXTERNAL_ACCESS_BLOCKED: gateway feed 204 and downloads 404; no deployment access from this workspace. Signed GitHub release v1.2.10 published and verified.",
+   "blocking_reason": "Gateway /updates/latest returns 204 and /downloads/ 403 (probe 2026-12-09T10:29Z); no deploy authorization for a feed",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
     "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
     "artifacts/acceptance-127/live/updater-feed-1.2.9.json",
     "artifacts/acceptance-127/live/updater-feed.json",
+    "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
     "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json"
    ],
    "evidence_type": "PUBLICATION",
@@ -827,7 +844,7 @@
    "historical_verdict": "PARTIAL",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T06:26:22+00:00"
+   "updated_at": "2026-12-09T10:29:33+00:00"
   },
   {
    "id": "A32",
@@ -876,43 +893,41 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-09T06:26:22+00:00",
+ "updated_at": "2026-12-09T10:29:33+00:00",
  "resource_status": {
   "GPU": {
-   "state": "INTERMITTENT",
-   "balance_usd": "0.8700138202",
-   "balance_read_at": "2026-12-09T06:02:46+00:00",
+   "state": "NO_SELECTABLE_OFFER",
+   "balance_usd": "0.8118457841",
+   "balance_read_at": "2026-12-09T10:04:57+00:00",
    "pods_active": 0,
-   "read_at": "2026-12-09T03:04:10+00:00",
+   "read_at": "2026-12-09T10:10:12+00:00",
    "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
    "finance_evidence": "artifacts/finance-state.json",
    "summary": {
     "US-TX-3": {
-     "offers": 44,
-     "compatible": 19,
-     "within_price": 35,
-     "in_stock": 1,
-     "selectable": 1,
+     "offers": 46,
+     "compatible": 20,
+     "within_price": 36,
+     "in_stock": 0,
+     "selectable": 0,
      "reasons": {
-      "no_stock": 8,
+      "no_stock": 9,
       "cloud_policy_community_disabled": 13,
-      "price_limit": 9,
-      "insufficient_vram": 13,
-      "selectable": 1
+      "price_limit": 10,
+      "insufficient_vram": 14
      }
     },
     "US-MO-1": {
-     "offers": 44,
-     "compatible": 19,
-     "within_price": 35,
-     "in_stock": 3,
-     "selectable": 2,
+     "offers": 46,
+     "compatible": 20,
+     "within_price": 36,
+     "in_stock": 1,
+     "selectable": 0,
      "reasons": {
-      "selectable": 2,
+      "no_stock": 9,
       "cloud_policy_community_disabled": 13,
-      "no_stock": 7,
-      "price_limit": 9,
-      "insufficient_vram": 13
+      "price_limit": 10,
+      "insufficient_vram": 14
      }
     }
    },

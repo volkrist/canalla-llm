@@ -37,7 +37,7 @@ REPO = Path(__file__).resolve().parents[1]
 STATE = REPO / "artifacts" / "agent-state.json"
 HISTORY = REPO / "artifacts" / "history"
 FINANCE = REPO / "artifacts" / "finance-state.json"
-MANIFEST = REPO / "artifacts" / "acceptance-127" / "release-manifest-1.2.10.json"
+MANIFEST = None  # resolved to the newest release manifest inside build_state()
 GATE = REPO / "artifacts" / "acceptance-127" / "live" / "gate-current.json"
 
 
@@ -52,15 +52,12 @@ def newest(pattern: str, fallback: Path) -> Path:
     return candidates[-1] if candidates else fallback
 
 
-PUBLICATION = newest(
-    "artifacts/acceptance-127/live/publication-*.json",
-    REPO / "artifacts" / "acceptance-127" / "live" / "publication-1.2.9.json",
-)
 ROLLOUT = newest(
     "artifacts/acceptance-127/rollout-apply-*.json",
     REPO / "artifacts" / "acceptance-127" / "rollout-apply-1.2.9.json",
 )
 BASELINE = REPO / "artifacts" / "acceptance-127" / "production-baseline.json"
+UPDATER_PROBE = REPO / "artifacts" / "acceptance-127" / "live" / "updater-probe-1.2.11.json"
 
 CRITERIA_REQUIRED_KEYS = {
     "current_repository_head",
@@ -94,6 +91,56 @@ SOURCE_SKIP_DIRS = {
     "tests",
 }
 SOURCE_SKIP_SUFFIXES = (".pyc", ".pyo", ".db", ".db-wal", ".db-shm")
+
+
+# Defects that are true of the product itself, independent of any release artifact. They are stated
+# here so the state never reports "nothing open" merely because no publication record exists.
+KNOWN_DEFECTS = [
+    {
+        "id": "A26_WINDOWS_INDEPENDENCE",
+        "status": "OPEN",
+        "reason": (
+            "The detached watchdog runs on the same PC as the backend, so a power loss or a sleep "
+            "still leaves a Pod billing. The RunPod API exposes no terminate-after field and this "
+            "machine has no off-Windows controller, so independence from Windows is not proved."
+        ),
+    },
+    {
+        "id": "CAPACITY_BLOCKED",
+        "status": "BLOCKED_EXTERNAL",
+        "reason": (
+            "No compatible 48 GB+ GPU is in stock inside the authorised price ceiling; the only "
+            "available card is an H100 at $4.39/hour. Paid acceptance cannot start without "
+            "violating the capacity and money rules."
+        ),
+    },
+    {
+        "id": "UPDATER_FEED_NOT_DEPLOYED",
+        "status": "EXTERNAL_ACCESS_BLOCKED",
+        "reason": (
+            "The updater endpoint on the Gateway answers 204 for latest and 404 for downloads, so "
+            "an installed client cannot fetch 1.2.11 through the product updater."
+        ),
+    },
+    {
+        "id": "LIVE_MODEL_ACCEPTANCE_PENDING",
+        "status": "NOT_TESTED",
+        "reason": (
+            "The real-model acceptance for the three P0 fixes has not run on 1.2.11 because capacity "
+            "is unavailable; the deterministic and unit proofs are recorded but are not a substitute."
+        ),
+    },
+]
+
+
+def publication_for(version: str) -> Path:
+    """The publication record for *this* version, or an absent path.
+
+    Taking the newest `publication-*.json` made a fresh candidate inherit the previous release's
+    TAG_PUBLISHED and GITHUB_RELEASE_CREATED rows. A publication is a claim about a version, so the
+    filename must name it; anything else is treated as not published.
+    """
+    return REPO / "artifacts" / "acceptance-127" / "live" / f"publication-{version}.json"
 
 
 def current_source_digest() -> tuple[str, int]:
@@ -203,7 +250,7 @@ def pending_source_changes(
         "source_digest": source_digest or None,
         "installed_source_digest": installed_digest or None,
         "shipping_version": None,
-        "next_version": "1.2.10 (requires an explicit version bump)" if ahead else None,
+        "next_version": "a new patch release (requires an explicit version bump)" if ahead else None,
         "why": (
             "The source digest differs from the digest the installed build reports. A packaged "
             "change is not in the installed binary until the next patch is built, installed and "
@@ -238,9 +285,15 @@ def next_step(
 
 def build_state() -> dict[str, Any]:
     finance = load(FINANCE)
+    global MANIFEST
+    MANIFEST = newest(
+        "artifacts/acceptance-127/release-manifest-*.json",
+        REPO / "artifacts" / "acceptance-127" / "release-manifest-1.2.10.json",
+    )
     manifest = load(MANIFEST)
     gate = load(GATE)
-    publication = load(PUBLICATION)
+    publication_path = publication_for(str(manifest.get("version") or ""))
+    publication = load(publication_path)
     rollout = load(ROLLOUT)
     installed_exe, installed_sidecar = installed_paths()
 
@@ -339,7 +392,7 @@ def build_state() -> dict[str, Any]:
             "PUBLISHED_RELEASE": {
                 "tag": f"v{version}" if version and git("tag", "--list", f"v{version}") else None,
                 "assets_complete": publication_ok,
-                "source": str(PUBLICATION.relative_to(REPO)) if PUBLICATION.is_file() else None,
+                "source": str(publication_path.relative_to(REPO)) if publication_path.is_file() else None,
             },
         },
         "historical_release": {
@@ -403,16 +456,21 @@ def build_state() -> dict[str, Any]:
             "verdict": rollout.get("verdict"),
         },
         "publication_status": {
-            "source": str(PUBLICATION.relative_to(REPO)) if PUBLICATION.is_file() else None,
+            "source": str(publication_path.relative_to(REPO)) if publication_path.is_file() else None,
             "steps": publication_steps,
             "assets_complete": publication_ok,
-            "tag_exists": bool(git("tag", "--list", "v1.2.8")),
+            "tag_exists": bool(git("tag", "--list", f"v{version}")) if version else False,
             "note": None
-            if PUBLICATION.is_file()
+            if publication_path.is_file()
             else "no GitHub Release/asset verification artifact exists; a tag is not a publication",
         },
         "updater_status": {
-            "feed": (publication_steps.get("UPDATER_FEED_PUBLISHED") or {}).get("status") or "NOT_CHECKED",
+            "feed": (
+                (load(UPDATER_PROBE).get("feed") or {}).get("status_text")
+                or (publication_steps.get("UPDATER_FEED_PUBLISHED") or {}).get("status")
+                or "NOT_CHECKED"
+            ),
+            "probe": str(UPDATER_PROBE.relative_to(REPO)) if UPDATER_PROBE.is_file() else None,
             "key_id": "9B328EFF111D1FB2",
             "signature_required": True,
         },
@@ -422,7 +480,10 @@ def build_state() -> dict[str, Any]:
                 "status": defect["status"],
                 "reason": defect["reason"],
             }
-            for defect in (publication.get("open_defects") if isinstance(publication, dict) else None) or []
+            for defect in (
+                list(KNOWN_DEFECTS)
+                + list((publication.get("open_defects") if isinstance(publication, dict) else None) or [])
+            )
         ],
         "current_phase": "FINAL_COMPLETION" if (gate.get("highest_stage") or "NONE") != "FULL_ACCEPTANCE_VERIFIED" else "RELEASED_VERIFIED",
         "pending_source_changes": pending_source_changes(

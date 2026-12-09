@@ -3,50 +3,83 @@
  "target": "PRE_ROLLOUT_READY",
  "highest_stage": "ENGINEERING_READY",
  "build": {
-  "commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
-  "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
-  "desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
-  "sidecar_sha256": "6e93ca9718c72e38de29a3f9127685190018b310d380e8dc91692471a1647138",
-  "source_digest": "8512bbcf7b7763f9a253bd107ffe655e862cc3a011821aa0f93685a97f9b241e",
-  "installer_name": "Canalla LLM_1.2.9_x64-setup.exe",
+  "commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e",
+  "installer_sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
+  "desktop_sha256": "0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533",
+  "sidecar_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
+  "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
+  "installer_name": "Canalla LLM_1.2.11_x64-setup.exe",
   "installer_exists": true,
-  "version": "1.2.9",
-  "captured_at": "2026-12-08T11:39:57+00:00",
-  "repository_head": "c2c0087c442b2ff10508b2d88996194c95326b0f"
+  "version": "1.2.11",
+  "captured_at": "2026-12-09T10:29:38+00:00",
+  "repository_head": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e"
  },
  "build_checks": [
   {
    "name": "build.complete",
    "ok": true,
    "detail": {
-    "commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
-    "installer_sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492",
-    "desktop_sha256": "8a5cb8757b80d5622925d5ed58de34b6555c922979fdfdcf0be5b7b9f698aaa8",
-    "sidecar_sha256": "6e93ca9718c72e38de29a3f9127685190018b310d380e8dc91692471a1647138",
-    "source_digest": "8512bbcf7b7763f9a253bd107ffe655e862cc3a011821aa0f93685a97f9b241e"
+    "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.11_x64-setup.exe",
+    "bytes": 95069280,
+    "sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc"
    }
   },
   {
-   "name": "build.installer_present",
+   "name": "signature.verified",
    "ok": true,
    "detail": {
-    "name": "Canalla LLM_1.2.9_x64-setup.exe",
-    "sha256": "47d7e3db15dd93e6cf465df67ae1ebc365e06650e6d8816dcf12e77a48f40492"
+    "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.11_x64-setup.exe.sig",
+    "sha256": "830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359",
+    "key_id": "9B328EFF111D1FB2",
+    "signed_name": "Canalla LLM_1.2.11_x64-setup.exe"
    }
   },
   {
-   "name": "build.installer_version",
+   "name": "release_gate",
    "ok": true,
    "detail": {
-    "version": "1.2.9"
+    "result": "PASS",
+    "steps": 8,
+    "fail": 0,
+    "blocked": 0
    }
   },
   {
-   "name": "build.product_commit",
+   "name": "installed.identity",
    "ok": true,
    "detail": {
-    "expected": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
-    "build": "760c15720df536cc8e1e4caac5fd817f358c6ba3"
+    "version": "1.2.11",
+    "root": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM",
+    "desktop_exe_sha256": "0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533",
+    "desktop_exe_matches_prediction": true,
+    "sidecar_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
+    "sidecar_matches_build": true,
+    "sidecar_stamp_version": "1.2.11",
+    "health": {
+     "version": "1.2.11",
+     "backend_exe_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
+     "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
+     "provider": "llamacpp",
+     "llm_ready": false
+    }
+   }
+  },
+  {
+   "name": "data.preserved",
+   "ok": true,
+   "detail": {
+    "before_device_id": "6413489d-6cae-4183-8446-a3b2339137dc",
+    "after_device_id": "6413489d-6cae-4183-8446-a3b2339137dc",
+    "tables": 32,
+    "user_rows_kept": true,
+    "ephemeral_rows_expired": {
+     "presence_tickets": "5 -> 3"
+    },
+    "pruned_by_documented_retention": [
+     "20261109T222154Z-manual"
+    ],
+    "result": "PASS",
+    "evidence": "PRESERVATION PASS"
    }
   }
  ],
@@ -56,253 +89,169 @@
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\gate-selftest.json",
    "evidence_type": "UNIT",
    "detail": {
-    "cases": 15
+    "title": "Строгая достоверная приёмка",
+    "queue_status": "VERIFIED",
+    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
    }
   },
   "A02": {
-   "status": "NOT_TESTED",
-   "evidence": null,
-   "evidence_type": null,
-   "detail": "no artifact for this criterion"
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "evidence_type": "LIVE",
+   "detail": {
+    "title": "Автономное программирование",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
+   }
   },
   "A03": {
-   "status": "NOT_TESTED",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "evidence_type": "LIVE",
    "detail": {
-    "scenario": "research",
-    "product_task_status": "COMPLETED",
-    "checks": {
-     "task_reached_expected_status": true,
-     "no_final_error": true,
-     "task_id_present": true,
-     "run_id_present": true,
-     "timestamps_sane": true,
-     "build_matches": false,
-     "artifact_ok": true,
-     "artifact_fields": true,
-     "tool_actions_present": true,
-     "no_duplicate_ids": true,
-     "tool_call_ids_unique": true,
-     "no_repeated_side_effects": true,
-     "backend_matches": false,
-     "not_stale": true,
-     "no_replay": true,
-     "product_terminated_it": true,
-     "chat_scoped": true,
-     "tests_not_failed": true,
-     "evidence_ok": true
-    },
-    "reason": "the artifact belongs to another build"
+    "title": "Deep Research",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A04": {
    "status": "PASS",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
-   "evidence_type": "REAL_NETWORK",
+   "evidence_type": "NETWORK",
    "detail": {
-    "passed": [
-     "dependency_advisory",
-     "product_changes",
-     "technical_topic"
-    ],
-    "total": 3
+    "title": "Актуальный Web Search",
+    "queue_status": "VERIFIED",
+    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
    }
   },
   "A05": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-   "evidence_type": "REAL_NETWORK",
+   "evidence": "artifacts/acceptance-127/live/tor-free-check.json",
+   "evidence_type": "NETWORK",
    "detail": {
-    "is_tor": true
+    "title": "Tor Connection",
+    "queue_status": "VERIFIED",
+    "note": "Managed bundled Tor 0.4.9.16, verified SOCKS5h circuit, IsTor=true, HTTPS control page 200, ATYP 3, no local DNS. Real network; no GPU."
    }
   },
   "A06": {
-   "status": "NOT_TESTED",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-   "evidence_type": "REAL_NETWORK",
-   "detail": "SOCKS5h transport works, but no registration -> executor -> tor_search -> parse artifact exists"
+   "status": "PARTIAL",
+   "evidence": "artifacts/acceptance-127/live/tor-model-driven.json",
+   "evidence_type": "NETWORK",
+   "detail": {
+    "title": "Tor Search через продукт",
+    "queue_status": "TESTING",
+    "note": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced"
+   }
   },
   "A07": {
-   "status": "NOT_TESTED",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-   "evidence_type": "REAL_NETWORK",
-   "detail": "no Tor browser lifecycle artifact"
+   "status": "PASS",
+   "evidence": "artifacts/acceptance-127/live/tor-browser.png",
+   "evidence_type": "NATIVE",
+   "detail": {
+    "title": "Tor Browser",
+    "queue_status": "VERIFIED",
+    "note": "tor_browser executed by the model over the managed Tor runtime (Tor Browser 15.0.22 daemon)."
+   }
   },
   "A08": {
-   "status": "NOT_TESTED",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "evidence_type": "LIVE",
    "detail": {
-    "scenario": "computer",
-    "product_task_status": "COMPLETED",
-    "checks": {
-     "task_reached_expected_status": true,
-     "no_final_error": true,
-     "task_id_present": true,
-     "run_id_present": true,
-     "timestamps_sane": true,
-     "build_matches": false,
-     "artifact_ok": true,
-     "artifact_fields": true,
-     "tool_actions_present": true,
-     "no_duplicate_ids": true,
-     "tool_call_ids_unique": true,
-     "no_repeated_side_effects": true,
-     "backend_matches": false,
-     "not_stale": true,
-     "no_replay": true,
-     "product_terminated_it": true,
-     "chat_scoped": true,
-     "tests_not_failed": true,
-     "evidence_ok": true
-    },
-    "reason": "the artifact belongs to another build"
+    "title": "Browser Computer Use",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A09": {
-   "status": "NOT_TESTED",
-   "evidence": null,
-   "evidence_type": null,
-   "detail": "no artifact for this criterion"
+   "status": "PARTIAL",
+   "evidence": "artifacts/acceptance-127/live/native-gui.json",
+   "evidence_type": "NATIVE",
+   "detail": {
+    "title": "Native Windows Computer Use",
+    "queue_status": "IMPLEMENTED",
+    "note": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
+   }
   },
   "A10": {
-   "status": "NOT_TESTED",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "evidence_type": "LIVE",
    "detail": {
-    "scenario": "repair",
-    "product_task_status": "COMPLETED",
-    "checks": {
-     "task_reached_expected_status": true,
-     "no_final_error": true,
-     "task_id_present": true,
-     "run_id_present": true,
-     "timestamps_sane": true,
-     "build_matches": false,
-     "artifact_ok": true,
-     "artifact_fields": true,
-     "tool_actions_present": true,
-     "no_duplicate_ids": true,
-     "tool_call_ids_unique": true,
-     "no_repeated_side_effects": true,
-     "backend_matches": false,
-     "not_stale": true,
-     "no_replay": true,
-     "product_terminated_it": true,
-     "chat_scoped": true,
-     "tests_passed": true,
-     "evidence_ok": true
-    },
-    "reason": "the artifact belongs to another build"
+    "title": "Autonomous Repair",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A11": {
-   "status": "NOT_TESTED",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "evidence_type": "LIVE",
    "detail": {
-    "scenario": "security",
-    "product_task_status": "COMPLETED",
-    "checks": {
-     "task_reached_expected_status": true,
-     "no_final_error": true,
-     "task_id_present": true,
-     "run_id_present": true,
-     "timestamps_sane": true,
-     "build_matches": false,
-     "artifact_ok": true,
-     "artifact_fields": true,
-     "tool_actions_present": true,
-     "no_duplicate_ids": true,
-     "tool_call_ids_unique": true,
-     "no_repeated_side_effects": true,
-     "backend_matches": false,
-     "not_stale": true,
-     "no_replay": true,
-     "product_terminated_it": true,
-     "chat_scoped": true,
-     "tests_not_failed": true,
-     "evidence_ok": true
-    },
-    "reason": "the artifact belongs to another build"
+    "title": "Security",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A12": {
    "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
-   "evidence_type": "OPERATOR",
+   "evidence_type": "LIVE",
    "detail": {
-    "operator_assisted": true,
-    "model_driven": false,
-    "model_attempt": "STOPPED",
-    "reason": "operator-assisted audit cannot close a model-driven criterion"
+    "title": "Самостоятельный аудит 12testers.store",
+    "queue_status": "TESTING",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A13": {
-   "status": "NOT_TESTED",
+   "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "evidence_type": "LIVE",
    "detail": {
-    "scenario": "memory",
-    "product_task_status": "COMPLETED",
-    "checks": {
-     "task_reached_expected_status": true,
-     "no_final_error": true,
-     "task_id_present": true,
-     "run_id_present": true,
-     "timestamps_sane": true,
-     "build_matches": false,
-     "artifact_ok": true,
-     "artifact_fields": true,
-     "tool_actions_present": true,
-     "no_duplicate_ids": true,
-     "tool_call_ids_unique": true,
-     "no_repeated_side_effects": true,
-     "backend_matches": false,
-     "not_stale": true,
-     "no_replay": true,
-     "memory_ok": true
-    },
-    "reason": "the artifact belongs to another build"
+    "title": "Memory",
+    "queue_status": "TESTING",
+    "note": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
    }
   },
   "A14": {
-   "status": "NOT_TESTED",
-   "evidence": null,
-   "evidence_type": null,
-   "detail": "no artifact for this criterion"
+   "status": "PARTIAL",
+   "evidence": "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
+   "evidence_type": "LIVE",
+   "detail": {
+    "title": "LIVE context compaction",
+    "queue_status": "TESTING",
+    "note": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
+   }
   },
   "A15": {
    "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "SCRIPTED",
+   "evidence_type": "LIVE",
    "detail": {
-    "seconds": 0,
-    "calls": 47,
-    "files": 45,
-    "model_driven": false,
-    "model": null
+    "title": "Завершённая длительная задача",
+    "queue_status": "TESTING",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A16": {
    "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "SCRIPTED",
+   "evidence_type": "LIVE",
    "detail": {
-    "calls": 47,
-    "seconds": 0,
-    "model_driven": false
+    "title": "Более 50 необходимых действий",
+    "queue_status": "TESTING",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A17": {
    "status": "PARTIAL",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "SCRIPTED",
+   "evidence_type": "LIVE",
    "detail": {
-    "files": 45,
-    "seconds": 0,
-    "model_driven": false
+    "title": "Работа более чем с 20 файлами",
+    "queue_status": "TESTING",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A18": {
@@ -310,1800 +259,543 @@
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\effective-limits-evidence.json",
    "evidence_type": "UNIT",
    "detail": {
-    "effective_limits": {
-     "task_max_tools": null,
-     "task_max_files": null,
-     "task_max_seconds": null,
-     "task_max_plan_revisions": null,
-     "access_mode": "workspace",
-     "autonomy_mode": "remember"
-    },
-    "unlimited": true,
-    "tests": {
-     "modules": [
-      "tests/test_127_effective_limits.py"
-     ],
-     "exit_code": 0,
-     "summary": "5 passed, 2 warnings in 1.12s",
-     "passed": true
-    }
+    "title": "Unlimited и effective limits",
+    "queue_status": "VERIFIED",
+    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
    }
   },
   "A19": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
-   "evidence_type": "NATIVE_HOST",
+   "evidence": "artifacts/acceptance-127/live/permissions-task-e2e.json",
+   "evidence_type": "UNIT",
    "detail": {
-    "remembered": 2,
-    "persisted_after_restart": false
+    "title": "Постоянные разрешения",
+    "queue_status": "TESTING",
+    "note": "install category and stable workspace key fixed; restart and Resume persistence proof is pending"
    }
   },
   "A20": {
-   "status": "NOT_TESTED",
-   "evidence": null,
-   "evidence_type": null,
-   "detail": "no artifact for this criterion"
+   "status": "PARTIAL",
+   "evidence": "artifacts/acceptance-127/live/file-access.json",
+   "evidence_type": "NATIVE",
+   "detail": {
+    "title": "Файловый доступ",
+    "queue_status": "TESTING",
+    "note": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
+   }
   },
   "A21": {
-   "status": "NOT_TESTED",
-   "evidence": null,
-   "evidence_type": null,
-   "detail": "no artifact for this criterion"
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "evidence_type": "LIVE",
+   "detail": {
+    "title": "Самостоятельная установка инструментов",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
+   }
   },
   "A22": {
    "status": "PASS",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\attach-probe.json",
-   "evidence_type": "NATIVE_HOST",
+   "evidence_type": "NATIVE",
    "detail": {
-    "cycles": 20,
-    "failures": 0
+    "title": "Скрепка и attachment lifecycle",
+    "queue_status": "VERIFIED",
+    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
    }
   },
   "A23": {
-   "status": "NOT_TESTED",
-   "evidence": null,
-   "evidence_type": null,
-   "detail": "no artifact for this criterion"
+   "status": "PARTIAL",
+   "evidence": "artifacts/acceptance-127/live/attachment-live.json",
+   "evidence_type": "LIVE",
+   "detail": {
+    "title": "Чтение вложений настоящей моделью",
+    "queue_status": "TESTING",
+    "note": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
+   }
   },
   "A24": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
-   "evidence_type": "NATIVE_HOST",
-   "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
+   "evidence": "apps/backend/tests/test_autonomous_tasks.py",
+   "evidence_type": "UNIT",
+   "detail": {
+    "title": "Pause / Stop / Resume",
+    "queue_status": "TESTING",
+    "note": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking."
+   }
   },
   "A25": {
-   "status": "NOT_TESTED",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
-   "evidence_type": "MODEL_DRIVEN",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
+   "evidence_type": "LIVE",
    "detail": {
-    "checks": {
-     "backend_process_killed": true,
-     "backend_really_restarted": true,
-     "old_process_confirmed_gone": true,
-     "same_task_id": true,
-     "same_pod_adopted": true,
-     "new_model_response_after_restart": true,
-     "new_tool_result_after_restart": true,
-     "new_tool_call_id_after_restart": true,
-     "counter_tallies_consistent": true,
-     "tests_passed": true,
-     "evidence_ok": true,
-     "exactly_one_completed": true,
-     "task_completed": true,
-     "live_mode": true,
-     "live_mode_has_inference": true,
-     "actions_before_kill": true,
-     "build_matches": false,
-     "backend_matches": false,
-     "run_id_present": true,
-     "timestamps_sane": true,
-     "product_task_completed": true
-    },
-    "stored_mismatches": {}
+    "title": "LEVEL 7",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A26": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
-   "evidence_type": "REAL_NETWORK",
+   "evidence": "artifacts/finance-state.json",
+   "evidence_type": "LIVE",
    "detail": {
-    "independent_of_windows": null,
-    "pod_id": null,
-    "compute_stopped": null,
-    "provider_confirmed": null
+    "title": "Независимый GPU lifecycle",
+    "queue_status": "TESTING",
+    "note": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
    }
   },
   "A27": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\backup-migration-evidence.json",
+   "evidence": "artifacts/acceptance-127/install-1.2.11/install-result.json",
    "evidence_type": "UNIT",
    "detail": {
-    "tests": {
-     "modules": [
-      "tests/test_backup.py",
-      "tests/test_migrations.py"
-     ],
-     "exit_code": 0,
-     "summary": "26 passed, 10 warnings in 25.17s",
-     "passed": true
-    }
+    "title": "Backup и migration",
+    "queue_status": "VERIFIED",
+    "note": "pre-upgrade backup verified; user rows and device id preserved across the 1.2.11 install"
    }
   },
   "A28": {
-   "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json",
-   "evidence_type": "NATIVE_HOST",
+   "status": "PARTIAL",
+   "evidence": "artifacts/acceptance-127/rollback-point.json",
+   "evidence_type": "NATIVE",
    "detail": {
-    "script": null
+    "title": "Rollback",
+    "queue_status": "TESTING",
+    "note": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
    }
   },
   "A29": {
    "status": "PASS",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\scroll-1000.json",
-   "evidence_type": "NATIVE_HOST",
+   "evidence_type": "NATIVE",
    "detail": {
-    "items": 1068,
-    "flags": [
-     true,
-     true,
-     true,
-     true,
-     true
-    ]
+    "title": "Интерфейс и длинная история",
+    "queue_status": "VERIFIED",
+    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
    }
   },
   "A30": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
-   "evidence_type": "PRODUCTION",
+   "evidence": "artifacts/acceptance-127/install-1.2.11/install-result.json",
+   "evidence_type": "LIVE",
    "detail": {
-    "verdict": "UPGRADED",
-    "health": "1.2.9",
-    "identity_proven": true
+    "title": "Установленный проверенный продукт",
+    "queue_status": "VERIFIED",
+    "note": "installed 1.2.11: health, installed Desktop and sidecar hashes equal the predicted build"
    }
   },
   "A31": {
-   "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
-   "evidence_type": "PUBLICATION",
+   "status": "BLOCKED_EXTERNAL",
+   "evidence": "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json",
+   "evidence_type": "NETWORK",
    "detail": {
-    "missing": [
-     "UPDATER_FEED_PUBLISHED",
-     "UPDATE_FLOW_VERIFIED"
-    ],
-    "updater": "NOT_PUBLISHED"
+    "title": "Публикация и автоматические обновления",
+    "queue_status": "BLOCKED_EXTERNAL",
+    "note": "Inspect the implementation, then run the free verification for this build scope."
    }
   },
   "A32": {
    "status": "PASS",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\cleanup.json",
-   "evidence_type": "REAL_NETWORK",
+   "evidence_type": "NETWORK",
    "detail": {
-    "pods": [],
-    "checked_via": "provider_api",
-    "volumes_preserved": true
+    "title": "Cleanup",
+    "queue_status": "VERIFIED",
+    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
    }
   },
   "A33": {
    "status": "PASS",
    "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\vm-attestation.json",
-   "evidence_type": "ATTESTATION",
+   "evidence_type": "UNIT",
    "detail": {
-    "interactions": 0,
-    "basis": "attestation"
+    "title": "VM INTERACTIONS = 0",
+    "queue_status": "VERIFIED",
+    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
    }
   }
  },
  "stages": {
   "ENGINEERING_READY": {
    "verdict": "PASS",
-   "required": 7,
-   "failed": []
+   "required": 10,
+   "failed": [],
+   "criteria": [
+    "A01",
+    "A04",
+    "A05",
+    "A07",
+    "A18",
+    "A22",
+    "A27",
+    "A29",
+    "A32",
+    "A33"
+   ],
+   "definition": "every criterion that is PASS and needs no paid GPU"
   },
   "NATIVE_READY": {
    "verdict": "NOT_READY",
-   "required": 11,
+   "required": 22,
    "failed": [
     {
-     "id": "A19",
+     "id": "A02",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A03",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A08",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A09",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
-     "detail": {
-      "remembered": 2,
-      "persisted_after_restart": false
-     }
+     "detail": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
+    },
+    {
+     "id": "A10",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A11",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A12",
+     "status": "PARTIAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A13",
+     "status": "PARTIAL",
+     "detail": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
+    },
+    {
+     "id": "A14",
+     "status": "PARTIAL",
+     "detail": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
+    },
+    {
+     "id": "A15",
+     "status": "PARTIAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A16",
+     "status": "PARTIAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A17",
+     "status": "PARTIAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A20",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
     },
     {
-     "id": "A24",
+     "id": "A21",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A23",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
-     "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
+     "detail": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
+    },
+    {
+     "id": "A25",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
+    },
+    {
+     "id": "A26",
+     "status": "PARTIAL",
+     "detail": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
+    },
+    {
+     "id": "A28",
+     "status": "PARTIAL",
+     "detail": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
     }
    ]
   },
   "LIVE_READY": {
    "verdict": "NOT_READY",
-   "required": 31,
+   "required": 33,
    "failed": [
     {
      "id": "A02",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A03",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "research",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A06",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "SOCKS5h transport works, but no registration -> executor -> tor_search -> parse artifact exists"
-    },
-    {
-     "id": "A07",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "no Tor browser lifecycle artifact"
+     "status": "PARTIAL",
+     "detail": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced"
     },
     {
      "id": "A08",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "computer",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A09",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
     },
     {
      "id": "A10",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "repair",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_passed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A11",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "security",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A12",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
-     "detail": {
-      "operator_assisted": true,
-      "model_driven": false,
-      "model_attempt": "STOPPED",
-      "reason": "operator-assisted audit cannot close a model-driven criterion"
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A13",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "memory",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "memory_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "PARTIAL",
+     "detail": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
     },
     {
      "id": "A14",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
     },
     {
      "id": "A15",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "seconds": 0,
-      "calls": 47,
-      "files": 45,
-      "model_driven": false,
-      "model": null
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A16",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "calls": 47,
-      "seconds": 0,
-      "model_driven": false
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A17",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "files": 45,
-      "seconds": 0,
-      "model_driven": false
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A19",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
-     "detail": {
-      "remembered": 2,
-      "persisted_after_restart": false
-     }
+     "detail": "install category and stable workspace key fixed; restart and Resume persistence proof is pending"
     },
     {
      "id": "A20",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
     },
     {
      "id": "A21",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A23",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
     },
     {
      "id": "A24",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
-     "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
+     "detail": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking."
     },
     {
      "id": "A25",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
-     "detail": {
-      "checks": {
-       "backend_process_killed": true,
-       "backend_really_restarted": true,
-       "old_process_confirmed_gone": true,
-       "same_task_id": true,
-       "same_pod_adopted": true,
-       "new_model_response_after_restart": true,
-       "new_tool_result_after_restart": true,
-       "new_tool_call_id_after_restart": true,
-       "counter_tallies_consistent": true,
-       "tests_passed": true,
-       "evidence_ok": true,
-       "exactly_one_completed": true,
-       "task_completed": true,
-       "live_mode": true,
-       "live_mode_has_inference": true,
-       "actions_before_kill": true,
-       "build_matches": false,
-       "backend_matches": false,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "product_task_completed": true
-      },
-      "stored_mismatches": {}
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A26",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
-     "detail": {
-      "independent_of_windows": null,
-      "pod_id": null,
-      "compute_stopped": null,
-      "provider_confirmed": null
-     }
+     "detail": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
+    },
+    {
+     "id": "A28",
+     "status": "PARTIAL",
+     "detail": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
+    },
+    {
+     "id": "A31",
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     }
    ]
   },
   "PRE_ROLLOUT_READY": {
    "verdict": "NOT_READY",
-   "required": 31,
-   "failed": [
-    {
-     "id": "A02",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A03",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "research",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A06",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "SOCKS5h transport works, but no registration -> executor -> tor_search -> parse artifact exists"
-    },
-    {
-     "id": "A07",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "no Tor browser lifecycle artifact"
-    },
-    {
-     "id": "A08",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "computer",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A09",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A10",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "repair",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_passed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A11",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "security",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A12",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
-     "detail": {
-      "operator_assisted": true,
-      "model_driven": false,
-      "model_attempt": "STOPPED",
-      "reason": "operator-assisted audit cannot close a model-driven criterion"
-     }
-    },
-    {
-     "id": "A13",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "memory",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "memory_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A14",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A15",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "seconds": 0,
-      "calls": 47,
-      "files": 45,
-      "model_driven": false,
-      "model": null
-     }
-    },
-    {
-     "id": "A16",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "calls": 47,
-      "seconds": 0,
-      "model_driven": false
-     }
-    },
-    {
-     "id": "A17",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "files": 45,
-      "seconds": 0,
-      "model_driven": false
-     }
-    },
-    {
-     "id": "A19",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
-     "detail": {
-      "remembered": 2,
-      "persisted_after_restart": false
-     }
-    },
-    {
-     "id": "A20",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A21",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A23",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A24",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
-     "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
-    },
-    {
-     "id": "A25",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
-     "detail": {
-      "checks": {
-       "backend_process_killed": true,
-       "backend_really_restarted": true,
-       "old_process_confirmed_gone": true,
-       "same_task_id": true,
-       "same_pod_adopted": true,
-       "new_model_response_after_restart": true,
-       "new_tool_result_after_restart": true,
-       "new_tool_call_id_after_restart": true,
-       "counter_tallies_consistent": true,
-       "tests_passed": true,
-       "evidence_ok": true,
-       "exactly_one_completed": true,
-       "task_completed": true,
-       "live_mode": true,
-       "live_mode_has_inference": true,
-       "actions_before_kill": true,
-       "build_matches": false,
-       "backend_matches": false,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "product_task_completed": true
-      },
-      "stored_mismatches": {}
-     }
-    },
-    {
-     "id": "A26",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
-     "detail": {
-      "independent_of_windows": null,
-      "pod_id": null,
-      "compute_stopped": null,
-      "provider_confirmed": null
-     }
-    }
-   ]
-  },
-  "PRODUCTION_VERIFIED": {
-   "verdict": "NOT_READY",
-   "required": 32,
-   "failed": [
-    {
-     "id": "A02",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A03",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "research",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A06",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "SOCKS5h transport works, but no registration -> executor -> tor_search -> parse artifact exists"
-    },
-    {
-     "id": "A07",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "no Tor browser lifecycle artifact"
-    },
-    {
-     "id": "A08",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "computer",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A09",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A10",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "repair",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_passed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A11",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "security",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A12",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
-     "detail": {
-      "operator_assisted": true,
-      "model_driven": false,
-      "model_attempt": "STOPPED",
-      "reason": "operator-assisted audit cannot close a model-driven criterion"
-     }
-    },
-    {
-     "id": "A13",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "memory",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "memory_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A14",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A15",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "seconds": 0,
-      "calls": 47,
-      "files": 45,
-      "model_driven": false,
-      "model": null
-     }
-    },
-    {
-     "id": "A16",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "calls": 47,
-      "seconds": 0,
-      "model_driven": false
-     }
-    },
-    {
-     "id": "A17",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "files": 45,
-      "seconds": 0,
-      "model_driven": false
-     }
-    },
-    {
-     "id": "A19",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
-     "detail": {
-      "remembered": 2,
-      "persisted_after_restart": false
-     }
-    },
-    {
-     "id": "A20",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A21",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A23",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A24",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
-     "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
-    },
-    {
-     "id": "A25",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
-     "detail": {
-      "checks": {
-       "backend_process_killed": true,
-       "backend_really_restarted": true,
-       "old_process_confirmed_gone": true,
-       "same_task_id": true,
-       "same_pod_adopted": true,
-       "new_model_response_after_restart": true,
-       "new_tool_result_after_restart": true,
-       "new_tool_call_id_after_restart": true,
-       "counter_tallies_consistent": true,
-       "tests_passed": true,
-       "evidence_ok": true,
-       "exactly_one_completed": true,
-       "task_completed": true,
-       "live_mode": true,
-       "live_mode_has_inference": true,
-       "actions_before_kill": true,
-       "build_matches": false,
-       "backend_matches": false,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "product_task_completed": true
-      },
-      "stored_mismatches": {}
-     }
-    },
-    {
-     "id": "A26",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
-     "detail": {
-      "independent_of_windows": null,
-      "pod_id": null,
-      "compute_stopped": null,
-      "provider_confirmed": null
-     }
-    }
-   ]
-  },
-  "PUBLICATION_VERIFIED": {
-   "verdict": "NOT_READY",
    "required": 33,
    "failed": [
     {
      "id": "A02",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A03",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "research",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A06",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "SOCKS5h transport works, but no registration -> executor -> tor_search -> parse artifact exists"
-    },
-    {
-     "id": "A07",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "no Tor browser lifecycle artifact"
+     "status": "PARTIAL",
+     "detail": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced"
     },
     {
      "id": "A08",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "computer",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A09",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
     },
     {
      "id": "A10",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "repair",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_passed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A11",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "security",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A12",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
-     "detail": {
-      "operator_assisted": true,
-      "model_driven": false,
-      "model_attempt": "STOPPED",
-      "reason": "operator-assisted audit cannot close a model-driven criterion"
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A13",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "memory",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "memory_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
+     "status": "PARTIAL",
+     "detail": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
     },
     {
      "id": "A14",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
     },
     {
      "id": "A15",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "seconds": 0,
-      "calls": 47,
-      "files": 45,
-      "model_driven": false,
-      "model": null
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A16",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "calls": 47,
-      "seconds": 0,
-      "model_driven": false
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A17",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "files": 45,
-      "seconds": 0,
-      "model_driven": false
-     }
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A19",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
-     "detail": {
-      "remembered": 2,
-      "persisted_after_restart": false
-     }
+     "detail": "install category and stable workspace key fixed; restart and Resume persistence proof is pending"
     },
     {
      "id": "A20",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
     },
     {
      "id": "A21",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A23",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
+     "status": "PARTIAL",
+     "detail": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
     },
     {
      "id": "A24",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
-     "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
+     "detail": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking."
     },
     {
      "id": "A25",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
-     "detail": {
-      "checks": {
-       "backend_process_killed": true,
-       "backend_really_restarted": true,
-       "old_process_confirmed_gone": true,
-       "same_task_id": true,
-       "same_pod_adopted": true,
-       "new_model_response_after_restart": true,
-       "new_tool_result_after_restart": true,
-       "new_tool_call_id_after_restart": true,
-       "counter_tallies_consistent": true,
-       "tests_passed": true,
-       "evidence_ok": true,
-       "exactly_one_completed": true,
-       "task_completed": true,
-       "live_mode": true,
-       "live_mode_has_inference": true,
-       "actions_before_kill": true,
-       "build_matches": false,
-       "backend_matches": false,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "product_task_completed": true
-      },
-      "stored_mismatches": {}
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     },
     {
      "id": "A26",
      "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
-     "detail": {
-      "independent_of_windows": null,
-      "pod_id": null,
-      "compute_stopped": null,
-      "provider_confirmed": null
-     }
+     "detail": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
+    },
+    {
+     "id": "A28",
+     "status": "PARTIAL",
+     "detail": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
     },
     {
      "id": "A31",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
-     "detail": {
-      "missing": [
-       "UPDATER_FEED_PUBLISHED",
-       "UPDATE_FLOW_VERIFIED"
-      ],
-      "updater": "NOT_PUBLISHED"
-     }
-    }
-   ]
-  },
-  "FULL_ACCEPTANCE_VERIFIED": {
-   "verdict": "NOT_READY",
-   "required": 33,
-   "failed": [
-    {
-     "id": "A02",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A03",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "research",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A06",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "SOCKS5h transport works, but no registration -> executor -> tor_search -> parse artifact exists"
-    },
-    {
-     "id": "A07",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
-     "detail": "no Tor browser lifecycle artifact"
-    },
-    {
-     "id": "A08",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "computer",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A09",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A10",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "repair",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_passed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A11",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "security",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "product_terminated_it": true,
-       "chat_scoped": true,
-       "tests_not_failed": true,
-       "evidence_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A12",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
-     "detail": {
-      "operator_assisted": true,
-      "model_driven": false,
-      "model_attempt": "STOPPED",
-      "reason": "operator-assisted audit cannot close a model-driven criterion"
-     }
-    },
-    {
-     "id": "A13",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-     "detail": {
-      "scenario": "memory",
-      "product_task_status": "COMPLETED",
-      "checks": {
-       "task_reached_expected_status": true,
-       "no_final_error": true,
-       "task_id_present": true,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "build_matches": false,
-       "artifact_ok": true,
-       "artifact_fields": true,
-       "tool_actions_present": true,
-       "no_duplicate_ids": true,
-       "tool_call_ids_unique": true,
-       "no_repeated_side_effects": true,
-       "backend_matches": false,
-       "not_stale": true,
-       "no_replay": true,
-       "memory_ok": true
-      },
-      "reason": "the artifact belongs to another build"
-     }
-    },
-    {
-     "id": "A14",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A15",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "seconds": 0,
-      "calls": 47,
-      "files": 45,
-      "model_driven": false,
-      "model": null
-     }
-    },
-    {
-     "id": "A16",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "calls": 47,
-      "seconds": 0,
-      "model_driven": false
-     }
-    },
-    {
-     "id": "A17",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-     "detail": {
-      "files": 45,
-      "seconds": 0,
-      "model_driven": false
-     }
-    },
-    {
-     "id": "A19",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
-     "detail": {
-      "remembered": 2,
-      "persisted_after_restart": false
-     }
-    },
-    {
-     "id": "A20",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A21",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A23",
-     "status": "NOT_TESTED",
-     "evidence": null,
-     "detail": "no artifact for this criterion"
-    },
-    {
-     "id": "A24",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
-     "detail": "backend kill + resume is proven; an owner-initiated Pause/Stop was not"
-    },
-    {
-     "id": "A25",
-     "status": "NOT_TESTED",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
-     "detail": {
-      "checks": {
-       "backend_process_killed": true,
-       "backend_really_restarted": true,
-       "old_process_confirmed_gone": true,
-       "same_task_id": true,
-       "same_pod_adopted": true,
-       "new_model_response_after_restart": true,
-       "new_tool_result_after_restart": true,
-       "new_tool_call_id_after_restart": true,
-       "counter_tallies_consistent": true,
-       "tests_passed": true,
-       "evidence_ok": true,
-       "exactly_one_completed": true,
-       "task_completed": true,
-       "live_mode": true,
-       "live_mode_has_inference": true,
-       "actions_before_kill": true,
-       "build_matches": false,
-       "backend_matches": false,
-       "run_id_present": true,
-       "timestamps_sane": true,
-       "product_task_completed": true
-      },
-      "stored_mismatches": {}
-     }
-    },
-    {
-     "id": "A26",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
-     "detail": {
-      "independent_of_windows": null,
-      "pod_id": null,
-      "compute_stopped": null,
-      "provider_confirmed": null
-     }
-    },
-    {
-     "id": "A31",
-     "status": "PARTIAL",
-     "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
-     "detail": {
-      "missing": [
-       "UPDATER_FEED_PUBLISHED",
-       "UPDATE_FLOW_VERIFIED"
-      ],
-      "updater": "NOT_PUBLISHED"
-     }
+     "status": "BLOCKED_EXTERNAL",
+     "detail": "Inspect the implementation, then run the free verification for this build scope."
     }
    ]
   }
  },
  "blocked": [
-  "A02",
-  "A03",
-  "A06",
-  "A07",
-  "A08",
-  "A09",
-  "A10",
-  "A11",
-  "A12",
-  "A13",
-  "A14",
-  "A15",
-  "A16",
-  "A17",
-  "A19",
-  "A20",
-  "A21",
-  "A23",
-  "A24",
-  "A25",
-  "A26"
+  {
+   "id": "A02",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  },
+  {
+   "id": "A03",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  },
+  {
+   "id": "A08",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  },
+  {
+   "id": "A10",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  },
+  {
+   "id": "A11",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  },
+  {
+   "id": "A21",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  },
+  {
+   "id": "A25",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  },
+  {
+   "id": "A31",
+   "reason": "Inspect the implementation, then run the free verification for this build scope."
+  }
  ],
- "evidence_commit": "c2c0087c442b2ff10508b2d88996194c95326b0f"
+ "evidence_commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e"
 }

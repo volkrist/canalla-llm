@@ -1,0 +1,32 @@
+{
+ "version": "1.2.11",
+ "product_commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e",
+ "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
+ "alembic_head": "0019",
+ "installer": {
+  "sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
+  "bytes": 95069280,
+  "name": "Canalla LLM_1.2.11_x64-setup.exe"
+ },
+ "signature": {
+  "sha256": "830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359",
+  "key_id": "9B328EFF111D1FB2"
+ },
+ "desktop": {
+  "sha256": "b04d0acf69a2b6f5c7cae69b1207b753cf756f3035aa53d02d33506c93e32e35",
+  "expected_installed_desktop_sha256": "0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533",
+  "bundler_substitutions": [
+   {
+    "offset": 5540218,
+    "before_hex": "554e4b",
+    "after_hex": "4e5353",
+    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS"
+   }
+  ]
+ },
+ "sidecar": {
+  "sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
+  "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc"
+ },
+ "gateway_url": "https://gateway.12testers.store"
+}

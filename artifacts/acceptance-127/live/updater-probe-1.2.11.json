@@ -1,0 +1,25 @@
+{
+ "read_at": "2026-12-09T10:29:28+00:00",
+ "method": "read-only GET; no upload, no deploy, no release created",
+ "feed": {
+  "url": "https://gateway.12testers.store/updates/latest?target=windows-x86_64&arch=x86_64&current_version=1.2.10",
+  "status": 204,
+  "content_type": null,
+  "body_prefix": "",
+  "status_text": "EXTERNAL_ACCESS_BLOCKED"
+ },
+ "downloads": {
+  "url": "https://gateway.12testers.store/downloads/",
+  "status": 403,
+  "content_type": "text/html",
+  "body_prefix": "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</center>\r\n<script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon."
+ },
+ "gateway_health": {
+  "url": "https://gateway.12testers.store/health",
+  "status": 200,
+  "content_type": "application/json",
+  "body_prefix": "{\"product\":\"alex-llm-gateway\",\"version\":\"1.2.3\",\"gateway_protocol_version\":1,\"ready\":true,\"database\":\"ok\",\"provider_configured\":true,\"time\":\"2026-12-09T10:29:28.904594+00:00\"}"
+ },
+ "criterion": "A31 automatic updates",
+ "reason": "the Gateway serves no update manifest (204) and no downloads path (403), so an installed 1.2.11 cannot be offered a later build through the product updater"
+}
