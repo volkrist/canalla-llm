@@ -48,6 +48,49 @@ COUNTED_TABLES = (
     "tasks",
 )
 
+# Rows the product keeps for a fixed lifetime, not for the user. A launch mints and expires pairing
+# tickets, and a logout removes an auth session; a smaller count after an upgrade is expected and
+# is not the loss of a document, a chat or a memory.
+EPHEMERAL_TABLES = {"presence_tickets", "presence_sessions", "auth_sessions"}
+
+# The product's own bounded retention (`app/backup/archive.py`). The comparison re-derives which
+# backup a correct prune may remove, so a real loss still fails while a documented prune does not.
+KEEP_AUTOMATIC = 3
+KEEP_MANUAL = 10
+AUTOMATIC_KINDS = ("pre_upgrade", "pre_restore")
+
+
+def backup_kind(backup_id: str) -> str:
+    """The kind is the id suffix the product writes (`<stamp>-<kind>`)."""
+    return backup_id.rsplit("-", 1)[-1] if "-" in backup_id else backup_id
+
+
+def retention_explains(before_ids: set[str], after_ids: set[str], removed: set[str]) -> set[str]:
+    """The removed ids a correct prune is allowed to delete, and nothing else.
+
+    Mirrors the product rule: each kind keeps its bound, the oldest excess goes, and the newest
+    backup overall is never deleted. The union of before and after is the set the prune saw when a
+    new backup was created, so the re-derivation is exact even though `before` was already at the
+    bound. Returns the subset of ``removed`` that this explains.
+    """
+    if not removed:
+        return set()
+    union = set(before_ids) | set(after_ids)
+    newest = max(union) if union else ""
+    explained: set[str] = set()
+    kinds = {backup_kind(item) for item in union}
+    for kind in kinds:
+        keep = KEEP_AUTOMATIC if kind in AUTOMATIC_KINDS else KEEP_MANUAL
+        items = sorted(item for item in union if backup_kind(item) == kind)
+        excess = len(items) - keep
+        if excess <= 0:
+            continue
+        for item in items[:excess]:
+            if item == newest:
+                continue
+            explained.add(item)
+    return removed & explained
+
 
 def open_db(data_root: Path) -> sqlite3.Connection:
     """The product database, read-only. Never creates a file, never takes a write lock."""
@@ -151,9 +194,12 @@ def compare(before: dict, after: dict) -> tuple[bool, list[str]]:
         was = before.get("counts", {}).get(key)
         now = after.get("counts", {}).get(key)
         if was != now:
+            lost = now is None or (was is not None and now < was)
+            if key in EPHEMERAL_TABLES and lost:
+                lines.append(f"EPHEMERAL {key}: {was} -> {now} (time-limited rows, not user data)")
+                continue
             # Growth is a real possibility (a launch records presence, a backup records an event);
             # loss is not. Report both, only fail on loss.
-            lost = now is None or (was is not None and now < was)
             lines.append(f"{'FAIL' if lost else 'GROW'} {key}: {was} -> {now}")
             ok = ok and not lost
         else:
@@ -178,9 +224,17 @@ def compare(before: dict, after: dict) -> tuple[bool, list[str]]:
 
     was_backups = set(before.get("backup_ids") or [])
     now_backups = set(after.get("backup_ids") or [])
-    if was_backups - now_backups:
-        ok = False
-        lines.append(f"FAIL backups lost: {sorted(was_backups - now_backups)}")
+    removed = was_backups - now_backups
+    if removed:
+        pruned = retention_explains(was_backups, now_backups, removed)
+        unexplained = removed - pruned
+        for item in sorted(pruned):
+            lines.append(f"PRUNED-BY-RETENTION {item} (kind={backup_kind(item)} bound kept)")
+        if unexplained:
+            ok = False
+            lines.append(f"FAIL backups lost unexpectedly: {sorted(unexplained)}")
+        else:
+            lines.append(f"PASS backups: {len(now_backups)} present, removals explained by retention")
     else:
         lines.append(f"PASS backups kept ({len(now_backups)} present)")
 

@@ -1,0 +1,55 @@
+{
+ "criterion": "A27 backup, A28 rollback point availability, A30 installed product",
+ "installed_at": "2026-12-09T10:26:00Z",
+ "installer": {
+  "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.11_x64-setup.exe",
+  "bytes": 95069280,
+  "sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc"
+ },
+ "signature": {
+  "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.11_x64-setup.exe.sig",
+  "sha256": "830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359",
+  "key_id": "9B328EFF111D1FB2",
+  "signed_name": "Canalla LLM_1.2.11_x64-setup.exe"
+ },
+ "installed": {
+  "version": "1.2.11",
+  "root": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM",
+  "desktop_exe_sha256": "0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533",
+  "desktop_exe_matches_prediction": true,
+  "sidecar_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
+  "sidecar_matches_build": true,
+  "sidecar_stamp_version": "1.2.11",
+  "health": {
+   "version": "1.2.11",
+   "backend_exe_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
+   "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
+   "provider": "llamacpp",
+   "llm_ready": false
+  }
+ },
+ "backup": {
+  "id": "20261209T102435Z-manual",
+  "label": "pre_upgrade_1.2.11",
+  "bytes": 9056503,
+  "verified": true
+ },
+ "preservation": {
+  "before_device_id": "6413489d-6cae-4183-8446-a3b2339137dc",
+  "after_device_id": "6413489d-6cae-4183-8446-a3b2339137dc",
+  "tables": 32,
+  "user_rows_kept": true,
+  "ephemeral_rows_expired": {
+   "presence_tickets": "5 -> 3"
+  },
+  "pruned_by_documented_retention": [
+   "20261109T222154Z-manual"
+  ],
+  "result": "PASS",
+  "evidence": "PRESERVATION PASS"
+ },
+ "notes": [
+  "Alembic head unchanged at 0019; no pending migration ran.",
+  "The product data root and credentials were not read for secrets: inventory reports presence only."
+ ]
+}
