@@ -1,0 +1,8 @@
+{
+ "started_at": "2026-12-09T10:39:08+00:00",
+ "host_loss": {
+  "ok": false,
+  "artifact_correct": true
+ },
+ "finished_at": "2026-12-09T10:42:33+00:00"
+}

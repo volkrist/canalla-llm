@@ -220,6 +220,13 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
         return data
 
+    # Kill the host before the task starts, so the very first host-dependent call must park the
+    # task. Letting a short task run proved nothing: it read three local files and finished before
+    # the poll saw a result, which is why the previous attempt ended COMPLETED with no wait.
+    host.kill()
+    killed_at = time.time()
+    stage("host_killed", pid=host.pid, phase="before_prompt")
+
     run_started = now()
     chat = http.post("/chats", json={"title": HOST_PROMPT[:60]}).json()["id"]
     data["chat_id"] = chat
@@ -237,19 +244,17 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
         if found:
             task_id = found["id"]
             worked = count(events(http, task_id), "TOOL_RESULT")
-            if worked >= 2:
+            if count(events(http, task_id), "WAITING_DEVICE") > 0:
                 break
-        time.sleep(3)
+            if str(found.get("status") or "").upper() in TERMINAL:
+                break
+        time.sleep(2)
     data["task_id"] = task_id
-    stage("running", task_id=task_id, tool_results=worked)
+    stage("running", task_id=task_id, tool_results=worked, status=task_status(http, task_id) if task_id else None)
     if not task_id:
         data["ok"] = False
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
         return data
-
-    host.kill()
-    killed_at = time.time()
-    stage("host_killed", pid=host.pid, tool_results=worked)
 
     parked = False
     for _ in range(30):

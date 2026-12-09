@@ -170,14 +170,40 @@ async def start(args) -> int:
     )
     chosen = None
     gpu = None
+    candidates: list[dict] = []
+    # Compare every placement, not just the first one that has an offer. Breaking early meant a
+    # card in US-TX-3 beat a cheaper card in US-MO-1 purely because that datacenter was read first.
     for datacenter, volume in PLACEMENTS:
         settings.runpod_datacenter = datacenter
         settings.runpod_network_volume_id = volume
         for offer in await api.gpu_options(prefs):
-            if offer.selectable and (gpu is None or offer.hourly_rate < gpu.hourly_rate):
-                gpu, chosen = offer, (datacenter, volume)
-        if gpu is not None:
-            break
+            if offer.selectable:
+                candidates.append(
+                    {
+                        "gpu": offer.id,
+                        "rate": Decimal(str(offer.hourly_rate)),
+                        "datacenter": datacenter,
+                        "volume": volume,
+                        "offer": offer,
+                    }
+                )
+    if candidates:
+        cheapest = min(candidates, key=lambda item: (item["rate"], item["gpu"]))
+        gpu = cheapest["offer"]
+        chosen = (cheapest["datacenter"], cheapest["volume"])
+    else:
+        chosen = None
+    event(
+        "allocation",
+        candidates=[
+            {"gpu": item["gpu"], "rate": str(item["rate"]), "datacenter": item["datacenter"], "volume": item["volume"]}
+            for item in sorted(candidates, key=lambda item: (item["rate"], item["gpu"]))
+        ],
+        chosen=None
+        if gpu is None
+        else {"gpu": gpu.id, "rate": str(gpu.hourly_rate), "datacenter": chosen[0], "volume": chosen[1]},
+        rule="cheapest compatible offer across every placement",
+    )
     if gpu is None:
         event("capacity_unavailable", placements=[list(p) for p in PLACEMENTS])
         return 2
@@ -218,6 +244,14 @@ async def start(args) -> int:
         "llm_api_key": key,
         "lease_token": lease.session_token(key, NAME),
         "provider_key_present": True,
+        "allocation": {
+            "rule": "cheapest compatible offer across every placement",
+            "candidates": [
+                {"gpu": item["gpu"], "rate": str(item["rate"]), "datacenter": item["datacenter"], "volume": item["volume"]}
+                for item in sorted(candidates, key=lambda item: (item["rate"], item["gpu"]))
+            ],
+            "chosen": {"gpu": gpu.id, "rate": str(gpu.hourly_rate), "datacenter": chosen[0], "volume": chosen[1]},
+        },
     }
     save_session(data)
     token = data["lease_token"]

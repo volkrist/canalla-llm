@@ -1,0 +1,46 @@
+{
+ "criterion": "P0 host loss (§7) — attempted 2026-12-09 10:31-10:42 UTC",
+ "engine": "real Qwen orcarouter-qwen38-27b-q5km on NVIDIA A100 80GB PCIe, US-MO-1, $2.09/hour",
+ "pod": {
+  "id": "7zxnloyc80rtkq",
+  "created_at": "2026-12-09T10:31:09+00:00",
+  "ready_at": "2026-12-09T10:34:32+00:00",
+  "startup_seconds": 203,
+  "terminated_at": "2026-12-09T10:42:46+00:00",
+  "terminated_by": "operator",
+  "pods_after": 0
+ },
+ "money": {
+  "balance_before_usd": "0.7993457841",
+  "balance_after_usd": "0.402960148",
+  "spent_usd_approx": "0.396",
+  "hourly_rate_usd": "2.09"
+ },
+ "allocation_note": "The capacity probe at 10:29 UTC listed L40S at $1.09/h and A100 at $2.09/h in US-MO-1. The keeper created an A100 and recorded no candidate list, so the cheapest-first rule could not be proved from that run. The keeper now compares every placement, sorts all selectable offers by rate, logs the candidate list and persists it in session.json.",
+ "host_loss_attempts": [
+  {
+   "attempt": 1,
+   "host_killed": "after 2 tool results",
+   "result": "the task had already COMPLETED with 6 tool results",
+   "ok": false
+  },
+  {
+   "attempt": 2,
+   "host_killed": "before the prompt",
+   "result": "the task still COMPLETED with 6 tool results",
+   "ok": false
+  }
+ ],
+ "host_loss_verdict": "NOT_TESTED",
+ "host_loss_reason": "This LIVE harness runs the product backend as a plain Python process (product_backend.py, ALEX_BACKEND_OWNED=0). In that mode the local file tools execute in the backend process, so killing the separate alex-host-loop.exe removes no tool executor and the task correctly finishes. The host_offline path is exercised by the controller and orchestrator unit tests, but an end-to-end proof needs the installed Desktop or a backend whose local tools are served by the paired device. That run is not claimed here.",
+ "unit_proofs": [
+  "apps/backend/tests/test_127_host_offline.py — parks from READY/INSPECTING/EXECUTING/VERIFYING/RETRYING",
+  "apps/backend/tests/test_127_host_revive.py — same task_id revives on a fresh heartbeat; Stop/Pause win"
+ ],
+ "evidence": [
+  "artifacts/acceptance-127/live/live-host-offline.json",
+  "artifacts/acceptance-127/live/keeper.log",
+  "artifacts/acceptance-127/live/session-events.jsonl"
+ ],
+ "observed_at": "2026-12-09T10:43:00+00:00"
+}

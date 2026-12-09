@@ -29,9 +29,15 @@ def _moment(value) -> datetime | None:
     if isinstance(value, datetime):
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except ValueError:
         return None
+    # SQLite stores naive timestamps and the API returns them as-is. Attaching UTC is the product's
+    # own convention (rows are written in UTC), and without it the comparison against an aware run
+    # start raised TypeError in the middle of a paid run.
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed
 
 
 def select_task(tasks, *, chat_id: str, started_at, skew: timedelta = SKEW):

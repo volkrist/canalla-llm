@@ -32,3 +32,9 @@
 {"at": "2026-12-09T09:46:05+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_404"}
 {"at": "2026-12-09T09:46:21+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_404"}
 {"at": "2026-12-09T09:48:12+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T10:31:09+00:00", "kind": "pod_created", "pod_id": "7zxnloyc80rtkq", "gpu": "NVIDIA A100 80GB PCIe", "rate": "2.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 1800}
+{"at": "2026-12-09T10:31:44+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-09T10:34:32+00:00", "kind": "ready", "startup_heartbeats": 10, "models_status": 200}
+{"at": "2026-12-09T10:36:59+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-09T10:42:20+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-09T10:42:46+00:00", "kind": "terminated_by_operator", "pod_id": "7zxnloyc80rtkq", "before": ["7zxnloyc80rtkq"], "after": []}

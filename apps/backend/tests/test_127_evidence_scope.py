@@ -59,3 +59,13 @@ def test_small_clock_skew_is_tolerated_but_not_a_previous_turn():
 def test_the_run_header_always_names_the_chat():
     header = run_header(run_id="r1", chat_id="chat-B", started_at=NOW)
     assert header == {"run_id": "r1", "chat_id": "chat-B", "started_at": "2026-12-09T06:00:00+00:00"}
+
+
+def test_a_naive_task_timestamp_is_read_as_utc():
+    """SQLite returns `started_at` without an offset; a paid run died comparing it to an aware one."""
+    naive = {
+        "id": "naive-task",
+        "chat_id": "chat-B",
+        "started_at": "2026-12-09T06:00:10",  # no offset, as the API returns it
+    }
+    assert select_task([naive], chat_id="chat-B", started_at=NOW)["id"] == "naive-task"
