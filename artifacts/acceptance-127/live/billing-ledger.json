@@ -1,0 +1,1528 @@
+{
+ "read_at": "2026-12-09T15:27:11.949167Z",
+ "source": "provider GET /v2/billing/pods and /v2/billing/network-volumes",
+ "per_day_gpu_pods_usd": {
+  "2026-11-10": "0.313351",
+  "2026-11-11": "0.391115",
+  "2026-11-12": "0.143958",
+  "2026-11-14": "3.014771",
+  "2026-11-22": "0.431495",
+  "2026-11-24": "0.120086",
+  "2026-11-25": "3.101250",
+  "2026-11-26": "2.106534",
+  "2026-12-05": "0.804060",
+  "2026-12-06": "8.368481",
+  "2026-12-07": "3.478451",
+  "2026-12-08": "1.642863",
+  "2026-12-09": "11.253889"
+ },
+ "pods": {
+  "alwlautwj4nb3y": {
+   "total_usd": "0.077163",
+   "gpu_usd": "0.077163",
+   "disk_usd": "0.000000",
+   "minutes": 4.2,
+   "days": [
+    "2026-11-10"
+   ]
+  },
+  "o53kidcix29kmd": {
+   "total_usd": "0.236188",
+   "gpu_usd": "0.236073",
+   "disk_usd": "0.000116",
+   "minutes": 7.9,
+   "days": [
+    "2026-11-10"
+   ]
+  },
+  "cm55qewg3cx9wm": {
+   "total_usd": "0.237399",
+   "gpu_usd": "0.237283",
+   "disk_usd": "0.000116",
+   "minutes": 8.0,
+   "days": [
+    "2026-11-11"
+   ]
+  },
+  "enp1v77pjzhwao": {
+   "total_usd": "0.011325",
+   "gpu_usd": "0.011325",
+   "disk_usd": "0.000000",
+   "minutes": 0.6,
+   "days": [
+    "2026-11-11"
+   ]
+  },
+  "ze515srod36m3b": {
+   "total_usd": "0.142391",
+   "gpu_usd": "0.142275",
+   "disk_usd": "0.000116",
+   "minutes": 7.8,
+   "days": [
+    "2026-11-11"
+   ]
+  },
+  "tcn5clen7qubwf": {
+   "total_usd": "0.143958",
+   "gpu_usd": "0.143842",
+   "disk_usd": "0.000116",
+   "minutes": 7.9,
+   "days": [
+    "2026-11-12"
+   ]
+  },
+  "09yseyn8hnmnpa": {
+   "total_usd": "0.013901",
+   "gpu_usd": "0.013901",
+   "disk_usd": "0.000000",
+   "minutes": 0.8,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "2rdsmz04yuo60j": {
+   "total_usd": "0.087083",
+   "gpu_usd": "0.086967",
+   "disk_usd": "0.000116",
+   "minutes": 4.8,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "31bvyg4wn8fwyi": {
+   "total_usd": "0.016337",
+   "gpu_usd": "0.016337",
+   "disk_usd": "0.000000",
+   "minutes": 0.9,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "37feoxqzwx3cfu": {
+   "total_usd": "0.402936",
+   "gpu_usd": "0.402473",
+   "disk_usd": "0.000463",
+   "minutes": 22.2,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "8clyj33ykuqjqv": {
+   "total_usd": "0.314786",
+   "gpu_usd": "0.314439",
+   "disk_usd": "0.000347",
+   "minutes": 17.3,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "984m1ii93qtr4k": {
+   "total_usd": "0.089540",
+   "gpu_usd": "0.089425",
+   "disk_usd": "0.000116",
+   "minutes": 4.9,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "a1baqov9gdfxwp": {
+   "total_usd": "0.094125",
+   "gpu_usd": "0.094009",
+   "disk_usd": "0.000116",
+   "minutes": 5.2,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "bxxwhu800sh4xp": {
+   "total_usd": "0.110509",
+   "gpu_usd": "0.110394",
+   "disk_usd": "0.000116",
+   "minutes": 6.1,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "d02pe5fm53xwks": {
+   "total_usd": "0.095624",
+   "gpu_usd": "0.095508",
+   "disk_usd": "0.000116",
+   "minutes": 5.3,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "dvg008bsozv5wi": {
+   "total_usd": "0.228633",
+   "gpu_usd": "0.228286",
+   "disk_usd": "0.000347",
+   "minutes": 12.6,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "enrm4o02n87wkq": {
+   "total_usd": "0.095975",
+   "gpu_usd": "0.095859",
+   "disk_usd": "0.000116",
+   "minutes": 5.3,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "g6q521fdxt7w0z": {
+   "total_usd": "0.112349",
+   "gpu_usd": "0.112233",
+   "disk_usd": "0.000116",
+   "minutes": 6.2,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "j9qkl5pxf5a8y7": {
+   "total_usd": "0.278196",
+   "gpu_usd": "0.277849",
+   "disk_usd": "0.000347",
+   "minutes": 15.3,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "k2wyh816fh2y6c": {
+   "total_usd": "0.122220",
+   "gpu_usd": "0.122104",
+   "disk_usd": "0.000116",
+   "minutes": 6.7,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "mjo8ak4ys9igdw": {
+   "total_usd": "0.143455",
+   "gpu_usd": "0.143340",
+   "disk_usd": "0.000116",
+   "minutes": 7.9,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "mlaziwzdworbn4": {
+   "total_usd": "0.102729",
+   "gpu_usd": "0.102613",
+   "disk_usd": "0.000116",
+   "minutes": 5.6,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "razduiahjoam3j": {
+   "total_usd": "0.030513",
+   "gpu_usd": "0.030397",
+   "disk_usd": "0.000116",
+   "minutes": 1.7,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "w1cflixatbtw7q": {
+   "total_usd": "0.114528",
+   "gpu_usd": "0.114412",
+   "disk_usd": "0.000116",
+   "minutes": 6.3,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "xe3gxfomy688md": {
+   "total_usd": "0.149172",
+   "gpu_usd": "0.148940",
+   "disk_usd": "0.000231",
+   "minutes": 8.2,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "xg9wrvvga72p1e": {
+   "total_usd": "0.219413",
+   "gpu_usd": "0.219181",
+   "disk_usd": "0.000231",
+   "minutes": 12.1,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "z58ju61ees9qam": {
+   "total_usd": "0.094901",
+   "gpu_usd": "0.094785",
+   "disk_usd": "0.000116",
+   "minutes": 5.2,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "zcxq2rouodfttq": {
+   "total_usd": "0.097845",
+   "gpu_usd": "0.097729",
+   "disk_usd": "0.000116",
+   "minutes": 5.4,
+   "days": [
+    "2026-11-14"
+   ]
+  },
+  "7u9xx10mqmjxiu": {
+   "total_usd": "0.185490",
+   "gpu_usd": "0.185259",
+   "disk_usd": "0.000231",
+   "minutes": 10.2,
+   "days": [
+    "2026-11-22"
+   ]
+  },
+  "bgukpu9tqcrxwb": {
+   "total_usd": "0.040252",
+   "gpu_usd": "0.040252",
+   "disk_usd": "0.000000",
+   "minutes": 2.2,
+   "days": [
+    "2026-11-22"
+   ]
+  },
+  "po8lpjkrher85i": {
+   "total_usd": "0.205753",
+   "gpu_usd": "0.205521",
+   "disk_usd": "0.000231",
+   "minutes": 11.3,
+   "days": [
+    "2026-11-22"
+   ]
+  },
+  "gahhkfq9p323ty": {
+   "total_usd": "0.246383",
+   "gpu_usd": "0.246152",
+   "disk_usd": "0.000231",
+   "minutes": 13.5,
+   "days": [
+    "2026-11-24",
+    "2026-11-25"
+   ]
+  },
+  "3yepn4a202s1y3": {
+   "total_usd": "0.297947",
+   "gpu_usd": "0.297600",
+   "disk_usd": "0.000347",
+   "minutes": 16.4,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "7bl4eoku0rt5dt": {
+   "total_usd": "0.362024",
+   "gpu_usd": "0.361561",
+   "disk_usd": "0.000463",
+   "minutes": 19.9,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "8nzxqrdhythaom": {
+   "total_usd": "0.242134",
+   "gpu_usd": "0.241787",
+   "disk_usd": "0.000347",
+   "minutes": 13.3,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "bzjenbfj7wj2cb": {
+   "total_usd": "0.597302",
+   "gpu_usd": "0.596492",
+   "disk_usd": "0.000810",
+   "minutes": 32.8,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "ci03jo864ynd0q": {
+   "total_usd": "0.246907",
+   "gpu_usd": "0.246676",
+   "disk_usd": "0.000231",
+   "minutes": 13.6,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "dovjhzrvlg0ff1": {
+   "total_usd": "0.473544",
+   "gpu_usd": "0.472966",
+   "disk_usd": "0.000579",
+   "minutes": 26.0,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "ozscuigqfxidq1": {
+   "total_usd": "0.209743",
+   "gpu_usd": "0.209396",
+   "disk_usd": "0.000347",
+   "minutes": 11.5,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "tsbuuirp7pi3sh": {
+   "total_usd": "0.545351",
+   "gpu_usd": "0.544657",
+   "disk_usd": "0.000694",
+   "minutes": 30.0,
+   "days": [
+    "2026-11-25"
+   ]
+  },
+  "6u0pvtpvr2c4gk": {
+   "total_usd": "0.120922",
+   "gpu_usd": "0.120806",
+   "disk_usd": "0.000116",
+   "minutes": 3.3,
+   "days": [
+    "2026-11-26"
+   ]
+  },
+  "6vqfkqphx62iks": {
+   "total_usd": "0.248055",
+   "gpu_usd": "0.247939",
+   "disk_usd": "0.000116",
+   "minutes": 7.1,
+   "days": [
+    "2026-11-26"
+   ]
+  },
+  "70985knn2egvdi": {
+   "total_usd": "0.091284",
+   "gpu_usd": "0.091168",
+   "disk_usd": "0.000116",
+   "minutes": 2.5,
+   "days": [
+    "2026-11-26"
+   ]
+  },
+  "7q52wg3bjsb033": {
+   "total_usd": "0.226762",
+   "gpu_usd": "0.226647",
+   "disk_usd": "0.000116",
+   "minutes": 6.2,
+   "days": [
+    "2026-11-26"
+   ]
+  },
+  "gq4lzn4dyj4dui": {
+   "total_usd": "0.549858",
+   "gpu_usd": "0.549395",
+   "disk_usd": "0.000463",
+   "minutes": 15.8,
+   "days": [
+    "2026-11-26"
+   ]
+  },
+  "j9v5zewedqfzir": {
+   "total_usd": "0.729897",
+   "gpu_usd": "0.729434",
+   "disk_usd": "0.000463",
+   "minutes": 20.0,
+   "days": [
+    "2026-11-26"
+   ]
+  },
+  "oxpipnfvmlgang": {
+   "total_usd": "0.139756",
+   "gpu_usd": "0.139640",
+   "disk_usd": "0.000116",
+   "minutes": 7.7,
+   "days": [
+    "2026-11-26"
+   ]
+  },
+  "7fds89lxs8s6lw": {
+   "total_usd": "0.804060",
+   "gpu_usd": "0.803019",
+   "disk_usd": "0.001042",
+   "minutes": 44.2,
+   "days": [
+    "2026-12-05"
+   ]
+  },
+  "0nbj4wzxbs5s6u": {
+   "total_usd": "0.300480",
+   "gpu_usd": "0.300133",
+   "disk_usd": "0.000347",
+   "minutes": 16.5,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "26xudhyy8z6s1v": {
+   "total_usd": "0.743596",
+   "gpu_usd": "0.742670",
+   "disk_usd": "0.000926",
+   "minutes": 40.9,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "4zil2z8d3c2dxy": {
+   "total_usd": "0.267701",
+   "gpu_usd": "0.267353",
+   "disk_usd": "0.000347",
+   "minutes": 14.7,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "68v7wfnvez9cgd": {
+   "total_usd": "0.201278",
+   "gpu_usd": "0.201162",
+   "disk_usd": "0.000116",
+   "minutes": 5.8,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "6c1ryi5k0njd3i": {
+   "total_usd": "0.067440",
+   "gpu_usd": "0.067324",
+   "disk_usd": "0.000116",
+   "minutes": 3.7,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "8i6usswioyy7zj": {
+   "total_usd": "0.138367",
+   "gpu_usd": "0.138367",
+   "disk_usd": "0.000000",
+   "minutes": 4.0,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "a1r3bh63d9tmu0": {
+   "total_usd": "0.073663",
+   "gpu_usd": "0.073547",
+   "disk_usd": "0.000116",
+   "minutes": 4.0,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "al027ayz8qsscc": {
+   "total_usd": "2.959872",
+   "gpu_usd": "2.956168",
+   "disk_usd": "0.003704",
+   "minutes": 162.7,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "byb5s12dwq5iwx": {
+   "total_usd": "0.513146",
+   "gpu_usd": "0.512568",
+   "disk_usd": "0.000579",
+   "minutes": 28.2,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "f2bypc3grbp4lx": {
+   "total_usd": "0.114315",
+   "gpu_usd": "0.114200",
+   "disk_usd": "0.000116",
+   "minutes": 6.3,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "iq2zjililklxto": {
+   "total_usd": "0.908506",
+   "gpu_usd": "0.907927",
+   "disk_usd": "0.000579",
+   "minutes": 26.1,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "lwueb1xh59x8xv": {
+   "total_usd": "0.902399",
+   "gpu_usd": "0.901936",
+   "disk_usd": "0.000463",
+   "minutes": 24.7,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "nz7b63tlsg6hnq": {
+   "total_usd": "0.207659",
+   "gpu_usd": "0.207312",
+   "disk_usd": "0.000347",
+   "minutes": 11.4,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "q0jdk26h9b9hby": {
+   "total_usd": "0.408062",
+   "gpu_usd": "0.407599",
+   "disk_usd": "0.000463",
+   "minutes": 22.4,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "ur3j1ua4h1p0pi": {
+   "total_usd": "0.433990",
+   "gpu_usd": "0.433411",
+   "disk_usd": "0.000579",
+   "minutes": 23.9,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "vzwlo0vhb4q6a3": {
+   "total_usd": "0.062725",
+   "gpu_usd": "0.062609",
+   "disk_usd": "0.000116",
+   "minutes": 3.4,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "y4a707rzx0btn2": {
+   "total_usd": "0.065282",
+   "gpu_usd": "0.065166",
+   "disk_usd": "0.000116",
+   "minutes": 3.6,
+   "days": [
+    "2026-12-06"
+   ]
+  },
+  "66e5xbcdz6sbsm": {
+   "total_usd": "0.566782",
+   "gpu_usd": "0.566435",
+   "disk_usd": "0.000347",
+   "minutes": 15.5,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "bbeyf0nu6tpv4l": {
+   "total_usd": "0.575264",
+   "gpu_usd": "0.574917",
+   "disk_usd": "0.000347",
+   "minutes": 15.8,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "bs1nt7qsql4vl4": {
+   "total_usd": "0.608331",
+   "gpu_usd": "0.607521",
+   "disk_usd": "0.000810",
+   "minutes": 33.4,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "cj9p10c2rb54ow": {
+   "total_usd": "0.614493",
+   "gpu_usd": "0.614030",
+   "disk_usd": "0.000463",
+   "minutes": 16.8,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "mhenf45vui6d1k": {
+   "total_usd": "0.515096",
+   "gpu_usd": "0.514518",
+   "disk_usd": "0.000579",
+   "minutes": 28.3,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "oql02ask2um2fc": {
+   "total_usd": "0.598484",
+   "gpu_usd": "0.597673",
+   "disk_usd": "0.000810",
+   "minutes": 32.9,
+   "days": [
+    "2026-12-07"
+   ]
+  },
+  "0f0es7tj8gzzdn": {
+   "total_usd": "0.182088",
+   "gpu_usd": "0.181856",
+   "disk_usd": "0.000231",
+   "minutes": 10.0,
+   "days": [
+    "2026-12-08",
+    "2026-12-09"
+   ]
+  },
+  "jiplxc0vs2r138": {
+   "total_usd": "0.275537",
+   "gpu_usd": "0.275190",
+   "disk_usd": "0.000347",
+   "minutes": 15.1,
+   "days": [
+    "2026-12-08"
+   ]
+  },
+  "nqi1ab62w3d9bk": {
+   "total_usd": "0.556525",
+   "gpu_usd": "0.556178",
+   "disk_usd": "0.000347",
+   "minutes": 15.2,
+   "days": [
+    "2026-12-08"
+   ]
+  },
+  "quzskmsrmtb3j0": {
+   "total_usd": "0.525633",
+   "gpu_usd": "0.525170",
+   "disk_usd": "0.000463",
+   "minutes": 15.1,
+   "days": [
+    "2026-12-08"
+   ]
+  },
+  "x4fbjil85ik5rv": {
+   "total_usd": "0.277126",
+   "gpu_usd": "0.277010",
+   "disk_usd": "0.000116",
+   "minutes": 8.0,
+   "days": [
+    "2026-12-08"
+   ]
+  },
+  "2e9ehij0735e7c": {
+   "total_usd": "1.140846",
+   "gpu_usd": "1.140152",
+   "disk_usd": "0.000694",
+   "minutes": 32.7,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "6aotv7vdg2mugq": {
+   "total_usd": "0.668826",
+   "gpu_usd": "0.668363",
+   "disk_usd": "0.000463",
+   "minutes": 19.2,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "7j25toictbed2d": {
+   "total_usd": "0.235261",
+   "gpu_usd": "0.235030",
+   "disk_usd": "0.000231",
+   "minutes": 6.7,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "7zxnloyc80rtkq": {
+   "total_usd": "0.406889",
+   "gpu_usd": "0.404806",
+   "disk_usd": "0.002083",
+   "minutes": 11.6,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "8ana2ez2c6nr4j": {
+   "total_usd": "0.289368",
+   "gpu_usd": "0.287285",
+   "disk_usd": "0.002083",
+   "minutes": 15.8,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "9hnxs1un3uy03u": {
+   "total_usd": "0.006692",
+   "gpu_usd": "0.006692",
+   "disk_usd": "0.000000",
+   "minutes": 0.4,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "cgkzyzs37qf979": {
+   "total_usd": "2.158233",
+   "gpu_usd": "2.149899",
+   "disk_usd": "0.008333",
+   "minutes": 58.9,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "evy5pd67f6xzdq": {
+   "total_usd": "2.190225",
+   "gpu_usd": "2.188720",
+   "disk_usd": "0.001505",
+   "minutes": 62.8,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "mn90a3cuu4exwt": {
+   "total_usd": "0.723287",
+   "gpu_usd": "0.722824",
+   "disk_usd": "0.000463",
+   "minutes": 20.8,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "qe6x3qppacn7z1": {
+   "total_usd": "0.387611",
+   "gpu_usd": "0.386222",
+   "disk_usd": "0.001389",
+   "minutes": 11.1,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "rjc9f83sldeh8l": {
+   "total_usd": "1.777154",
+   "gpu_usd": "1.763960",
+   "disk_usd": "0.013194",
+   "minutes": 97.1,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "se8y0sos6bpzy5": {
+   "total_usd": "0.996740",
+   "gpu_usd": "0.989101",
+   "disk_usd": "0.007639",
+   "minutes": 54.4,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "sq0byizr7qkj8d": {
+   "total_usd": "0.000559",
+   "gpu_usd": "0.000000",
+   "disk_usd": "0.000000",
+   "minutes": 0.6,
+   "days": [
+    "2026-12-09"
+   ]
+  },
+  "szovkudl7pxq4e": {
+   "total_usd": "0.098152",
+   "gpu_usd": "0.096764",
+   "disk_usd": "0.001389",
+   "minutes": 5.3,
+   "days": [
+    "2026-12-09"
+   ]
+  }
+ },
+ "storage_30d_total_usd": "7.126389",
+ "storage_records": [
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-10T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-09T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-10T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-09T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-11T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-10T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-11T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-10T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-12T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-11T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-12T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-11T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-13T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-12T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-13T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-12T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-14T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-13T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-14T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-13T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-15T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-14T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-15T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-14T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-16T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-15T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-16T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-15T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-17T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-16T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-17T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-16T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-18T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-17T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-18T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-17T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-19T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-18T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-19T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-18T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-20T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-19T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-20T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-19T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-21T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-20T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-21T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-20T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-22T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-21T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-22T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-21T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-23T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-22T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-23T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-22T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-24T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-23T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-24T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-23T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-25T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-24T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-25T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-24T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-26T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-25T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-26T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-25T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-27T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-26T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-27T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-26T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-28T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-27T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-28T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-27T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-29T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-28T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-29T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-28T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-30T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-29T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-11-30T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-29T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-01T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-30T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-01T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-11-30T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-02T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-01T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-02T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-01T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-03T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-02T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-03T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-02T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-04T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-03T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-04T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-03T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-05T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-04T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-05T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-04T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-06T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-05T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-06T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-05T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-07T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-06T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-07T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11666667088866234,
+   "startTime": "2026-12-06T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11666667088866234
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-08T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.11944444850087166,
+   "startTime": "2026-12-07T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11944444850087166
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-08T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.11944444850087166,
+   "startTime": "2026-12-07T00:00:00Z",
+   "timeBilledMs": 86400000,
+   "totalAmount": 0.11944444850087166
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-09T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "uwgeaie5b0",
+   "standardAmount": 0.0833333358168602,
+   "startTime": "2026-12-08T00:00:00Z",
+   "timeBilledMs": 57600000,
+   "totalAmount": 0.0833333358168602
+  },
+  {
+   "diskSpaceBilledGb": 50,
+   "endTime": "2026-12-09T00:00:00Z",
+   "highPerformanceAmount": 0,
+   "networkVolumeId": "y92bt25ru8",
+   "standardAmount": 0.0833333358168602,
+   "startTime": "2026-12-08T00:00:00Z",
+   "timeBilledMs": 57600000,
+   "totalAmount": 0.0833333358168602
+  }
+ ],
+ "dec9_pods": [
+  {
+   "pod_id": "0f0es7tj8gzzdn",
+   "gpu_usd": "0.17393",
+   "total_usd": "0.174046",
+   "minutes": 9.6
+  },
+  {
+   "pod_id": "2e9ehij0735e7c",
+   "gpu_usd": "1.140152",
+   "total_usd": "1.140846",
+   "minutes": 32.7
+  },
+  {
+   "pod_id": "6aotv7vdg2mugq",
+   "gpu_usd": "0.668363",
+   "total_usd": "0.668826",
+   "minutes": 19.2
+  },
+  {
+   "pod_id": "7j25toictbed2d",
+   "gpu_usd": "0.23503",
+   "total_usd": "0.235261",
+   "minutes": 6.7
+  },
+  {
+   "pod_id": "7zxnloyc80rtkq",
+   "gpu_usd": "0.404806",
+   "total_usd": "0.406889",
+   "minutes": 11.6
+  },
+  {
+   "pod_id": "8ana2ez2c6nr4j",
+   "gpu_usd": "0.287285",
+   "total_usd": "0.289368",
+   "minutes": 15.8
+  },
+  {
+   "pod_id": "9hnxs1un3uy03u",
+   "gpu_usd": "0.006692",
+   "total_usd": "0.006692",
+   "minutes": 0.4
+  },
+  {
+   "pod_id": "cgkzyzs37qf979",
+   "gpu_usd": "2.149899",
+   "total_usd": "2.158233",
+   "minutes": 58.9
+  },
+  {
+   "pod_id": "evy5pd67f6xzdq",
+   "gpu_usd": "2.18872",
+   "total_usd": "2.190225",
+   "minutes": 62.8
+  },
+  {
+   "pod_id": "mn90a3cuu4exwt",
+   "gpu_usd": "0.722824",
+   "total_usd": "0.723287",
+   "minutes": 20.8
+  },
+  {
+   "pod_id": "qe6x3qppacn7z1",
+   "gpu_usd": "0.386222",
+   "total_usd": "0.387611",
+   "minutes": 11.1
+  },
+  {
+   "pod_id": "rjc9f83sldeh8l",
+   "gpu_usd": "1.76396",
+   "total_usd": "1.777154",
+   "minutes": 97.1
+  },
+  {
+   "pod_id": "se8y0sos6bpzy5",
+   "gpu_usd": "0.989101",
+   "total_usd": "0.99674",
+   "minutes": 54.4
+  },
+  {
+   "pod_id": "sq0byizr7qkj8d",
+   "gpu_usd": "0.0",
+   "total_usd": "0.000559",
+   "minutes": 0.6
+  },
+  {
+   "pod_id": "szovkudl7pxq4e",
+   "gpu_usd": "0.096764",
+   "total_usd": "0.098152",
+   "minutes": 5.3
+  }
+ ]
+}

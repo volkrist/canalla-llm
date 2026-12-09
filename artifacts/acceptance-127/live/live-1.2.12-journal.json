@@ -1,0 +1,79 @@
+{
+ "run_id": "live-1.2.12-20261209T151940Z",
+ "opened_at": "2026-12-09T15:19:40+00:00",
+ "purpose": "One Pod covers the remaining model-driven criteria of the 1.2.12 acceptance.",
+ "balance_before_usd": "8.1717241286",
+ "balance_read_at": "2026-12-09T15:19:35+00:00",
+ "max_hourly_price_usd": "2.19",
+ "planned_wall_minutes": 113,
+ "estimated_cost_usd": 3.94,
+ "stages": [
+  {
+   "id": "S1",
+   "name": "inference smoke",
+   "budget_minutes": 3,
+   "criterion": "A30/A01"
+  },
+  {
+   "id": "S2",
+   "name": "A09 native computer use (Notepad, model-driven)",
+   "budget_minutes": 12,
+   "criterion": "A09"
+  },
+  {
+   "id": "S3",
+   "name": "A21 provisioning (missing library discovered+installed)",
+   "budget_minutes": 12,
+   "criterion": "A21"
+  },
+  {
+   "id": "S4",
+   "name": "A02/A10 repair (3 failing tests fixed, tests untouched)",
+   "budget_minutes": 15,
+   "criterion": "A02/A10"
+  },
+  {
+   "id": "S5",
+   "name": "A11 security audit and fix",
+   "budget_minutes": 10,
+   "criterion": "A11"
+  },
+  {
+   "id": "S6",
+   "name": "A13 memory across chats and restart",
+   "budget_minutes": 8,
+   "criterion": "A13"
+  },
+  {
+   "id": "S7",
+   "name": "A06 Tor search content goal",
+   "budget_minutes": 10,
+   "criterion": "A06"
+  },
+  {
+   "id": "S8",
+   "name": "A15-A17 long task, 26 files",
+   "budget_minutes": 25,
+   "criterion": "A15/A16/A17"
+  },
+  {
+   "id": "S9",
+   "name": "A24/A25 pause, stop, resume, LEVEL 7",
+   "budget_minutes": 12,
+   "criterion": "A24/A25"
+  },
+  {
+   "id": "S10",
+   "name": "A26 independent termination by the deployed controller",
+   "budget_minutes": 6,
+   "criterion": "A26"
+  }
+ ],
+ "guard_rails": {
+  "one_pod": true,
+  "independent_lease_controller": "https://gateway.12testers.store/lease (ttl 300 s)",
+  "local_watchdog_minutes": 120,
+  "stop_on_deterministic_error": true
+ },
+ "state": "armed"
+}

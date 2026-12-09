@@ -1,0 +1,42 @@
+{
+ "stage": "S2 native Computer Use (model-driven Notepad)",
+ "verdict": "PARTIAL",
+ "task_id": "d77debdc-433c-443f-b076-aa6dc9170bd1",
+ "status": "INTERRUPTED",
+ "started_at": "2026-12-09 15:49:03.448195",
+ "ended_at": null,
+ "last_error": null,
+ "tool_calls_used": 104,
+ "tool_calls_by_name": {
+  "run_process": 46,
+  "window_inspect": 44,
+  "window_act": 13,
+  "list_directory": 3,
+  "search_files": 3,
+  "read_file": 3,
+  "get_known_folders": 2,
+  "verify_result": 2,
+  "list_processes": 1
+ },
+ "events_by_kind": {
+  "TASK_CREATED": 1,
+  "PLAN_CREATED": 1,
+  "WORKSPACE_LOCK_ACQUIRED": 1,
+  "TOOL_COMPLETED": 118,
+  "STEP_STARTED": 4,
+  "MODEL_RESPONSE": 118,
+  "MODEL_TOOL_CALL": 117,
+  "CHECKPOINT_CREATED": 101,
+  "TOOL_RESULT": 116,
+  "STEP_COMPLETED": 3,
+  "CONTEXT_COMPACTED": 3,
+  "VERIFY_FAILED": 2
+ },
+ "tool_errors": {
+  "read_failed": 2
+ },
+ "artifact_expected": "C:/Users/Volkr/Documents/canalla-gui-7C31.txt",
+ "artifact_found": false,
+ "meaning": "The model really drove Native Windows Computer Use: 44 window_inspect and 13 window_act calls on a live Notepad window. It did not complete the save dialog, so no file was produced. Real tools, incomplete outcome.",
+ "note": "The acceptance driver itself was killed by its own timeout while the task kept running; this record is read from the product's own task journal."
+}

@@ -2,5 +2,5 @@
 this value against every other place the version is written by hand."""
 
 PRODUCT = "alex-llm"
-VERSION = "1.2.11"
+VERSION = "1.2.12"
 RUNTIME_PROTOCOL_VERSION = 1

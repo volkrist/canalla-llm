@@ -53,3 +53,18 @@
 {"at": "2026-12-09T13:36:12+00:00", "kind": "heartbeat", "beats": 180, "status": 200}
 {"at": "2026-12-09T13:41:36+00:00", "kind": "heartbeat", "beats": 200, "status": 200}
 {"at": "2026-12-09T13:46:05+00:00", "kind": "terminated_by_operator", "pod_id": "cgkzyzs37qf979", "before": ["cgkzyzs37qf979"], "after": []}
+{"at": "2026-12-09T15:19:47+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T15:19:47+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T15:32:25+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T15:32:25+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T15:32:59+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T15:32:59+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T15:33:34+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T15:33:34+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T15:34:04+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0"}], "chosen": {"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T15:34:07+00:00", "kind": "pod_created", "pod_id": "mavemkdgle9j5h", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0", "lease_seconds": 1800}
+{"at": "2026-12-09T15:34:30+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-09T15:35:40+00:00", "kind": "ready", "startup_heartbeats": 4, "models_status": 200}
+{"at": "2026-12-09T15:39:46+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-09T15:45:11+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-09T16:12:23+00:00", "kind": "terminated_by_operator", "pod_id": "mavemkdgle9j5h", "before": ["mavemkdgle9j5h"], "after": []}

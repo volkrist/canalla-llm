@@ -516,11 +516,21 @@ class LlamaCppProvider(LLMProvider):
             # 5 % headroom: token boundaries do not scale exactly with characters.
             calibrated = int(chars * (observed / observed_chars) * 1.05) + 1
             return max(chars // 3, calibrated)
-        return max(chars // 3, observed)
+        # Uncalibrated: nothing has told us this deployment's real ratio yet. `chars // 3` is the
+        # ratio of plain English prose and it is *optimistic* for JSON, XML tool schemas and
+        # Russian text, which is most of a planner request. The first planner call of a task was
+        # measured at 33014 tokens against a 32768 window while this function said it fit, and a
+        # 400 is a whole paid turn. Until one real `prompt_tokens` arrives, assume 2 characters per
+        # token: an over-estimate costs one early compaction, an under-estimate costs the turn.
+        return max(chars // 2, observed)
+
+    def planned_tokens(self, messages, tools=None, reserve: int = PLANNER_MAX_TOKENS) -> int:
+        """The estimate plus the generation reserve, which is what the server will actually need."""
+        return self.estimate_prompt_tokens(messages, tools) + reserve
 
     def fits(self, messages, tools=None, reserve: int = PLANNER_MAX_TOKENS) -> bool:
         """Whether the request plus its generation reserve still fits the served window."""
-        return self.estimate_prompt_tokens(messages, tools) + reserve < self.context_window
+        return self.planned_tokens(messages, tools, reserve) < self.context_window
 
     def _planner_tokens(self, messages) -> int:
         """How much room a tool call may use without pushing the request past the served window."""
@@ -561,6 +571,18 @@ class LlamaCppProvider(LLMProvider):
         return "tools_unsupported" if status == 400 else "llm_unavailable"
 
     async def plan_tools(self, messages, tools, usage):
+        if not self.fits(messages, tools):
+            # Refuse locally what the endpoint would refuse with a 400. The caller's
+            # `prompt_too_long` recovery (forced compaction, then a named diagnostic) is the same,
+            # but this costs nothing and is measured against the same window the server enforces.
+            # Repeating an over-window payload at full price was a measured defect: 33014 tokens
+            # against a 32768 window, twice in one task.
+            logger.warning(
+                "plan_refused_locally estimated_tokens=%s window=%s",
+                self.estimate_prompt_tokens(messages, tools),
+                self.context_window,
+            )
+            raise LLMError("prompt_too_long")
         request_id = uuid.uuid4().hex
         started = time.monotonic()
         sent_chars = self._request_chars(messages, tools)
@@ -587,6 +609,23 @@ class LlamaCppProvider(LLMProvider):
                 message = choice["message"]
                 if not isinstance(message, dict) or not isinstance(message.get("tool_calls", []), list):
                     raise LLMError("malformed_response")
+                # The model also answers with its own XML dialect, which the server delivers as
+                # plain content. Without this the loop saw zero tool calls, treated the markup as
+                # the answer and ended `tests_not_verified` while the model had done as asked.
+                if not message.get("tool_calls"):
+                    from .tools.native_calls import (
+                        parse_native_tool_calls,
+                        strip_native_tool_calls,
+                    )
+
+                    native = parse_native_tool_calls(str(message.get("content") or ""))
+                    if native:
+                        message = {
+                            **message,
+                            "tool_calls": native,
+                            "content": strip_native_tool_calls(str(message.get("content") or "")),
+                        }
+                        logger.info("model_native_tool_calls parsed=%s", len(native))
                 usage["_planner_calls"] = usage.get("_planner_calls", 0) + 1
                 finish_reason = str(choice.get("finish_reason") or "")
                 reported = value.get("usage") or {}
@@ -602,7 +641,9 @@ class LlamaCppProvider(LLMProvider):
                 if finish_reason == "length":
                     # The response was cut off mid-call. Saying so lets the caller explain the
                     # failure to the model instead of reporting a bare `invalid_arguments`.
-                    logger.warning("model_plan_truncated tool_calls=%s chat_id=?", len(message["tool_calls"]))
+                    logger.warning(
+                        "model_plan_truncated tool_calls=%s chat_id=?", len(message.get("tool_calls") or [])
+                    )
                 # The server's own answer id is the strongest available link to this exact turn.
                 # It is recorded with the decision; the orchestrator seals it into the task journal.
                 return {

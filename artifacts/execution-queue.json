@@ -2,10 +2,10 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "9b113126608a30c398ce1077b992fe98d179b9a0",
+ "source_head": "fb59991aa0a059512c81abcc7dde675ce3e935de",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.11",
-  "SOURCE_HEAD": "9b113126608a30c398ce1077b992fe98d179b9a0",
+  "SOURCE_HEAD": "fb59991aa0a059512c81abcc7dde675ce3e935de",
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": "1.2.11",
   "PUBLISHED_RELEASE": "v1.2.11",
@@ -64,7 +64,7 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
    "evidence": [
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
@@ -73,7 +73,7 @@
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T10:28:29+00:00"
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A03",
@@ -83,25 +83,26 @@
    "dependencies": [
     "A04"
    ],
-   "status": "BLOCKED_EXTERNAL",
+   "status": "VERIFIED",
    "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL",
     "NETWORK"
    ],
-   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "blocking_reason": null,
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-    "artifacts/acceptance-127/live/capacity-probe.json"
+    "artifacts/acceptance-127/live/capacity-probe.json",
+    "artifacts/acceptance-127/live/research-live-1.2.12.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T10:28:29+00:00"
+   "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A04",
@@ -172,14 +173,15 @@
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/tor-model-driven.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
     "artifacts/acceptance-127/live/tor-free-check.json",
-    "artifacts/acceptance-127/live/tor-model-driven.json"
+    "artifacts/acceptance-127/live/tor-model-driven.json",
+    "artifacts/acceptance-127/live/tor-search-1.2.12.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced",
-   "updated_at": "2026-12-09T10:28:23+00:00"
+   "next_execution_step": "The model did choose tor_search on its own and reached the official onion index, but the content goal 404'd and it refused to invent an answer. Search initiation is proven; the content goal is not.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A07",
@@ -228,7 +230,7 @@
     "MODEL",
     "NATIVE_HOST"
    ],
-   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
@@ -238,7 +240,7 @@
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T10:28:30+00:00"
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A09",
@@ -280,7 +282,7 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
@@ -290,7 +292,7 @@
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T10:28:30+00:00"
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A11",
@@ -307,7 +309,7 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
@@ -317,7 +319,7 @@
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T10:28:30+00:00"
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A12",
@@ -379,23 +381,24 @@
    "dependencies": [
     "A13"
    ],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json"
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
+    "artifacts/acceptance-127/live/compaction-completed-1.2.12.json"
    ],
    "evidence_type": null,
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved.",
-   "updated_at": "2026-12-09T06:26:12+00:00"
+   "next_execution_step": "The eight-file task completed on the real model: 37 tool calls, 88 model responses, 5 CONTEXT_COMPACTED events, 3 CHECK_INVALID verifications self-corrected, artifact 8/8 sentinels.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A15",
@@ -517,14 +520,15 @@
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
     "apps/backend/tests/test_127_permissions.py",
     "apps/backend/tests/test_127_unlimited_limits.py",
-    "artifacts/acceptance-127/live/permissions-task-e2e.json"
+    "artifacts/acceptance-127/live/permissions-task-e2e.json",
+    "artifacts/acceptance-127/live/preflight-permissions.json"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "install category and stable workspace key fixed; restart and Resume persistence proof is pending",
-   "updated_at": "2026-12-09T10:28:24+00:00"
+   "next_execution_step": "A saved permanent permission survives a real backend restart (listed and honoured by the resolver). Category-by-category coverage and revoke still need the live pass.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A20",
@@ -549,8 +553,8 @@
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": true,
-   "next_execution_step": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build.",
-   "updated_at": "2026-12-09T06:26:13+00:00"
+   "next_execution_step": "Desktop/Documents/Downloads, Unicode, a 420-character path and a symlink all resolve correctly through the product's own policy, with the secret denylist intact.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A21",
@@ -568,7 +572,7 @@
     "MODEL",
     "NETWORK"
    ],
-   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
    "evidence": [
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
@@ -577,7 +581,7 @@
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T10:28:31+00:00"
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A22",
@@ -611,9 +615,9 @@
    "dependencies": [
     "A22"
    ],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL",
@@ -622,14 +626,16 @@
    "blocking_reason": null,
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/attachment-live.json",
-    "artifacts/acceptance-127/live/attachment-live.json"
+    "artifacts/acceptance-127/live/attachment-live.json",
+    "artifacts/acceptance-127/live/attachments-completed-1.2.12.json",
+    "artifacts/acceptance-127/live/attachments-live-1.2.12.json"
    ],
    "evidence_type": null,
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
-   "next_execution_step": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending",
-   "updated_at": "2026-12-09T10:28:24+00:00"
+   "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A24",
@@ -672,7 +678,7 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "RunPod capacity: no compatible 48GB+ GPU in stock within the authorised ceiling (capacity_probe 2026-12-09T10:05Z selectable=0; only H100 at 4.39/h available)",
+   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
@@ -682,7 +688,7 @@
    "historical_verdict": "NOT_TESTED",
    "needs_regression": false,
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T10:28:31+00:00"
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A26",
@@ -702,17 +708,19 @@
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/a26-watchdog.json",
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
     "apps/backend/tests/test_127_lease_watchdog.py",
+    "artifacts/acceptance-127/live/a26-controller-free.json",
     "artifacts/acceptance-127/live/a26-watchdog.json",
     "artifacts/acceptance-127/live/capacity-probe.json",
     "artifacts/acceptance-127/live/lease-live.json",
-    "artifacts/finance-state.json"
+    "artifacts/finance-state.json",
+    "deploy/canalla-lease/canalla-lease-watchdog.py"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PARTIAL",
    "needs_regression": true,
-   "next_execution_step": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)",
-   "updated_at": "2026-12-09T10:28:24+00:00"
+   "next_execution_step": "An independent lease controller is implemented, deployed on the gateway host and proven end to end against the live provider API (lease expired -> terminate -> verified). The destructive LIVE half still needs a Pod.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A27",
@@ -755,14 +763,15 @@
    "blocking_reason": null,
    "evidence": [
     "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json",
+    "artifacts/acceptance-127/live/live-p0-summary.json",
     "artifacts/acceptance-127/rollback-point.json"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "STAGING_BUILD",
    "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "a rollback point exists; a restore rehearsal on 1.2.11 has not run",
-   "updated_at": "2026-12-09T10:28:25+00:00"
+   "next_execution_step": "Migration and backup content digests are covered by tests; the native staging rollback against real binaries has not been run yet.",
+   "updated_at": "2026-12-09T15:22:16+00:00"
   },
   {
    "id": "A29",
@@ -894,41 +903,41 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-09T12:37:47+00:00",
+ "updated_at": "2026-12-09T15:22:16+00:00",
  "resource_status": {
   "GPU": {
    "state": "NO_SELECTABLE_OFFER",
-   "balance_usd": "10.3674567369",
-   "balance_read_at": "2026-12-09T12:27:13+00:00",
+   "balance_usd": "8.1717241286",
+   "balance_read_at": "2026-12-09T15:19:35+00:00",
    "pods_active": 0,
-   "read_at": "2026-12-09T12:27:17+00:00",
+   "read_at": "2026-12-09T15:20:30+00:00",
    "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
    "finance_evidence": "artifacts/finance-state.json",
    "summary": {
     "US-TX-3": {
-     "offers": 46,
+     "offers": 45,
      "compatible": 20,
-     "within_price": 36,
+     "within_price": 35,
      "in_stock": 0,
      "selectable": 0,
      "reasons": {
       "no_stock": 9,
       "cloud_policy_community_disabled": 13,
       "price_limit": 10,
-      "insufficient_vram": 14
+      "insufficient_vram": 13
      }
     },
     "US-MO-1": {
-     "offers": 46,
+     "offers": 45,
      "compatible": 20,
-     "within_price": 36,
+     "within_price": 35,
      "in_stock": 1,
      "selectable": 0,
      "reasons": {
       "no_stock": 9,
       "cloud_policy_community_disabled": 13,
       "price_limit": 10,
-      "insufficient_vram": 14
+      "insufficient_vram": 13
      }
     }
    },

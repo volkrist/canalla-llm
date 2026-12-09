@@ -38,9 +38,7 @@ def test_a_shrunken_request_fits_even_after_a_large_observation():
 
 def test_the_estimate_grows_with_the_request():
     provider = _provider(tokens=10000, chars=30000)
-    assert provider.estimate_prompt_tokens(_message(60000)) > provider.estimate_prompt_tokens(
-        _message(30000)
-    )
+    assert provider.estimate_prompt_tokens(_message(60000)) > provider.estimate_prompt_tokens(_message(30000))
 
 
 def test_tools_are_counted_in_the_estimate():
@@ -51,6 +49,39 @@ def test_tools_are_counted_in_the_estimate():
     )
 
 
-def test_without_an_observation_the_estimate_is_the_labelled_char_ratio():
+def test_without_an_observation_the_estimate_is_conservative():
+    """`chars // 3` is the ratio of English prose, and a planner request is not English prose.
+
+    The first planner call of a task was measured at 33014 tokens against a 32768 window while the
+    optimistic ratio said it fit; llama.cpp answered 400 and the turn was paid for nothing. Until
+    one real `prompt_tokens` calibrates the ratio, the estimate assumes 2 characters per token.
+    """
     provider = LlamaCppProvider(get_settings())
-    assert provider.estimate_prompt_tokens(_message(3000)) == 1000
+    assert provider.estimate_prompt_tokens(_message(3000)) == 1500
+
+
+def test_the_conservative_estimate_refuses_an_over_window_request():
+    provider = LlamaCppProvider(get_settings())
+    provider.context_window = 32768
+    # 40 000 characters is ~20 000 tokens by the conservative ratio, ~13 300 by the optimistic one.
+    # Either way this one fits, so the refusal below is about the tool schema and the window.
+    assert provider.fits(_message(40000), reserve=2048) is True
+    assert provider.fits(_message(80000), reserve=2048) is False
+
+
+async def _never_called(*_args, **_kwargs):  # pragma: no cover - the point is that it is not run
+    raise AssertionError("plan_tools must not reach the network for an over-window request")
+
+
+def test_plan_tools_refuses_locally_instead_of_spending_a_turn():
+    import asyncio
+
+    import pytest
+
+    from app.providers import LLMError
+
+    provider = _provider(tokens=10000, chars=30000)
+    provider.context_window = 4096
+    with pytest.raises(LLMError) as refusal:
+        asyncio.run(provider.plan_tools(_message(30000), None, {}))
+    assert refusal.value.code == "prompt_too_long"

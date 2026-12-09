@@ -1,0 +1,87 @@
+{
+ "at": "2026-12-09T15:48:48+00:00",
+ "run_id": "82e38b683ae349e89e189f1c3043e2fe",
+ "chat_id": "29a61993-612e-42f9-9368-05e249301978",
+ "started_at": "2026-12-09T15:47:56+00:00",
+ "request_id": "8cbc4467-793b-4100-9431-df076ba1013e",
+ "stream_status": 200,
+ "stream_interrupted": null,
+ "elapsed_seconds": 51.1,
+ "prompt": "Ответь ровно одной строкой: 17 * 23 = ? Не используй инструменты.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "chat_id": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "bd78d052-6735-4aeb-b9ae-2f22e5c51dd9",
+    "chat_id": "29a61993-612e-42f9-9368-05e249301978",
+    "role": "user",
+    "content": "Ответь ровно одной строкой: 17 * 23 = ? Не используй инструменты.",
+    "created_at": "2026-12-09T15:47:56.990887Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "8cbc4467-793b-4100-9431-df076ba1013e",
+    "chat_id": "29a61993-612e-42f9-9368-05e249301978",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-09T15:48:05.197196Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-09T15:48:05.197196Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "bd78d052-6735-4aeb-b9ae-2f22e5c51dd9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "3"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "8cbc4467-793b-4100-9431-df076ba1013e"
+  }
+ ],
+ "assistant_content": "391",
+ "stream_text_tail": "event: meta\ndata: {\"user\": {\"id\": \"bd78d052-6735-4aeb-b9ae-2f22e5c51dd9\", \"chat_id\": \"29a61993-612e-42f9-9368-05e249301978\", \"role\": \"user\", \"content\": \"Ответь ровно одной строкой: 17 * 23 = ? Не используй инструменты.\", \"created_at\": \"2026-12-09T15:47:56.990887Z\", \"status\": \"complete\", \"edited_at\": null, \"generation_started_at\": null, \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"assistant\": {\"id\": \"8cbc4467-793b-4100-9431-df076ba1013e\", \"chat_id\": \"29a61993-612e-42f9-9368-05e249301978\", \"role\": \"assistant\", \"content\": \"\", \"created_at\": \"2026-12-09T15:48:05.197196Z\", \"status\": \"generating\", \"edited_at\": null, \"generation_started_at\": \"2026-12-09T15:48:05.197196Z\", \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"replace_after_id\": \"bd78d052-6735-4aeb-b9ae-2f22e5c51dd9\"}\nevent: delta\ndata: {\"content\": \"3\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: done\ndata: {\"message_id\": \"8cbc4467-793b-4100-9431-df076ba1013e\"}\n"
+}
