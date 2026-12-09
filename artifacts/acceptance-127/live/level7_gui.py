@@ -27,6 +27,7 @@ import httpx
 from playwright.sync_api import sync_playwright
 
 import scenario_contract as contract
+from proc import pid_alive
 
 API = "http://127.0.0.1:8000"
 CDP = "http://127.0.0.1:9243"
@@ -111,16 +112,6 @@ def listener_pid() -> int | None:
         if len(parts) >= 5 and parts[1].endswith(":8000") and parts[3] == "LISTENING":
             return int(parts[4])
     return None
-
-
-def pid_alive(pid: int) -> bool:
-    out = subprocess.run(
-        ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout
-    return str(pid) in out
 
 
 def get_json(

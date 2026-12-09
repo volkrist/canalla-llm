@@ -119,7 +119,23 @@ def test_pid_alive_is_not_locale_dependent():
     from pathlib import Path as _Path
 
     sys.path.insert(0, str(_Path(__file__).resolve().parents[3] / "artifacts" / "acceptance-127" / "live"))
+    from proc import pid_alive
+
+    assert pid_alive(os.getpid()) is True
+    assert pid_alive(999_999) is False
+    assert pid_alive(0) is False
+    assert pid_alive(-1) is False
+
+
+def test_the_watchdog_treats_a_missing_runner_pid_as_no_constraint():
+    """pid 0 is the documented "no runner pid" value: it must not be read as a dead session."""
+    import os
+    import sys
+    from pathlib import Path as _Path
+
+    sys.path.insert(0, str(_Path(__file__).resolve().parents[3] / "artifacts" / "acceptance-127" / "live"))
     from watchdog_arm import pid_alive
 
+    assert pid_alive(0) is True
     assert pid_alive(os.getpid()) is True
     assert pid_alive(999_999) is False

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import threading
 import time
@@ -21,6 +20,7 @@ from pathlib import Path
 import httpx
 
 import product_backend
+from proc import pid_alive
 
 API = "http://127.0.0.1:8010"
 HERE = Path(__file__).resolve().parent
@@ -76,15 +76,6 @@ def count(rows: list[dict], kind: str) -> int:
 
 def status(http: httpx.Client, task_id: str) -> str:
     return str(http.get(f"/tasks/{task_id}").json().get("status") or "")
-
-
-def pid_alive(pid: int) -> bool:
-    if pid <= 0:
-        return False
-    out = subprocess.run(
-        ["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True, check=False
-    ).stdout
-    return str(pid) in out
 
 
 def wait_pid_gone(pid: int, seconds: float = 20) -> bool:
