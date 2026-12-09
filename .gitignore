@@ -48,3 +48,5 @@ apps/desktop/src-tauri/runtime/
 *.key.pub
 
 artifacts/private/
+
+artifacts/acceptance-127/updater-1.2.10/*.exe

@@ -1,0 +1,60 @@
+{
+ "criterion": "A27 backup, A28 rollback point availability, A30 installed product",
+ "installed_at": "2026-12-09T06:22:00Z",
+ "installer": {
+  "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.10_x64-setup.exe",
+  "bytes": 95074873,
+  "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85"
+ },
+ "signature": {
+  "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.10_x64-setup.exe.sig",
+  "sha256": "368adc38d9241c8a4ff9d3d71178ab09c0bab1512a65bb8ecf6cd14ca98d9e55",
+  "key_id": "9B328EFF111D1FB2",
+  "signed_name": "Canalla LLM_1.2.10_x64-setup.exe"
+ },
+ "installed": {
+  "version": "1.2.10",
+  "root": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM",
+  "desktop_exe_sha256": "72fceb94bb12a719ed68b2aba584976b383cea6a8475ebebac38f8b06a39a274",
+  "sidecar_sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
+  "sidecar_matches_build": true,
+  "desktop_exe_differs_from_repo_artifact": {
+   "bytes_identical_size": true,
+   "differing_bytes": 3,
+   "offset": 5540218,
+   "note": "MIME-type table entry (NSS vs UNK); the build is not byte-reproducible, the version metadata and size match"
+  },
+  "health": {
+   "version": "1.2.10",
+   "source_digest": "319af7c58272f7d4eb05dd78774343dd90b8446acbafaf973bf8c2d26a39120e",
+   "backend_exe_sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
+   "source_files": 172,
+   "provider": "llamacpp",
+   "llm_ready": false
+  }
+ },
+ "backup": {
+  "id": "20261209T061946Z-manual",
+  "label": "pre_upgrade_1.2.10",
+  "bytes": 9056503,
+  "files": 2,
+  "verified": true
+ },
+ "preservation": {
+  "tables_compared": 31,
+  "all_counts_equal": true,
+  "chats": 56,
+  "messages": 135,
+  "users": 2,
+  "memories": 2,
+  "projects": 1,
+  "local_tasks": 31,
+  "tool_runs": 506,
+  "device_id_preserved": "6413489d-6cae-4183-8446-a3b2339137dc",
+  "settings_keys_kept": true,
+  "note": "The compared backup list flagged one manual backup as missing. It was pruned by the documented retention cap (10 manual, newest and last verified kept) when the pre-upgrade backup was created, not lost."
+ },
+ "screenshot": "artifacts/acceptance-127/install-1.2.10/installed-1.2.10.png",
+ "gpu_started_by_launch": false,
+ "pods_after_launch": []
+}

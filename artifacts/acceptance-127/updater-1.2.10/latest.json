@@ -1,0 +1,13 @@
+{
+ "version": "1.2.10",
+ "pub_date": "2026-12-09T06:30:00Z",
+ "channel": "stable",
+ "notes": "Canalla LLM 1.2.10\n\n- The Pod stages the GGUF on container disk before loading it. llama.cpp mmap over a Network\n  Volume was measured at 18-61 minutes for this model; the local copy plus load now takes about\n  two minutes cold, and the readiness proof is a real model answer.\n- A Pod whose lease is lost parks instead of exiting: it refuses inference, releases the model\n  and stays visible until the owner of the provider key terminates it. Exiting had let the\n  provider restart the container and keep billing.\n- Context compaction is sized before the planner request, so a long task no longer fails with a\n  400 that was reported as a refused tool schema after dozens of executed calls.\n- The release scripts no longer treat PyInstaller and cargo progress on stderr as a fatal\n  PowerShell error, so the sidecar is really rebuilt for the version being shipped.\n- Tor runtime pinned to 16.0.1 from the official Tor Project archive.",
+ "platforms": {
+  "windows-x86_64": {
+   "url": "https://github.com/volkrist/canalla-llm/releases/download/v1.2.10/Canalla.LLM_1.2.10_x64-setup.exe",
+   "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTeUh4MFIvNDR5bTVCZ1RQckNoaFduWHZFdXpyTUFkdzZmUi9FUHJ5MXVpaHJoMG93RUZmSmZTdDd1eWhJWG04bWtteEFBRFFmbURnZVdXYnp6cllNekMxTmlQUloyRWc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2Nzk3MzU5CWZpbGU6Q2FuYWxsYS5MTE1fMS4yLjEwX3g2NC1zZXR1cC5leGUKN1R1T2QzZjhqUCtWa0hNNUVXL1JFUjIwVlQybE1DUW50N2dtZVAwd2d1ZHdrZ0cySjdoSExCblRBdXZBLzN5NFF4TWRaekl2cUtmcGdDOEdTUUdaQlE9PQo=",
+   "sha256": "0ac1e1e31b0010badac865ee46aab9411966829a43800245f7cf2a77712c7d85"
+  }
+ }
+}
