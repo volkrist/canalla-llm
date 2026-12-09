@@ -8,14 +8,24 @@ if (-not (Test-Path $python)) {
 }
 Push-Location $backend
 try {
-  & $python -m pip install -q 'pyinstaller>=6,<7'
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  # PyInstaller and pip both write progress to stderr. With `$ErrorActionPreference = 'Stop'`
+  # PowerShell turns that into a terminating `NativeCommandError`, so a perfectly normal build
+  # aborted here and the release script had never actually rebuilt the sidecar. Tool output is not
+  # a PowerShell error: only the exit code decides, and it is checked explicitly.
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  & $python -m pip install -q 'pyinstaller>=6,<7' 2>&1 | ForEach-Object { "$_" }
+  $pipCode = $LASTEXITCODE
+  if ($pipCode -ne 0) { $ErrorActionPreference = $previousPreference; exit $pipCode }
   $dist = Join-Path $backend 'dist\alex-backend'
   if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
   $build = Join-Path $backend 'build'
   if (Test-Path $build) { Remove-Item -Recurse -Force $build }
-  & $python -m PyInstaller --noconfirm --clean (Join-Path $backend 'alex-backend.spec')
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  & $python -m PyInstaller --noconfirm --clean (Join-Path $backend 'alex-backend.spec') 2>&1 |
+    ForEach-Object { "$_" }
+  $buildCode = $LASTEXITCODE
+  $ErrorActionPreference = $previousPreference
+  if ($buildCode -ne 0) { exit $buildCode }
   $exe = Join-Path $dist 'alex-backend.exe'
   if (-not (Test-Path $exe)) { throw "PyInstaller did not produce $exe" }
   # A half-collected native package is worse than an absent one: PyJWT tolerates a missing

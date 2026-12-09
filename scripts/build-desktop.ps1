@@ -50,8 +50,15 @@ if (-not $TestBuild) {
 $srcTauri = Join-Path $repo 'apps\desktop\src-tauri'
 Push-Location $srcTauri
 try {
-  cargo build --release --bin alex-host-loop
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  # cargo writes compiler progress to stderr; `$ErrorActionPreference = 'Stop'` turns that into a
+  # terminating NativeCommandError and the release build stopped before producing anything. The
+  # exit code is the only failure signal that matters here, so it is captured explicitly.
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  cargo build --release --bin alex-host-loop 2>&1 | ForEach-Object { "$_" }
+  $cargoCode = $LASTEXITCODE
+  $ErrorActionPreference = $previousPreference
+  if ($cargoCode -ne 0) { exit $cargoCode }
 } finally { Pop-Location }
 & (Join-Path $PSScriptRoot 'stage-native-runtime.ps1')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -64,11 +71,16 @@ Write-Host ('ALEX_GATEWAY_URL=' + $env:ALEX_GATEWAY_URL)
 Push-Location (Join-Path $repo 'apps\desktop')
 try {
   if ($bundlerSigns) {
-    npm run tauri build
+    npm run tauri build 2>&1 | ForEach-Object { "$_" }
   } else {
     $override = Join-Path $env:TEMP 'canalla-build-without-updater-signing.json'
     '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding ascii $override
-    npm run tauri build -- --config $override
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    npm run tauri build -- --config $override 2>&1 | ForEach-Object { "$_" }
+    $buildCode = $LASTEXITCODE
+    $ErrorActionPreference = $previousPreference
+    if ($buildCode -ne 0) { exit $buildCode }
     if ($LASTEXITCODE -eq 0 -and -not $TestBuild) {
       $built = Get-ChildItem (Join-Path $srcTauri 'target\release\bundle\nsis') -Filter '*setup.exe' -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
