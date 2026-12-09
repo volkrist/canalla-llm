@@ -40,17 +40,34 @@ def _moment(value) -> datetime | None:
     return parsed
 
 
-def select_task(tasks, *, chat_id: str, started_at, skew: timedelta = SKEW):
-    """The one task this run created, or None. Never another chat's task."""
+def select_task(tasks, *, chat_id: str, started_at, generation_id: str | None = None, skew: timedelta = SKEW):
+    """The one task this run created, or None. Never another chat's task.
+
+    When the caller knows the assistant message that owns the request (`generation_id`), only a
+    task carrying that exact id may be returned. Two tasks in one chat are otherwise
+    indistinguishable by time alone, and the older heuristic could hand a scenario the newer
+    task's evidence or vice versa.
+    """
     if not chat_id:
         return None
-    floor = _moment(started_at)
+    rows = [
+        row
+        for row in tasks or ()
+        if isinstance(row, dict) and str(row.get("chat_id") or "") == str(chat_id)
+    ]
+    if generation_id:
+        rows = [row for row in rows if str(row.get("generation_id") or "") == str(generation_id)]
+        if not rows:
+            # The request is known and it created no LocalTask. Borrowing a different task would
+            # attach this run's evidence to somebody else's work.
+            return None
+        # The assistant message id is unique, so it is a stronger identity than the clock. A
+        # task created a moment before the driver's own timestamp is still this request.
+        floor = None
+    else:
+        floor = _moment(started_at)
     candidates = []
-    for row in tasks or ():
-        if not isinstance(row, dict):
-            continue
-        if str(row.get("chat_id") or "") != str(chat_id):
-            continue
+    for row in rows:
         started = _moment(row.get("started_at") or row.get("created_at"))
         if floor is not None:
             if started is None or started < floor - skew:

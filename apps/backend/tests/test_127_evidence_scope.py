@@ -18,10 +18,11 @@ from evidence_scope import run_header, select_task  # noqa: E402
 NOW = datetime(2026, 12, 9, 6, 0, tzinfo=timezone.utc)
 
 
-def _task(task_id: str, chat_id: str, minutes_ago: float = 0) -> dict:
+def _task(task_id: str, chat_id: str, minutes_ago: float = 0, generation_id: str | None = None) -> dict:
     return {
         "id": task_id,
         "chat_id": chat_id,
+        "generation_id": generation_id,
         "started_at": (NOW - timedelta(minutes=minutes_ago)).isoformat(),
         "title": task_id,
     }
@@ -69,3 +70,23 @@ def test_a_naive_task_timestamp_is_read_as_utc():
         "started_at": "2026-12-09T06:00:10",  # no offset, as the API returns it
     }
     assert select_task([naive], chat_id="chat-B", started_at=NOW)["id"] == "naive-task"
+
+
+def test_the_exact_request_wins_over_the_newest_task_in_the_chat():
+    """Two tasks in one chat are indistinguishable by time; the request id is the identity."""
+    first = _task("first", "chat-B", minutes_ago=1, generation_id="req-1")
+    second = _task("second", "chat-B", minutes_ago=0, generation_id="req-2")
+    # The older task must be returned when the caller names its request, even though `second` is
+    # the newest row in the chat.
+    assert select_task([first, second], chat_id="chat-B", started_at=NOW, generation_id="req-1")["id"] == "first"
+    assert select_task([first, second], chat_id="chat-B", started_at=NOW, generation_id="req-2")["id"] == "second"
+
+
+def test_a_known_request_without_a_task_never_borrows_another():
+    other = _task("other", "chat-B", minutes_ago=0, generation_id="req-2")
+    assert select_task([other], chat_id="chat-B", started_at=NOW, generation_id="req-1") is None
+
+
+def test_a_request_from_another_chat_is_still_rejected():
+    other_chat = _task("other", "chat-A", minutes_ago=0, generation_id="req-1")
+    assert select_task([other_chat], chat_id="chat-B", started_at=NOW, generation_id="req-1") is None

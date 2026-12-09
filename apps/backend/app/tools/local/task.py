@@ -1794,6 +1794,7 @@ class LocalTaskController:
             "title": row.title,
             "status": row.status,
             "chat_id": row.chat_id,
+            "generation_id": row.generation_id,
             "project_id": row.project_id,
             "workspace": row.workspace,
             "current_step": row.current_step,

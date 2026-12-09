@@ -183,28 +183,25 @@ def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
     chat = http.post("/chats", json={"title": prompt[:60]}).json()["id"]
     result: dict = {"prompt": prompt, "chat_id": chat, "started_at": run_started}
     done = threading.Event()
+    capture: dict = {}
 
-    def stream():
-        try:
-            with http.stream(
-                "POST",
-                f"/chats/{chat}/stream",
-                json={"content": prompt, "computer_mode": "trusted"},
-                timeout=httpx.Timeout(budget + 300, connect=30),
-            ) as response:
-                for _ in response.iter_lines():
-                    pass
-        except Exception:  # noqa: BLE001 - a killed host or backend is part of the scenario
-            pass
-        finally:
-            done.set()
-
-    threading.Thread(target=stream, daemon=True).start()
+    threading.Thread(
+        target=lambda: _stream(http, chat, prompt, budget, capture, done), daemon=True
+    ).start()
     task_id = None
+    started_monotonic = time.time()
     deadline = time.time() + budget
     while time.time() < deadline:
+        # `meta` is the first event; give it a moment so the task is chosen by the exact request
+        # id rather than by "newest in this chat". A stream that never produced meta falls back
+        # to the time window after 30 s, and the evidence records request_id=null.
+        if not capture.get("assistant_id") and time.time() - started_monotonic < 30:
+            time.sleep(1)
+            continue
         mine = http.get("/tasks", params={"chat_id": chat, "limit": 20}).json()
-        found = select_task(mine, chat_id=chat, started_at=run_started)
+        found = select_task(
+            mine, chat_id=chat, started_at=run_started, generation_id=capture.get("assistant_id")
+        )
         if found:
             task_id = found["id"]
             if str(found.get("status") or "").upper() in TERMINAL:
@@ -215,7 +212,7 @@ def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
     messages = http.get(f"/chats/{chat}/messages").json()
     assistant = [row for row in messages if row.get("role") == "assistant"]
     result["assistant_content"] = assistant[-1]["content"] if assistant else ""
-    result["request_id"] = assistant[-1]["id"] if assistant else None
+    result["request_id"] = capture.get("assistant_id") or (assistant[-1]["id"] if assistant else None)
     if task_id:
         rows = events(http, task_id)
         result["event_counts"] = {kind: count(rows, kind) for kind in sorted({r.get("kind") for r in rows})}
@@ -308,17 +305,24 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
     run_started = now()
     chat = http.post("/chats", json={"title": HOST_PROMPT[:60]}).json()["id"]
     data["chat_id"] = chat
+    capture: dict = {}
     threading.Thread(
-        target=lambda: _stream(http, chat, HOST_PROMPT, budget),
+        target=lambda: _stream(http, chat, HOST_PROMPT, budget, capture),
         daemon=True,
     ).start()
 
     task_id = None
     worked = 0
+    started_monotonic = time.time()
     deadline = time.time() + budget
     while time.time() < deadline:
+        if not capture.get("assistant_id") and time.time() - started_monotonic < 30:
+            time.sleep(1)
+            continue
         mine = http.get("/tasks", params={"chat_id": chat, "limit": 20}).json()
-        found = select_task(mine, chat_id=chat, started_at=run_started)
+        found = select_task(
+            mine, chat_id=chat, started_at=run_started, generation_id=capture.get("assistant_id")
+        )
         if found:
             task_id = found["id"]
             worked = count(events(http, task_id), "TOOL_RESULT")
@@ -328,6 +332,7 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
                 break
         time.sleep(2)
     data["task_id"] = task_id
+    data["request_id"] = capture.get("assistant_id")
     stage("running", task_id=task_id, tool_results=worked, status=task_status(http, task_id) if task_id else None)
     if not task_id:
         data["ok"] = False
@@ -417,7 +422,20 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
     return data
 
 
-def _stream(http: httpx.Client, chat: str, prompt: str, budget: float) -> None:
+def _stream(
+    http: httpx.Client,
+    chat: str,
+    prompt: str,
+    budget: float,
+    capture: dict | None = None,
+    done: threading.Event | None = None,
+) -> None:
+    """Send the prompt and keep the exact assistant message id the request produced.
+
+    `meta` is the first SSE event and carries `assistant.id`, which is the request that owns the
+    task (`LocalTask.generation_id`). Evidence is bound to that id, not to "the newest task in
+    this chat".
+    """
     try:
         with http.stream(
             "POST",
@@ -425,10 +443,21 @@ def _stream(http: httpx.Client, chat: str, prompt: str, budget: float) -> None:
             json={"content": prompt, "computer_mode": "trusted"},
             timeout=httpx.Timeout(budget + 300, connect=30),
         ) as response:
-            for _ in response.iter_lines():
-                pass
+            for line in response.iter_lines():
+                if capture is None or not line.startswith("data:"):
+                    continue
+                try:
+                    payload = json.loads(line[5:].strip())
+                except ValueError:
+                    continue
+                assistant = payload.get("assistant") if isinstance(payload, dict) else None
+                if isinstance(assistant, dict) and assistant.get("id"):
+                    capture["assistant_id"] = assistant["id"]
     except Exception:  # noqa: BLE001
         pass
+    finally:
+        if done is not None:
+            done.set()
 
 
 def main() -> int:
