@@ -1,0 +1,11 @@
+[PASS   ] artifact.exists — Canalla LLM_1.2.11_x64-setup.exe
+[PASS   ] artifact.name — Canalla LLM_1.2.11_x64-setup.exe
+[PASS   ] artifact.sha256 — 8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc
+[PASS   ] artifact.key_identity — 9B328EFF111D1FB2
+[PASS   ] artifact.signature_verifies — Ed25519 over BLAKE2b-512 (minisign ED)
+[PASS   ] artifact.signed_name — trusted comment: timestamp:1796811800	file:Canalla LLM_1.2.11_x64-setup.exe
+[PASS   ] artifact.gateway_url — https://gateway.12testers.store baked in alex-llm.exe (the installer is compressed)
+[PASS   ] artifact.commit — b6823138a6e26bb0829a4296ccc81d814bc3ef7e
+------------------------------------------------------------
+8 steps · 0 FAIL · 0 BLOCKED
+RELEASE GATE: PASS
