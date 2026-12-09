@@ -32,7 +32,7 @@
   }
  ],
  "host_loss_verdict": "NOT_TESTED",
- "host_loss_reason": "This LIVE harness runs the product backend as a plain Python process (product_backend.py, ALEX_BACKEND_OWNED=0). In that mode the local file tools execute in the backend process, so killing the separate alex-host-loop.exe removes no tool executor and the task correctly finishes. The host_offline path is exercised by the controller and orchestrator unit tests, but an end-to-end proof needs the installed Desktop or a backend whose local tools are served by the paired device. That run is not claimed here.",
+ "host_loss_reason": "Root cause found after the run: alex-host-loop.exe starts a worker of the same image and the launched process exits, so Popen.kill() killed a wrapper while the worker kept serving tools. Three host-loop processes were still alive afterwards. The backend does route local tools to the paired device (executor.wait_host), so the scenario is valid once the host is really gone. The driver now kills the process tree, proves no host binary from this repository remains, and waits for the product to report the device offline before sending the prompt. Capacity closed again immediately after the run, so the corrected scenario has not been executed.",
  "unit_proofs": [
   "apps/backend/tests/test_127_host_offline.py — parks from READY/INSPECTING/EXECUTING/VERIFYING/RETRYING",
   "apps/backend/tests/test_127_host_revive.py — same task_id revives on a fresh heartbeat; Stop/Pause win"
@@ -42,5 +42,14 @@
   "artifacts/acceptance-127/live/keeper.log",
   "artifacts/acceptance-127/live/session-events.jsonl"
  ],
- "observed_at": "2026-12-09T10:43:00+00:00"
+ "observed_at": "2026-12-09T10:43:00+00:00",
+ "compaction": {
+  "verdict": "NOT_TESTED",
+  "reason": "the available balance after the host-loss attempts could not fund the eight-file compaction task; capacity was gone at the next probe"
+ },
+ "harness_defects_fixed": [
+  "evidence_scope read a naive SQLite timestamp as local time and crashed on comparison",
+  "the session keeper stopped at the first datacenter with any offer instead of the global cheapest",
+  "host.kill() did not remove the spawned worker; now tree-kill + proof + wait for offline"
+ ]
 }

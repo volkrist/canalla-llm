@@ -123,6 +123,45 @@ def host_online(http: httpx.Client) -> bool:
     return False
 
 
+def host_processes() -> list[int]:
+    """Every running copy of this repository's host binary.
+
+    `alex-host-loop.exe` starts a worker of the same image and the initial process exits, so
+    `Popen.kill()` killed a wrapper while the worker kept serving tools. A host-loss run then looked
+    like a healthy host and the task completed instead of parking. The executable path is the stable
+    identifier; the installed product's host lives under Program Files and is never touched.
+    """
+    query = (
+        "Get-CimInstance Win32_Process -Filter \"Name = 'alex-host-loop.exe'\" | "
+        "Select-Object ProcessId,ExecutablePath | ConvertTo-Json -Compress"
+    )
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True).stdout.strip()
+    if not out:
+        return []
+    try:
+        rows = json.loads(out)
+    except ValueError:
+        return []
+    if isinstance(rows, dict):
+        rows = [rows]
+    target = str(HOST_BIN).lower()
+    return [int(row["ProcessId"]) for row in rows if str(row.get("ExecutablePath") or "").lower() == target]
+
+
+def stop_host(process: subprocess.Popen, seconds: float = 30) -> bool:
+    """Kill this repository's host and prove nothing is left to serve a tool."""
+    subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, check=False)
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        pids = host_processes()
+        if not pids:
+            return True
+        for pid in pids:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
+        time.sleep(1)
+    return not host_processes()
+
+
 def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
     """Send one prompt, wait for its own task, and record every stage as it happens."""
     run_started = now()
@@ -223,9 +262,20 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
     # Kill the host before the task starts, so the very first host-dependent call must park the
     # task. Letting a short task run proved nothing: it read three local files and finished before
     # the poll saw a result, which is why the previous attempt ended COMPLETED with no wait.
-    host.kill()
+    killed = stop_host(host)
     killed_at = time.time()
-    stage("host_killed", pid=host.pid, phase="before_prompt")
+    stage("host_killed", pid=host.pid, phase="before_prompt", host_processes_gone=killed)
+    # The device row keeps a fresh heartbeat for a grace period. Sending the prompt inside that
+    # window lets the backend hand the call to a host that is already dead, which is a race, not a
+    # proof. Wait until the product itself stops calling the device online.
+    offline_after = None
+    deadline = time.time() + 90
+    while time.time() < deadline:
+        if not host_online(http):
+            offline_after = round(time.time() - killed_at, 1)
+            break
+        time.sleep(2)
+    stage("host_offline", seconds_after_kill=offline_after, online=host_online(http))
 
     run_started = now()
     chat = http.post("/chats", json={"title": HOST_PROMPT[:60]}).json()["id"]
