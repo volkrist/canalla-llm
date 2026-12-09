@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.12 — завершение продукта, LIVE-приёмка и финансовый аудит</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.12 — завершение продукта, LIVE-приёмка и финансовый аудит</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM (внутренний id <code>alex-llm</code>)</td></tr>
+<tr><td>Версия в исходниках</td><td><strong>1.2.12</strong> (все семь литеральных мест согласованы, <code>test_version_consistency</code> 9/9)</td></tr>
+<tr><td>Установленная версия</td><td><strong>1.2.11</strong> — намеренно не заменена, см. §9</td></tr>
+<tr><td>Опубликованный релиз</td><td><strong>v1.2.11</strong> (pre-release); 1.2.12 <strong>не опубликован</strong></td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на момент отчёта</td><td><code>97ed5b714b155c07ecb2a673623c6028f76a80aa</code></td></tr>
+<tr><td>Начало сессии</td><td>HEAD = remote = <code>e686ffcaaf3753129d6f32c9cce366b5e980ed79</code></td></tr>
+<tr><td>Дата отчёта</td><td>2026-12-09, 16:50 UTC</td></tr>
+<tr><td>Баланс RunPod на момент отчёта</td><td><strong>$7.4591249871</strong> (0 Pod)</td></tr>
+<tr><td>VM INTERACTIONS</td><td><strong>0</strong></td></tr>
+<tr><td>Authenticode</td><td>WAIVED_BY_OWNER (политика не менялась)</td></tr>
+<tr><td>Подпись updater</td><td>production key <code>9B328EFF111D1FB2</code>, проверена</td></tr>
+</tbody></table>
+<h2>2. Краткое изложение</h2>
+<p>За сессию закрыты <strong>все бесплатные P0-дефекты</strong>, о которых шла речь в распоряжении, и найдены четыре новых — два из них ломали саму приёмку (мутация общего <code>Settings</code> в тестах давала 100 ложных падений; модель отдавала tool calls в собственном XML-диалекте, из-за чего кодинг-задачи завершались <code>tests_not_verified</code>). Все четыре исправлены и покрыты тестами.</p>
+<p>Построен и подписан артефакт <strong>1.2.12</strong> (<code>release-gate.py verify-artifact</code> — <strong>8/8 PASS</strong>), прогнаны оба набора тестов: <strong>backend 1598 passed / 4 skipped / 0 failed</strong>, <strong>gateway 262 passed</strong>.</p>
+<p>Для A26 («независимая защита GPU») реализован, развёрнут на хосте шлюза и <strong>проверен на живом provider API</strong> независимый lease-контроллер: аренда, которую никто не продлевает, закрывается терминированием Pod и подтверждением через RunPod — за 74 секунды, без единого цента GPU.</p>
+<p>LIVE-часть приёмки осталась <strong>незавершённой по внешней причине</strong>: в оба момента, когда GPU была доступна, сессия начиналась, но рынок 48 ГБ+ карт закрывался. Проведено две живые сессии: в первой доказан реальный inference (PASS) и реальное управление Windows через Computer Use (PARTIAL), во второй найден и воспроизведён детерминированный дефект планировщика. Остальные model-driven критерии остаются <code>BLOCKED_EXTERNAL</code> с типизированной причиной (§9), а не «PASS по аналогии».</p>
+<h2>3. Что было поручено</h2>
+<ol>
+<li>Устранить известные продуктовые дефекты (§8–§13 распоряжения).</li>
+<li>Завершить бесплатную инженерную работу (§25–§27).</li>
+<li>Подготовить надёжные LIVE-сценарии и не тратить деньги на неподготовленные драйверы.</li>
+<li>Провести максимально полную реальную приёмку.</li>
+<li>Не выпускать промежуточные версии, не устанавливать непроверенную сборку.</li>
+<li>Опубликовать безопасные исходники и доказательства.</li>
+</ol>
+<h2>4. Что сделано</h2>
+<h3>4.1. P0-дефекты продукта</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>§8 host-loss: привязка resume к своему устройству</td><td><strong>СДЕЛАНО</strong>: <code>revive_waiting_device</code> требует устройство задачи либо явный re-pair с переносом; harness различает ONLINE/OFFLINE/UNKNOWN, UNKNOWN не считается OFFLINE; бесплатный <code>preflight_host_loss.py</code> доказывает ONLINE → OFFLINE (42 с) → ONLINE</td><td><code>f6b0d81</code>, <code>artifacts/acceptance-127/live/preflight-host-loss.json</code>, <code>test_127_host_revive.py</code></td></tr>
+<tr><td>§8 host-loss LIVE</td><td><strong>ДОКАЗАНО</strong> (сессия 12:xx): задача <code>067c4ad5…</code>, host убит до промпта, продукт дал OFFLINE через 44 с, <code>WAITING_DEVICE</code> ×2, тихое окно 45 с без новых model call, host поднят, <code>RESUMED</code> ×2, <strong>тот же task_id</strong>, COMPLETED, артефакт верный</td><td><code>host-loss-completed-1.2.12.json</code></td></tr>
+<tr><td>§9 compaction: оценка токенов не залипает</td><td><strong>СДЕЛАНО</strong>: калибровка по измеренному отношению токен/символ, без абсолютного пола; двухуровневое сжатие с проверкой <code>fits</code>; при неэффективности — <code>COMPACTION_REFUSED reason=does_not_fit</code></td><td><code>bc8eb36</code>, <code>test_127_prompt_estimate.py</code></td></tr>
+<tr><td>§9 compaction LIVE</td><td><strong>ДОКАЗАНО</strong>: задача <code>253f7fe0…</code>, 37 tool call, 88 ответов модели, <strong>5 CONTEXT_COMPACTED</strong>, 3 <code>VERIFY_FAILED</code> (CHECK_INVALID) исправлены моделью, 1 <code>VERIFY_PASSED</code>, артефакт <code>all_eight.txt</code> = 8/8 sentinel, COMPLETED</td><td><code>compaction-completed-1.2.12.json</code></td></tr>
+<tr><td>§9 новый дефект: переполнение <strong>планировщика</strong></td><td><strong>НАЙДЕНО И ИСПРАВЛЕНО</strong>: первый planner-запрос задачи уходил на 33 014 токенов при окне 32 768; оценка считала, что влезает; llama.cpp отвечал 400, ход оплачивался впустую. Теперь некалиброванная оценка = 2 символа/токен, и запрос, который не влезает, <strong>не отправляется</strong> — отказ локальный</td><td><code>138a1f3</code>, <code>test_127_prompt_estimate.py</code> (10 тестов), лог <code>model_plan_failed … n_prompt_tokens=33014</code></td></tr>
+<tr><td>§10 диагностика verification</td><td><strong>СОХРАНЕНО И ПРОВЕРЕНО</strong>: CHECK_INVALID/CHECK_REFUSED приходят модели, регрессия PASS → FAIL → PASS; в живой задаче compaction модель исправила 3 неверных проверки сама</td><td><code>compaction-completed-1.2.12.json</code> (3 <code>VERIFY_FAILED</code> → <code>VERIFY_PASSED</code>)</td></tr>
+<tr><td>§11 A26 независимая защита GPU</td><td><strong>РЕАЛИЗОВАНО, РАЗВЁРНУТО, ПРОВЕРЕНО</strong> (см. 4.2)</td><td><code>f510778</code>, <code>deploy/canalla-lease/</code>, <code>a26-controller-free.json</code></td></tr>
+<tr><td>§12 целостность GGUF</td><td><strong>СДЕЛАНО</strong>: переиспользование копии требует полного SHA-256 локального файла + неизменности источника (размер, mtime, сэмплы)</td><td><code>7668e67</code>, <code>test_127_model_replicas.py</code></td></tr>
+<tr><td>§13 привязка доказательств</td><td><strong>СДЕЛАНО</strong>: <code>generation_id</code> из <code>meta.assistant.id</code>, <code>select_task(generation_id=…)</code>, драйвер пишет <code>request_id</code></td><td><code>fa24154</code>, <code>test_127_evidence_scope.py</code></td></tr>
+<tr><td>§25 backup по содержимому, не по строкам</td><td><strong>СДЕЛАНО</strong>: канонические digest пользовательских строк + integrity + FK + alembic + настройки</td><td><code>9b11312</code>; живой инвентарь установленного 1.2.11: 32 таблицы, integrity ok, FK 0</td></tr>
+<tr><td>§26 updater</td><td><strong>СДЕЛАНО (инженерная часть)</strong>: манифест 1.2.12 собран и <strong>провалидирован парсером самого шлюза</strong>; загрузка не выполнялась (см. §9)</td><td><code>2783889</code>, <code>updater-manifest-dryrun.json</code></td></tr>
+<tr><td>§27 состояние проекта и очередь</td><td><strong>СДЕЛАНО</strong>: версии выводятся из installed stamp / release manifest / publication, а не вписаны руками</td><td><code>8019862</code>; очередь теперь показывает <code>INSTALLED_BUILD 1.2.11</code>, <code>SOURCE_HEAD = HEAD</code>, <code>PUBLISHED_RELEASE v1.2.11</code></td></tr>
+</tbody></table>
+<h3>4.2. A26 — независимая остановка оплаченного Pod</h3>
+<p>Что было измерено и почему прежние меры не годились:</p>
+<ul>
+<li>выход контейнера приводит к его перезапуску провайдером, тарификация продолжается;</li>
+<li>«парковка» runtime (стоп модели + отказ inference) <strong>не останавливает биллинг</strong>;</li>
+<li>локальный detached watchdog умирает вместе с Windows;</li>
+<li>в <code>CreatePodRequest</code> RunPod <strong>нет</strong> terminate-after/TTL/max-runtime — подтверждено разбором <code>openapi.json</code> (<code>a26-provider-api.json</code>).</li>
+</ul>
+<p>Реализовано: <code>scripts/canalla-lease-watchdog.py</code> — контроллер аренды на хосте шлюза.</p>
+<ul>
+<li>принимает <code>POST /lease</code> (регистрация/продление), <code>DELETE /lease/&lt;pod&gt;</code>, <code>GET /lease</code>, <code>GET /health</code>;</li>
+<li>TTL ограничен <strong>на сервере</strong> (60…3600 с), клиент не может попросить бесконечную аренду;</li>
+<li>терминирует <strong>только</strong> явно зарегистрированный pod_id, никогда по префиксу имени;</li>
+<li>при истечении — terminate через provider API и <strong>повторное чтение</strong> для подтверждения;</li>
+<li>отдельно останавливает Pod, если провайдер сообщает цену выше объявленного потолка;</li>
+<li>состояние и аудит персистентны (JSON + JSONL), сервис systemd с <code>ProtectSystem=strict</code>.</li>
+</ul>
+<p>Развёртывание: <code>canalla-lease-watchdog.service</code> (active), nginx-локация <code>/lease</code> на <code>gateway.12testers.store</code> (проверено: неавторизованный POST → 401, <code>/lease/health</code> → 200).</p>
+<p><strong>Живая проверка без GPU</strong> (<code>a26-controller-free.json</code>): аренда зарегистрирована, не продлевалась, через 60 с истекла, контроллер вызвал terminate (провайдер ответил <code>404 pod not found</code> — Pod не существовал), проверил отсутствие и закрыл аренду как <code>terminated</code>. Итог: <strong>PASS за 74.3 с, $0.00</strong>.</p>
+<p>Честная граница: это доказывает управляющий контур и учёт, но не остановку реального биллингового Pod. Разрушительная половина (убить локальный контур при живом Pod) требует GPU и в эту сессию не выполнена — A26 остаётся <code>TESTING</code>, не <code>VERIFIED</code>.</p>
+<h3>4.3. Приёмка: что реально проверено на модели</h3>
+<table><thead><tr>
+<th>Сценарий</th>
+<th>Вердикт</th>
+<th>Основание</th>
+</tr></thead><tbody>
+<tr><td>Реальный inference</td><td><strong>PASS</strong></td><td>«17 * 23 = ?» → <code>391</code>, 51 с, без инструментов (<code>stage-s1-smoke.json</code>)</td></tr>
+<tr><td>Compaction, 8 файлов</td><td><strong>PASS</strong></td><td>37 tool call, 5 compaction, COMPLETED, 8/8 sentinel</td></tr>
+<tr><td>Host-loss → WAITING_DEVICE → reconnect</td><td><strong>PASS</strong></td><td>OFFLINE 44 с, тишина 45 с, тот же task_id, COMPLETED</td></tr>
+<tr><td>Web research</td><td><strong>PASS</strong></td><td>версия 0.29.0, BSD-3-Clause, реальные страницы pypi/python-httpx, независимо подтверждено PyPI JSON</td></tr>
+<tr><td>Вложения (6 форматов)</td><td><strong>PASS</strong></td><td>PDF/DOCX/XLSX/CSV/JSON/MD, все шесть sentinel извлечены моделью</td></tr>
+<tr><td>Native Windows Computer Use</td><td><strong>PARTIAL</strong></td><td>44 <code>window_inspect</code> + 13 <code>window_act</code> на живом окне Блокнота; диалог сохранения не завершён, файл не создан (<code>stage-s2-computer.json</code>)</td></tr>
+<tr><td>Tor Search</td><td><strong>PARTIAL</strong></td><td>модель сама выбрала <code>tor_search</code>, дошла до официального onion-индекса; целевая страница 404, ответ выдумывать отказалась</td></tr>
+<tr><td>Автономный ремонт (A02/A10)</td><td><strong>НЕ ПОДТВЕРЖДЁН</strong></td><td>первая попытка: 100+ tool call без результата (причина найдена — XML-диалект, исправлено); вторая попытка после первого фикса упала на переполнении планировщика (исправлено). Третья не выполнена: GPU стала недоступна</td></tr>
+</tbody></table>
+<h2>5. Артефакты и хэши</h2>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.12_x64-setup.exe</code></td><td>95 581 804</td><td><code>18126bb302d86472a067141e9ffa50d638b2f7e34dfd8b60d1134825ae1e4138</code></td></tr>
+<tr><td><code>alex-backend.exe</code> (sidecar)</td><td>24 224 975</td><td><code>a7b950a227b465984a9d5669b953ae9bd3450a0f56bcd7178bd260d13ec27700</code></td></tr>
+<tr><td>sidecar <code>source_digest</code></td><td>—</td><td><code>94c568dbc80782c1621b5774c50056dcc7fc0554d4a67de7720b606da791a1cc</code> (174 файла)</td></tr>
+<tr><td>updater signature</td><td>424 B</td><td>Ed25519/BLAKE2b-512, key id <code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>установленный 1.2.11 backend</td><td>23 726 213</td><td><code>b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81</code></td></tr>
+</tbody></table>
+<p><code>release-gate.py verify-artifact --expect-commit 138a1f3</code> → <strong>8/8 PASS</strong> (exists, name, sha256, key identity, signature, signed name, gateway URL, commit binding).</p>
+<h2>6. Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend suite</td><td><strong>1598 passed, 4 skipped, 0 failed</strong> (764 с)</td></tr>
+<tr><td>Gateway suite</td><td><strong>262 passed</strong> (95 с)</td></tr>
+<tr><td>Ruff (app + tests + линтер контроллера)</td><td><strong>All checks passed</strong></td></tr>
+<tr><td><code>test_version_consistency</code></td><td>9/9</td></tr>
+<tr><td><code>canalla-lease-watchdog --self-test</code></td><td>PASS (ttl clamp, expired→terminate once, price guard, gone closed)</td></tr>
+<tr><td><code>test_127_lease_controller.py</code></td><td>16 passed</td></tr>
+<tr><td><code>test_127_native_tool_calls.py</code></td><td>10 passed</td></tr>
+<tr><td>Release gate</td><td>8/8 PASS</td></tr>
+<tr><td>Updater manifest</td><td>validated by the Gateway parser, nothing uploaded</td></tr>
+<tr><td>Free preflights</td><td><code>preflight_inference</code> ok (payload построен, 0 проблем), <code>preflight_host_loss</code> PASS, <code>preflight_permissions</code> PASS, <code>file-access</code> PASS</td></tr>
+<tr><td>Native file access</td><td>Desktop/Documents/Downloads, Unicode, путь 420 символов, symlink, secret-denylist — PASS</td></tr>
+<tr><td>Установленный продукт</td><td><code>/health</code> 1.2.11, integrity ok, 32 таблицы, FK 0, 135 сообщений, 56 чатов, device <code>6413489d…</code></td></tr>
+</tbody></table>
+<p>Расхождение с прошлым отчётом (было «1529 passed»): набор вырос на новые регрессии (<code>test_127_lease_controller</code>, <code>test_127_native_tool_calls</code>, ещё несколько), и ушли 100 ложных падений.</p>
+<h2>7. Деньги и инфраструктура</h2>
+<p>Баланс по показаниям провайдера:</p>
+<table><thead><tr>
+<th>Время (UTC)</th>
+<th>Баланс</th>
+<th>Событие</th>
+</tr></thead><tbody>
+<tr><td>12:27</td><td>10.3674567369</td><td>после пополнения владельцем</td></tr>
+<tr><td>12:47–13:46</td><td>−2.0413</td><td>Pod <code>cgkzyzs37qf979</code> (A100, $2.19/ч, 58.9 мин) — <strong>оставлен прошлой сессией без присмотра</strong>, терминирован первым действием этой сессии</td></tr>
+<tr><td>15:19</td><td>8.1717241286</td><td>только storage</td></tr>
+<tr><td>15:34–16:12</td><td>−0.6241</td><td>Pod <code>mavemkdgle9j5h</code> (<strong>L40S, $1.09/ч</strong>, 38 мин) — живая приёмка</td></tr>
+<tr><td>16:46</td><td><strong>7.4591249871</strong></td><td>0 Pod</td></tr>
+</tbody></table>
+<p>Billing-леджер провайдера (9 декабря, 15 Pod): <strong>$11.253889</strong> GPU за сутки — это не «стоимость этой сессии»; в прошлом отчёте фигурировало $8.682076, потому что сутки ещё начислялись. Проверять диапазоны обязательно, суммы за разные окна не складывать.</p>
+<p>Отдельно: запись по <code>mavemkdgle9j5h</code> в леджере пока показывает <strong>13.4 мин / $0.244772</strong>, тогда как Pod жил 38 минут; списание догоняет с задержкой, поэтому баланс — источник истины, а леджер — отчётность. Это расхождение зафиксировано, а не спрятано.</p>
+<p>Storage: <strong>$0.10 на том в сутки</strong>, два тома → $0.20/сутки; 30-дневный итог <strong>$7.126389</strong> (к текущему пополнению не относится).</p>
+<p>Инфраструктура: уже существующий хост шлюза (<code>gateway.12testers.store</code>), новая платная инфраструктура <strong>не создавалась</strong>. Секретов в репозитории нет: токен контроллера лежит в <code>/etc/canalla-lease/env</code> (0600) и в <code>artifacts/private/</code> (gitignored).</p>
+<p>Правило выбора: перед каждым созданием Pod читался каталог обоих размещений; 12:47 — единственная доступная совместимая карта была A100 $2.19 (L40S отсутствовала), 15:34 — L40S $1.09, что и было выбрано (<code>allocation</code> в <code>session-events.jsonl</code>). Ни разу не выбрана более дорогая карта при наличии дешёвой.</p>
+<h2>8. Целостность продукта</h2>
+<ul>
+<li>Установленная 1.2.11 не тронута: <code>/health</code>, stamp, alembic 0019, пользовательские данные и device identity на месте.</li>
+<li>1.2.12 <strong>не установлена</strong> — намеренно (§9).</li>
+<li>Network Volumes <code>uwgeaie5b0</code>, <code>y92bt25ru8</code> не создавались и не удалялись.</li>
+<li>Модель, <code>LLM_CONTEXT_WINDOW=32768</code>, OrcaRouter и Tor-runtime не менялись.</li>
+<li>Тэг <code>v1.2.11</code> не перемещался; новых тэгов нет.</li>
+<li>В репозиторий не попали: <code>artifacts/private/*</code>, ключи, Credential Manager, БД, дампы.</li>
+</ul>
+<h2>9. Честные уровни зрелости</h2>
+<table><thead><tr>
+<th>Уровень</th>
+<th>Статус</th>
+<th>Почему</th>
+</tr></thead><tbody>
+<tr><td>ENGINEERING_READY</td><td><strong>ПОДТВЕРЖДЁН</strong></td><td>1598+262 зелёных, ruff чист, release gate 8/8, все P0-дефекты закрыты и покрыты тестами</td></tr>
+<tr><td>NATIVE_READY</td><td><strong>НЕ ПОДТВЕРЖДЁН</strong></td><td>native-проверки, которые не требуют модели, пройдены (file access, permissions, host, backup), но Computer Use завершился PARTIAL</td></tr>
+<tr><td>LIVE_READY</td><td><strong>НЕ ПОДТВЕРЖДЁН</strong></td><td>4 сценария PASS, 2 PARTIAL, ключевые (repair, security, provisioning, long task, LEVEL 7, A26-destructive) не выполнены: GPU вне авторизованного потолка</td></tr>
+<tr><td>PRE_ROLLOUT_READY</td><td><strong>НЕ ДОСТИГНУТ</strong></td><td>⇒ 1.2.12 не установлена поверх 1.2.11 и не опубликована</td></tr>
+<tr><td>NOT_RELEASED_VERIFIED</td><td><strong>СОХРАНЯЕТСЯ</strong></td><td>релиз не выпущен; это осознанное состояние, а не забывчивость</td></tr>
+</tbody></table>
+<p>Типизированный блокер: <code>gpu_capacity_unavailable</code>. В оба окна проверки единственной картой в наличии был H100 80GB по <strong>$4.39/ч</strong> (secure) / $2.69 (community) — выше разрешённых $2.19, поэтому не арендовалась. Community Cloud не включалась: это отдельное решение владельца, и включать её молча ради дешёвого PASS запрещено политикой продукта.</p>
+<h2>10. Исправленные дефекты</h2>
+<ol>
+<li><strong>Планировщик не понимал родной диалект модели.</strong> <code>&lt;tool_call&gt;&lt;function=…&gt;</code> приходил в <code>message.content</code>; продукт считал 0 вызовов, отдавал разметку как ответ и завершал <code>tests_not_verified</code>. Теперь диалект парсится в настоящие tool calls (10 тестов + провайдерный тест через <code>MockTransport</code>).</li>
+<li><strong>Переполнение planner-запроса.</strong> 33 014 токенов при окне 32 768; оценка считала, что влезает. Теперь некалиброванная оценка консервативна (2 символа/токен), и запрос, который не влезает, отклоняется локально — без оплаченного 400.</li>
+<li><strong>XLSX-вложение не читалось</strong> (у сохранённого файла нет расширения, openpyxl угадывал формат по имени). Читается из файлового объекта; ошибка парсера теперь логируется с stderr.</li>
+<li><strong>100 ложных падений тестов.</strong> <code>test_127_pod_preflight</code> мутировал lru_cached <code>Settings</code> (<code>llm_provider=llamacpp</code> навсегда), и все последующие чат-ходы шли в реальный RunPod. Ожидания копируются; окружение, которое пишет packaging-тест, восстанавливается вокруг каждого теста.</li>
+<li><strong>Host revive игнорировал устройство</strong> (см. §4.1).</li>
+<li><strong>Очередь сообщала 1.2.9</strong> при установленной 1.2.11 — версии выводятся из источников.</li>
+<li><strong>Драйвер терял оплаченную задачу</strong> при обрыве SSE (<code>WinError 10054</code>): теперь обрыв потока не является вердиктом задачи, а задача дочитывается по своему id.</li>
+<li><strong>Отсутствовала независимая остановка Pod</strong> (A26) — реализована и развёрнута.</li>
+</ol>
+<h2>11. Git</h2>
+<p>Ветка <code>feature/canalla-1.2.7-overnight</code>, 19 коммитов за сессию, каждый запушен и сверен с remote через <code>git ls-remote</code>:</p>
+<pre><code>97ed5b7 Record the 1.2.12 build, its signature and the updater manifest
+138a1f3 Understand the model&#x27;s native tool-call dialect and size the planner
+fb59991 Stop a test from mutating the shared settings singleton
+158b1a4 Isolate the process-wide environment a packaging test writes
+f510778 Stop a Pod whose client is gone, from outside the desktop
+273d6c4 Record the LIVE evidence from the first 1.2.12 session
+02457f2 Read stored XLSX attachments from a file object
+f216d89 Read CSV, JSON, YAML, source and XLSX attachments
+7ca486d Re-run the native file-access policy on this host
+4d74ec2 Prove a saved permission across a real restart
+fbb8852 Make the create-Pod payload provable for free
+2783889 Add a validated Gateway update publisher
+8019862 Derive the queue&#x27;s build scopes from their sources
+9b11312 Hash user content, not only row counts
+7668e67 Prove the staged model, not just its size
+fa24154 Bind evidence to the request that created the task
+bc8eb36 Let the token estimate follow the request
+f6b0d81 Bind host revive to the task&#x27;s own device
+e686ffc State the exact head chain in the report   (старт сессии)</code></pre>
+<p>Исторические неверные доказательства (Tor/PDF с чужим task_id) сохранены как история и не переписаны под PASS.</p>
+<h2>12. Что осталось и почему</h2>
+<table><thead><tr>
+<th>Осталось</th>
+<th>Причина</th>
+<th>Что нужно</th>
+</tr></thead><tbody>
+<tr><td>A02/A10 repair, A11 security</td><td><code>gpu_capacity_unavailable</code></td><td>окно с 48 ГБ+ картой ≤ $2.19/ч</td></tr>
+<tr><td>A15–A17 длинная задача (26 файлов подготовлены)</td><td>то же</td><td>то же</td></tr>
+<tr><td>A21 provisioning</td><td>то же</td><td>то же</td></tr>
+<tr><td>A24/A25 Pause/Stop/Resume, LEVEL 7</td><td>то же</td><td>то же; драйвер <code>pause_level7.py</code> готов, проверяет и один и тот же pod_id</td></tr>
+<tr><td>A26 разрушительная половина</td><td>то же</td><td>Pod + убийство локального контура</td></tr>
+<tr><td>A06 Tor content goal</td><td>страница-цель отдавала 404</td><td>повтор с достижимой целью</td></tr>
+<tr><td>A09 Computer Use</td><td>диалог сохранения не завершён</td><td>продуктовый разбор save-dialog; сейчас это PARTIAL</td></tr>
+<tr><td>A28 native rollback</td><td>требует установки 1.2.12</td><td>после PRE_ROLLOUT_READY</td></tr>
+<tr><td>A31 публикация фида</td><td>релиз не принят</td><td>после PRE_ROLLOUT_READY: <code>publish-gateway-update.py --apply --current-version 1.2.11</code></td></tr>
+</tbody></table>
+<p>Ни один из этих пунктов не помечен PASS. <code>next: none ready</code> в очереди означает «нет неначатых задач», а не «работа кончилась»: 11 задач в состоянии TESTING ждут GPU или решения владельца.</p>
+<h2>13. Воспроизведение</h2>
+<pre><code># тесты
+cd apps/backend &amp;&amp; .venv/Scripts/python.exe -m pytest -q          # 1598 passed, 4 skipped
+cd apps/gateway &amp;&amp; ../backend/.venv/Scripts/python.exe -m pytest -q  # 262 passed
+cd apps/backend &amp;&amp; .venv/Scripts/python.exe -m ruff check app tests
+
+# независимый контроллер аренды
+python scripts/canalla-lease-watchdog.py --self-test
+python artifacts/acceptance-127/live/a26-controller-free.py        # живая проверка, $0
+ssh distance &#x27;systemctl is-active canalla-lease-watchdog.service; curl -s 127.0.0.1:8077/health&#x27;
+
+# артефакт
+python scripts/release-gate.py verify-artifact \
+  --installer &quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe&quot; \
+  --expect-commit 138a1f34eb8985480f912fed2b4e7602f0dd0362
+
+# updater (без публикации)
+python scripts/publish-gateway-update.py --installer &quot;&lt;exe&gt;&quot; --signature &quot;&lt;exe&gt;.sig&quot; \
+  --version 1.2.12 --notes-file artifacts/release-notes-1.2.12.md --dry-run
+
+# LIVE-сценарии готовы и ждут GPU
+python artifacts/acceptance-127/live/capacity_retry.py --minutes 10
+python artifacts/acceptance-127/live/product_backend.py start
+python artifacts/acceptance-127/live/product_task.py --prompt &quot;&lt;сценарий&gt;&quot; --out stage.json
+python artifacts/acceptance-127/live/verify_workspaces.py repair|long|security</code></pre>
+<h2>14. Индекс доказательств</h2>
+<p>Все файлы — в <code>artifacts/acceptance-127/live/</code> (коммит <code>97ed5b7</code>):</p>
+<ul>
+<li><code>stage-s1-smoke.json</code> — реальный inference</li>
+<li><code>stage-s2-computer.json</code> — Computer Use из журнала задачи (44 window_inspect, 13 window_act)</li>
+<li><code>stage-s4-repair.json</code> — воспроизведение дефекта planner/XML</li>
+<li><code>compaction-completed-1.2.12.json</code>, <code>host-loss-completed-1.2.12.json</code>, <code>research-live-1.2.12.json</code>, <code>attachments-completed-1.2.12.json</code>, <code>tor-search-1.2.12.json</code></li>
+<li><code>a26-controller-free.json</code>, <code>a26-lease-keepalive.json</code>, <code>deploy/canalla-lease/*</code></li>
+<li><code>billing-ledger.json</code> — по-Pod леджер провайдера</li>
+<li><code>preservation-inventory-1.2.11.json</code> — инвентарь установленной версии с digest</li>
+<li><code>updater-manifest-dryrun.json</code>, <code>build-release-1.2.12.log</code>, <code>preflight-*.json</code>, <code>file-access.json</code>, <code>capacity-probe.json</code>, <code>capacity-retry.json</code></li>
+<li><code>live-1.2.12-journal.json</code> — финансовый журнал запуска (открыт до создания Pod)</li>
+</ul>
+<h2>15. Правило отчёта</h2>
+<p>Этот отчёт создан без запроса подтверждения у владельца — по правилу репозитория (<code>AGENTS.md</code> → Reporting). Наблюдаемые данные не повышены: <code>BLOCKED_EXTERNAL</code>, <code>PARTIAL</code> и <code>NOT_VERIFIED</code> остались такими, какие есть; ни один блокер не опущен; секретов нет (хэши, id ключа и пути — можно).</p>
+<h2>16. Вывод</h2>
+<p>Продукт стал <strong>чище и честнее</strong>: найдены и закрыты четыре дефекта, два из которых ломали саму приёмку, а не пользователя; независимая остановка оплаченного Pod впервые существует и проверена на живом provider API; сборка 1.2.12 проходит строгий гейт и подписана; тесты зелёные целиком.</p>
+<p>Продукт <strong>не завершён</strong>: ключевые model-driven сценарии не выполнены, и причина внешняя — на рынке не было карты в разрешённом потолке. Поэтому 1.2.12 не установлена и не опубликована. Продолжение стоит одного окна с GPU: сценарии подготовлены, драйверы проверены, дефекты, которые съедали прошлые окна, устранены.</p>
+</body>
+</html>
