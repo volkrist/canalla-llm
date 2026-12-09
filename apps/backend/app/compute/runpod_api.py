@@ -13,6 +13,7 @@ import httpx
 from pydantic import ValidationError
 
 from ..config import Settings
+from ..product import VERSION
 from . import lease
 from . import storage as storage_layout
 from .schemas import ComputePreferences, GpuOption, PodInfo, VolumeInfo
@@ -134,7 +135,12 @@ class RunPodAPI:
             base_url=self.BASE,
             timeout=timeout,
             follow_redirects=False,
-            headers={"Authorization": "Bearer " + self.settings.runpod_api_key.get_secret_value()},
+            headers={
+                "Authorization": "Bearer " + self.settings.runpod_api_key.get_secret_value(),
+                # The provider edge rejects requests without a descriptive client identity. The
+                # default http client string is not a stable contract; this one is.
+                "User-Agent": f"Canalla-LLM/{VERSION}",
+            },
             transport=self.transport,
         )
 
@@ -397,6 +403,7 @@ class RunPodAPI:
         volume_id: str | None = None,
         storage_type: str | None = None,
         timeout: float | None = None,
+        dry_run: bool = False,
     ):
         """Create one Pod for one *candidate* placement.
 
@@ -484,32 +491,32 @@ class RunPodAPI:
             mounts["network"] = [{"volumeId": mount.volume_id, "path": mount.path} for mount in network]
         if globals_:
             mounts["global"] = [{"volumeId": mount.volume_id, "path": mount.path} for mount in globals_]
-        data = await self.request(
-            "POST",
-            "/pods",
-            timeout=timeout,
-            json={
-                "name": name,
-                "image": self.settings.runpod_image,
-                "cloud": cloud or "SECURE",
-                "gpu": {"id": gpu.id, "count": 1, "minCudaVersion": self.settings.runpod_min_cuda_version},
-                "dataCenterIds": [datacenter or self.settings.runpod_datacenter],
-                "disk": container_disk,
-                "mounts": mounts,
-                "ports": (
-                    [
-                        f"{self.settings.runpod_gateway_port}/http",
-                        f"{heartbeat_port}/http",
-                    ]
-                    if real
-                    else []
-                ),
-                "env": environment,
-                "startJupyter": False,
-                "startSsh": False,
-                "args": args,
-            },
-        )
+        payload = {
+            "name": name,
+            "image": self.settings.runpod_image,
+            "cloud": cloud or "SECURE",
+            "gpu": {"id": gpu.id, "count": 1, "minCudaVersion": self.settings.runpod_min_cuda_version},
+            "dataCenterIds": [datacenter or self.settings.runpod_datacenter],
+            "disk": container_disk,
+            "mounts": mounts,
+            "ports": (
+                [
+                    f"{self.settings.runpod_gateway_port}/http",
+                    f"{heartbeat_port}/http",
+                ]
+                if real
+                else []
+            ),
+            "env": environment,
+            "startJupyter": False,
+            "startSsh": False,
+            "args": args,
+        }
+        if dry_run:
+            # The exact body a paid create would send, without the provider call. The free
+            # preflight validates this object instead of learning its mistakes on a live Pod.
+            return payload
+        data = await self.request("POST", "/pods", timeout=timeout, json=payload)
         return self.parse_pod(data)
 
     async def terminate_pod(self, pod_id):
