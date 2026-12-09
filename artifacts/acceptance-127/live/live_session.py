@@ -1,0 +1,311 @@
+"""One paid GPU session, kept alive deliberately and ended deliberately.
+
+The previous harness generated a random model key and never persisted it, so a Pod that reached
+`ready` could not be authenticated to afterwards, and a killed harness left it billing. This keeper
+fixes both:
+
+* it creates the Pod with an explicit key, writes the private session file, and keeps heartbeating;
+* it is meant to be run detached, with `watchdog_arm.py --runner-pid <this pid>` already armed, so a
+  dead keeper cannot leave the Pod behind;
+* it terminates the Pod itself on exit (unless `--leave-on-exit`), and confirms with a fresh read.
+
+The session file holds a credential, so it lives under `artifacts/private/` (git-ignored) and is
+never printed. Everything written to the public evidence path is timestamped and secret-free.
+
+    python artifacts/acceptance-127/live/live_session.py start --hourly 1.09
+    python artifacts/acceptance-127/live/live_session.py status
+    python artifacts/acceptance-127/live/live_session.py chat --prompt "..." [--tools tools.json]
+    python artifacts/acceptance-127/live/live_session.py terminate
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import secrets
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "apps" / "backend"))
+sys.path.insert(0, str(REPO / "scripts"))
+from runpod_api_tools import key_or_exit  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+PRIVATE = REPO / "artifacts" / "private"
+SESSION = PRIVATE / "session.json"
+EVENTS = HERE / "session-events.jsonl"
+PLACEMENTS = (("US-TX-3", "uwgeaie5b0"), ("US-MO-1", "y92bt25ru8"))
+NAME = "alex-llm-live-session"
+LEASE_SECONDS = 1800
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def event(kind: str, **detail) -> None:
+    """A secret-free timeline, safe to publish."""
+    row = {"at": now(), "kind": kind, **detail}
+    EVENTS.parent.mkdir(parents=True, exist_ok=True)
+    with EVENTS.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(json.dumps(row, ensure_ascii=False), flush=True)
+
+
+def base_url(pod_id: str) -> str:
+    return f"https://{pod_id}-9000.proxy.runpod.net"
+
+
+def heartbeat_url(pod_id: str) -> str:
+    return f"https://{pod_id}-9001.proxy.runpod.net/heartbeat"
+
+
+def request(url: str, *, method: str = "GET", token: str = "", body: bytes | None = None, timeout: float = 30):
+    headers = {"User-Agent": "canalla-llm/1.2.10 (live session)"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(2000)
+    except Exception as error:  # noqa: BLE001
+        return 0, f"{error.__class__.__name__}: {error}".encode()
+
+
+def models_ready(pod_id: str, key: str) -> tuple[bool, int]:
+    status, body = request(base_url(pod_id) + "/v1/models", token=key, timeout=20)
+    if status != 200:
+        return False, status
+    try:
+        rows = json.loads(body).get("data", [])
+    except ValueError:
+        return False, status
+    return bool(rows), status
+
+
+def load_session() -> dict:
+    if not SESSION.is_file():
+        raise SystemExit("no live session; run `start` first")
+    return json.loads(SESSION.read_text(encoding="utf-8"))
+
+
+def save_session(data: dict) -> None:
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    SESSION.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    try:
+        os.chmod(SESSION, 0o600)
+    except OSError:
+        pass
+
+
+async def start(args) -> int:
+    os.environ.setdefault("JWT_SECRET", "live-session-0123456789abcdef0123456789")
+    os.environ.setdefault("LLM_PROVIDER", "llamacpp")
+    os.environ["RUNPOD_API_KEY"] = key_or_exit()
+    os.environ["RUNPOD_LEASE_TIMEOUT"] = str(LEASE_SECONDS)
+    key = os.environ.get("LLM_API_KEY") or secrets.token_hex(24)
+    os.environ["LLM_API_KEY"] = key
+
+    from app.compute import lease
+    from app.compute.runpod_api import RunPodAPI
+    from app.compute.schemas import ComputePreferences
+    from app.config import get_settings
+
+    settings = get_settings()
+    settings.runpod_lease_timeout = LEASE_SECONDS
+    api = RunPodAPI(settings)
+    prefs = ComputePreferences(
+        max_hourly_price=Decimal("2.19"),
+        session_budget=Decimal("20.00"),
+        min_vram_gb=48,
+        selection="automatic",
+        strategy="cheapest",
+        allow_community=False,
+    )
+    chosen = None
+    gpu = None
+    for datacenter, volume in PLACEMENTS:
+        settings.runpod_datacenter = datacenter
+        settings.runpod_network_volume_id = volume
+        for offer in await api.gpu_options(prefs):
+            if offer.selectable and (gpu is None or offer.hourly_rate < gpu.hourly_rate):
+                gpu, chosen = offer, (datacenter, volume)
+        if gpu is not None:
+            break
+    if gpu is None:
+        event("capacity_unavailable", placements=[list(p) for p in PLACEMENTS])
+        return 2
+    settings.runpod_datacenter, settings.runpod_network_volume_id = chosen
+
+    pod = await api.create_pod(NAME, gpu, datacenter=chosen[0], volume_id=chosen[1])
+    event(
+        "pod_created",
+        pod_id=pod.id,
+        gpu=gpu.id,
+        rate=str(gpu.hourly_rate),
+        datacenter=chosen[0],
+        volume=chosen[1],
+        lease_seconds=LEASE_SECONDS,
+    )
+    data = {
+        "pod_id": pod.id,
+        "created_at": now(),
+        "gpu": gpu.id,
+        "rate": str(gpu.hourly_rate),
+        "datacenter": chosen[0],
+        "volume": chosen[1],
+        "lease_seconds": LEASE_SECONDS,
+        "base_url": base_url(pod.id),
+        "llm_api_key": key,
+        "lease_token": lease.session_token(key, NAME),
+        "provider_key_present": True,
+    }
+    save_session(data)
+    token = data["lease_token"]
+    deadline = time.time() + 3600
+    ready = False
+    beats = 0
+    last_state = None
+    code = 0
+    try:
+        while time.time() < deadline:
+            status, _body = models_ready(pod.id, key)
+            last_state = status
+            if status:
+                ready = True
+                break
+            # A real client heartbeats during startup, which is what makes the startup window a
+            # legitimate lease rather than a missing heartbeat.
+            if request(heartbeat_url(pod.id), method="POST", token=token, timeout=10)[0] == 200:
+                beats += 1
+            if beats % 10 == 1:
+                event("startup_heartbeat", beats=beats, models_status=status)
+            await asyncio.sleep(15)
+        if not ready:
+            event("never_ready", last_models_status=last_state)
+            code = 3
+        else:
+            event("ready", startup_heartbeats=beats, models_status=200)
+            while True:
+                status_code, _ = request(heartbeat_url(pod.id), method="POST", token=token, timeout=10)
+                beats += 1
+                if beats % 20 == 0:
+                    event("heartbeat", beats=beats, status=status_code)
+                await asyncio.sleep(15)
+    except KeyboardInterrupt:
+        event("keeper_interrupted")
+    finally:
+        if args.leave_on_exit:
+            event("keeper_exit_leaving_pod", pod_id=pod.id)
+        else:
+            try:
+                await api.terminate_pod(pod.id)
+                event("terminated_by_keeper", pod_id=pod.id)
+            except Exception as error:  # noqa: BLE001
+                event("terminate_failed", pod_id=pod.id, error=type(error).__name__)
+    return code
+
+
+def chat(args) -> int:
+    session = load_session()
+    payload = {
+        "model": "orcarouter-qwen38-27b-q5km",
+        "messages": [{"role": "user", "content": args.prompt}],
+        "temperature": args.temperature,
+        "max_tokens": args.max_tokens,
+        "stream": False,
+    }
+    if args.tools:
+        payload["tools"] = json.loads(Path(args.tools).read_text(encoding="utf-8"))
+        payload["tool_choice"] = "auto"
+    started = time.time()
+    status, body = request(
+        session["base_url"] + "/v1/chat/completions",
+        method="POST",
+        token=session["llm_api_key"],
+        body=json.dumps(payload).encode(),
+        timeout=args.timeout,
+    )
+    elapsed = round(time.time() - started, 2)
+    text = body.decode("utf-8", "replace")
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        parsed = None
+    out = {"at": now(), "status": status, "elapsed_seconds": elapsed, "request": {"prompt": args.prompt}}
+    if parsed:
+        out["model"] = parsed.get("model")
+        out["usage"] = parsed.get("usage")
+        message = (parsed.get("choices") or [{}])[0].get("message") or {}
+        out["content"] = message.get("content")
+        out["tool_calls"] = message.get("tool_calls")
+    else:
+        out["body"] = text[:2000]
+    target = Path(args.save) if args.save else None
+    if target:
+        target.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(out, ensure_ascii=False, indent=1)[:6000])
+    return 0 if status == 200 else 3
+
+
+def status(args) -> int:
+    session = load_session()
+    status, _ = models_ready(session["pod_id"], session["llm_api_key"])
+    beat = request(heartbeat_url(session["pod_id"]), method="POST", token=session["lease_token"], timeout=10)[0]
+    print(json.dumps({"pod_id": session["pod_id"], "models_status": status, "heartbeat_status": beat}))
+    return 0 if status else 3
+
+
+def terminate(args) -> int:
+    session = load_session()
+    os.environ["RUNPOD_API_KEY"] = key_or_exit()
+
+    from runpod_api_tools import running_pods, terminate as provider_terminate
+
+    key = os.environ["RUNPOD_API_KEY"]
+    before = [row["id"] for row in running_pods(key)]
+    if session["pod_id"] in before:
+        provider_terminate(key, session["pod_id"])
+    after = [row["id"] for row in running_pods(key)]
+    event("terminated_by_operator", pod_id=session["pod_id"], before=before, after=after)
+    return 0 if not after else 4
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="command", required=True)
+    p_start = sub.add_parser("start")
+    p_start.add_argument("--leave-on-exit", action="store_true")
+    sub.add_parser("status")
+    sub.add_parser("terminate")
+    p_chat = sub.add_parser("chat")
+    p_chat.add_argument("--prompt", required=True)
+    p_chat.add_argument("--tools")
+    p_chat.add_argument("--temperature", type=float, default=0.2)
+    p_chat.add_argument("--max-tokens", type=int, default=512)
+    p_chat.add_argument("--timeout", type=float, default=300)
+    p_chat.add_argument("--save")
+    args = parser.parse_args()
+    if args.command == "start":
+        return asyncio.run(start(args))
+    if args.command == "chat":
+        return chat(args)
+    if args.command == "status":
+        return status(args)
+    return terminate(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

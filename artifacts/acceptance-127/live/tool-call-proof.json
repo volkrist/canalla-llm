@@ -1,0 +1,26 @@
+{
+ "at": "2026-12-09T04:06:36+00:00",
+ "status": 200,
+ "elapsed_seconds": 3.99,
+ "model": "orcarouter-qwen38-27b-q5km",
+ "finish_reason": "tool_calls",
+ "content": "",
+ "tool_calls": [
+  {
+   "type": "function",
+   "function": {
+    "name": "get_weather",
+    "arguments": "{\"city\":\"Lisbon\"}"
+   },
+   "id": "qhkxYZELtO7mbC2xfjjIRAIkGhyjUTYD"
+  }
+ ],
+ "usage": {
+  "completion_tokens": 83,
+  "prompt_tokens": 350,
+  "total_tokens": 433,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "at": "2026-12-09T04:06:27+00:00",
+ "transport": "product runtime gateway (remote_runtime.gateway_server) -> llama.cpp",
+ "status": 200,
+ "elapsed_seconds": 2.91,
+ "prompt": "Reply with exactly: CANALLA-OK-4242",
+ "model": "orcarouter-qwen38-27b-q5km",
+ "finish_reason": "stop",
+ "content": "CANALLA-OK-4242",
+ "reasoning_content": "User asks: \"Reply with exactly: CANALLA-OK-4242\". Need final exactly that string, no extra.\n",
+ "usage": {
+  "completion_tokens": 42,
+  "prompt_tokens": 66,
+  "total_tokens": 108,
+  "prompt_tokens_details": {
+   "cached_tokens": 62
+  }
+ },
+ "timings": {
+  "cache_n": 62,
+  "prompt_n": 4,
+  "prompt_ms": 172.052,
+  "prompt_per_token_ms": 43.013,
+  "prompt_per_second": 23.248785250970638,
+  "predicted_n": 42,
+  "predicted_ms": 1281.329,
+  "predicted_per_token_ms": 31.251926829268292,
+  "predicted_per_second": 31.998027048478573
+ }
+}

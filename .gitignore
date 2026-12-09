@@ -46,3 +46,5 @@ apps/desktop/src-tauri/runtime/
 # tauri.conf.json and the test signature fixtures, and the real key stays outside the repository.
 *.key
 *.key.pub
+
+artifacts/private/
