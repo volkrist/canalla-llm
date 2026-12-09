@@ -179,16 +179,31 @@ class ArxivAdapter(SearchAdapter):
 
             await asyncio.sleep(min(wait, 3.0))
         ArxivAdapter._next_call = time.monotonic() + 3.0
-        response = await self._get(
-            "https://export.arxiv.org/api/query",
-            {
-                "search_query": f"all:{query}",
-                "start": "0",
-                "max_results": str(max(1, min(top, 20))),
-                "sortBy": "relevance",
-            },
-            headers={"Accept": "application/atom+xml"},
-        )
+        params = {
+            "search_query": f"all:{query}",
+            "start": "0",
+            "max_results": str(max(1, min(top, 20))),
+            "sortBy": "relevance",
+        }
+        headers = {"Accept": "application/atom+xml"}
+        # A single bounded retry on a timeout. The public arXiv API answers in well under a second
+        # when it is healthy and occasionally stalls for the whole budget; a research task that
+        # gave up on the first stall returned Wikipedia instead of papers twice in a row here.
+        # Only a timeout is retried: a 429, a 403 or a malformed body is a real answer.
+        last: AdapterError | None = None
+        response = None
+        for attempt in range(2):
+            try:
+                response = await self._get(
+                    "https://export.arxiv.org/api/query", params, headers=headers
+                )
+                break
+            except AdapterError as error:
+                last = error
+                if error.code != "timeout" or attempt:
+                    raise
+        if response is None:
+            raise last or AdapterError("unavailable")
         try:
             root = ElementTree.fromstring(response.content)
         except ElementTree.ParseError:

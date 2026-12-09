@@ -354,11 +354,20 @@ def build_state() -> dict[str, Any]:
                 "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
                 "note": "GitHub Release with installer and signature; the updater feed never carried it",
             },
+            # Historical facts are literals. Deriving them from the *current* version made the
+            # v1.2.9 row claim tag v1.2.10 and the current product commit, which is how a state
+            # file starts disagreeing with its own release history.
             "v1.2.9": {
-                "tag": f"v{version}",
-                "product_commit": product_commit,
+                "tag": "v1.2.9",
+                "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
                 "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
                 "note": "ships the evidence-ledger fix; installed with a fresh rollback point",
+            },
+            "v1.2.10": {
+                "tag": "v1.2.10",
+                "product_commit": "1f361fb8d52746939e7a5e2dfa2228d3394895c9",
+                "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+                "note": "stages the GGUF locally, parks a lease-less Pod; updater feed still 204",
             },
             "previous_balance_usd": "5.1816487123",
             "previous_balance_note": "historical measurement; never current money",
