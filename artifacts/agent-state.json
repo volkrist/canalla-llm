@@ -1,10 +1,10 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-09T16:52:56+00:00",
+ "updated_at": "2026-12-09T18:17:58+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "8cdf3f1e61870d3cf2ac030e791069248389aaa8",
- "current_product_commit": "138a1f34eb8985480f912fed2b4e7602f0dd0362",
+ "current_repository_head": "188f01f42b61dae0541a5abb1806c66e7a940688",
+ "current_product_commit": "188f01f42b61dae0541a5abb1806c66e7a940688",
  "installed_version": "1.2.11",
  "installed_build_identity": {
   "version": "1.2.11",
@@ -17,12 +17,12 @@
  "candidate_version": "1.2.12",
  "candidate_build_identity": {
   "version": "1.2.12",
-  "product_commit": "138a1f34eb8985480f912fed2b4e7602f0dd0362",
-  "installer_sha256": "18126bb302d86472a067141e9ffa50d638b2f7e34dfd8b60d1134825ae1e4138",
-  "installer_bytes": 95581804,
-  "compiled_desktop_sha256": "07ffa067eeda3c4fd48cd3014c87b457fb04edabef3cedb7e4799ce0d8950def",
+  "product_commit": "188f01f42b61dae0541a5abb1806c66e7a940688",
+  "installer_sha256": "b6fc72058308db014c7b539b9e69e52ed39c5bfd162136c90f8bf7c2d738a585",
+  "installer_bytes": 95597006,
+  "compiled_desktop_sha256": "442a396ca21d5cb514a12044553282d7ee74f3b831acc875b7f329b5e9b6ca4d",
   "expected_installed_desktop_sha256": null,
-  "packaged_sidecar_sha256": "a7b950a227b465984a9d5669b953ae9bd3450a0f56bcd7178bd260d13ec27700",
+  "packaged_sidecar_sha256": "dc696116146aaa09f86684db1dcd4f0fb178a3783a555fd02013d5b4712a507c",
   "bundler_substitutions": [],
   "alembic_head": "0019",
   "tag": "v1.2.12"
@@ -37,16 +37,16 @@
    "verified_at": "2026-12-09T10:26:00+00:00"
   },
   "SOURCE_HEAD": {
-   "commit": "8cdf3f1e61870d3cf2ac030e791069248389aaa8",
-   "source_digest": "94c568dbc80782c1621b5774c50056dcc7fc0554d4a67de7720b606da791a1cc",
-   "source_files": 174,
+   "commit": "188f01f42b61dae0541a5abb1806c66e7a940688",
+   "source_digest": "d1bede9e9ba4b8f6493973479d7f0d5c0430cc74367e71b7bafb5fde2ea7f8de",
+   "source_files": 176,
    "packaged": false
   },
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": {
    "version": "1.2.12",
-   "product_commit": "138a1f34eb8985480f912fed2b4e7602f0dd0362",
-   "installer_sha256": "18126bb302d86472a067141e9ffa50d638b2f7e34dfd8b60d1134825ae1e4138",
+   "product_commit": "188f01f42b61dae0541a5abb1806c66e7a940688",
+   "installer_sha256": "b6fc72058308db014c7b539b9e69e52ed39c5bfd162136c90f8bf7c2d738a585",
    "tag": "v1.2.12"
   },
   "PUBLISHED_RELEASE": {
@@ -285,8 +285,8 @@
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-09T16:46:42+00:00",
-  "balance_usd": "7.4591249871",
+  "read_at": "2026-12-09T18:17:23+00:00",
+  "balance_usd": "6.9206546093",
   "pods_active": 0,
   "volumes": [
    {
@@ -362,7 +362,7 @@
  "pending_source_changes": {
   "source_ahead_of_installed": true,
   "files": [],
-  "source_digest": "94c568dbc80782c1621b5774c50056dcc7fc0554d4a67de7720b606da791a1cc",
+  "source_digest": "d1bede9e9ba4b8f6493973479d7f0d5c0430cc74367e71b7bafb5fde2ea7f8de",
   "installed_source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
   "shipping_version": null,
   "next_version": "a new patch release (requires an explicit version bump)",

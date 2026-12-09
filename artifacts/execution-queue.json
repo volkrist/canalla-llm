@@ -2,10 +2,10 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "8cdf3f1e61870d3cf2ac030e791069248389aaa8",
+ "source_head": "188f01f42b61dae0541a5abb1806c66e7a940688",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.11",
-  "SOURCE_HEAD": "8cdf3f1e61870d3cf2ac030e791069248389aaa8",
+  "SOURCE_HEAD": "188f01f42b61dae0541a5abb1806c66e7a940688",
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": "1.2.12",
   "PUBLISHED_RELEASE": "v1.2.11",
@@ -903,14 +903,14 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-09T16:52:57+00:00",
+ "updated_at": "2026-12-09T18:17:58+00:00",
  "resource_status": {
   "GPU": {
    "state": "NO_SELECTABLE_OFFER",
-   "balance_usd": "7.4591249871",
-   "balance_read_at": "2026-12-09T16:46:42+00:00",
+   "balance_usd": "6.9206546093",
+   "balance_read_at": "2026-12-09T18:17:23+00:00",
    "pods_active": 0,
-   "read_at": "2026-12-09T16:48:34+00:00",
+   "read_at": "2026-12-09T17:40:36+00:00",
    "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
    "finance_evidence": "artifacts/finance-state.json",
    "summary": {
@@ -931,7 +931,7 @@
      "offers": 45,
      "compatible": 20,
      "within_price": 35,
-     "in_stock": 1,
+     "in_stock": 0,
      "selectable": 0,
      "reasons": {
       "no_stock": 9,

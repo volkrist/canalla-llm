@@ -1,23 +1,23 @@
 {
  "version": "1.2.12",
- "product_commit": "138a1f34eb8985480f912fed2b4e7602f0dd0362",
- "source_digest": "94c568dbc80782c1621b5774c50056dcc7fc0554d4a67de7720b606da791a1cc",
+ "product_commit": "188f01f42b61dae0541a5abb1806c66e7a940688",
+ "source_digest": "d1bede9e9ba4b8f6493973479d7f0d5c0430cc74367e71b7bafb5fde2ea7f8de",
  "alembic_head": "0019",
  "installer": {
-  "sha256": "18126bb302d86472a067141e9ffa50d638b2f7e34dfd8b60d1134825ae1e4138",
-  "bytes": 95581804,
+  "sha256": "b6fc72058308db014c7b539b9e69e52ed39c5bfd162136c90f8bf7c2d738a585",
+  "bytes": 95597006,
   "name": "Canalla LLM_1.2.12_x64-setup.exe"
  },
  "signature": {
-  "sha256": "c4ce4de550b9a7f74879b38beea12a094f1b13f271c4f79f569eae4ce77a2360",
+  "sha256": "01f0f18b8f868bbddf375e7b98f3a782fb9eaef5e4ad7a9816165e656862bea2",
   "key_id": "9B328EFF111D1FB2"
  },
  "desktop": {
-  "sha256": "07ffa067eeda3c4fd48cd3014c87b457fb04edabef3cedb7e4799ce0d8950def"
+  "sha256": "442a396ca21d5cb514a12044553282d7ee74f3b831acc875b7f329b5e9b6ca4d"
  },
  "sidecar": {
-  "sha256": "a7b950a227b465984a9d5669b953ae9bd3450a0f56bcd7178bd260d13ec27700",
-  "source_digest": "94c568dbc80782c1621b5774c50056dcc7fc0554d4a67de7720b606da791a1cc"
+  "sha256": "dc696116146aaa09f86684db1dcd4f0fb178a3783a555fd02013d5b4712a507c",
+  "source_digest": "d1bede9e9ba4b8f6493973479d7f0d5c0430cc74367e71b7bafb5fde2ea7f8de"
  },
  "gateway_url": "https://gateway.12testers.store",
  "state": "BUILT_NOT_INSTALLED"
