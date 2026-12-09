@@ -22,12 +22,13 @@ sys.modules[_spec.name] = preservation
 _spec.loader.exec_module(preservation)
 
 
-def _snapshot(counts: dict | None = None, backups: list[str] | None = None) -> dict:
+def _snapshot(counts: dict | None = None, backups: list[str] | None = None, **extra) -> dict:
     return {
         "counts": counts or {},
         "device_id": "device-1",
         "settings_keys": ["a"],
         "backup_ids": backups or [],
+        **extra,
     }
 
 
@@ -88,3 +89,46 @@ def test_device_identity_is_part_of_preservation():
     ok, lines = preservation.compare(right, changed)
     assert ok is False
     assert any("FAIL device_id" in line for line in lines)
+
+
+def test_a_message_whose_content_changed_is_a_failure():
+    before = _snapshot({"messages": 2}, content_digests={"messages": {"m1": "aaa", "m2": "bbb"}})
+    after = _snapshot({"messages": 2}, content_digests={"messages": {"m1": "aaa", "m2": "ccc"}})
+    ok, lines = preservation.compare(before, after)
+    assert ok is False
+    assert any("FAIL messages content changed: ['m2']" in line for line in lines)
+
+
+def test_a_lost_row_with_the_same_count_is_a_failure():
+    before = _snapshot({"messages": 1}, content_digests={"messages": {"m1": "aaa"}})
+    after = _snapshot({"messages": 1}, content_digests={"messages": {"m9": "aaa"}})
+    ok, lines = preservation.compare(before, after)
+    assert ok is False
+    assert any("FAIL messages content lost: ['m1']" in line for line in lines)
+
+
+def test_a_new_row_is_growth_not_loss():
+    before = _snapshot({"messages": 1}, content_digests={"messages": {"m1": "aaa"}})
+    after = _snapshot(
+        {"messages": 2}, content_digests={"messages": {"m1": "aaa", "m2": "bbb"}}
+    )
+    ok, _lines = preservation.compare(before, after)
+    assert ok is True
+
+
+def test_sqlite_integrity_foreign_keys_and_alembic_are_checked():
+    healthy = _snapshot({}, sqlite_integrity="ok", foreign_key_violations=0, alembic_version="0019")
+    broken = _snapshot({}, sqlite_integrity="corrupt", foreign_key_violations=2, alembic_version="0020")
+    ok, lines = preservation.compare(healthy, broken)
+    assert ok is False
+    assert any("FAIL sqlite integrity" in line for line in lines)
+    assert any("FAIL foreign key violations" in line for line in lines)
+    assert any("FAIL alembic version changed" in line for line in lines)
+
+
+def test_a_changed_settings_value_is_a_failure():
+    before = _snapshot({}, settings_digest="old")
+    after = _snapshot({}, settings_digest="new")
+    ok, lines = preservation.compare(before, after)
+    assert ok is False
+    assert any("FAIL settings content changed" in line for line in lines)

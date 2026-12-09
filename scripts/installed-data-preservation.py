@@ -22,6 +22,7 @@ The backup runs the *product's* code path (`app.backup.archive.BackupService`), 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -114,6 +115,116 @@ def count(connection: sqlite3.Connection, table: str) -> int | None:
         return None
 
 
+# Timestamps the product refreshes on ordinary use. Including them would make every canonical
+# digest differ after a launch, which hides the content change the digest exists to detect.
+VOLATILE_COLUMNS = {"updated_at", "last_seen"}
+
+# Columns that are deliberately excluded even though they are content, because they are volatile
+# counters or identity material. The rest of each row is hashed.
+CONTENT_COLUMN_OVERRIDES = {
+    "users": ["id", "email"],
+    "paired_devices": ["id", "display_name", "platform", "created_at"],
+    "local_tasks": [
+        "id",
+        "original_user_request",
+        "title",
+        "facts",
+        "checkpoint",
+        "success_criteria",
+        "verification",
+        "artifacts",
+        "permissions",
+        "scope",
+        "normalized_goal",
+    ],
+}
+
+
+def _content_columns(connection: sqlite3.Connection, table: str) -> list[str]:
+    info = connection.execute(f'PRAGMA table_info("{table}")').fetchall()
+    columns = [row[1] for row in info]
+    if table in CONTENT_COLUMN_OVERRIDES:
+        return [name for name in CONTENT_COLUMN_OVERRIDES[table] if name in columns]
+    return [
+        name
+        for name in columns
+        if name not in VOLATILE_COLUMNS
+        and not any(hint in name.lower() for hint in SENSITIVE_HINTS)
+    ]
+
+
+def content_digests(connection: sqlite3.Connection) -> dict[str, dict[str, str]]:
+    """A canonical digest for every non-secret user row, keyed by primary key.
+
+    Row counts alone cannot see a database whose messages were all replaced with the same number
+    of different rows. The digest covers the content of each row, and the comparison requires every
+    row that existed before to still exist with the same content.
+    """
+    out: dict[str, dict[str, str]] = {}
+    for table in tables(connection):
+        if table in EPHEMERAL_TABLES:
+            continue
+        columns = _content_columns(connection, table)
+        if not columns:
+            continue
+        info = connection.execute(f'PRAGMA table_info("{table}")').fetchall()
+        primary = [row[1] for row in info if row[5]]
+        key = primary[0] if len(primary) == 1 else None
+        selected = list(columns)
+        if key and key not in selected:
+            selected.insert(0, key)
+        try:
+            rows = connection.execute(
+                f'SELECT {", ".join(chr(34) + name + chr(34) for name in selected)} FROM "{table}" ORDER BY 1'
+            ).fetchall()
+        except sqlite3.Error:
+            continue
+        digests: dict[str, str] = {}
+        for index, row in enumerate(rows):
+            payload = json.dumps(dict(zip(selected, row)), sort_keys=True, ensure_ascii=False, default=str)
+            digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+            if key:
+                identifier = str(row[selected.index(key)])
+            else:
+                identifier = f"row:{index}"
+            digests[identifier] = digest
+        out[table] = digests
+    return out
+
+
+def sqlite_health(connection: sqlite3.Connection) -> dict:
+    try:
+        integrity = str(connection.execute("PRAGMA integrity_check").fetchone()[0])
+    except sqlite3.Error:
+        integrity = "unavailable"
+    try:
+        violations = len(connection.execute("PRAGMA foreign_key_check").fetchall())
+    except sqlite3.Error:
+        violations = -1
+    try:
+        version = connection.execute("SELECT version_num FROM alembic_version").fetchone()
+        alembic = str(version[0]) if version else None
+    except sqlite3.Error:
+        alembic = None
+    return {
+        "sqlite_integrity": integrity,
+        "foreign_key_violations": violations,
+        "alembic_version": alembic,
+    }
+
+
+def settings_digest(data_root: Path) -> str | None:
+    path = data_root / "data" / "settings.json"
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "unreadable"
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def inventory(data_root: Path) -> dict:
     connection = open_db(data_root)
     try:
@@ -123,6 +234,9 @@ def inventory(data_root: Path) -> dict:
             "data_root": str(data_root),
             "tables": len(names),
             "counts": counts,
+            "content_digests": content_digests(connection),
+            **sqlite_health(connection),
+            "settings_digest": settings_digest(data_root),
         }
 
         # The identity the device keeps. Not a secret: it is the id the operator's own device shows,
@@ -221,6 +335,49 @@ def compare(before: dict, after: dict) -> tuple[bool, list[str]]:
     else:
         added = sorted(now_keys - was_keys)
         lines.append(f"PASS settings keys kept{f' (+{added})' if added else ''}")
+
+    if before.get("settings_digest") and after.get("settings_digest"):
+        if before["settings_digest"] != after["settings_digest"]:
+            ok = False
+            lines.append("FAIL settings content changed")
+        else:
+            lines.append("PASS settings content unchanged")
+
+    if after.get("sqlite_integrity") not in (None, "ok"):
+        ok = False
+        lines.append(f"FAIL sqlite integrity: {after.get('sqlite_integrity')}")
+    elif after.get("sqlite_integrity") == "ok":
+        lines.append("PASS sqlite integrity: ok")
+    if after.get("foreign_key_violations") not in (None, 0):
+        ok = False
+        lines.append(f"FAIL foreign key violations: {after.get('foreign_key_violations')}")
+    elif after.get("foreign_key_violations") == 0:
+        lines.append("PASS foreign keys: 0 violations")
+    if before.get("alembic_version") and after.get("alembic_version"):
+        if before["alembic_version"] != after["alembic_version"]:
+            ok = False
+            lines.append(
+                f"FAIL alembic version changed: {before['alembic_version']} -> {after['alembic_version']}"
+            )
+        else:
+            lines.append(f"PASS alembic version: {after['alembic_version']}")
+
+    for table, rows in (before.get("content_digests") or {}).items():
+        if table in EPHEMERAL_TABLES:
+            continue
+        now_rows = (after.get("content_digests") or {}).get(table) or {}
+        missing = sorted(set(rows) - set(now_rows))
+        changed = sorted(key for key, digest in rows.items() if key in now_rows and now_rows[key] != digest)
+        if missing:
+            ok = False
+            lines.append(f"FAIL {table} content lost: {missing[:5]}{'…' if len(missing) > 5 else ''}")
+        if changed:
+            ok = False
+            lines.append(
+                f"FAIL {table} content changed: {changed[:5]}{'…' if len(changed) > 5 else ''}"
+            )
+        if not missing and not changed:
+            lines.append(f"PASS {table} content: {len(rows)} rows unchanged")
 
     was_backups = set(before.get("backup_ids") or [])
     now_backups = set(after.get("backup_ids") or [])
