@@ -17,7 +17,19 @@
  },
  "desktop_exe": {
   "sha256": "58ecd21ff5ae233ab734740b0b7f4427d0d70211b6dfaea3f4ccdc2d1dc09c2f",
-  "bytes": 6054912
+  "bytes": 6054912,
+  "expected_installed_sha256": "72fceb94bb12a719ed68b2aba584976b383cea6a8475ebebac38f8b06a39a274",
+  "identity_method": "full-file-pe-proof",
+  "bundler_substitutions": [
+   {
+    "offset": 5540218,
+    "before_hex": "554e4b",
+    "after_hex": "4e5353",
+    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS",
+    "declared_by": "Tauri NSIS bundler"
+   }
+  ],
+  "undeclared_differing_bytes": 0
  },
  "sidecar": {
   "sha256": "7cf1ac0ec6c030b1dcda6ff66948512f8edda5285ba1b57af91523b61ab2624c",
