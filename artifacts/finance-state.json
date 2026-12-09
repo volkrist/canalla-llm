@@ -1,5 +1,5 @@
 {
- "read_at": "2026-12-09T10:42:56+00:00",
+ "read_at": "2026-12-09T10:45:21+00:00",
  "balance_usd": "0.402960148",
  "reserve_usd": "0.00",
  "reserve_waived_by_owner": true,
@@ -26,7 +26,7 @@
   "per_volume_per_day_usd": "0.11944444850087166",
   "per_hour_usd": "0.009954",
   "measured_30d_total_usd": "7.0638891402632",
-  "provider_current_spend_per_hr": "2.111"
+  "provider_current_spend_per_hr": "0.013"
  },
  "projection": "hours_to_zero_balance",
  "hours_left_at_storage_only": "40.48",
