@@ -155,6 +155,76 @@ def test_the_diagnostic_names_the_parts_of_the_request():
     assert diagnostic["estimate_tokens"] > 0
 
 
+def test_a_summary_that_still_does_not_fit_is_reduced_again(monkeypatch):
+    """One level is not enough for every transcript; the second level must actually shrink the request."""
+    with SessionLocal() as db:
+        row = _task(db, _user(db, "level2@example.com").id)
+        context = _context(row.user_id, row.id)
+        task_id = row.id
+
+    planning = _planning(50_000)
+
+    def fake_summarise(db, ctx, *, messages, max_chars, keep_tail, **kwargs):
+        after = 30_000 if max_chars > 20_000 else 5_000
+        return Compaction(
+            messages=[{"role": "system", "content": "s" * after}],
+            before_chars=50_000,
+            after_chars=after,
+            completed_tools=1,
+        )
+
+    monkeypatch.setattr("app.tools.local.compaction.summarise", fake_summarise)
+
+    class FittingProvider(FakeProvider):
+        def fits(self, messages, tools=None, reserve=2048) -> bool:
+            return sum(len(str(m.get("content") or "")) for m in messages) <= 6000
+
+    notes: list[str] = []
+    orchestrator = orchestrator_module.ToolOrchestrator.__new__(orchestrator_module.ToolOrchestrator)
+    changed = orchestrator._compact_if_needed(
+        planning, context, notes, force=True, provider=FittingProvider(), tools=[]
+    )
+    assert changed is True, notes
+    assert len(planning[0]["content"]) == 5000
+    with SessionLocal() as db:
+        kinds = [event.kind for event in db.scalars(select(TaskEvent).where(TaskEvent.task_id == task_id))]
+    assert "CONTEXT_COMPACTED" in kinds
+
+
+def test_a_compaction_that_still_overflows_is_refused_instead_of_resent(monkeypatch):
+    with SessionLocal() as db:
+        row = _task(db, _user(db, "nofit@example.com").id)
+        context = _context(row.user_id, row.id)
+        task_id = row.id
+
+    planning = _planning(50_000)
+
+    def always_large(db, ctx, *, messages, max_chars, keep_tail, **kwargs):
+        return Compaction(
+            messages=[{"role": "system", "content": "s" * 30_000}],
+            before_chars=50_000,
+            after_chars=30_000,
+            completed_tools=0,
+        )
+
+    monkeypatch.setattr("app.tools.local.compaction.summarise", always_large)
+
+    class NeverFits(FakeProvider):
+        def fits(self, messages, tools=None, reserve=2048) -> bool:
+            return False
+
+    notes: list[str] = []
+    orchestrator = orchestrator_module.ToolOrchestrator.__new__(orchestrator_module.ToolOrchestrator)
+    changed = orchestrator._compact_if_needed(
+        planning, context, notes, force=True, provider=NeverFits(), tools=[]
+    )
+    assert changed is False
+    with SessionLocal() as db:
+        rows = list(db.scalars(select(TaskEvent).where(TaskEvent.task_id == task_id)))
+    refused = [row for row in rows if row.kind == "COMPACTION_REFUSED"]
+    assert refused and (refused[-1].payload or {}).get("reason") == "does_not_fit"
+
+
 def _user(db, email: str = "compaction@example.com"):
     from app.models import User
 

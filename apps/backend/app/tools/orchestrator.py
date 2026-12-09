@@ -185,16 +185,25 @@ class ToolOrchestrator:
         from .local.journal import append_event
 
         budget = int(window * 3 * 0.4) if window else 24000
-        with SessionLocal() as compact_db:
-            compacted = summarise(
+
+        def attempt(max_chars: int, keep_tail: int):
+            return summarise(
                 compact_db,
                 context,
                 messages=planning,
-                max_chars=max(6000, budget),
+                keep_tail=keep_tail,
+                max_chars=max(3000, int(max_chars)),
                 window_tokens=window,
                 # The planner needs room to emit a tool call; 2048 tokens is the adapter's ceiling.
                 reserve_tokens=2048,
             )
+
+        with SessionLocal() as compact_db:
+            compacted = attempt(budget, 2)
+            if compacted is not None and compacted.after_chars >= compacted.before_chars:
+                # Level two: the ordinary summary did not shrink this transcript. Retry with a
+                # smaller budget and one kept exchange before declaring compaction impossible.
+                compacted = attempt(max(3000, budget // 2), 1)
             if compacted is None:
                 return False
             if compacted.after_chars >= compacted.before_chars:
@@ -209,6 +218,31 @@ class ToolOrchestrator:
                 )
                 compact_db.commit()
                 return False
+            # A summary is only useful if the request it produces actually fits. Sending it and
+            # discovering prompt_too_long again would repeat an unchanged failure at full price.
+            fits = getattr(provider, "fits", None)
+            if callable(fits) and not fits(compacted.messages, tools, 2048):
+                tighter = attempt(max(3000, compacted.after_chars * 2 // 3), 1)
+                if tighter is not None and tighter.after_chars < compacted.after_chars:
+                    compacted = tighter
+                if not fits(compacted.messages, tools, 2048):
+                    append_event(
+                        compact_db,
+                        context.task_id,
+                        "COMPACTION_REFUSED",
+                        {**compacted.to_dict(), "reason": "does_not_fit"},
+                        getattr(context, "secrets", ()),
+                    )
+                    compact_db.commit()
+                    context.overflow_diagnostic = {
+                        "estimate_tokens": (getattr(provider, "estimate_prompt_tokens", None) or (lambda *_a, **_k: 0))(
+                            compacted.messages, tools
+                        ),
+                        "window_tokens": window,
+                        "transcript_chars": compacted.after_chars,
+                        "reason": "compaction_did_not_fit",
+                    }
+                    return False
             append_event(
                 compact_db,
                 context.task_id,

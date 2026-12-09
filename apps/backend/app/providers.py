@@ -484,15 +484,8 @@ class LlamaCppProvider(LLMProvider):
     # Readiness is therefore served from a cache refreshed in the background, never awaited.
     READY_TTL_SECONDS = 2.0
 
-    def estimate_prompt_tokens(self, messages, tools=None) -> int:
-        """A conservative size for the *whole* request, not just the visible transcript.
-
-        The planner used to size `planning[2:]` and ignore the system prompt and the tool schema,
-        so a request that llama.cpp refused looked small to the product. Tool schemas are a large
-        constant that was never counted. `chars // 3` stays a labelled estimate; the last real
-        `prompt_tokens` the server reported is used as a floor, because it is the only measured
-        number available and the transcript grows between compactions.
-        """
+    def _request_chars(self, messages, tools=None) -> int:
+        """The characters the server will actually receive for this request."""
         chars = 0
         for message in messages or []:
             if not isinstance(message, dict):
@@ -502,7 +495,27 @@ class LlamaCppProvider(LLMProvider):
                 chars += len(str(call))
         if tools:
             chars += len(json.dumps(tools, ensure_ascii=False))
+        return chars
+
+    def estimate_prompt_tokens(self, messages, tools=None) -> int:
+        """A conservative size for the *whole* request, not just the visible transcript.
+
+        The planner used to size `planning[2:]` and ignore the system prompt and the tool schema,
+        so a request that llama.cpp refused looked small to the product. Tool schemas are a large
+        constant that was never counted. `chars // 3` stays a labelled estimate; the last real
+        `prompt_tokens` calibrates it by the measured token/character ratio of that same request.
+
+        The previous request's absolute token count is *not* used as a floor. It stayed large after
+        a compaction, so the product kept believing the shrunken transcript still overflowed and
+        could compact again or refuse to proceed.
+        """
+        chars = self._request_chars(messages, tools)
         observed = int(getattr(self, "_last_prompt_tokens", 0) or 0)
+        observed_chars = int(getattr(self, "_last_prompt_chars", 0) or 0)
+        if observed and observed_chars > 0:
+            # 5 % headroom: token boundaries do not scale exactly with characters.
+            calibrated = int(chars * (observed / observed_chars) * 1.05) + 1
+            return max(chars // 3, calibrated)
         return max(chars // 3, observed)
 
     def fits(self, messages, tools=None, reserve: int = PLANNER_MAX_TOKENS) -> bool:
@@ -550,6 +563,7 @@ class LlamaCppProvider(LLMProvider):
     async def plan_tools(self, messages, tools, usage):
         request_id = uuid.uuid4().hex
         started = time.monotonic()
+        sent_chars = self._request_chars(messages, tools)
         try:
             async with self.client(httpx.Timeout(90, connect=10)) as client:
                 response = await client.post(
@@ -582,6 +596,7 @@ class LlamaCppProvider(LLMProvider):
                         usage[key] = usage.get(key, 0) + count
                         if key == "prompt_tokens":
                             self._last_prompt_tokens = count
+                            self._last_prompt_chars = sent_chars
                     else:
                         usage["_planner_usage_incomplete"] = True
                 if finish_reason == "length":
@@ -625,6 +640,7 @@ class LlamaCppProvider(LLMProvider):
         self.first_line_seconds = settings.llm_stream_first_line_seconds
         self.context_window = int(getattr(settings, "llm_context_window", 32768) or 32768)
         self._last_prompt_tokens = 0
+        self._last_prompt_chars = 0
         self._ready = False
         self._ready_checked_at = 0.0
         self._ready_refresh = None
