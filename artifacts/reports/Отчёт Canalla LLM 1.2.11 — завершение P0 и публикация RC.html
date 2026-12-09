@@ -53,7 +53,7 @@ a { color: #0b62d6; }
 <tr><td>Дата</td><td>2026-12-09 (UTC)</td></tr>
 <tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
 <tr><td>HEAD на старте сессии</td><td><code>0f5a50bca6295edec546db9bb9f4fd5996e64155</code></td></tr>
-<tr><td>Финальный HEAD</td><td><code>4c7f6f1135c0b7680f8d42b4e564e69551a25a0f</code> (плюс коммит этого отчёта)</td></tr>
+<tr><td>Финальный HEAD</td><td><code>4c7f6f1</code> на момент составления; затем только <code>artifacts/</code>: <code>49eee24</code> (отчёт), <code>7281ed7</code> (синхронизация состояния)</td></tr>
 <tr><td>Удалённый HEAD</td><td>совпадает с локальным на каждом этапе (<code>git ls-remote</code> после каждого push)</td></tr>
 <tr><td>Установленная версия</td><td><strong>1.2.11</strong> (<code>/health</code> = 1.2.11)</td></tr>
 <tr><td>Модель</td><td><code>orcarouter-qwen38-27b-q5km</code>, Q5_K_M</td></tr>
@@ -264,7 +264,9 @@ ca4d3e3  Distinguish retention from data loss in install evidence
 40202de  Report 1.2.11 state without borrowed history
 9129476  Read naive task times and compare every GPU placement
 e37bc98  Kill the host worker, not its launcher
-4c7f6f1  Publish 1.2.11 as a pre-release and record the provider API</code></pre>
+4c7f6f1  Publish 1.2.11 as a pre-release and record the provider API
+49eee24  Report the 1.2.11 session with measured results
+7281ed7  Sync the state to the final head</code></pre>
 <p>Каждый этап: commit → push → <code>git ls-remote</code> = локальный HEAD. Force-push не использовался, опубликованные теги не перемещались. Тег <code>v1.2.11</code> указывает на <code>b682313</code> — коммит, из которого собран артефакт; последующие коммиты меняют только scripts/tests/artifacts и не входят в пакет.</p>
 <h2>13. Что осталось и почему</h2>
 <table><thead><tr>

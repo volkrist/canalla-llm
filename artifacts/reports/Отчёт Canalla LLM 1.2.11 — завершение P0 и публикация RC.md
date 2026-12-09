@@ -9,7 +9,7 @@
 | Дата | 2026-12-09 (UTC) |
 | Ветка | `feature/canalla-1.2.7-overnight` |
 | HEAD на старте сессии | `0f5a50bca6295edec546db9bb9f4fd5996e64155` |
-| Финальный HEAD | `4c7f6f1135c0b7680f8d42b4e564e69551a25a0f` (плюс коммит этого отчёта) |
+| Финальный HEAD | `4c7f6f1` на момент составления; затем только `artifacts/`: `49eee24` (отчёт), `7281ed7` (синхронизация состояния) |
 | Удалённый HEAD | совпадает с локальным на каждом этапе (`git ls-remote` после каждого push) |
 | Установленная версия | **1.2.11** (`/health` = 1.2.11) |
 | Модель | `orcarouter-qwen38-27b-q5km`, Q5_K_M |
@@ -269,6 +269,8 @@ ca4d3e3  Distinguish retention from data loss in install evidence
 9129476  Read naive task times and compare every GPU placement
 e37bc98  Kill the host worker, not its launcher
 4c7f6f1  Publish 1.2.11 as a pre-release and record the provider API
+49eee24  Report the 1.2.11 session with measured results
+7281ed7  Sync the state to the final head
 ```
 
 Каждый этап: commit → push → `git ls-remote` = локальный HEAD. Force-push не использовался,
