@@ -941,11 +941,15 @@ class RunPodController:
             if not row.pod_id:
                 raise RunPodError("create_unknown", 409)
             row.pending_stop, row.stop_reason = True, reason
-            if self.active_generations(db) and reason not in {"session_budget", "price_violation"}:
+            if self.active_generations(db) and reason not in {
+                "session_budget",
+                "price_violation",
+                "lease_lost",
+            }:
                 db.commit()
                 return
             row.status = "stopping"
-            if reason in {"startup_failed", "startup_timeout", "price_violation"}:
+            if reason in {"startup_failed", "startup_timeout", "price_violation", "lease_lost"}:
                 row.error_code = reason
             if reason == "session_budget":
                 row.error_code = "COMPUTE_BUDGET_REACHED"
@@ -1258,6 +1262,12 @@ class RunPodController:
                     phase = "health_unknown"
             if phase == "error":
                 await self._terminate(row.id, "startup_failed")
+                return
+            if phase == "lease_expired":
+                # The Pod lost its compute session and parked: it refuses inference and holds no
+                # authorized work. Exiting inside the container does not stop billing (the
+                # provider restarts it), so the owner of the provider key terminates it here.
+                await self._terminate(row.id, "lease_lost")
                 return
             llm_error = None
             if self.llm and pod.status == "RUNNING":

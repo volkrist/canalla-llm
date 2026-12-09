@@ -1,0 +1,110 @@
+{
+ "pod_id": "se8y0sos6bpzy5",
+ "purpose": "A paid Pod proved the startup fix and exposed that exiting the container does not stop billing.",
+ "observed": {
+  "runtime_reached_ready": true,
+  "ready_after_restart_seconds": 6,
+  "container_restarted_after_lease_expired": true,
+  "restart_observed_gap_seconds": 4,
+  "model_copy_reused_after_restart": true
+ },
+ "phase_transitions": [
+  {
+   "ts": "2026-12-09T03:50:15.342722146Z",
+   "line": "ALEX_LLM_PHASE=ready"
+  },
+  {
+   "ts": "2026-12-09T03:51:00.368092936Z",
+   "line": "ALEX_LLM_LEASE_EXPIRED"
+  },
+  {
+   "ts": "2026-12-09T03:51:00.368152327Z",
+   "line": "ALEX_LLM_PHASE=lease_expired"
+  },
+  {
+   "ts": "2026-12-09T03:51:04.462164375Z",
+   "line": "ALEX_LLM_PHASE=mounting_storage"
+  },
+  {
+   "ts": "2026-12-09T03:51:04.467407767Z",
+   "line": "ALEX_LLM_PHASE=starting_llm"
+  },
+  {
+   "ts": "2026-12-09T03:51:04.470328561Z",
+   "line": "ALEX_LLM_MODEL_COPY=reuse seconds=0.0"
+  },
+  {
+   "ts": "2026-12-09T03:51:04.470348761Z",
+   "line": "ALEX_LLM_PHASE=copying_model"
+  },
+  {
+   "ts": "2026-12-09T03:51:04.470993047Z",
+   "line": "ALEX_LLM_PHASE=loading_model"
+  },
+  {
+   "ts": "2026-12-09T03:51:10.541576651Z",
+   "line": "ALEX_LLM_PHASE=ready"
+  },
+  {
+   "ts": "2026-12-09T03:56:04.698556940Z",
+   "line": "ALEX_LLM_LEASE_EXPIRED"
+  },
+  {
+   "ts": "2026-12-09T03:56:04.698610251Z",
+   "line": "ALEX_LLM_PHASE=lease_expired"
+  },
+  {
+   "ts": "2026-12-09T03:56:09.058555282Z",
+   "line": "ALEX_LLM_PHASE=mounting_storage"
+  },
+  {
+   "ts": "2026-12-09T03:56:09.063217950Z",
+   "line": "ALEX_LLM_PHASE=starting_llm"
+  },
+  {
+   "ts": "2026-12-09T03:56:09.065206806Z",
+   "line": "ALEX_LLM_MODEL_COPY=reuse seconds=0.0"
+  },
+  {
+   "ts": "2026-12-09T03:56:09.065223226Z",
+   "line": "ALEX_LLM_PHASE=copying_model"
+  },
+  {
+   "ts": "2026-12-09T03:56:09.065989883Z",
+   "line": "ALEX_LLM_PHASE=loading_model"
+  },
+  {
+   "ts": "2026-12-09T03:56:15.137841517Z",
+   "line": "ALEX_LLM_PHASE=ready"
+  }
+ ],
+ "raw_log_lines": 172,
+ "log_file_not_committed_because": "*.log is gitignored; this JSON is the safe excerpt",
+ "proxy_probe_while_running": {
+  "captured_at": "2026-12-09T03:58Z (Pod running, runtime ready)",
+  "method": "scripts/probe_unsigned.py se8y0sos6bpzy5 (unauthenticated by design: the harness key was random and not persisted)",
+  "results": [
+   {
+    "url": "https://se8y0sos6bpzy5-9000.proxy.runpod.net/v1/models",
+    "method": "GET",
+    "status": 401
+   },
+   {
+    "url": "https://se8y0sos6bpzy5-9000.proxy.runpod.net/health",
+    "method": "GET",
+    "status": 401
+   },
+   {
+    "url": "https://se8y0sos6bpzy5-9001.proxy.runpod.net/heartbeat",
+    "method": "GET",
+    "status": 405
+   },
+   {
+    "url": "https://se8y0sos6bpzy5-9001.proxy.runpod.net/heartbeat",
+    "method": "POST",
+    "status": 401
+   }
+  ],
+  "conclusion": "Both published ports are reachable through the RunPod proxy; inference is refused without the key and the heartbeat is POST-only."
+ }
+}

@@ -546,7 +546,7 @@ class RunPodAPI:
                                 ):
                                     continue
                                 match = re.fullmatch(
-                                    r"ALEX_LLM_PHASE=(mounting_storage|starting_llm|loading_model|ready|error)",
+                                    r"ALEX_LLM_PHASE=(mounting_storage|copying_model|starting_llm|loading_model|ready|lease_expired|error)",
                                     str(data.get("line", "")).strip(),
                                 )
                                 if match:

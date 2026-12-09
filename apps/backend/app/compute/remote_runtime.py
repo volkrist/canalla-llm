@@ -287,9 +287,10 @@ def lease_server(port: int, token: str):
     return ThreadingHTTPServer(("0.0.0.0", port), Lease)
 
 
-def gateway_server(key, llm_port, port):
+def gateway_server(key, llm_port, port, state=None):
     if len(key) < 32:
         raise ValueError("Gateway key is required")
+    state = state if state is not None else {}
 
     class Gateway(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.0"
@@ -301,6 +302,16 @@ def gateway_server(key, llm_port, port):
             supplied = self.headers.get("Authorization", "")
             if not hmac.compare_digest(supplied.encode(), ("Bearer " + key).encode()):
                 self.send_error(401, "Unauthorized")
+                return
+            if state.get("expired"):
+                # Fail-closed: a Pod whose session stopped proving ownership must not answer, even
+                # for an otherwise valid key. 403 (not 503) so this is never read as "loading".
+                body = b'{"error":"lease_expired"}'
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
             allowed = {("GET", "/v1/models"), ("POST", "/v1/chat/completions")}
             if (self.command, self.path) not in allowed:
@@ -409,6 +420,59 @@ def model_state(port, model):
         connection.close()
 
 
+LEASED_MARKER = "/tmp/alex-lease-expired"
+
+
+def mark_lease_lost() -> None:
+    """Remember that this Pod lost its session, so a provider restart does not reload the model.
+
+    The container filesystem survives a restart inside the same Pod: after the runtime exited, a
+    real Pod restarted ~4 s later and reused `/tmp/canalla-model.gguf`. A marker in the same place
+    therefore stops the restart loop from doing any work.
+    """
+    try:
+        with open(LEASED_MARKER, "w", encoding="utf-8") as handle:
+            handle.write(str(time.time()))
+    except OSError:
+        pass
+
+
+def lease_lost_recently(window: float = 3600.0) -> bool:
+    try:
+        return time.time() - float(Path(LEASED_MARKER).read_text(encoding="utf-8")) <= window
+    except (OSError, ValueError):
+        return False
+
+
+def park_for_lease(state: dict, *, model_process=None, sleep=time.sleep, phase=None, max_seconds=6 * 3600):
+    """The lease is gone: refuse inference, release the GPU, and stay truthfully visible.
+
+    Exiting here was a defect, not a stop. A real paid Pod was observed restarting about four
+    seconds after the runtime returned, reloading the model and reaching `ready` again inside six
+    seconds, so the provider kept billing and the Pod looked healthy. Parking keeps one stable,
+    observable phase for the backend and the independent watchdog to act on, and stops the model
+    process so the GPU is not held by an unauthorized session.
+    """
+    state["expired"] = True
+    mark_lease_lost()
+    if model_process is not None:
+        try:
+            # The exact process group this runtime started, never a kill-by-name.
+            os.killpg(os.getpgid(model_process.pid), 15)
+        except (OSError, ProcessLookupError, AttributeError):
+            try:
+                model_process.terminate()
+            except OSError:
+                pass
+    if phase:
+        phase("lease_expired")
+    deadline = time.monotonic() + max_seconds
+    while time.monotonic() < deadline:
+        if phase:
+            phase("lease_expired")
+        sleep(15)
+
+
 def main():
     import fcntl  # Linux container only; local gateway tests do not execute main.
 
@@ -427,6 +491,9 @@ def main():
     started_monotonic = time.monotonic()
     root = model_root()
     gguf = model_path(root)
+    # Shared with the gateway handler: one flag turns every inference request into a 403, so a
+    # session that cannot prove ownership never gets an answer even with the right key.
+    lease_state: dict = {}
     with open("/tmp/alex-llm-runtime.lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -442,7 +509,7 @@ def main():
                 print("ALEX_LLM_MISSING=" + path, flush=True)
                 phase("error")
                 return
-        server = gateway_server(key, port, gateway_port)
+        server = gateway_server(key, port, gateway_port, lease_state)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         lease = lease_server(heartbeat_port, lease_token)
         threading.Thread(target=lease.serve_forever, daemon=True).start()
@@ -452,6 +519,13 @@ def main():
             touch_lease()
         except OSError as error:
             print("ALEX_LLM_LEASE_UNWRITABLE=" + str(error), flush=True)
+        if lease_lost_recently():
+            # This container already lost its session and the provider restarted it. Do not load
+            # a model for a session that is gone: park immediately and stay observable.
+            print("ALEX_LLM_LEASE_EXPIRED_RESTART", flush=True)
+            park_for_lease(lease_state, model_process=None, phase=phase)
+            return
+        model_process = None
         if model_state(port, model) == "absent":
             phase("starting_llm")
             environment = {name: value for name, value in os.environ.items() if name != "ALEX_GATEWAY_KEY"}
@@ -470,13 +544,15 @@ def main():
                 script, copy_outcome = prepare_start_script(root, gguf, lease_check=copy_lease_expired)
             except LeaseExpired:
                 print("ALEX_LLM_LEASE_EXPIRED", flush=True)
-                phase("lease_expired")
+                park_for_lease(lease_state, model_process=None, phase=phase)
                 return
             # `insufficient_space` / `copy_error` still launch the original script: the volume
             # path works, it is only slower, and refusing to start would waste the Pod entirely.
             phase("copying_model" if copy_outcome in {"copied", "reuse"} else "starting_llm")
             with open("/tmp/alex-llm-start.log", "ab") as log:
-                subprocess.Popen(["bash", str(script)], stdout=log, stderr=log, env=environment)
+                model_process = subprocess.Popen(
+                    ["bash", str(script)], stdout=log, stderr=log, env=environment
+                )
         phase("loading_model")
         _dump_logs(root)
         deadline = time.monotonic() + timeout
@@ -498,7 +574,7 @@ def main():
                     lease_grace,
                 ):
                     print("ALEX_LLM_LEASE_EXPIRED", flush=True)
-                    phase("lease_expired")
+                    park_for_lease(lease_state, model_process=model_process, phase=phase)
                     return
                 if state == "ready":
                     if not ready:

@@ -408,6 +408,26 @@ def test_startup_timeout_terminates_managed_compute(compute):
         assert require_scalar(db, select(ComputeSession)).stop_reason == "startup_timeout"
 
 
+def test_a_parked_pod_is_terminated_by_the_owner_of_the_key(compute):
+    """Lease expiry parks the Pod; the backend is what actually ends the billing.
+
+    Exiting the container is not a stop: the provider restarted a real Pod about four seconds
+    later and it returned to `ready`. The runtime now reports `lease_expired` and refuses
+    inference, and this is the termination that ends the cost.
+    """
+    controller, supplier, user = compute
+
+    async def scenario():
+        await start(controller, user)
+        supplier.phase = "lease_expired"
+        await controller.tick()
+
+    asyncio.run(scenario())
+    assert supplier.actions == [{"action": "terminate"}]
+    with SessionLocal() as db:
+        assert require_scalar(db, select(ComputeSession)).stop_reason == "lease_lost"
+
+
 def test_search_cancel_and_other_user_quote_access(compute):
     controller, supplier, user = compute
     supplier.price = 2
