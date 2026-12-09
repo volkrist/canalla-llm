@@ -110,3 +110,16 @@ def test_a_process_without_poll_is_only_signalled():
             pass
 
     assert runtime._stop_model(Bare(), sleep=lambda _s: None) == "signalled"
+
+
+def test_pid_alive_is_not_locale_dependent():
+    """`tasklist` output is console-encoded; a running keeper once looked gone and cost a Pod."""
+    import os
+    import sys
+    from pathlib import Path as _Path
+
+    sys.path.insert(0, str(_Path(__file__).resolve().parents[3] / "artifacts" / "acceptance-127" / "live"))
+    from watchdog_arm import pid_alive
+
+    assert pid_alive(os.getpid()) is True
+    assert pid_alive(999_999) is False

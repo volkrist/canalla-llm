@@ -17,7 +17,8 @@ import sys
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
-PY = HERE.parents[2] / "apps" / "backend" / ".venv" / "Scripts" / "python.exe"
+REPO = HERE.parents[2]
+PY = REPO / "apps" / "backend" / ".venv" / "Scripts" / "python.exe"
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
 

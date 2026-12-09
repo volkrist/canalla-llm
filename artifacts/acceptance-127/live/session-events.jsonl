@@ -26,3 +26,9 @@
 {"at": "2026-12-09T05:57:12+00:00", "kind": "pod_created", "pod_id": "szovkudl7pxq4e", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0", "lease_seconds": 120}
 {"at": "2026-12-09T05:57:47+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": false}
 {"at": "2026-12-09T05:58:20+00:00", "kind": "ready", "startup_heartbeats": 2, "models_status": 200}
+{"at": "2026-12-09T09:45:28+00:00", "kind": "pod_created", "pod_id": "9hnxs1un3uy03u", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 1800}
+{"at": "2026-12-09T09:45:35+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T09:45:48+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_404"}
+{"at": "2026-12-09T09:46:05+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_404"}
+{"at": "2026-12-09T09:46:21+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_404"}
+{"at": "2026-12-09T09:48:12+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}

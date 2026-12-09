@@ -44,12 +44,55 @@ def test_patch_refuses_to_guess_when_the_pattern_is_absent():
     assert runtime.patch_model_script("#!/bin/bash\nllama-server\n", "/tmp/x") == ""
 
 
-def test_copy_is_reused_when_an_identical_file_already_exists(tmp_path: Path):
+def test_copy_is_reused_only_after_a_real_copy_proved_the_file(tmp_path: Path):
     source = tmp_path / "source.gguf"
     source.write_bytes(b"x" * 1024)
     destination = tmp_path / "copy.gguf"
-    destination.write_bytes(b"x" * 1024)
+    assert runtime.copy_model(str(source), str(destination))[0] == "copied"
+    assert Path(str(destination) + ".json").is_file()
     assert runtime.copy_model(str(source), str(destination)) == ("reuse", 0.0)
+
+
+def test_a_same_size_file_without_a_manifest_is_not_reused(tmp_path: Path):
+    """Size equality is not identity: an unrelated or half-written file must be replaced."""
+    source = tmp_path / "source.gguf"
+    source.write_bytes(b"x" * 1024)
+    destination = tmp_path / "copy.gguf"
+    destination.write_bytes(b"y" * 1024)
+    assert runtime.copy_model(str(source), str(destination))[0] == "copied"
+    assert destination.read_bytes() == b"x" * 1024
+
+
+def test_a_truncated_copy_is_not_reused(tmp_path: Path):
+    source = tmp_path / "source.gguf"
+    source.write_bytes(b"x" * 4096)
+    destination = tmp_path / "copy.gguf"
+    runtime.copy_model(str(source), str(destination))
+    # Same manifest, but the bytes were truncated after the copy.
+    destination.write_bytes(b"x" * 2048)
+    assert runtime.copy_model(str(source), str(destination))[0] == "copied"
+    assert destination.read_bytes() == source.read_bytes()
+
+
+def test_a_corrupt_manifest_is_not_reused(tmp_path: Path):
+    source = tmp_path / "source.gguf"
+    source.write_bytes(b"x" * 1024)
+    destination = tmp_path / "copy.gguf"
+    runtime.copy_model(str(source), str(destination))
+    Path(str(destination) + ".json").write_text("{not json", encoding="utf-8")
+    assert runtime.copy_model(str(source), str(destination))[0] == "copied"
+
+
+def test_a_copy_records_full_and_sampled_digests(tmp_path: Path):
+    payload = bytes(range(256)) * 64
+    source = tmp_path / "source.gguf"
+    source.write_bytes(payload)
+    destination = tmp_path / "copy.gguf"
+    runtime.copy_model(str(source), str(destination))
+    manifest = __import__("json").loads(Path(str(destination) + ".json").read_text(encoding="utf-8"))
+    assert manifest["bytes"] == len(payload)
+    assert manifest["sha256"] == __import__("hashlib").sha256(payload).hexdigest()
+    assert manifest["samples"] == runtime.sample_digest(str(destination), len(payload))["samples"]
 
 
 def test_copy_reports_insufficient_space_instead_of_failing(monkeypatch, tmp_path: Path):
@@ -102,7 +145,7 @@ def test_prepare_patches_a_real_script_and_writes_a_run_wrapper(tmp_path: Path):
         assert os.access(script, os.X_OK)
 
 
-def test_prepare_falls_back_to_the_original_script_on_an_unknown_format(tmp_path: Path):
+def test_prepare_falls_back_to_the_original_script_on_an_unknown_format(tmp_path: Path, capsys):
     root = _script(tmp_path, "#!/bin/bash\nllama-server\n")
     gguf = root / "m.gguf"
     gguf.write_bytes(b"g" * 1024)
@@ -111,9 +154,10 @@ def test_prepare_falls_back_to_the_original_script_on_an_unknown_format(tmp_path
     )
     assert outcome == "pattern_missing"
     assert script == root / "start-llm.sh"
+    assert "ALEX_LLM_FALLBACK=mmap_over_volume reason=pattern_missing" in capsys.readouterr().out
 
 
-def test_prepare_falls_back_to_the_original_script_when_the_gguf_is_missing(tmp_path: Path):
+def test_prepare_falls_back_to_the_original_script_when_the_gguf_is_missing(tmp_path: Path, capsys):
     root = _script(tmp_path, '#!/bin/bash\nMODEL="/workspace/m.gguf"\n')
     script, outcome = runtime.prepare_start_script(
         str(root),
@@ -123,3 +167,12 @@ def test_prepare_falls_back_to_the_original_script_when_the_gguf_is_missing(tmp_
     )
     assert outcome == "copy_error"
     assert script == root / "start-llm.sh"
+    assert "ALEX_LLM_FALLBACK=mmap_over_volume reason=copy_error" in capsys.readouterr().out
+
+
+def test_a_fallback_start_is_reported_as_a_distinct_slow_phase():
+    """A silent fallback to mmap is what made a 61-minute load look like a normal start."""
+    import inspect
+
+    source = inspect.getsource(runtime.main)
+    assert "starting_llm_slow" in source

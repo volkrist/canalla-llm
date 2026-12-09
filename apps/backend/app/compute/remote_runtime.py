@@ -4,6 +4,7 @@ Only the gateway port is published through RunPod HTTPS. The llama.cpp port is
 not published. This file uses the container's Python standard library only.
 """
 
+import hashlib
 import hmac
 import http.client
 import json
@@ -131,6 +132,8 @@ def must_exit_for_lease(remaining: float, ready: bool, elapsed: float, grace: fl
 
 LOCAL_MODEL_PATH = "/tmp/canalla-model.gguf"
 COPY_CHUNK = 8 * 1024 * 1024
+# The sample window used to prove a local copy is still the file we copied.
+SAMPLE_CHUNK = 1024 * 1024
 MIN_FREE_MARGIN = 256 * 1024 * 1024
 
 
@@ -154,21 +157,64 @@ def patch_model_script(text: str, local_path: str) -> str:
     return patched if count else ""
 
 
+def _sample_offsets(size: int, chunk: int = SAMPLE_CHUNK) -> list[int]:
+    if size <= chunk:
+        return [0]
+    return sorted({0, max(0, size // 2 - chunk // 2), size - chunk})
+
+
+def sample_digest(path: str, size: int) -> dict:
+    """A cheap identity for a huge file: full size plus head, middle and tail.
+
+    Re-copying 20 GB from the Network Volume on every Pod start would defeat the reason the copy
+    exists. Reusing a file because its *size* matches is not proof: a truncated or half-written
+    copy has the wrong content and llama.cpp would fail minutes later. Three megabytes of reads
+    catches truncation, a partial write and an unrelated file of the same length.
+    """
+    result = {"bytes": size, "samples": {}}
+    with open(path, "rb") as handle:
+        for offset in _sample_offsets(size):
+            handle.seek(offset)
+            blob = handle.read(SAMPLE_CHUNK)
+            result["samples"][str(offset)] = hashlib.sha256(blob).hexdigest()
+    return result
+
+
+def _manifest_matches(destination: str, source_size: int) -> bool:
+    try:
+        manifest = json.loads(Path(destination + ".json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if int(manifest.get("bytes") or -1) != source_size:
+        return False
+    try:
+        current = sample_digest(destination, source_size)
+    except OSError:
+        return False
+    return current.get("samples") == manifest.get("samples")
+
+
 def copy_model(source: str, destination: str, lease_check=None) -> tuple[str, float]:
-    """Copy the GGUF sequentially to local disk, or reuse an identical copy.
+    """Copy the GGUF sequentially to local disk, or reuse a copy that is provably the same file.
 
     llama.cpp's mmap over a Network Volume does random 4K reads and was measured at 18-61 minutes
     for this 20 GB file; a sequential copy runs at 142-165 MB/s and the local load then takes
     seconds. The copy checks the lease between chunks, so a dead client cannot keep it billing.
+    The full sha256 is computed during the one sequential pass and stored next to the copy.
     """
     source_size = os.path.getsize(source)
-    if os.path.isfile(destination) and os.path.getsize(destination) == source_size:
+    if (
+        os.path.isfile(destination)
+        and os.path.getsize(destination) == source_size
+        and _manifest_matches(destination, source_size)
+    ):
         return "reuse", 0.0
     free = shutil.disk_usage(str(Path(destination).parent)).free
     if free < source_size + MIN_FREE_MARGIN:
         return "insufficient_space", 0.0
     partial = destination + ".part"
     started = time.time()
+    digest = hashlib.sha256()
     try:
         with open(source, "rb") as source_handle, open(partial, "wb") as destination_handle:
             while True:
@@ -177,8 +223,16 @@ def copy_model(source: str, destination: str, lease_check=None) -> tuple[str, fl
                 chunk = source_handle.read(COPY_CHUNK)
                 if not chunk:
                     break
+                digest.update(chunk)
                 destination_handle.write(chunk)
         os.replace(partial, destination)
+        manifest = {
+            **sample_digest(destination, source_size),
+            "sha256": digest.hexdigest(),
+            "source": os.path.basename(source),
+            "copied_at": int(started),
+        }
+        Path(destination + ".json").write_text(json.dumps(manifest), encoding="utf-8")
     finally:
         try:
             os.unlink(partial)
@@ -204,6 +258,7 @@ def prepare_start_script(
     patched = patch_model_script(text, local_path)
     if not patched:
         print("ALEX_LLM_MODEL_COPY=pattern_missing", flush=True)
+        print("ALEX_LLM_FALLBACK=mmap_over_volume reason=pattern_missing", flush=True)
         return script, "pattern_missing"
     try:
         outcome, seconds = copy_model(gguf, local_path, lease_check)
@@ -211,9 +266,11 @@ def prepare_start_script(
         raise
     except OSError as error:
         print("ALEX_LLM_MODEL_COPY=error " + str(error), flush=True)
+        print("ALEX_LLM_FALLBACK=mmap_over_volume reason=copy_error", flush=True)
         return script, "copy_error"
     if outcome == "insufficient_space":
         print("ALEX_LLM_MODEL_COPY=insufficient_space", flush=True)
+        print("ALEX_LLM_FALLBACK=mmap_over_volume reason=insufficient_space", flush=True)
         return script, outcome
     wrapper = Path(wrapper_dir) / "alex-start-llm-local.sh"
     wrapper.write_text(patched, encoding="utf-8")
@@ -590,9 +647,11 @@ def main():
                 print("ALEX_LLM_LEASE_EXPIRED", flush=True)
                 park_for_lease(lease_state, model_process=None, phase=phase)
                 return
-            # `insufficient_space` / `copy_error` still launch the original script: the volume
-            # path works, it is only slower, and refusing to start would waste the Pod entirely.
-            phase("copying_model" if copy_outcome in {"copied", "reuse"} else "starting_llm")
+            # `insufficient_space` / `copy_error` / `pattern_missing` still launch the original
+            # script: the volume path works, it is only slow, and refusing to start would waste
+            # the Pod entirely. The phase says so, so a slow start is never mistaken for a normal
+            # one, and `ALEX_LLM_FALLBACK` names the reason in the log.
+            phase("copying_model" if copy_outcome in {"copied", "reuse"} else "starting_llm_slow")
             with open("/tmp/alex-llm-start.log", "ab") as log:
                 model_process = subprocess.Popen(
                     ["bash", str(script)], stdout=log, stderr=log, env=environment

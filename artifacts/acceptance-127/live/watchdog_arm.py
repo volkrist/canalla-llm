@@ -85,12 +85,34 @@ def active_pods(key: str, identity: dict) -> list[dict]:
 
 
 def pid_alive(pid: int) -> bool:
+    """Whether a process exists, without parsing localised `tasklist` output.
+
+    `tasklist /FI "PID eq N"` returns text in the console code page, and under this shell its output
+    arrived mangled, so a *running* keeper looked gone. The watchdog then terminated a healthy Pod
+    18 seconds after it started. OpenProcess + GetExitCodeProcess is locale-free and is the same
+    check the product's own verifier uses.
+    """
     if pid <= 0:
         return True
-    out = subprocess.run(
-        ["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True, check=False
-    ).stdout
-    return str(pid) in out
+    if sys.platform == "win32":
+        import ctypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        handle = ctypes.windll.kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            ok = ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            return bool(ok) and code.value == STILL_ACTIVE
+        finally:
+            ctypes.windll.kernel32.CloseHandle(handle)
+    try:
+        os.kill(int(pid), 0)
+    except OSError:
+        return False
+    return True
 
 
 def main() -> int:

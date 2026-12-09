@@ -1,192 +1,119 @@
 {
- "max_minutes": 5.0,
+ "max_minutes": 40.0,
  "events": [
   {
-   "at": "2026-12-09T05:57:14+00:00",
+   "at": "2026-12-09T09:48:07+00:00",
    "kind": "armed",
-   "max_minutes": 5.0,
-   "runner_pid": 0
+   "max_minutes": 40.0,
+   "runner_pid": 2232,
+   "identity": {
+    "name": "alex-llm-live-session",
+    "volume_id": "y92bt25ru8",
+    "datacenter": "US-MO-1",
+    "created_after": "2026-12-09T09:43:26.450913+00:00",
+    "pod_id": "9hnxs1un3uy03u",
+    "gpu": "NVIDIA L40S"
+   }
   },
   {
-   "at": "2026-12-09T05:57:16+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:48:07+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:57:31+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:48:18+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:57:47+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:48:28+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:58:03+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:48:39+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:58:19+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:48:50+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:58:35+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:49:01+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:58:50+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:49:11+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:59:05+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:49:22+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:59:21+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:49:33+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:59:37+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:49:43+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T05:59:53+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:49:54+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:00:08+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:50:05+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:00:24+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:50:16+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:00:40+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:50:27+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:00:56+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:50:37+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:01:12+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:50:48+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:01:27+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:50:59+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:01:43+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:51:09+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:01:59+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:51:20+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:02:15+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:51:31+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:02:31+00:00",
-   "kind": "pod_seen",
-   "pod_id": "szovkudl7pxq4e",
-   "name": "alex-llm-live-session",
-   "status": "RUNNING",
-   "gpu": ""
+   "at": "2026-12-09T09:51:41+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:02:31+00:00",
-   "kind": "terminating",
-   "pod_id": "szovkudl7pxq4e",
-   "age_minutes": 5.3,
-   "reason": "max_minutes"
+   "at": "2026-12-09T09:51:52+00:00",
+   "kind": "no_active_pod"
   },
   {
-   "at": "2026-12-09T06:02:38+00:00",
-   "kind": "terminated",
-   "pod_id": "szovkudl7pxq4e",
-   "confirmed": true
+   "at": "2026-12-09T09:52:03+00:00",
+   "kind": "no_active_pod"
+  },
+  {
+   "at": "2026-12-09T09:52:13+00:00",
+   "kind": "no_active_pod"
+  },
+  {
+   "at": "2026-12-09T09:52:24+00:00",
+   "kind": "no_active_pod"
   }
  ]
 }
