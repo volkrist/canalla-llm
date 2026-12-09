@@ -44,6 +44,14 @@ def alive() -> bool:
 
 def start() -> int:
     data = session()
+    # Preflight the model endpoint before the backend is told to use it. A task started against an
+    # unreachable or unauthorised Pod burns planner turns to discover what one request answers.
+    import live_session
+
+    ready, status, reason = live_session.models_ready(data["pod_id"], data["llm_api_key"])
+    if not ready:
+        print(json.dumps({"started": False, "preflight": reason, "status": status}))
+        return 5
     for part in ("data", "documents", "models/embeddings", "logs", "runtime"):
         (DATA / part).mkdir(parents=True, exist_ok=True)
     environment = {

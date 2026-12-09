@@ -87,15 +87,35 @@ def request(url: str, *, method: str = "GET", token: str = "", body: bytes | Non
         return 0, f"{error.__class__.__name__}: {error}".encode()
 
 
-def models_ready(pod_id: str, key: str) -> tuple[bool, int]:
+def classify(status: int, body: bytes) -> str:
+    """Name the reason, not just the code.
+
+    A 403 from the provider edge (a blocked user agent) and a 403 from a parked runtime look
+    identical in a log that prints only the number. One of them cost nineteen minutes of paid time.
+    """
+    text = (body or b"").decode("utf-8", "replace").lower()
+    if status == 0:
+        return "unreachable"
+    if status == 401:
+        return "auth_rejected"
+    if status == 403 and "lease_expired" in text:
+        return "lease_expired"
+    if status == 403:
+        return "edge_or_policy_refused"
+    if status == 200:
+        return "ready"
+    return f"http_{status}"
+
+
+def models_ready(pod_id: str, key: str) -> tuple[bool, int, str]:
     status, body = request(base_url(pod_id) + "/v1/models", token=key, timeout=20)
     if status != 200:
-        return False, status
+        return False, status, classify(status, body)
     try:
         rows = json.loads(body).get("data", [])
     except ValueError:
-        return False, status
-    return bool(rows), status
+        return False, status, "malformed_response"
+    return bool(rows), status, "ready"
 
 
 def load_session() -> dict:
@@ -208,8 +228,8 @@ async def start(args) -> int:
     code = 0
     try:
         while time.time() < deadline:
-            status, _body = models_ready(pod.id, key)
-            last_state = status
+            status, _body, reason = models_ready(pod.id, key)
+            last_state = reason
             if status:
                 ready = True
                 break
@@ -218,7 +238,7 @@ async def start(args) -> int:
             if request(heartbeat_url(pod.id), method="POST", token=token, timeout=10)[0] == 200:
                 beats += 1
             if beats % 10 == 1:
-                event("startup_heartbeat", beats=beats, models_status=status)
+                event("startup_heartbeat", beats=beats, models_status=reason)
             await asyncio.sleep(15)
         if not ready:
             event("never_ready", last_models_status=last_state)
@@ -289,10 +309,10 @@ def chat(args) -> int:
 
 def status(args) -> int:
     session = load_session()
-    status, _ = models_ready(session["pod_id"], session["llm_api_key"])
+    ready, status, reason = models_ready(session["pod_id"], session["llm_api_key"])
     beat = request(heartbeat_url(session["pod_id"]), method="POST", token=session["lease_token"], timeout=10)[0]
-    print(json.dumps({"pod_id": session["pod_id"], "models_status": status, "heartbeat_status": beat}))
-    return 0 if status else 3
+    print(json.dumps({"pod_id": session["pod_id"], "models_status": status, "reason": reason, "heartbeat_status": beat}))
+    return 0 if ready else 3
 
 
 def terminate(args) -> int:
