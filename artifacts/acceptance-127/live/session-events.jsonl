@@ -1,3 +1,7 @@
 {"at": "2026-12-09T04:03:31+00:00", "kind": "pod_created", "pod_id": "rjc9f83sldeh8l", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0", "lease_seconds": 1800}
 {"at": "2026-12-09T04:04:07+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": false}
 {"at": "2026-12-09T04:04:23+00:00", "kind": "ready", "startup_heartbeats": 1, "models_status": 200}
+{"at": "2026-12-09T04:09:23+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-09T04:14:48+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-09T04:20:11+00:00", "kind": "heartbeat", "beats": 60, "status": 200}
+{"at": "2026-12-09T04:25:36+00:00", "kind": "heartbeat", "beats": 80, "status": 200}

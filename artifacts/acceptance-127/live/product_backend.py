@@ -1,0 +1,116 @@
+"""Run the product backend against the live Pod in static direct mode.
+
+This is the product's own backend, tools and orchestrator; only the transport target is pinned to
+the Pod the session keeper created, so one paid GPU serves the whole acceptance instead of the
+backend creating a second Pod. The model key is read from the private session file and passed in
+the environment, never printed.
+
+    python artifacts/acceptance-127/live/product_backend.py start|stop|status
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import urllib.request
+from datetime import datetime, timezone
+
+HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+PY = REPO / "apps" / "backend" / ".venv" / "Scripts" / "python.exe"
+SESSION = REPO / "artifacts" / "private" / "session.json"
+DATA = REPO / "artifacts" / "private" / "backend-data"
+PIDFILE = REPO / "artifacts" / "private" / "backend.pid"
+LOG = HERE / "product-backend.log"
+PORT = 8010
+DETACHED = 0x00000008 | 0x00000200
+
+
+def session() -> dict:
+    return json.loads(SESSION.read_text(encoding="utf-8"))
+
+
+def alive() -> bool:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=1.5) as response:
+            return response.status == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def start() -> int:
+    data = session()
+    for part in ("data", "documents", "models/embeddings", "logs", "runtime"):
+        (DATA / part).mkdir(parents=True, exist_ok=True)
+    environment = {
+        **os.environ,
+        "PYTHONPATH": str(REPO / "apps" / "backend"),
+        "ALEX_LLM_DATA_DIR": str(DATA),
+        "ALEX_AI_MODE": "direct",
+        "LLM_PROVIDER": "llamacpp",
+        "LLM_CONNECTION_MODE": "static",
+        "LLM_BASE_URL": data["base_url"],
+        "LLM_API_KEY": data["llm_api_key"],
+        "LLM_MODEL": "orcarouter-qwen38-27b-q5km",
+        "LLM_CONTEXT_WINDOW": "32768",
+        "JWT_SECRET": "product-backend-live-0123456789abcdef0123456",
+        "ALEX_BACKEND_HOST": "127.0.0.1",
+        "ALEX_BACKEND_OWNED": "0",
+        "APP_ENV": "development",
+    }
+    log = LOG.open("a", encoding="utf-8")
+    process = subprocess.Popen(
+        [
+            str(PY),
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(PORT),
+            "--log-level",
+            "info",
+        ],
+        cwd=str(REPO / "apps" / "backend"),
+        env=environment,
+        stdout=log,
+        stderr=subprocess.STDOUT,
+        creationflags=DETACHED,
+        close_fds=True,
+    )
+    PIDFILE.write_text(str(process.pid), encoding="utf-8")
+    for _ in range(45):
+        if alive():
+            print(json.dumps({"started": True, "pid": process.pid, "port": PORT, "at": datetime.now(timezone.utc).isoformat()}))
+            return 0
+        time.sleep(2)
+    print(json.dumps({"started": False, "pid": process.pid, "log": str(LOG)}))
+    return 3
+
+
+def stop() -> int:
+    pid = int(PIDFILE.read_text(encoding="utf-8")) if PIDFILE.is_file() else 0
+    if pid:
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
+    print(json.dumps({"stopped": pid}))
+    return 0
+
+
+def status() -> int:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=8) as response:
+            print(response.read(2000).decode("utf-8", "replace"))
+        return 0
+    except Exception as error:  # noqa: BLE001
+        print(json.dumps({"alive": False, "error": type(error).__name__}))
+        return 3
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else "status"
+    sys.exit({"start": start, "stop": stop, "status": status}[command]())

@@ -1,0 +1,140 @@
+"""Send one real prompt to the product backend and collect the task it creates.
+
+The transport is the product's own `POST /chats/{id}/stream`; the planner, tools, permissions,
+verifier and task journal are the product's. The model is the live Pod behind `product_backend.py`
+in static direct mode. Nothing here fakes an answer or scripts a tool call.
+
+    python artifacts/acceptance-127/live/product_task.py --prompt "..." --out task.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import httpx
+
+API = "http://127.0.0.1:8010"
+HERE = Path(__file__).resolve().parent
+EMAIL = "live-owner-127@example.com"
+PASSWORD = "live-owner-password-127"
+TERMINAL = {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def login() -> httpx.Client:
+    http = httpx.Client(base_url=API, timeout=60)
+    response = http.post("/auth/register", json={"email": EMAIL, "password": PASSWORD})
+    if response.status_code not in {201, 409}:
+        response.raise_for_status()
+    token = http.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    token.raise_for_status()
+    http.headers["Authorization"] = f"Bearer {token.json()['access_token']}"
+    return http
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--out", default="product-task.json")
+    parser.add_argument("--web", action="store_true")
+    parser.add_argument("--tor", action="store_true")
+    parser.add_argument("--computer", action="store_true")
+    parser.add_argument("--budget", type=float, default=1800)
+    parser.add_argument("--chat-id")
+    args = parser.parse_args()
+
+    http = login()
+    chat_id = args.chat_id
+    if not chat_id:
+        chat = http.post("/chats", json={"title": "LIVE " + now()})
+        chat.raise_for_status()
+        chat_id = chat.json()["id"]
+
+    body = {
+        "content": args.prompt,
+        "web_mode": "on" if args.web else "off",
+        "tor_mode": "on" if args.tor else "off",
+        "computer_mode": "trusted" if args.computer else "off",
+    }
+    started = time.time()
+    events: list[dict] = []
+    text = ""
+    status = 0
+    with http.stream("POST", f"/chats/{chat_id}/stream", json=body, timeout=httpx.Timeout(args.budget, connect=30)) as response:
+        status = response.status_code
+        for line in response.iter_lines():
+            if not line:
+                continue
+            if line.startswith("data:"):
+                payload = line[5:].strip()
+                if payload in {"[DONE]", ""}:
+                    continue
+                try:
+                    events.append(json.loads(payload))
+                except ValueError:
+                    events.append({"raw": payload[:400]})
+            else:
+                events.append({"raw": line[:400]})
+            text += line + "\n"
+            if time.time() - started > args.budget:
+                break
+
+    # The task row is the product's own journal: plan, steps, tools and the final verdict.
+    latest = None
+    deadline = time.time() + 120
+    while time.time() < deadline:
+        tasks = http.get("/tasks", params={"limit": 20}).json()
+        if tasks:
+            latest = tasks[0]
+            if str(latest.get("status") or "").upper() in TERMINAL:
+                break
+        time.sleep(3)
+    detail = http.get(f"/tasks/{latest['id']}", params={"include_events": "true"}).json() if latest else {}
+
+    out = {
+        "at": now(),
+        "chat_id": chat_id,
+        "stream_status": status,
+        "elapsed_seconds": round(time.time() - started, 1),
+        "prompt": args.prompt,
+        "modes": {"web": args.web, "tor": args.tor, "computer": args.computer},
+        "task": {
+            "id": detail.get("id") or (latest or {}).get("id"),
+            "status": detail.get("status") or (latest or {}).get("status"),
+            "title": detail.get("title"),
+            "plan": detail.get("plan"),
+            "steps": detail.get("steps"),
+            "events": (detail.get("events") or [])[:400],
+        },
+        "stream_events": events[:600],
+        "stream_text_tail": text[-8000:],
+    }
+    target = Path(args.out)
+    if not target.is_absolute():
+        target = HERE / target
+    target.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    print(
+        json.dumps(
+            {
+                "task_id": out["task"]["id"],
+                "status": out["task"]["status"],
+                "events": len(out["task"]["events"]),
+                "stream_events": len(events),
+                "elapsed_seconds": out["elapsed_seconds"],
+                "saved": str(target),
+            },
+            ensure_ascii=False,
+        )
+    )
+    return 0 if str(out["task"]["status"]).upper() == "COMPLETED" else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
