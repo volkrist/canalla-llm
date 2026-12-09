@@ -41,6 +41,7 @@ from runpod_api_tools import key_or_exit  # noqa: E402
 HERE = Path(__file__).resolve().parent
 PRIVATE = REPO / "artifacts" / "private"
 SESSION = PRIVATE / "session.json"
+IDENTITY = PRIVATE / "pod-identity.json"
 EVENTS = HERE / "session-events.jsonl"
 PLACEMENTS = (("US-TX-3", "uwgeaie5b0"), ("US-MO-1", "y92bt25ru8"))
 NAME = "alex-llm-live-session"
@@ -112,6 +113,16 @@ def save_session(data: dict) -> None:
         pass
 
 
+def save_identity(data: dict) -> None:
+    """The exact Pod this session may terminate, written before the Pod exists.
+
+    A watchdog that matched `alex-llm-*` could stop another session's work. This file is the
+    binding: name, volume, the moment the request was made, and the id once the provider answers.
+    """
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    IDENTITY.write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
 async def start(args) -> int:
     os.environ.setdefault("JWT_SECRET", "live-session-0123456789abcdef0123456789")
     os.environ.setdefault("LLM_PROVIDER", "llamacpp")
@@ -152,7 +163,20 @@ async def start(args) -> int:
         return 2
     settings.runpod_datacenter, settings.runpod_network_volume_id = chosen
 
+    # Written before the create request: if the keeper dies between the provider call and its
+    # answer, the watchdog can still recognise the Pod by name, volume and request time.
+    identity = {
+        "name": NAME,
+        "volume_id": chosen[1],
+        "datacenter": chosen[0],
+        "created_after": datetime.fromtimestamp(time.time() - 120, timezone.utc).isoformat(),
+        "pod_id": "",
+        "gpu": gpu.id,
+    }
+    save_identity(identity)
     pod = await api.create_pod(NAME, gpu, datacenter=chosen[0], volume_id=chosen[1])
+    identity["pod_id"] = pod.id
+    save_identity(identity)
     event(
         "pod_created",
         pod_id=pod.id,

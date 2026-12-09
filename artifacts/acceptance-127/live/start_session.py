@@ -45,6 +45,8 @@ def main() -> int:
             str(args.max_minutes),
             "--runner-pid",
             str(keeper.pid),
+            "--identity",
+            str(REPO / "artifacts" / "private" / "pod-identity.json"),
             "--discover-seconds",
             "5400",
         ],

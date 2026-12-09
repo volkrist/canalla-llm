@@ -36,17 +36,52 @@ def utc() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def active_pods(key: str) -> list[dict]:
+def identity_of(path: Path) -> dict:
+    if not path.is_file():
+        raise SystemExit(
+            f"identity file {path} is missing: a name prefix is not proof of ownership, so the "
+            "watchdog refuses to terminate anything it cannot bind to this session"
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def owned(rows: list[dict], identity: dict) -> list[dict]:
+    """The Pod this session created — by id when known, otherwise by name, start time and volume.
+
+    `name.startswith("alex-llm-")` was the only check before. Any other session, or a stale Pod
+    from an earlier run, matched it, so the watchdog could terminate work it did not own. The
+    keeper writes this identity before the Pod exists, which is what makes the binding exact.
+    """
+    wanted_name = str(identity.get("name") or "")
+    wanted_id = str(identity.get("pod_id") or "")
+    wanted_volume = str(identity.get("volume_id") or "")
+    created_after = str(identity.get("created_after") or "")
+    out = []
+    for row in rows:
+        if str(row.get("desiredStatus") or row.get("status") or "").upper() not in ACTIVE:
+            continue
+        if wanted_id and str(row.get("id")) != wanted_id:
+            continue
+        if wanted_name and str(row.get("name") or "") != wanted_name:
+            continue
+        if wanted_volume:
+            mounted = {
+                str(item.get("volumeId"))
+                for item in ((row.get("mounts") or {}).get("network") or [])
+            }
+            if wanted_volume not in mounted:
+                continue
+        if created_after and str(row.get("createdAt") or "") < created_after:
+            continue
+        out.append(row)
+    return out
+
+
+def active_pods(key: str, identity: dict) -> list[dict]:
     status, payload = tools.call("https://api.runpod.io/v2/pods", key)
     if status != 200 or not isinstance(payload, dict):
         raise RuntimeError(f"pod list failed (status={status})")
-    rows = payload.get("pods") or []
-    return [
-        row
-        for row in rows
-        if str(row.get("name") or "").startswith(NAME_PREFIX)
-        and str(row.get("desiredStatus") or row.get("status") or "").upper() in ACTIVE
-    ]
+    return owned(payload.get("pods") or [], identity)
 
 
 def pid_alive(pid: int) -> bool:
@@ -63,6 +98,7 @@ def main() -> int:
     parser.add_argument("--max-minutes", type=float, default=50)
     parser.add_argument("--runner-pid", type=int, default=0)
     parser.add_argument("--discover-seconds", type=float, default=900)
+    parser.add_argument("--identity", default="", help="path to the pod identity written by the keeper")
     args = parser.parse_args()
     log_path = HERE / "watchdog-live.json"
     events: list[dict] = []
@@ -74,13 +110,18 @@ def main() -> int:
             encoding="utf-8",
         )
 
+    identity = identity_of(Path(args.identity)) if args.identity else {}
+    if not identity:
+        event("refused", reason="no_identity")
+        print("refusing to run without an identity: a name prefix does not prove ownership")
+        return 4
     key = tools.read_provider_secret()
-    event("armed", max_minutes=args.max_minutes, runner_pid=args.runner_pid)
+    event("armed", max_minutes=args.max_minutes, runner_pid=args.runner_pid, identity=identity)
     seen: dict[str, float] = {}
     deadline = time.time() + args.discover_seconds
     while time.time() < deadline:
         try:
-            pods = active_pods(key)
+            pods = active_pods(key, identity)
         except Exception as error:  # noqa: BLE001 - a read failure is recorded, not fatal
             event("read_failed", error=str(error)[:200])
             time.sleep(15)
@@ -119,7 +160,7 @@ def main() -> int:
             confirmed = False
             for _ in range(20):
                 time.sleep(6)
-                remaining = active_pods(key)
+                remaining = active_pods(key, identity)
                 if not any(str(row.get("id")) == pod_id for row in remaining):
                     confirmed = True
                     break

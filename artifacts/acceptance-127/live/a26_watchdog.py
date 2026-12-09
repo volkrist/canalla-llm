@@ -103,6 +103,8 @@ def main() -> int:
             str(WATCHDOG_MINUTES),
             "--runner-pid",
             "0",
+            "--identity",
+            str(REPO / "artifacts" / "private" / "pod-identity.json"),
             "--discover-seconds",
             "1200",
         ],

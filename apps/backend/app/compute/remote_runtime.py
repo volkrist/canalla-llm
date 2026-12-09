@@ -423,25 +423,76 @@ def model_state(port, model):
 LEASED_MARKER = "/tmp/alex-lease-expired"
 
 
-def mark_lease_lost() -> None:
+def mark_lease_lost() -> bool:
     """Remember that this Pod lost its session, so a provider restart does not reload the model.
 
     The container filesystem survives a restart inside the same Pod: after the runtime exited, a
     real Pod restarted ~4 s later and reused `/tmp/canalla-model.gguf`. A marker in the same place
-    therefore stops the restart loop from doing any work.
+    therefore stops the restart loop from doing any work. It is written through a temporary file
+    and renamed, so a crash mid-write cannot leave a marker that is present but unreadable, and a
+    failed write is announced instead of being swallowed.
+    """
+    temporary = LEASED_MARKER + ".tmp"
+    try:
+        with open(temporary, "w", encoding="utf-8") as handle:
+            handle.write(str(time.time()))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, LEASED_MARKER)
+        return True
+    except OSError as error:
+        print("ALEX_LLM_LEASE_MARKER_FAILED=" + str(error), flush=True)
+        return False
+
+
+def lease_lost_recently(window: float | None = None) -> bool:
+    """Whether this container already lost its session.
+
+    No time window: a *new* session creates a *new* Pod with a fresh `/tmp`, so the only way to
+    meet this marker is the same container restarting. The old one-hour window meant a restart
+    after a long outage would happily reload a 20 GB model for a session that no longer exists.
     """
     try:
-        with open(LEASED_MARKER, "w", encoding="utf-8") as handle:
-            handle.write(str(time.time()))
-    except OSError:
-        pass
-
-
-def lease_lost_recently(window: float = 3600.0) -> bool:
-    try:
-        return time.time() - float(Path(LEASED_MARKER).read_text(encoding="utf-8")) <= window
+        lost_at = float(Path(LEASED_MARKER).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
+    if window is None:
+        return True
+    return time.time() - lost_at <= window
+
+
+def _stop_model(model_process, *, grace: float = 15.0, sleep=time.sleep) -> str:
+    """Stop exactly the process group this runtime started, and confirm it is gone.
+
+    A bare SIGTERM is a request, not a result: llama.cpp can be inside a long CUDA operation and
+    keep holding 21 GB of VRAM while a session that no longer exists is parked. The wait is
+    bounded and the last resort is SIGKILL of that same group. Never a kill-by-name.
+    """
+    if model_process is None:
+        return "none"
+    try:
+        os.killpg(os.getpgid(model_process.pid), 15)
+    except (OSError, ProcessLookupError, AttributeError):
+        try:
+            model_process.terminate()
+        except OSError:
+            pass
+    poll = getattr(model_process, "poll", None)
+    if not callable(poll):
+        return "signalled"
+    deadline = time.monotonic() + grace
+    while time.monotonic() < deadline:
+        if poll() is not None:
+            return "terminated"
+        sleep(0.5)
+    try:
+        os.killpg(os.getpgid(model_process.pid), 9)
+    except (OSError, ProcessLookupError, AttributeError):
+        try:
+            model_process.kill()
+        except OSError:
+            pass
+    return "killed"
 
 
 def park_for_lease(state: dict, *, model_process=None, sleep=time.sleep, phase=None, max_seconds=6 * 3600):
@@ -455,15 +506,8 @@ def park_for_lease(state: dict, *, model_process=None, sleep=time.sleep, phase=N
     """
     state["expired"] = True
     mark_lease_lost()
-    if model_process is not None:
-        try:
-            # The exact process group this runtime started, never a kill-by-name.
-            os.killpg(os.getpgid(model_process.pid), 15)
-        except (OSError, ProcessLookupError, AttributeError):
-            try:
-                model_process.terminate()
-            except OSError:
-                pass
+    outcome = _stop_model(model_process, sleep=sleep)
+    print("ALEX_LLM_MODEL_STOPPED=" + outcome, flush=True)
     if phase:
         phase("lease_expired")
     deadline = time.monotonic() + max_seconds
