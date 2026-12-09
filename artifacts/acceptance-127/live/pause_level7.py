@@ -92,6 +92,29 @@ def backend_pid() -> int:
     return int(path.read_text(encoding="utf-8")) if path.is_file() else 0
 
 
+def pod_id(http: httpx.Client) -> str:
+    """The Pod this backend is serving, from the product's own compute state.
+
+    LEVEL 7 is not "a task survived a restart" — it is the *same* Pod serving the same task after
+    the process that owned it was killed. The id is read from the product, not from the harness.
+    """
+    try:
+        payload = http.get("/compute/status").json()
+    except Exception:  # noqa: BLE001 - diagnosis only; a missing id is recorded as empty
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    for key in ("pod_id", "session"):
+        value = payload.get(key)
+        if isinstance(value, str) and value:
+            return value
+        if isinstance(value, dict):
+            inner = value.get("pod_id") or value.get("pod")
+            if isinstance(inner, str) and inner:
+                return inner
+    return str(payload.get("active_pod_id") or "")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--budget", type=float, default=1800, help="how long a single wait may last")
@@ -176,6 +199,7 @@ def main() -> int:
 
     if not args.skip_restart:
         old_pid = backend_pid()
+        before_pod = pod_id(http)
         pre_restart = events(http, task_id)
         before_ids = [
             str(event.get("payload", {}).get("tool_call_id"))
@@ -185,6 +209,7 @@ def main() -> int:
         record.stage(
             "restart_boundary",
             old_pid=old_pid,
+            pod_id=before_pod,
             tool_results_before=count(pre_restart, "TOOL_RESULT"),
             model_responses_before=count(pre_restart, "MODEL_RESPONSE"),
             tool_call_ids_before=[
@@ -209,6 +234,7 @@ def main() -> int:
         )
         http = login()
         after = events(http, task_id)
+        after_pod = pod_id(http)
         http.post(f"/tasks/{task_id}/resume")
         progressed = False
         deadline = time.time() + args.budget
@@ -232,6 +258,9 @@ def main() -> int:
             tool_results=count(final_rows, "TOOL_RESULT"),
             model_responses=count(final_rows, "MODEL_RESPONSE"),
             new_tool_call_ids=[item for item in new_calls if item not in before_ids][-10:],
+            pod_id_before=before_pod or None,
+            pod_id_after=after_pod or None,
+            same_pod=(bool(before_pod) and before_pod == after_pod) if before_pod else None,
             status=status(http, task_id),
             stream_errors=stream_error,
         )
@@ -251,7 +280,12 @@ def main() -> int:
     if not args.skip_restart:
         restart = [row for row in record.data["stages"] if row["stage"] == "new_backend_started"]
         after = [row for row in record.data["stages"] if row["stage"] == "after_restart"]
-        restarted_ok = bool(restart and restart[0]["distinct"] and after and after[0]["new_tool_results"])
+        restarted_ok = bool(
+            restart and restart[0]["distinct"] and after and after[0]["new_tool_results"]
+        )
+        # The same Pod is part of LEVEL 7, but only when the product actually reported one.
+        if after and after[0].get("same_pod") is False:
+            restarted_ok = False
     record.final(
         ok=bool(quiescent and grew and stopped and restarted_ok),
         tool_results=count(final_rows, "TOOL_RESULT"),

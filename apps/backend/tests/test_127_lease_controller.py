@@ -227,8 +227,12 @@ class _Recorder(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         length = int(self.headers.get("Content-Length") or 0)
         self.server.received.append(
-            {"method": "POST", "path": self.path, "body": json.loads(self.rfile.read(length) or b"{}"),
-             "auth": self.headers.get("Authorization")}
+            {
+                "method": "POST",
+                "path": self.path,
+                "body": json.loads(self.rfile.read(length) or b"{}"),
+                "auth": self.headers.get("Authorization"),
+            }
         )
         self._reply(200, {"ok": True})
 
@@ -250,8 +254,9 @@ def recorder():
 def _settings(url: str):
     from app.config import Settings
 
-    return Settings(lease_controller_url=url, lease_controller_token="t" * 40,
-                    lease_controller_ttl_seconds=180)
+    return Settings(
+        lease_controller_url=url, lease_controller_token="t" * 40, lease_controller_ttl_seconds=180
+    )
 
 
 def test_the_client_announces_one_pod_and_releases_it(recorder):
@@ -259,8 +264,15 @@ def test_the_client_announces_one_pod_and_releases_it(recorder):
 
     settings = _settings(f"http://127.0.0.1:{recorder.server_address[1]}")
     lease_remote.forget("announce1234")
-    assert lease_remote.announce(settings, "announce1234", session_id="s1", gpu="L40S",
-                                 max_hourly=1.19, created_at="2026-01-01", force=True)
+    assert lease_remote.announce(
+        settings,
+        "announce1234",
+        session_id="s1",
+        gpu="L40S",
+        max_hourly=1.19,
+        created_at="2026-01-01",
+        force=True,
+    )
     row = recorder.received[-1]
     assert row["method"] == "POST" and row["path"] == "/lease"
     assert row["body"]["pod_id"] == "announce1234"
@@ -279,7 +291,6 @@ def test_the_client_announces_one_pod_and_releases_it(recorder):
 
 def test_an_unconfigured_client_does_nothing(recorder):
     from app.compute import lease_remote
-
     from app.config import Settings
 
     plain = Settings(lease_controller_url="", lease_controller_token="")

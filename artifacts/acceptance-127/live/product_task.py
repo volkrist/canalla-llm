@@ -76,24 +76,31 @@ def main() -> int:
     events: list[dict] = []
     text = ""
     status = 0
-    with http.stream("POST", f"/chats/{chat_id}/stream", json=body, timeout=httpx.Timeout(args.budget, connect=30)) as response:
-        status = response.status_code
-        for line in response.iter_lines():
-            if not line:
-                continue
-            if line.startswith("data:"):
-                payload = line[5:].strip()
-                if payload in {"[DONE]", ""}:
+    interrupted: str | None = None
+    try:
+        with http.stream("POST", f"/chats/{chat_id}/stream", json=body, timeout=httpx.Timeout(args.budget, connect=30)) as response:
+            status = response.status_code
+            for line in response.iter_lines():
+                if not line:
                     continue
-                try:
-                    events.append(json.loads(payload))
-                except ValueError:
-                    events.append({"raw": payload[:400]})
-            else:
-                events.append({"raw": line[:400]})
-            text += line + "\n"
-            if time.time() - started > args.budget:
-                break
+                if line.startswith("data:"):
+                    payload = line[5:].strip()
+                    if payload in {"[DONE]", ""}:
+                        continue
+                    try:
+                        events.append(json.loads(payload))
+                    except ValueError:
+                        events.append({"raw": payload[:400]})
+                else:
+                    events.append({"raw": line[:400]})
+                text += line + "\n"
+                if time.time() - started > args.budget:
+                    break
+    except httpx.HTTPError as error:
+        # The product owns the task, not this socket. A reset mid-stream (WinError 10054 was seen
+        # on a healthy 33-action task) must never be read as a task verdict: the turn keeps
+        # running in the backend and is recovered below by its own id.
+        interrupted = f"{type(error).__name__}: {error}"
 
     # The task row is the product's own journal: plan, steps, tools and the final verdict.
     # A task is only this run's when its chat matches and it started after the run began. A chat
@@ -107,7 +114,8 @@ def main() -> int:
     )
     exact_request = str((meta or {}).get("assistant", {}).get("id") or "") or None
     matching = None
-    deadline = time.time() + 120
+    deadline = time.time() + max(180, args.budget)
+    interval = 3.0
     while time.time() < deadline:
         tasks = http.get("/tasks", params={"chat_id": chat_id, "limit": 50}).json()
         matching = select_task(
@@ -117,7 +125,10 @@ def main() -> int:
             break
         if not matching and time.time() > deadline - 60:
             break
-        time.sleep(3)
+        # Back off: a long task is polled every 15 s instead of every 3 s, so the wait for a real
+        # result does not become 600 requests against the backend under test.
+        time.sleep(interval)
+        interval = min(interval * 1.5, 15.0)
     detail = (
         http.get(f"/tasks/{matching['id']}", params={"include_events": "true"}).json()
         if matching
@@ -133,6 +144,7 @@ def main() -> int:
         **run_header(run_id=run_id, chat_id=chat_id, started_at=run_started),
         "request_id": request_id,
         "stream_status": status,
+        "stream_interrupted": interrupted,
         "elapsed_seconds": round(time.time() - started, 1),
         "prompt": args.prompt,
         "modes": {"web": args.web, "tor": args.tor, "computer": args.computer},

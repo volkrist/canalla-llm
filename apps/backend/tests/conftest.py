@@ -77,6 +77,27 @@ def manual_off_latch():
     path.unlink(missing_ok=True)
 
 
+@pytest.fixture(autouse=True)
+def isolated_runtime_environment():
+    """Undo the process-wide writes a packaged-environment test makes.
+
+    ``apply_runtime_environment()`` legitimately writes ``LLM_PROVIDER``,
+    ``LLM_CONNECTION_MODE``, ``APP_ENV`` and ``CORS_ORIGINS`` into ``os.environ`` — that is what
+    the packaged product needs. ``monkeypatch`` only restores the variables the test named, so
+    those writes survived their test and every later chat turn tried to reach a real RunPod with
+    a mock-provider expectation (100 failures, all downstream of one test). ``get_settings()`` is
+    an ``lru_cache`` too, so one polluted read outlives the environment that produced it.
+    """
+    from app.config import get_settings
+
+    snapshot = dict(os.environ)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+    os.environ.clear()
+    os.environ.update(snapshot)
+
+
 @pytest.fixture
 def client():
     with TestClient(app) as client:

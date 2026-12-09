@@ -31,7 +31,9 @@ _MIN_INTERVAL_SECONDS = 10.0
 
 
 def configured(settings) -> bool:
-    return bool(getattr(settings, "lease_controller_url", "") and getattr(settings, "lease_controller_token", ""))
+    return bool(
+        getattr(settings, "lease_controller_url", "") and getattr(settings, "lease_controller_token", "")
+    )
 
 
 def _call(url: str, token: str, *, method: str, payload: dict | None = None) -> tuple[int, str]:
@@ -52,8 +54,17 @@ def _call(url: str, token: str, *, method: str, payload: dict | None = None) -> 
         return 0, f"{type(error).__name__}: {error}"
 
 
-def announce(settings, pod_id: str, *, session_id: str = "", gpu: str = "", max_hourly: float = 0.0,
-             created_at: str = "", force: bool = False, now: float | None = None) -> bool:
+def announce(
+    settings,
+    pod_id: str,
+    *,
+    session_id: str = "",
+    gpu: str = "",
+    max_hourly: float = 0.0,
+    created_at: str = "",
+    force: bool = False,
+    now: float | None = None,
+) -> bool:
     """Register or refresh the lease. Returns True when the controller acknowledged it.
 
     Rate limited to one POST per ``_MIN_INTERVAL_SECONDS`` per Pod, because this is called from the

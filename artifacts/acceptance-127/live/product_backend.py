@@ -25,9 +25,32 @@ PY = REPO / "apps" / "backend" / ".venv" / "Scripts" / "python.exe"
 SESSION = REPO / "artifacts" / "private" / "session.json"
 DATA = REPO / "artifacts" / "private" / "backend-data"
 PIDFILE = REPO / "artifacts" / "private" / "backend.pid"
+LEASE_ENV = REPO / "artifacts" / "private" / "lease-controller.env"
 LOG = HERE / "product-backend.log"
 PORT = 8010
 DETACHED = 0x00000008 | 0x00000200
+
+
+def lease_guard() -> dict:
+    """A26: announce the Pod to the controller that outlives this computer.
+
+    The token is read from the private file, never from the repository, and never printed. Without
+    it the session still runs, but only the in-Pod lease protects the money; the LIVE run is not
+    allowed to be that alone.
+    """
+    if not LEASE_ENV.is_file():
+        return {}
+    token = ""
+    for line in LEASE_ENV.read_text(encoding="utf-8").splitlines():
+        if line.startswith("CANALLA_LEASE_TOKEN="):
+            token = line.split("=", 1)[1].strip()
+    if len(token) < 32:
+        return {}
+    return {
+        "ALEX_LEASE_CONTROLLER_URL": "https://gateway.12testers.store/lease",
+        "ALEX_LEASE_CONTROLLER_TOKEN": token,
+        "ALEX_LEASE_CONTROLLER_TTL_SECONDS": "300",
+    }
 
 
 def session() -> dict:
@@ -69,6 +92,7 @@ def start() -> int:
         "ALEX_BACKEND_HOST": "127.0.0.1",
         "ALEX_BACKEND_OWNED": "0",
         "APP_ENV": "development",
+        **lease_guard(),
     }
     log = LOG.open("a", encoding="utf-8")
     process = subprocess.Popen(

@@ -20,8 +20,7 @@ from ..models import Message, User, now
 from ..providers import LlamaCppProvider
 from ..security import can_start_compute
 from . import candidates as candidate_policy
-from . import lease
-from . import lease_remote
+from . import lease, lease_remote
 from . import storage as storage_layout
 from .models import (
     ComputeControl,

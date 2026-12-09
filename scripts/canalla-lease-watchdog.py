@@ -388,24 +388,23 @@ def build_handler(registry: Registry, controller: Controller, token: str):
 
         def do_GET(self):  # noqa: N802 - BaseHTTPRequestHandler contract
             if self.path.rstrip("/") in {"", "/health"}:
-                return self._json(200, {"ok": True, "at": iso(), "live": len(
-                    [l for l in registry.all() if l.status == "live"]
-                )})
+                live = [row for row in registry.all() if row.status == "live"]
+                return self._json(200, {"ok": True, "at": iso(), "live": len(live)})
             if not self._authorized():
                 return self._json(401, {"error": "unauthorized"})
             if self.path.rstrip("/") == "/lease":
                 rows = [
                     {
-                        "pod_id": l.pod_id,
-                        "session_id": l.session_id,
-                        "status": l.status,
-                        "ttl_seconds": l.ttl_seconds,
-                        "last_seen": l.last_seen_iso,
-                        "gpu": l.gpu,
-                        "created_at": l.created_at,
-                        "detail": l.detail,
+                        "pod_id": row.pod_id,
+                        "session_id": row.session_id,
+                        "status": row.status,
+                        "ttl_seconds": row.ttl_seconds,
+                        "last_seen": row.last_seen_iso,
+                        "gpu": row.gpu,
+                        "created_at": row.created_at,
+                        "detail": row.detail,
                     }
-                    for l in registry.all()
+                    for row in registry.all()
                 ]
                 return self._json(200, {"leases": rows})
             return self._json(404, {"error": "not_found"})
