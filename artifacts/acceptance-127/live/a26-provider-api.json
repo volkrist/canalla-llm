@@ -1,0 +1,34 @@
+{
+ "read_at": "2026-12-09T10:52:00+00:00",
+ "source": "https://api.runpod.io/v2/openapi.json",
+ "create_pod_properties": [
+  "args",
+  "cloud",
+  "cmd",
+  "cpu",
+  "dataCenterIds",
+  "disk",
+  "entrypoint",
+  "env",
+  "globalNetworking",
+  "gpu",
+  "image",
+  "mounts",
+  "name",
+  "ports",
+  "queue",
+  "registry",
+  "startJupyter",
+  "startSsh",
+  "templateId"
+ ],
+ "lifecycle_like_fields": [],
+ "pod_actions": [
+  "start",
+  "stop",
+  "restart",
+  "terminate"
+ ],
+ "finding": "CreatePodRequest has no terminate-after/TTL/idle-timeout/max-runtime field; PodAction is start/stop/restart/terminate only. A provider-side automatic stop for a lost client does not exist.",
+ "criterion": "A26 independence from Windows"
+}

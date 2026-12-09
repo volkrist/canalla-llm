@@ -1,0 +1,50 @@
+{
+ "version": "1.2.11",
+ "prerelease": true,
+ "prerelease_reason": "paid real-model P0 acceptance did not run on this build",
+ "steps": {
+  "SOURCE_PUSHED": {
+   "ok": true,
+   "detail": "e37bc9840f4b9bf95be369535f16386bd2d96709"
+  },
+  "TAG_PUBLISHED": {
+   "ok": true,
+   "detail": "v1.2.11"
+  },
+  "GITHUB_RELEASE_CREATED": {
+   "ok": true,
+   "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.11"
+  },
+  "INSTALLER_ASSET_PUBLISHED": {
+   "ok": true,
+   "detail": {
+    "size": 95069280,
+    "digest": "sha256:8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
+    "stored_name": "Canalla.LLM_1.2.11_x64-setup.exe",
+    "note": "GitHub stores a space as a dot; the signed trusted comment keeps the original name"
+   }
+  },
+  "SIGNATURE_ASSET_PUBLISHED": {
+   "ok": true,
+   "detail": 424
+  },
+  "DOWNLOAD_VERIFIED": {
+   "ok": true,
+   "detail": {
+    "sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
+    "signature_sha256": "830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359",
+    "bytes_match_published": true
+   }
+  },
+  "TAMPERED_ARTIFACT_REJECTED": {
+   "ok": true,
+   "detail": "one flipped byte -> artifact.signature_verifies FAIL"
+  },
+  "UPDATER_FEED_PUBLISHED": {
+   "ok": false,
+   "status": "EXTERNAL_ACCESS_BLOCKED",
+   "detail": "gateway /updates/latest 204, /downloads/ 403 (probe 2026-12-09T10:29Z)"
+  }
+ },
+ "read_at": "2026-12-09T10:58:00+00:00"
+}

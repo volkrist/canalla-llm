@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-09T10:29:45+00:00",
+ "updated_at": "2026-12-09T10:59:57+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "ca4d3e36ad4d290114dabac43e11d3b5fcd2d0cc",
+ "current_repository_head": "e37bc9840f4b9bf95be369535f16386bd2d96709",
  "current_product_commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e",
  "installed_version": "1.2.11",
  "installed_build_identity": {
@@ -44,7 +44,7 @@
    "verified_at": "2026-12-09T10:26:00+00:00"
   },
   "SOURCE_HEAD": {
-   "commit": "ca4d3e36ad4d290114dabac43e11d3b5fcd2d0cc",
+   "commit": "e37bc9840f4b9bf95be369535f16386bd2d96709",
    "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
    "source_files": 172,
    "packaged": false
@@ -57,9 +57,9 @@
    "tag": "v1.2.11"
   },
   "PUBLISHED_RELEASE": {
-   "tag": null,
-   "assets_complete": false,
-   "source": null
+   "tag": "v1.2.11",
+   "assets_complete": true,
+   "source": "artifacts\\acceptance-127\\live\\publication-1.2.11.json"
   }
  },
  "historical_release": {
@@ -292,8 +292,8 @@
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-09T10:04:57+00:00",
-  "balance_usd": "0.8118457841",
+  "read_at": "2026-12-09T10:45:21+00:00",
+  "balance_usd": "0.402960148",
   "pods_active": 0,
   "volumes": [
    {
@@ -331,11 +331,54 @@
   "verdict": "UPGRADED"
  },
  "publication_status": {
-  "source": null,
-  "steps": {},
-  "assets_complete": false,
-  "tag_exists": false,
-  "note": "no GitHub Release/asset verification artifact exists; a tag is not a publication"
+  "source": "artifacts\\acceptance-127\\live\\publication-1.2.11.json",
+  "steps": {
+   "SOURCE_PUSHED": {
+    "ok": true,
+    "detail": "e37bc9840f4b9bf95be369535f16386bd2d96709"
+   },
+   "TAG_PUBLISHED": {
+    "ok": true,
+    "detail": "v1.2.11"
+   },
+   "GITHUB_RELEASE_CREATED": {
+    "ok": true,
+    "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.11"
+   },
+   "INSTALLER_ASSET_PUBLISHED": {
+    "ok": true,
+    "detail": {
+     "size": 95069280,
+     "digest": "sha256:8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
+     "stored_name": "Canalla.LLM_1.2.11_x64-setup.exe",
+     "note": "GitHub stores a space as a dot; the signed trusted comment keeps the original name"
+    }
+   },
+   "SIGNATURE_ASSET_PUBLISHED": {
+    "ok": true,
+    "detail": 424
+   },
+   "DOWNLOAD_VERIFIED": {
+    "ok": true,
+    "detail": {
+     "sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
+     "signature_sha256": "830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359",
+     "bytes_match_published": true
+    }
+   },
+   "TAMPERED_ARTIFACT_REJECTED": {
+    "ok": true,
+    "detail": "one flipped byte -> artifact.signature_verifies FAIL"
+   },
+   "UPDATER_FEED_PUBLISHED": {
+    "ok": false,
+    "status": "EXTERNAL_ACCESS_BLOCKED",
+    "detail": "gateway /updates/latest 204, /downloads/ 403 (probe 2026-12-09T10:29Z)"
+   }
+  },
+  "assets_complete": true,
+  "tag_exists": true,
+  "note": null
  },
  "updater_status": {
   "feed": "EXTERNAL_ACCESS_BLOCKED",
