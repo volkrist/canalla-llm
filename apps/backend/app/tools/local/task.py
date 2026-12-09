@@ -1182,11 +1182,20 @@ class LocalTaskController:
                 # is never reported as the pass the controller is waiting for.
                 checks: list[dict] = []
                 seen: set[str] = set()
+                # The task's own scratch directory is Alex-owned and removed when the task ends.
+                # A helper written there is not a deliverable, and the verifier's own workspace
+                # policy refuses it. Re-verifying it produced two CHECK_REFUSED rows that kept a
+                # finished task from completing while its real artefacts had already passed.
+                from .scope import scratch_dir
+
+                scratch = scratch_dir(str(row.id), create=False).lower()
                 for item in reversed(facts.get("verified") or []):
                     if item.get("kind") not in {"FILE_CREATED", "FILE_WRITTEN"}:
                         continue
                     path = str(item.get("path") or "")
                     if not path or path in seen:
+                        continue
+                    if scratch and os.path.normcase(os.path.abspath(path)).startswith(scratch):
                         continue
                     seen.add(path)
                     checks.append({"kind": "file_exists", "target": path, "min_bytes": 1})

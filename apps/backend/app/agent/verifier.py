@@ -44,6 +44,70 @@ REQUIRES_TARGET = frozenset(
         "window_present",
     }
 )
+# Every accepted check kind. A model has no other way to learn this list.
+SUPPORTED_KINDS = (
+    "file_exists",
+    "file_sha256",
+    "file_contains",
+    "process_alive",
+    "port_open",
+    "http_ok",
+    "command",
+    "db_row",
+    "window_present",
+)
+# Fields a check may carry. Anything else is a typo the model cannot see: the schema only requires
+# a dict, so `path` instead of `target` used to become a silent empty target and an unexplained
+# CHECK_INVALID, which a real model then repeated five times.
+CHECK_FIELDS = (
+    "kind",
+    "target",
+    "expected",
+    "min_bytes",
+    "argv",
+    "cwd",
+    "timeout",
+    "source",
+    "detail",
+    # Read by a specific kind and therefore legitimate: http_ok(status, contains),
+    # db_row(query, at_least), command(exit_code). A field this check does not use is ignored by
+    # the kind itself; only a name the verifier has never heard of is a typo worth reporting.
+    "status",
+    "contains",
+    "query",
+    "at_least",
+    "exit_code",
+)
+ALIASES = {"path": "target", "file": "target", "cmd": "argv", "command": "argv"}
+
+
+def normalise_check(spec: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Accept the obvious spellings, and report every field that is still unknown."""
+    cleaned: dict[str, Any] = {}
+    unknown: list[str] = []
+    for key, value in (spec or {}).items():
+        name = ALIASES.get(str(key), str(key))
+        if name not in CHECK_FIELDS:
+            unknown.append(str(key))
+            continue
+        if name == "command":
+            # `command` as a key is an alias for argv, not for the kind of the check.
+            cleaned["argv"] = value
+            continue
+        cleaned[name] = value
+    return cleaned, unknown
+
+
+def example_for(kind: str) -> dict[str, Any]:
+    if kind == "file_sha256":
+        return {"kind": kind, "target": "<absolute path>", "expected": "<sha256 hex>"}
+    if kind == "file_contains":
+        return {"kind": kind, "target": "<absolute path>", "expected": "<text>"}
+    if kind == "command":
+        return {"kind": kind, "argv": ["python", "-m", "pytest", "-q"], "cwd": "<workspace>"}
+    if kind in REQUIRES_TARGET:
+        return {"kind": kind, "target": "<absolute path or host:port>"}
+    return {"kind": kind, "target": "<target>"}
 
 
 class ProbeUnavailable(RuntimeError):
@@ -126,17 +190,62 @@ class Verifier:
 
     # -- one check -------------------------------------------------------------------------
     def check(self, spec: dict[str, Any]) -> Evidence:
+        spec, unknown = normalise_check(spec if isinstance(spec, dict) else {})
         kind = str(spec.get("kind") or "").strip()
         target = str(spec.get("target") or "").strip()
         timeout = float(spec.get("timeout") or DEFAULT_TIMEOUT)
         source = str(spec.get("source") or "verifier")
         detail = dict(spec.get("detail") or {})
+        if unknown:
+            return Evidence(
+                "CHECK_INVALID",
+                target,
+                False,
+                "field",
+                "unknown: " + ", ".join(unknown[:6]),
+                source,
+                detail={**detail, "unknown_fields": unknown[:6], "allowed_fields": list(CHECK_FIELDS)},
+            )
+        if kind and kind not in SUPPORTED_KINDS:
+            return Evidence(
+                "CHECK_INVALID",
+                target,
+                False,
+                "kind",
+                f"unsupported: {kind}",
+                source,
+                detail={**detail, "supported_kinds": list(SUPPORTED_KINDS)},
+            )
         if not kind:
-            return Evidence("CHECK_INVALID", target, False, "kind", "missing", source, detail=detail)
+            return Evidence(
+                "CHECK_INVALID",
+                target,
+                False,
+                "kind",
+                "missing",
+                source,
+                detail={**detail, "supported_kinds": list(SUPPORTED_KINDS), "example": example_for("file_exists")},
+            )
         if kind in REQUIRES_TARGET and not target:
-            return Evidence("CHECK_INVALID", target, False, "target", "missing", source, detail=detail)
+            return Evidence(
+                "CHECK_INVALID",
+                target,
+                False,
+                "target",
+                "missing",
+                source,
+                detail={**detail, "example": example_for(kind)},
+            )
         if kind == "command" and not (spec.get("argv") or target):
-            return Evidence("CHECK_INVALID", target, False, "argv", "missing", source, detail=detail)
+            return Evidence(
+                "CHECK_INVALID",
+                target,
+                False,
+                "argv",
+                "missing",
+                source,
+                detail={**detail, "example": example_for("command")},
+            )
 
         try:
             if kind == "file_exists":

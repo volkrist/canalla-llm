@@ -24,7 +24,7 @@ from ..agent import security as active_security
 from ..agent.evidence import EvidenceLedger, merge_into_task
 from ..agent.gui import GuiStep, run_gui, window_present
 from ..agent.research import DeepResearch, ResearchBudget
-from ..agent.verifier import Verifier
+from ..agent.verifier import SUPPORTED_KINDS, Verifier
 from ..database import SessionLocal
 from .contracts import RiskLevel, ToolDefinition, ToolProvider, ToolResult
 from .models import LocalTask
@@ -159,9 +159,34 @@ class VerifyProvider(ToolProvider[VerifyArgs]):
                 source="verify_result",
             )
         payload = report.to_dict()
+        invalid = [item for item in report.failed if item.kind == "CHECK_INVALID"]
+        if invalid:
+            # A count is not a diagnosis. The model needs the field it got wrong, the fields that
+            # exist, and one valid example, or it will send the same malformed check again.
+            payload["hints"] = [
+                {
+                    "problem": "invalid_check",
+                    "field": item.expected,
+                    "observed": item.observed,
+                    "supported_kinds": list(SUPPORTED_KINDS),
+                    "example": (item.detail or {}).get("example"),
+                    "fix": "Resend this check using the documented field names; do not invent one.",
+                }
+                for item in invalid[:6]
+            ]
         if refused:
             payload["ok"] = False
             payload["refused_detail"] = refused_detail[:6]
+            payload.setdefault("hints", []).extend(
+                {
+                    "problem": "check_refused",
+                    "target": item["target"],
+                    "reason": item["reason"],
+                    "allowed_roots": item["roots"],
+                    "fix": "Verify a path inside the task's authorised roots, not a scratch or temp path.",
+                }
+                for item in refused_detail[:4]
+            )
         _persist(context, ledger, {"verifier": payload["summary"], "refused": refused})
         return ToolResult(
             text=json.dumps(payload, ensure_ascii=False)[:12000],
