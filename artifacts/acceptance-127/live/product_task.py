@@ -123,7 +123,10 @@ def main() -> int:
         )
         if matching and str(matching.get("status") or "").upper() in TERMINAL:
             break
-        if not matching and time.time() > deadline - 60:
+        # A plain chat turn creates no task at all, so an absence 40 s after the stream ended is
+        # an answer, not something to keep polling for. This was two minutes of billed silence
+        # per document turn.
+        if not matching and time.time() - started > 40:
             break
         # Back off: a long task is polled every 15 s instead of every 3 s, so the wait for a real
         # result does not become 600 requests against the backend under test.

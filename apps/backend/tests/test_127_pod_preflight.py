@@ -19,16 +19,24 @@ from app.config import get_settings
 
 
 def _settings():
-    settings = get_settings()
-    settings.llm_provider = "llamacpp"
-    settings.llm_api_key = "k" * 48
-    settings.runpod_api_key = SecretStr("r" * 48)
-    settings.runpod_image = "runpod/pytorch:test"
-    settings.runpod_network_volume_id = "vol-mo1"
-    settings.runpod_datacenter = "US-MO-1"
-    settings.runpod_container_disk = 60
-    settings.runpod_min_cuda_version = "12.4"
-    return settings
+    """A prepared copy, never the cached singleton.
+
+    ``get_settings()`` is an ``lru_cache``: mutating it here left ``llm_provider=llamacpp`` in the
+    one Settings object every later test shares, and every chat turn downstream then tried to
+    reach a real RunPod (100 failures, all traced back to this helper).
+    """
+    return get_settings().model_copy(
+        update={
+            "llm_provider": "llamacpp",
+            "llm_api_key": "k" * 48,
+            "runpod_api_key": SecretStr("r" * 48),
+            "runpod_image": "runpod/pytorch:test",
+            "runpod_network_volume_id": "vol-mo1",
+            "runpod_datacenter": "US-MO-1",
+            "runpod_container_disk": 60,
+            "runpod_min_cuda_version": "12.4",
+        }
+    )
 
 
 def _gpu() -> GpuOption:
@@ -65,8 +73,7 @@ def test_the_dry_run_payload_is_the_real_one():
 
 
 def test_a_real_provider_requires_a_real_key():
-    settings = _settings()
-    settings.llm_api_key = "short"
+    settings = _settings().model_copy(update={"llm_api_key": "short"})
     with pytest.raises(RunPodError) as error:
         asyncio.run(api_call(settings))
     assert error.value.code == "llm_key_missing"

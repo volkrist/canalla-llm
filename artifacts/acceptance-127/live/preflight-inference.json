@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T12:41:08+00:00",
+ "at": "2026-12-09T14:51:44+00:00",
  "provider": "llamacpp",
  "model": "orcarouter-qwen38-27b-q5km",
  "context_window": 32768,
@@ -107,29 +107,11 @@
    "reason": "insufficient_vram"
   },
   {
-   "gpu": "NVIDIA B300 SXM6 AC MIG 1g.34gb",
-   "rate": "0.5",
-   "vram_gb": 34,
-   "datacenter": "US-TX-3",
-   "volume": "uwgeaie5b0",
-   "selectable": false,
-   "reason": "insufficient_vram"
-  },
-  {
    "gpu": "NVIDIA GeForce RTX 3090",
    "rate": "0.5",
    "vram_gb": 24,
    "datacenter": "US-TX-3",
    "volume": "uwgeaie5b0",
-   "selectable": false,
-   "reason": "insufficient_vram"
-  },
-  {
-   "gpu": "NVIDIA B300 SXM6 AC MIG 1g.34gb",
-   "rate": "0.5",
-   "vram_gb": 34,
-   "datacenter": "US-MO-1",
-   "volume": "y92bt25ru8",
    "selectable": false,
    "reason": "insufficient_vram"
   },
@@ -375,12 +357,30 @@
    "volume": "uwgeaie5b0",
    "selectable": false,
    "reason": "unavailable"
+  },
+  {
+   "gpu": "NVIDIA GeForce RTX 5090",
+   "rate": "1.39",
+   "vram_gb": 32,
+   "datacenter": "US-MO-1",
+   "volume": "y92bt25ru8",
+   "selectable": false,
+   "reason": "insufficient_vram"
+  },
+  {
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb",
+   "rate": "1.39",
+   "vram_gb": 48,
+   "datacenter": "US-MO-1",
+   "volume": "y92bt25ru8",
+   "selectable": false,
+   "reason": "unavailable"
   }
  ],
  "selectable_count": 1,
  "chosen": {
-  "gpu": "NVIDIA A100-SXM4-80GB",
-  "rate": "2.19",
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "rate": "2.09",
   "vram_gb": 80,
   "datacenter": "US-MO-1",
   "volume": "y92bt25ru8",
@@ -388,8 +388,8 @@
   "reason": null
  },
  "proposed_for_payload": {
-  "gpu": "NVIDIA A100-SXM4-80GB",
-  "rate": "2.19",
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "rate": "2.09",
   "vram_gb": 80,
   "datacenter": "US-MO-1",
   "volume": "y92bt25ru8",
@@ -401,7 +401,7 @@
   "image": "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404",
   "cloud": "SECURE",
   "gpu": {
-   "id": "NVIDIA A100-SXM4-80GB",
+   "id": "NVIDIA A100 80GB PCIe",
    "count": 1,
    "minCudaVersion": "12.8"
   },

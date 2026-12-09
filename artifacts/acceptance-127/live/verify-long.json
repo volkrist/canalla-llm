@@ -1,0 +1,22 @@
+{
+ "target": "long",
+ "index_exists": false,
+ "totals_exists": false,
+ "inbox_unchanged": true,
+ "index_lines": 0,
+ "index_expected_lines": 20,
+ "index_matches": false,
+ "index_missing": [
+  "- Orion | note_01.txt | OR-59A9",
+  "- Orion | note_02.txt | OR-7B11",
+  "- Orion | note_03.txt | OR-CDDF",
+  "- Orion | note_04.txt | OR-B364",
+  "- Orion | note_05.txt | OR-AD06",
+  "- Vega | note_06.txt | VE-BF20"
+ ],
+ "index_unexpected": [],
+ "totals": null,
+ "totals_match": false,
+ "legacy_unchanged": true,
+ "ok": false
+}

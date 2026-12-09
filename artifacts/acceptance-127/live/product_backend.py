@@ -94,6 +94,23 @@ def start() -> int:
         "APP_ENV": "development",
         **lease_guard(),
     }
+    # A fresh data root has no schema yet. Migrating here (not inside the server) keeps a failed
+    # migration out of the acceptance: the backend either starts on a real schema or does not start.
+    migrated = subprocess.run(
+        [str(PY), "-c", "from app.runtime_entry import migrate; migrate()"],
+        cwd=str(REPO / "apps" / "backend"),
+        env=environment,
+        capture_output=True,
+        text=True,
+    )
+    if migrated.returncode != 0:
+        print(json.dumps({
+            "started": False,
+            "migrate_exit": migrated.returncode,
+            "stderr": (migrated.stderr or "")[-600:],
+            "stdout": (migrated.stdout or "")[-300:],
+        }))
+        return 6
     log = LOG.open("a", encoding="utf-8")
     process = subprocess.Popen(
         [

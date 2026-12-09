@@ -1,0 +1,27 @@
+{
+ "pid": 6428,
+ "health": {
+  "status": "ok",
+  "provider": "mock",
+  "llm_ready": true,
+  "product": "alex-llm",
+  "version": "1.2.11",
+  "build": {
+   "version": "1.2.11",
+   "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
+   "backend_exe_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
+   "source_files": 172
+  },
+  "runtime_protocol_version": 1,
+  "instance": null
+ },
+ "task_exit": 3,
+ "task_stdout": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 106, \"elapsed_seconds\": 129.9, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\mock-task.json\"}\n",
+ "task_stderr": "",
+ "stream_status": 200,
+ "answer": "Это **Canalla LLM**, демонстрационный ответ mock-провайдера.\n\nВы написали: Say hello in one short sentence.\n\nАвторизация, история и потоковая передача уже работают без GPU. Этот ответ генерируется локальным шаблоном, а не языковой моделью.\n\nПример кода:\n\n```python\ndef greet(name: str) -> str:\n    re",
+ "stream_events": 106,
+ "task_created": null,
+ "ok": true,
+ "meaning": "The harness can log in, stream and persist an answer. The mock provider is not Qwen, so this is a harness check, never a model-driven verdict."
+}

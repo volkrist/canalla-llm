@@ -83,17 +83,15 @@ def isolated_runtime_environment():
 
     ``apply_runtime_environment()`` legitimately writes ``LLM_PROVIDER``,
     ``LLM_CONNECTION_MODE``, ``APP_ENV`` and ``CORS_ORIGINS`` into ``os.environ`` — that is what
-    the packaged product needs. ``monkeypatch`` only restores the variables the test named, so
-    those writes survived their test and every later chat turn tried to reach a real RunPod with
-    a mock-provider expectation (100 failures, all downstream of one test). ``get_settings()`` is
-    an ``lru_cache`` too, so one polluted read outlives the environment that produced it.
-    """
-    from app.config import get_settings
+    the packaged product needs. ``monkeypatch`` only restores the variables the test named, so one
+    test's writes could reach every later chat turn (100 failures, all downstream of one file).
 
+    The environment is restored, not the settings cache: several suites bind a fake Gateway by
+    mutating the cached ``Settings`` instance, so clearing the cache would silently detach them
+    from the app under test.
+    """
     snapshot = dict(os.environ)
-    get_settings.cache_clear()
     yield
-    get_settings.cache_clear()
     os.environ.clear()
     os.environ.update(snapshot)
 

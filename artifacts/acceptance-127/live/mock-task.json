@@ -1,0 +1,375 @@
+{
+ "at": "2026-12-09T15:11:52+00:00",
+ "run_id": "ef8702967d1e4fab91c3f0c31719c76d",
+ "chat_id": "27acebf7-8512-48a3-ad55-4c2edb911c17",
+ "started_at": "2026-12-09T15:09:42+00:00",
+ "request_id": "a0f815ad-2e0e-4ddc-8a11-8ecd6f168247",
+ "stream_status": 200,
+ "stream_interrupted": null,
+ "elapsed_seconds": 129.9,
+ "prompt": "Say hello in one short sentence.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "chat_id": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "444e1918-599f-446b-b484-a7c6897ff8e4",
+    "chat_id": "27acebf7-8512-48a3-ad55-4c2edb911c17",
+    "role": "user",
+    "content": "Say hello in one short sentence.",
+    "created_at": "2026-12-09T15:09:42.227444Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "a0f815ad-2e0e-4ddc-8a11-8ecd6f168247",
+    "chat_id": "27acebf7-8512-48a3-ad55-4c2edb911c17",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-09T15:09:42.245629Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-09T15:09:42.245629Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "444e1918-599f-446b-b484-a7c6897ff8e4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Это **C"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "analla"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "LLM**,"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "демонст"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "рационн"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ый отве"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "т mock-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "провайд"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ера.\n\nВ"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ы напис"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "али: Sa"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "y hello"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "in one"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "short"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "sentenc"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "e.\n\nАвт"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "оризаци"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "я, исто"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "рия и п"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "отокова"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "я перед"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ача уже"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "работа"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ют без"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "GPU. Эт"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "от отве"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "т генер"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ируется"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "локаль"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ным шаб"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "лоном,"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "а не яз"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ыковой"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "моделью"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".\n\nПрим"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ер кода"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":\n\n```p"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ython\nd"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ef gree"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "t(name:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "str) -"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "> str:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ret"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "urn f\"H"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ello, {"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "name}!\""
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "print"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "(greet("
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "\"Canall"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "a LLM\")"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ")\n```"
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "a0f815ad-2e0e-4ddc-8a11-8ecd6f168247"
+  }
+ ],
+ "assistant_content": "Это **Canalla LLM**, демонстрационный ответ mock-провайдера.\n\nВы написали: Say hello in one short sentence.\n\nАвторизация, история и потоковая передача уже работают без GPU. Этот ответ генерируется локальным шаблоном, а не языковой моделью.\n\nПример кода:\n\n```python\ndef greet(name: str) -> str:\n    return f\"Hello, {name}!\"\n\nprint(greet(\"Canalla LLM\"))\n```",
+ "stream_text_tail": "event: meta\ndata: {\"user\": {\"id\": \"444e1918-599f-446b-b484-a7c6897ff8e4\", \"chat_id\": \"27acebf7-8512-48a3-ad55-4c2edb911c17\", \"role\": \"user\", \"content\": \"Say hello in one short sentence.\", \"created_at\": \"2026-12-09T15:09:42.227444Z\", \"status\": \"complete\", \"edited_at\": null, \"generation_started_at\": null, \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"assistant\": {\"id\": \"a0f815ad-2e0e-4ddc-8a11-8ecd6f168247\", \"chat_id\": \"27acebf7-8512-48a3-ad55-4c2edb911c17\", \"role\": \"assistant\", \"content\": \"\", \"created_at\": \"2026-12-09T15:09:42.245629Z\", \"status\": \"generating\", \"edited_at\": null, \"generation_started_at\": \"2026-12-09T15:09:42.245629Z\", \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"replace_after_id\": \"444e1918-599f-446b-b484-a7c6897ff8e4\"}\nevent: delta\ndata: {\"content\": \"Это **C\"}\nevent: delta\ndata: {\"content\": \"analla\"}\nevent: delta\ndata: {\"content\": \"LLM**,\"}\nevent: delta\ndata: {\"content\": \"демонст\"}\nevent: delta\ndata: {\"content\": \"рационн\"}\nevent: delta\ndata: {\"content\": \"ый отве\"}\nevent: delta\ndata: {\"content\": \"т mock-\"}\nevent: delta\ndata: {\"content\": \"провайд\"}\nevent: delta\ndata: {\"content\": \"ера.\\n\\nВ\"}\nevent: delta\ndata: {\"content\": \"ы напис\"}\nevent: delta\ndata: {\"content\": \"али: Sa\"}\nevent: delta\ndata: {\"content\": \"y hello\"}\nevent: delta\ndata: {\"content\": \"in one\"}\nevent: delta\ndata: {\"content\": \"short\"}\nevent: delta\ndata: {\"content\": \"sentenc\"}\nevent: delta\ndata: {\"content\": \"e.\\n\\nАвт\"}\nevent: delta\ndata: {\"content\": \"оризаци\"}\nevent: delta\ndata: {\"content\": \"я, исто\"}\nevent: delta\ndata: {\"content\": \"рия и п\"}\nevent: delta\ndata: {\"content\": \"отокова\"}\nevent: delta\ndata: {\"content\": \"я перед\"}\nevent: delta\ndata: {\"content\": \"ача уже\"}\nevent: delta\ndata: {\"content\": \"работа\"}\nevent: delta\ndata: {\"content\": \"ют без\"}\nevent: delta\ndata: {\"content\": \"GPU. Эт\"}\nevent: delta\ndata: {\"content\": \"от отве\"}\nevent: delta\ndata: {\"content\": \"т генер\"}\nevent: delta\ndata: {\"content\": \"ируется\"}\nevent: delta\ndata: {\"content\": \"локаль\"}\nevent: delta\ndata: {\"content\": \"ным шаб\"}\nevent: delta\ndata: {\"content\": \"лоном,\"}\nevent: delta\ndata: {\"content\": \"а не яз\"}\nevent: delta\ndata: {\"content\": \"ыковой\"}\nevent: delta\ndata: {\"content\": \"моделью\"}\nevent: delta\ndata: {\"content\": \".\\n\\nПрим\"}\nevent: delta\ndata: {\"content\": \"ер кода\"}\nevent: delta\ndata: {\"content\": \":\\n\\n```p\"}\nevent: delta\ndata: {\"content\": \"ython\\nd\"}\nevent: delta\ndata: {\"content\": \"ef gree\"}\nevent: delta\ndata: {\"content\": \"t(name:\"}\nevent: delta\ndata: {\"content\": \"str) -\"}\nevent: delta\ndata: {\"content\": \"> str:\"}\nevent: delta\ndata: {\"content\": \"ret\"}\nevent: delta\ndata: {\"content\": \"urn f\\\"H\"}\nevent: delta\ndata: {\"content\": \"ello, {\"}\nevent: delta\ndata: {\"content\": \"name}!\\\"\"}\nevent: delta\ndata: {\"content\": \"print\"}\nevent: delta\ndata: {\"content\": \"(greet(\"}\nevent: delta\ndata: {\"content\": \"\\\"Canall\"}\nevent: delta\ndata: {\"content\": \"a LLM\\\")\"}\nevent: delta\ndata: {\"content\": \")\\n```\"}\nevent: done\ndata: {\"message_id\": \"a0f815ad-2e0e-4ddc-8a11-8ecd6f168247\"}\n"
+}
