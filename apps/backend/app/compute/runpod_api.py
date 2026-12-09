@@ -443,6 +443,10 @@ class RunPodAPI:
         # of failing with `create_unknown` on an AttributeError.
         heartbeat_port = int(getattr(self.settings, "runpod_heartbeat_port", 9001))
         lease_timeout = int(getattr(self.settings, "runpod_lease_timeout", 900))
+        # The runtime stages the GGUF on container disk (sequential read) instead of mmapping the
+        # Network Volume, so the disk must fit the model plus a margin. A 10 GB disk silently
+        # forced the slow mmap path and was part of the long-startup defect.
+        container_disk = int(getattr(self.settings, "runpod_container_disk", 60))
         args = startup_command(
             self.settings.runpod_llm_port, self.settings.runpod_startup_timeout, plan.model_root
         )
@@ -490,7 +494,7 @@ class RunPodAPI:
                 "cloud": cloud or "SECURE",
                 "gpu": {"id": gpu.id, "count": 1, "minCudaVersion": self.settings.runpod_min_cuda_version},
                 "dataCenterIds": [datacenter or self.settings.runpod_datacenter],
-                "disk": 10,
+                "disk": container_disk,
                 "mounts": mounts,
                 "ports": (
                     [

@@ -9,7 +9,9 @@ import http.client
 import json
 import math
 import os
+import re
 import select
+import shutil
 import socket
 import subprocess
 import threading
@@ -125,6 +127,99 @@ def must_exit_for_lease(remaining: float, ready: bool, elapsed: float, grace: fl
     quiet until the bounded grace has elapsed. Once the model is ready it is immediate.
     """
     return remaining < 0 and (ready or elapsed >= grace)
+
+
+LOCAL_MODEL_PATH = "/tmp/canalla-model.gguf"
+COPY_CHUNK = 8 * 1024 * 1024
+MIN_FREE_MARGIN = 256 * 1024 * 1024
+
+
+class LeaseExpired(Exception):
+    """The copy or launch must stop because the session no longer owns the Pod."""
+
+
+def patch_model_script(text: str, local_path: str) -> str:
+    """Point the volume's launch script at a local copy without touching the volume.
+
+    The script is known to contain one `MODEL="..."` assignment. If that line cannot be found,
+    the caller must use the original script rather than guess.
+    """
+    # A callable replacement, not a template string: `re.subn` expands backslashes in a template,
+    # so any path containing `\` (a Windows path in a test, an escaped path in a wrapper) raised
+    # `bad escape` instead of producing the script.
+    replacement = f'MODEL="{local_path}"'
+    patched, count = re.subn(
+        r"(?m)^MODEL=.*$", lambda _match: replacement, text, count=1
+    )
+    return patched if count else ""
+
+
+def copy_model(source: str, destination: str, lease_check=None) -> tuple[str, float]:
+    """Copy the GGUF sequentially to local disk, or reuse an identical copy.
+
+    llama.cpp's mmap over a Network Volume does random 4K reads and was measured at 18-61 minutes
+    for this 20 GB file; a sequential copy runs at 142-165 MB/s and the local load then takes
+    seconds. The copy checks the lease between chunks, so a dead client cannot keep it billing.
+    """
+    source_size = os.path.getsize(source)
+    if os.path.isfile(destination) and os.path.getsize(destination) == source_size:
+        return "reuse", 0.0
+    free = shutil.disk_usage(str(Path(destination).parent)).free
+    if free < source_size + MIN_FREE_MARGIN:
+        return "insufficient_space", 0.0
+    partial = destination + ".part"
+    started = time.time()
+    try:
+        with open(source, "rb") as source_handle, open(partial, "wb") as destination_handle:
+            while True:
+                if lease_check is not None and lease_check():
+                    raise LeaseExpired()
+                chunk = source_handle.read(COPY_CHUNK)
+                if not chunk:
+                    break
+                destination_handle.write(chunk)
+        os.replace(partial, destination)
+    finally:
+        try:
+            os.unlink(partial)
+        except OSError:
+            pass
+    return "copied", time.time() - started
+
+
+def prepare_start_script(
+    root: str,
+    gguf: str,
+    *,
+    lease_check=None,
+    wrapper_dir: str = "/tmp",
+    local_path: str = LOCAL_MODEL_PATH,
+) -> tuple[Path, str]:
+    """The script to run, patched to a local model copy when that is possible and useful."""
+    script = Path(root) / "start-llm.sh"
+    try:
+        text = script.read_text(encoding="utf-8")
+    except OSError:
+        return script, "unreadable"
+    patched = patch_model_script(text, local_path)
+    if not patched:
+        print("ALEX_LLM_MODEL_COPY=pattern_missing", flush=True)
+        return script, "pattern_missing"
+    try:
+        outcome, seconds = copy_model(gguf, local_path, lease_check)
+    except LeaseExpired:
+        raise
+    except OSError as error:
+        print("ALEX_LLM_MODEL_COPY=error " + str(error), flush=True)
+        return script, "copy_error"
+    if outcome == "insufficient_space":
+        print("ALEX_LLM_MODEL_COPY=insufficient_space", flush=True)
+        return script, outcome
+    wrapper = Path(wrapper_dir) / "alex-start-llm-local.sh"
+    wrapper.write_text(patched, encoding="utf-8")
+    os.chmod(wrapper, 0o755)
+    print(f"ALEX_LLM_MODEL_COPY={outcome} seconds={seconds:.1f}", flush=True)
+    return wrapper, outcome
 
 
 def lease_server(port: int, token: str):
@@ -360,8 +455,28 @@ def main():
         if model_state(port, model) == "absent":
             phase("starting_llm")
             environment = {name: value for name, value in os.environ.items() if name != "ALEX_GATEWAY_KEY"}
+
+            def copy_lease_expired() -> bool:
+                # A copy is startup work, not a ready Pod: the same bounded grace applies, so a
+                # client that vanishes mid-copy cannot keep 20 GB of reads billing forever.
+                return must_exit_for_lease(
+                    lease_remaining(timeout=lease_timeout),
+                    False,
+                    time.monotonic() - started_monotonic,
+                    lease_grace,
+                )
+
+            try:
+                script, copy_outcome = prepare_start_script(root, gguf, lease_check=copy_lease_expired)
+            except LeaseExpired:
+                print("ALEX_LLM_LEASE_EXPIRED", flush=True)
+                phase("lease_expired")
+                return
+            # `insufficient_space` / `copy_error` still launch the original script: the volume
+            # path works, it is only slower, and refusing to start would waste the Pod entirely.
+            phase("copying_model" if copy_outcome in {"copied", "reuse"} else "starting_llm")
             with open("/tmp/alex-llm-start.log", "ab") as log:
-                subprocess.Popen(["bash", root + "/start-llm.sh"], stdout=log, stderr=log, env=environment)
+                subprocess.Popen(["bash", str(script)], stdout=log, stderr=log, env=environment)
         phase("loading_model")
         _dump_logs(root)
         deadline = time.monotonic() + timeout

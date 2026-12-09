@@ -51,9 +51,16 @@ def test_every_archive_comes_from_the_official_tor_project() -> None:
     manifest = pin()
     version = manifest["version"]
 
+    # Both hosts belong to the Tor Project itself. `dist.torproject.org` serves current releases;
+    # `archive.torproject.org` is its own package archive and is where a pinned, no-longer-current
+    # bundle lives. Anything else (a mirror, a fork, a GitHub asset) is refused.
+    official = (
+        f"https://dist.torproject.org/torbrowser/{version}/",
+        f"https://archive.torproject.org/tor-package-archive/torbrowser/{version}/",
+    )
     for platform, entry in manifest["platforms"].items():
         url = entry["url"]
-        assert url.startswith(f"https://dist.torproject.org/torbrowser/{version}/"), url
+        assert url.startswith(official), url
         assert url.endswith(f"tor-expert-bundle-{platform}-{version}.tar.gz"), url
 
 

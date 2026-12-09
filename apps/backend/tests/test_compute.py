@@ -397,7 +397,9 @@ def test_startup_timeout_terminates_managed_compute(compute):
     async def scenario():
         await start(controller, user)
         supplier.pods[0]["status"] = "STARTING"
-        supplier.time += timedelta(seconds=901)
+        # The deadline is a product setting (now 3600 s so a cold 20 GB load can finish); the
+        # test must sit just past whatever is configured instead of past a hardcoded 900.
+        supplier.time += timedelta(seconds=controller.settings.runpod_startup_timeout + 1)
         await controller.tick()
         assert controller.get_compute_status(user)["state"] == "stopped"
 

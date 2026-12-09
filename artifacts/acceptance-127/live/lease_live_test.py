@@ -87,6 +87,21 @@ async def main() -> int:
         )
         return 2
     api = RunPodAPI(settings)
+    print(
+        "effective "
+        + json.dumps(
+            {
+                "provider": settings.llm_provider,
+                "key_len": len(settings.llm_api_key),
+                "model": settings.llm_model,
+                "lease_timeout": settings.runpod_lease_timeout,
+                "gateway_port": settings.runpod_gateway_port,
+                "heartbeat_port": settings.runpod_heartbeat_port,
+                "startup_timeout": settings.runpod_startup_timeout,
+            }
+        ),
+        flush=True,
+    )
     prefs = ComputePreferences(
         max_hourly_price=Decimal("2.19"),
         session_budget=Decimal("20.00"),
@@ -155,7 +170,7 @@ async def main() -> int:
         result["unauthenticated_heartbeat"] = heartbeat(pod.id, "0" * 64)
         startup_beats = 0
         print(f"pod={pod.id}", flush=True)
-        deadline = time.time() + 900
+        deadline = time.time() + 3600
         last_log = time.time()
         while time.time() < deadline:
             pod = await api.get_pod(pod.id)
@@ -167,9 +182,9 @@ async def main() -> int:
                 return 3
             if heartbeat(pod.id, token):
                 startup_beats += 1
-            if time.time() - last_log >= 30:
+            if time.time() - last_log >= 15:
                 result["logs"] = await asyncio.to_thread(
-                    read_logs, os.environ["RUNPOD_API_KEY"], pod.id, 6
+                    read_logs, os.environ["RUNPOD_API_KEY"], pod.id, 8
                 )
                 last_log = time.time()
             if ready(pod.id, settings.llm_api_key):

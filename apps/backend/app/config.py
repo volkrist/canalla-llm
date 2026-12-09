@@ -249,7 +249,14 @@ class Settings(BaseSettings):
     runpod_image: str = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"
     runpod_min_cuda_version: str = "12.8"
     runpod_llm_port: int = Field(default=8080, ge=1024, le=65535)
-    runpod_startup_timeout: int = Field(default=900, ge=60, le=3600)
+    # Cold Network Volume reads were measured at 18 and 32 minutes for the 20 GB GGUF; the
+    # bounded startup deadline must outlast a progressing load or it stops a healthy Pod. 3600 s
+    # is the product maximum; a Pod that makes no progress still ends at this deadline.
+    runpod_startup_timeout: int = Field(default=3600, ge=60, le=3600)
+    # The runtime copies the GGUF to container disk before loading it: llama.cpp mmap over a
+    # Network Volume does random 4K reads (measured 18-61 min for this 20 GB file), while a
+    # sequential copy is ~91 s and the local load ~68 s. Needs room for the model plus a margin.
+    runpod_container_disk: int = Field(default=60, ge=10, le=200)
     compute_poll_seconds: float = Field(default=5, ge=1, le=60)
     # How long a user-facing compute operation (ensure, start, stop) waits for the global lease
     # instead of failing with 409. The lease is a correctness mechanism — one provisioning

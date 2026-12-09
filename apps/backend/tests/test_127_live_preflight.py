@@ -8,8 +8,6 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
-
 from app.compute import lease
 from app.compute.runpod_api import RunPodAPI
 from app.compute.schemas import GpuOption
@@ -83,6 +81,9 @@ def test_the_live_payload_uses_the_authenticated_runtime_and_publishes_both_port
     assert body["cloud"] == "SECURE"
     assert body["ports"] == ["9000/http", "9001/http"]
     assert body["mounts"]["network"] == [{"volumeId": VOLUME, "path": "/workspace"}]
+    # The runtime stages the 20 GB GGUF locally before loading it. A 10 GB disk would make that
+    # impossible and silently return the Pod to the 18-61 minute mmap path.
+    assert body["disk"] >= 60
 
     env = body["env"]
     assert env["ALEX_GATEWAY_KEY"] == KEY
