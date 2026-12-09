@@ -49,6 +49,13 @@ KINDS = {
     "MODEL_RESPONSE",
     "MODEL_TOOL_CALL",
     "TOOL_RESULT",
+    # Context management is user-visible state, not an internal detail: the panel must be able to
+    # show that the working context was reduced, that a reduction was refused, and why a request
+    # did not fit.
+    "CONTEXT_COMPACTED",
+    "COMPACTION_REFUSED",
+    "PROMPT_OVERFLOW",
+    "TRANSITION_REJECTED",
 }
 
 

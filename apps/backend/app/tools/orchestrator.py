@@ -136,34 +136,52 @@ class ToolOrchestrator:
                 selected.append(definition)
         return selected
 
-    def _compact_if_needed(self, planning, context, notes, *, force: bool = False) -> bool:
-        """Shrink the planning transcript *before* the request, not after it.
+    def _compact_if_needed(self, planning, context, notes, *, force: bool = False, provider=None, tools=None) -> bool:
+        """Shrink the planning transcript before a request that would not fit.
 
-        The old check ran only after a successful planner response, so a transcript that had
-        already grown past the served window failed the request with a 400 and the task halted
-        before any compaction was considered. Sizing the prompt first prevents the failure instead
-        of explaining it. `False` means nothing could be reduced and the caller decides.
+        Three defects were measured on a real 69-tool task that still ended `prompt_too_long`:
+        the size was computed from `planning[2:]` only, so the system prompt and the tool schema
+        were invisible; `force=True` still required the local `over` guess, so the recovery for an
+        unexpected 400 could do nothing; and a summary that was not smaller than the input was
+        applied anyway, which is how compaction can loop. The whole request is measured here, the
+        tool schema included, `force` ignores the local guess, and a non-shrinking summary is a
+        refusal instead of a change.
         """
-        window = 0
-        try:
-            from ..config import get_settings as _settings_here
-
-            window = int(_settings_here().llm_context_window or 0)
-        except Exception:  # noqa: BLE001 - a missing window simply skips this trigger
-            window = 0
         from ..database import SessionLocal
         from .local.compaction import content_chars, should_compact, summarise
 
-        current_chars = content_chars(planning[2:])
+        window = int(getattr(provider, "context_window", 0) or 0)
+        if not window:
+            try:
+                from ..config import get_settings as _settings_here
+
+                window = int(_settings_here().llm_context_window or 0)
+            except Exception:  # noqa: BLE001 - a missing window simply skips this trigger
+                window = 0
+        transcript_chars = content_chars(planning[2:])
+        current_chars = content_chars(planning)
         last = int(getattr(context, "context_compacted_chars", 0) or 0)
         # Anti-thrash: a summary is not smaller than a tiny window, so without this guard the next
         # iteration compacts again and the model never sees its last result.
-        grown = not last or current_chars >= max(last * 1.5, context.limits.max_chars)
-        over = current_chars >= context.limits.max_chars * 2 or should_compact(
-            planning[2:], window=window
-        )
-        if not (over and (grown or force)):
+        grown = not last or current_chars >= max(last, 1) * 1.25
+        # What the server will actually receive: every message, the tool schema and the reserve.
+        estimator = getattr(provider, "estimate_prompt_tokens", None)
+        estimate = estimator(planning, tools) if callable(estimator) else current_chars // 3
+        budget_tokens = int(window * 0.85) if window else 0
+        over_window = bool(window) and estimate + 2048 >= budget_tokens
+        too_long = transcript_chars >= context.limits.max_chars * 2
+        over = over_window or too_long or should_compact(planning, window=window)
+        if not force and not (over and grown):
             return False
+        context.overflow_diagnostic = {
+            "estimate_tokens": estimate,
+            "window_tokens": window,
+            "budget_tokens": budget_tokens,
+            "transcript_chars": current_chars,
+            "system_chars": len(str((planning[0] or {}).get("content") or "")) if planning else 0,
+            "tools_chars": len(str(tools)) if tools else 0,
+            "messages": len(planning),
+        }
         from .local.journal import append_event
 
         budget = int(window * 3 * 0.4) if window else 24000
@@ -178,6 +196,18 @@ class ToolOrchestrator:
                 reserve_tokens=2048,
             )
             if compacted is None:
+                return False
+            if compacted.after_chars >= compacted.before_chars:
+                # Nothing was gained. Reporting a compaction that did not shrink anything is how
+                # a task spends its whole budget compacting the same transcript.
+                append_event(
+                    compact_db,
+                    context.task_id,
+                    "COMPACTION_REFUSED",
+                    {**compacted.to_dict(), "reason": "no_reduction"},
+                    getattr(context, "secrets", ()),
+                )
+                compact_db.commit()
                 return False
             append_event(
                 compact_db,
@@ -544,7 +574,7 @@ class ToolOrchestrator:
                         continue
                 # Size the prompt BEFORE sending it. A request that is already over the served
                 # window fails with 400 and never reaches the post-response check below.
-                self._compact_if_needed(planning, context, notes)
+                self._compact_if_needed(planning, context, notes, provider=provider, tools=tools)
                 try:
                     async with asyncio.timeout(context.limits.remaining):
                         decision = await provider.plan_tools(planning, tools, usage)
@@ -564,10 +594,34 @@ class ToolOrchestrator:
                         # The endpoint refused the size of the request, not the tool schema. One
                         # forced compaction is the honest recovery; if that changes nothing, the
                         # task must stop and say so instead of blaming the tool schema.
-                        if not self._compact_if_needed(planning, context, notes, force=True):
-                            notes.append("The request no longer fits the model window.")
+                        if not self._compact_if_needed(
+                            planning, context, notes, force=True, provider=provider, tools=tools
+                        ):
+                            diagnostic = getattr(context, "overflow_diagnostic", None) or {}
+                            # Name the part of the request that is too large. "It did not fit" is
+                            # not actionable; "the transcript is 210 KB while the window allows
+                            # 27k tokens" tells the next attempt what to change.
+                            with SessionLocal() as overflow_db:
+                                from .local.journal import append_event
+
+                                append_event(
+                                    overflow_db,
+                                    context.task_id,
+                                    "PROMPT_OVERFLOW",
+                                    diagnostic,
+                                    getattr(context, "secrets", ()),
+                                )
+                                overflow_db.commit()
+                            notes.append(
+                                "The request no longer fits the model window "
+                                f"(estimate={diagnostic.get('estimate_tokens')} tokens, "
+                                f"window={diagnostic.get('window_tokens')}, "
+                                f"transcript={diagnostic.get('transcript_chars')} chars, "
+                                f"tools={diagnostic.get('tools_chars')} chars)."
+                            )
                             await context.emit(
-                                "web_status", {"state": "failed", "code": "prompt_too_long"}
+                                "web_status",
+                                {"state": "failed", "code": "prompt_too_long", **diagnostic},
                             )
                             context.skip_final_stream = True
                             context.task_halt = "prompt_too_long"
@@ -720,7 +774,7 @@ class ToolOrchestrator:
                 from .local.compaction import content_chars
 
                 too_long = content_chars(planning[2:]) > context.limits.max_chars * 2
-                if self._compact_if_needed(planning, context, notes):
+                if self._compact_if_needed(planning, context, notes, provider=provider, tools=tools):
                     # The same task continues on its own summary; the loop re-plans immediately.
                     continue
                 if too_long:

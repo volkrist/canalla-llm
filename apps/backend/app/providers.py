@@ -484,17 +484,34 @@ class LlamaCppProvider(LLMProvider):
     # Readiness is therefore served from a cache refreshed in the background, never awaited.
     READY_TTL_SECONDS = 2.0
 
-    def _planner_tokens(self, messages) -> int:
-        """How much room a tool call may use without pushing the request past the served window."""
+    def estimate_prompt_tokens(self, messages, tools=None) -> int:
+        """A conservative size for the *whole* request, not just the visible transcript.
+
+        The planner used to size `planning[2:]` and ignore the system prompt and the tool schema,
+        so a request that llama.cpp refused looked small to the product. Tool schemas are a large
+        constant that was never counted. `chars // 3` stays a labelled estimate; the last real
+        `prompt_tokens` the server reported is used as a floor, because it is the only measured
+        number available and the transcript grows between compactions.
+        """
         chars = 0
         for message in messages or []:
             if not isinstance(message, dict):
                 continue
             chars += len(str(message.get("content") or ""))
             for call in message.get("tool_calls") or []:
-                if isinstance(call, dict):
-                    chars += len(str((call.get("function") or {}).get("arguments") or ""))
-        estimate = max(chars // 3, int(getattr(self, "_last_prompt_tokens", 0) or 0))
+                chars += len(str(call))
+        if tools:
+            chars += len(json.dumps(tools, ensure_ascii=False))
+        observed = int(getattr(self, "_last_prompt_tokens", 0) or 0)
+        return max(chars // 3, observed)
+
+    def fits(self, messages, tools=None, reserve: int = PLANNER_MAX_TOKENS) -> bool:
+        """Whether the request plus its generation reserve still fits the served window."""
+        return self.estimate_prompt_tokens(messages, tools) + reserve < self.context_window
+
+    def _planner_tokens(self, messages) -> int:
+        """How much room a tool call may use without pushing the request past the served window."""
+        estimate = self.estimate_prompt_tokens(messages)
         room = self.context_window - estimate - 512
         return max(PLANNER_MIN_TOKENS, min(PLANNER_MAX_TOKENS, room))
 
