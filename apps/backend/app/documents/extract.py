@@ -1,6 +1,7 @@
 """Parser subprocess boundary: time bounded, no network, bounded output."""
 
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -28,6 +29,13 @@ class LocalExtractor(DocumentExtractor):
                 check=False,
             )
             if result.returncode != 0:
+                # The public message is for the user; the parser's own stderr is the diagnosis an
+                # operator needs. It is bounded and contains no secret (a local file parse).
+                logging.getLogger(__name__).warning(
+                    "document_extract_failed returncode=%s stderr=%s",
+                    result.returncode,
+                    (result.stderr or b"")[-800:].decode("utf-8", "replace"),
+                )
                 raise ExtractionError(
                     "Не удалось извлечь текст. Проверьте формат, размер и наличие текста; OCR не поддерживается."
                 )
@@ -153,16 +161,19 @@ def extract_local(path, extension, max_chars):
     elif extension == "xlsx":
         from openpyxl import load_workbook
 
-        workbook = load_workbook(path, read_only=True, data_only=True)
-        try:
-            for sheet in workbook.worksheets:
-                append(f"[sheet: {sheet.title}]", section=sheet.title)
-                for row in sheet.iter_rows(values_only=True):
-                    values = ["" if value is None else str(value) for value in row]
-                    if any(value.strip() for value in values):
-                        append(" | ".join(values))
-        finally:
-            workbook.close()
+        # Attachments are stored under a key with no extension, and openpyxl infers the format
+        # from the path suffix. A file object carries the content, not the name.
+        with open(path, "rb") as handle:
+            workbook = load_workbook(handle, read_only=True, data_only=True)
+            try:
+                for sheet in workbook.worksheets:
+                    append(f"[sheet: {sheet.title}]", section=sheet.title)
+                    for row in sheet.iter_rows(values_only=True):
+                        values = ["" if value is None else str(value) for value in row]
+                        if any(value.strip() for value in values):
+                            append(" | ".join(values))
+            finally:
+                workbook.close()
     else:
         raise ExtractionError("Unsupported format")
     if not parts:
@@ -180,5 +191,6 @@ if __name__ == "__main__":
                 "utf-8"
             )
         )
-    except Exception:
+    except Exception as error:  # noqa: BLE001 - the message is the operator's only diagnosis
+        sys.stderr.write(f"{type(error).__name__}: {error}\n")
         sys.exit(1)

@@ -61,6 +61,21 @@ def test_xlsx_cells_are_rendered_per_sheet(tmp_path):
     assert "Aurora | 42" in rendered
 
 
+def test_xlsx_is_read_from_a_storage_path_without_a_suffix(tmp_path):
+    """Documents are stored under a key with no extension; openpyxl infers the type from the name."""
+    from openpyxl import Workbook
+
+    source = tmp_path / "table.xlsx"
+    workbook = Workbook()
+    workbook.active.append(["document", "sentinel"])
+    workbook.active.append(["xlsx", "ATTACH-XLSX-2266"])
+    workbook.save(source)
+    stored = tmp_path / "1f02e18d6d1241a382e255024d12c6b7"
+    stored.write_bytes(source.read_bytes())
+    rendered = _text(extract_local(str(stored), "xlsx", 10000))
+    assert "ATTACH-XLSX-2266" in rendered
+
+
 def test_the_upload_route_accepts_the_text_formats(client, auth):
     headers = auth("attach-formats@example.com")
     cases = [
