@@ -12,16 +12,23 @@ from __future__ import annotations
 import argparse
 import json
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+
+from evidence_scope import run_header, select_task
 
 API = "http://127.0.0.1:8010"
 HERE = Path(__file__).resolve().parent
 EMAIL = "live-owner-127@example.com"
 PASSWORD = "live-owner-password-127"
 TERMINAL = {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}
+
+
+def none_if_empty(value: str) -> str | None:
+    return value or None
 
 
 def now() -> str:
@@ -51,6 +58,8 @@ def main() -> int:
     args = parser.parse_args()
 
     http = login()
+    run_id = uuid.uuid4().hex
+    run_started = now()
     chat_id = args.chat_id
     if not chat_id:
         chat = http.post("/chats", json={"title": "LIVE " + now()})
@@ -87,36 +96,43 @@ def main() -> int:
                 break
 
     # The task row is the product's own journal: plan, steps, tools and the final verdict.
-    # Only a task created by THIS prompt counts. A chat turn that needed no tools creates no
-    # LocalTask, and reporting an older task as this run's would be a false claim.
-    latest = None
-    prefix = args.prompt.strip()[:60]
+    # A task is only this run's when its chat matches and it started after the run began. A chat
+    # turn that needed no tools creates no LocalTask, and reporting an older task as this run's
+    # was the defect that put a measurements.csv task id on the Tor and PDF evidence.
+    matching = None
     deadline = time.time() + 120
     while time.time() < deadline:
-        tasks = http.get("/tasks", params={"limit": 20}).json()
-        mine = [row for row in tasks if str(row.get("title") or "").startswith(prefix[:50])]
-        if mine:
-            latest = mine[0]
-            if str(latest.get("status") or "").upper() in TERMINAL:
-                break
-        elif time.time() > deadline - 60:
+        tasks = http.get("/tasks", params={"chat_id": chat_id, "limit": 50}).json()
+        matching = select_task(tasks, chat_id=chat_id, started_at=run_started)
+        if matching and str(matching.get("status") or "").upper() in TERMINAL:
+            break
+        if not matching and time.time() > deadline - 60:
             break
         time.sleep(3)
-    detail = http.get(f"/tasks/{latest['id']}", params={"include_events": "true"}).json() if latest else {}
+    detail = (
+        http.get(f"/tasks/{matching['id']}", params={"include_events": "true"}).json()
+        if matching
+        else {}
+    )
     messages = http.get(f"/chats/{chat_id}/messages").json()
     assistant = [row for row in messages if row.get("role") == "assistant"]
     assistant_content = assistant[-1]["content"] if assistant else ""
+    request_id = none_if_empty(assistant[-1].get("id") if assistant else "")
 
     out = {
         "at": now(),
-        "chat_id": chat_id,
+        **run_header(run_id=run_id, chat_id=chat_id, started_at=run_started),
+        "request_id": request_id,
         "stream_status": status,
         "elapsed_seconds": round(time.time() - started, 1),
         "prompt": args.prompt,
         "modes": {"web": args.web, "tor": args.tor, "computer": args.computer},
+        # `None` is the honest answer when this turn created no task. The assistant message id
+        # above is then the identity the evidence is bound to.
         "task": {
-            "id": detail.get("id") or (latest or {}).get("id"),
-            "status": detail.get("status") or (latest or {}).get("status"),
+            "id": detail.get("id"),
+            "status": detail.get("status"),
+            "chat_id": detail.get("chat_id"),
             "title": detail.get("title"),
             "plan": detail.get("plan"),
             "steps": detail.get("steps"),

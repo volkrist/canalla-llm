@@ -1,0 +1,13 @@
+{
+ "supersedes": "product-task-attach-md.json",
+ "correction": "The original file carried task_id 8f80bf8f-... from an unrelated measurements.csv task. This turn created no LocalTask; the binding below is the chat and the assistant message that actually produced the result.",
+ "at": "2026-12-09T04:34:39+00:00",
+ "chat_id": "ab2db18e-790b-4425-915f-1d9f631ab746",
+ "request_id": "38b746d8-78c3-4d42-8981-3939666a7778",
+ "task_id": null,
+ "stream_status": 200,
+ "elapsed_seconds": 65.4,
+ "prompt": "From the attached documents only: what is the maximum operating temperature of vessel V-882, and on what date was its last ultrasonic test? Name the source file.",
+ "tool_calls": [],
+ "assistant_content": "Based on the provided documents:\n\n*   **Maximum operating temperature of vessel V-882:** 611.4 K\n*   **Date of last ultrasonic test:** 2027-03-19\n*   **Source file:** vessel.md [D1]"
+}

@@ -1,0 +1,140 @@
+{
+ "supersedes": "product-task-tor.json",
+ "correction": "The original file carried task_id 8f80bf8f-... from an unrelated measurements.csv task. This turn created no LocalTask; the binding below is the chat and the assistant message that actually produced the result.",
+ "at": "2026-12-09T04:31:06+00:00",
+ "chat_id": "0cce9faa-3b27-4885-bfac-44a2396c1e5b",
+ "request_id": "1acdd264-af39-4a40-955a-81201c735ae0",
+ "task_id": null,
+ "stream_status": 200,
+ "elapsed_seconds": 113.7,
+ "prompt": "Work only over Tor, never the normal internet. First fetch https://check.torproject.org/api/ip and report the exact JSON you received. Then fetch https://www.torproject.org/download/ and report the exact Tor Browser version string shown for the stable release. Quote only content you actually read.",
+ "tool_calls": [
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "planning",
+   "id": "f82cab0b-e00c-4f59-94ef-fd084f56c484"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "reading",
+   "id": "f82cab0b-e00c-4f59-94ef-fd084f56c484"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "completed",
+   "id": "f82cab0b-e00c-4f59-94ef-fd084f56c484"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "planning",
+   "id": "8f3f43d0-aa06-48bd-bb3d-f09d0e8e26cc"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "reading",
+   "id": "8f3f43d0-aa06-48bd-bb3d-f09d0e8e26cc"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "completed",
+   "id": "8f3f43d0-aa06-48bd-bb3d-f09d0e8e26cc"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "planning",
+   "id": "cd610750-48a4-4f04-a0e7-92a2b06cc402"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "reading",
+   "id": "cd610750-48a4-4f04-a0e7-92a2b06cc402"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "completed",
+   "id": "cd610750-48a4-4f04-a0e7-92a2b06cc402"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "planning",
+   "id": "69954794-9afd-4679-ade9-ae9a99650e86"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "reading",
+   "id": "69954794-9afd-4679-ade9-ae9a99650e86"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "completed",
+   "id": "69954794-9afd-4679-ade9-ae9a99650e86"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "planning",
+   "id": "9b863028-5124-44e1-b02f-b0c3476bb6d8"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "reading",
+   "id": "9b863028-5124-44e1-b02f-b0c3476bb6d8"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "completed",
+   "id": "9b863028-5124-44e1-b02f-b0c3476bb6d8"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "planning",
+   "id": "c49399a5-267a-4028-84f0-c808e26db359"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "reading",
+   "id": "c49399a5-267a-4028-84f0-c808e26db359"
+  },
+  {
+   "tool": "tor_fetch",
+   "provider": "tor",
+   "status": "completed",
+   "id": "c49399a5-267a-4028-84f0-c808e26db359"
+  },
+  {
+   "tool": "tor_browser",
+   "provider": "tor",
+   "status": "planning",
+   "id": "d0ad5c58-adda-471b-a5b8-3e556a60bc76"
+  },
+  {
+   "tool": "tor_browser",
+   "provider": "tor",
+   "status": "browser_working",
+   "id": "d0ad5c58-adda-471b-a5b8-3e556a60bc76"
+  },
+  {
+   "tool": "tor_browser",
+   "provider": "tor",
+   "status": "completed",
+   "id": "d0ad5c58-adda-471b-a5b8-3e556a60bc76"
+  }
+ ],
+ "assistant_content": ""
+}

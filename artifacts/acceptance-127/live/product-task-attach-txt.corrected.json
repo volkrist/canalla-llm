@@ -1,0 +1,13 @@
+{
+ "supersedes": "product-task-attach-txt.json",
+ "correction": "The original file carried task_id 8f80bf8f-... from an unrelated measurements.csv task. This turn created no LocalTask; the binding below is the chat and the assistant message that actually produced the result.",
+ "at": "2026-12-09T04:33:13+00:00",
+ "chat_id": "696edc1c-c0e6-46ec-aaf9-7ebd04d217ed",
+ "request_id": "3ecf6bbf-ee56-4307-8b51-8a5a9fd78a01",
+ "task_id": null,
+ "stream_status": 200,
+ "elapsed_seconds": 5.3,
+ "prompt": "What is the permitted pressure and the primary coolant for project HALCYON-7734? Answer only from the attached documents and name the file each fact came from.",
+ "tool_calls": [],
+ "assistant_content": "According to the document **[D1]** (halcyon.txt):\n\n*   The permitted pressure is **47.3 bar**.\n*   The primary coolant is **Marceline**."
+}

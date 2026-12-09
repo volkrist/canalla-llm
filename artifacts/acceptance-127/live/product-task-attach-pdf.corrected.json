@@ -1,0 +1,13 @@
+{
+ "supersedes": "product-task-attach-pdf.json",
+ "correction": "The original file carried task_id 8f80bf8f-... from an unrelated measurements.csv task. This turn created no LocalTask; the binding below is the chat and the assistant message that actually produced the result.",
+ "at": "2026-12-09T04:33:27+00:00",
+ "chat_id": "c14f9cad-adbe-43df-8778-c2ca82399015",
+ "request_id": "cd84a12a-bd11-46a8-b851-7e7ec7ccf4a5",
+ "task_id": null,
+ "stream_status": 200,
+ "elapsed_seconds": 5.1,
+ "prompt": "From the attached documents only: what serial number and torque limit does the pump certificate state, and what reserved frequency does the internal memo state? Name the file for each fact.",
+ "tool_calls": [],
+ "assistant_content": "Based on the provided documents:\n\n*   **Serial Number:** `PUMP-9K44` [D1]\n*   **Torque Limit:** `812 Nm` [D1]\n    *   *Source File:* `certificate.pdf`\n*   **Reserved Frequency:** `5.812 GHz` [D2]\n    *   *Source File:* `memo.docx`"
+}
