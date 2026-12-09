@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.11 — исправление P0, установка 1.2.11 и публикация RC</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.11 — исправление P0, установка 1.2.11 и публикация RC</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM (внутренний id <code>alex-llm</code>)</td></tr>
+<tr><td>Версия</td><td><strong>1.2.11</strong> — release candidate, опубликован как <strong>pre-release</strong></td></tr>
+<tr><td>Дата</td><td>2026-12-09 (UTC)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на старте сессии</td><td><code>0f5a50bca6295edec546db9bb9f4fd5996e64155</code></td></tr>
+<tr><td>Финальный HEAD</td><td><code>4c7f6f1135c0b7680f8d42b4e564e69551a25a0f</code> (плюс коммит этого отчёта)</td></tr>
+<tr><td>Удалённый HEAD</td><td>совпадает с локальным на каждом этапе (<code>git ls-remote</code> после каждого push)</td></tr>
+<tr><td>Установленная версия</td><td><strong>1.2.11</strong> (<code>/health</code> = 1.2.11)</td></tr>
+<tr><td>Модель</td><td><code>orcarouter-qwen38-27b-q5km</code>, Q5_K_M</td></tr>
+<tr><td>Gateway</td><td><code>https://gateway.12testers.store</code>, версия 1.2.3, <code>/health</code> 200, database ok</td></tr>
+<tr><td>Production updater key</td><td><code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>Authenticode</td><td>WAIVED_BY_OWNER — не блокер (решение 15 Nov 2026)</td></tr>
+<tr><td>Network Volumes</td><td><code>uwgeaie5b0</code> (US-TX-3), <code>y92bt25ru8</code> (US-MO-1) — сохранены</td></tr>
+<tr><td>GPU Pod после работы</td><td><strong>0</strong></td></tr>
+</tbody></table>
+<h2>2. Краткое резюме</h2>
+<p>Сессия закрыла инженерную часть трёх P0-дефектов и довела продукт до установленного и опубликованного релиз-кандидата 1.2.11:</p>
+<ul>
+<li><strong>host loss</strong>: контроллер парковки и возобновления той же задачи реализован и покрыт детерминированными тестами; оркестратор останавливает цикл, а не просит модель «попробовать ещё раз».</li>
+<li><strong>context compaction</strong>: размер считается по всему запросу (system prompt + tool schema + резерв), <code>force</code> больше не гейтится локальной оценкой, несжимающаяся сводка отклоняется.</li>
+<li><strong>verification</strong>: отклонённая проверка возвращает структурированный диагноз (какое поле, какие виды поддерживаются, пример), а ledger не теряет новую успешную проверку после неудачи.</li>
+<li><strong>staging модели</strong>: локальная копия GGUF переиспользуется только по manifest с head/middle/tail дайджестами и полным sha256; тихий откат на mmap теперь логируется как <code>ALEX_LLM_FALLBACK</code>.</li>
+<li><strong>сборка и установка</strong>: 1.2.11 собран, подписан production-ключом, установлен поверх 1.2.10, <code>/health</code> и хеши установленных файлов совпали с предсказанными, пользовательские данные и <code>device_id</code> сохранены.</li>
+<li><strong>публикация</strong>: GitHub pre-release <code>v1.2.11</code> с установщиком, подписью и манифестом; скачанные байты совпадают с подписанными, подделанная копия отклоняется.</li>
+</ul>
+<p>Чего <strong>нет</strong> и что нельзя выдавать за PASS: платная live-приёмка P0 на реальной Qwen в этой сборке <strong>не выполнена</strong> (capacity и остаток баланса), независимость A26 от Windows <strong>не доказана</strong>, updater feed на Gateway <strong>не развёрнут</strong>.</p>
+<h2>3. Что было поручено</h2>
+<p>Продолжить существующую разработку и довести Canalla до полноценного автономного агента: устранить P0-дефекты (host_offline, compaction, verification), исправить привязку evidence, защиту RunPod, целостность копии модели, identity сборки, правдивость состояния и очереди, провести реальную приёмку, собрать/установить/опубликовать 1.2.11 и выпустить отчёт. Жёсткие условия: commit → push → проверка remote после каждого этапа; без VM; без Authenticode; без force-push и перемещения тегов; один платный Pod за раз; без auto top-up; без секретов.</p>
+<h2>4. Что сделано (требование → результат → доказательство)</h2>
+<h3>4.1 P0 host_offline (§7)</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Парковка при потере host из любого состояния</td><td><code>LocalTaskController.observe_tool</code> переводит READY/INSPECTING/EXECUTING/VERIFYING/RETRYING в <code>WAITING_DEVICE</code>, пишет событие, не пишет RETRY</td><td><code>apps/backend/tests/test_127_host_offline.py</code> — 3 теста</td></tr>
+<tr><td>Остановка цикла, а не «объяснение модели»</td><td><code>context.task_halt = "host_offline"</code>, <code>skip_final_stream = True</code>, <code>blocked()</code> прерывает planner</td><td><code>app/tools/orchestrator.py:2017-2022</code>, <code>:524</code></td></tr>
+<tr><td>Возобновление той же задачи</td><td><code>revive_waiting_device</code> по свежему heartbeat, <code>task_id</code> сохраняется, Stop/Pause побеждают</td><td><code>apps/backend/tests/test_127_host_revive.py</code> — 3 теста</td></tr>
+<tr><td>E2E на реальной Qwen</td><td><strong>NOT_TESTED</strong> — см. §7</td><td><code>artifacts/acceptance-127/live/live-run-1.2.11.json</code></td></tr>
+</tbody></table>
+<h3>4.2 P0 compaction (§8)</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Учитывать весь запрос</td><td><code>estimate_prompt_tokens</code> считает все сообщения, <code>tool_calls</code> и JSON tool schema; измеренный <code>prompt_tokens</code> используется как нижняя граница</td><td><code>app/providers.py:487-506</code></td></tr>
+<tr><td><code>force</code> не зависит от локальной оценки</td><td><code>if not force and not (over and grown): return False</code></td><td><code>app/tools/orchestrator.py:174</code></td></tr>
+<tr><td>Несжимающаяся сводка не применяется</td><td><code>COMPACTION_REFUSED</code> + возврат False</td><td><code>app/tools/orchestrator.py:200-211</code></td></tr>
+<tr><td>Диагностика частей запроса</td><td><code>overflow_diagnostic</code> с system/tools/messages/estimate</td><td><code>test_127_compaction_force.py</code> — 4 теста</td></tr>
+<tr><td>Live-задача с восемью файлами</td><td><strong>NOT_TESTED</strong> — см. §7</td><td>—</td></tr>
+</tbody></table>
+<h3>4.3 P0 verification (§9)</h3>
+<ul>
+<li>Диагноз отклонённой проверки: неизвестное поле называется, отсутствующий <code>kind</code> перечисляет все поддерживаемые виды и пример, относительный target принимается (<code>test_127_verify_diagnosis.py</code>, 6 тестов).</li>
+<li>Ledger: PASS → FAIL → PASS заканчивается на новом PASS; unrelated green evidence не закрывает открытую ошибку; диагностическая строка не становится требованием (<code>test_127_evidence_ledger.py</code>, 4 теста).</li>
+<li>Scratch-файлы исключены из повторной проверки (<code>22eb391</code>).</li>
+</ul>
+<h3>4.4 Evidence привязан к запуску (§13)</h3>
+<ul>
+<li><code>select_task</code> возвращает задачу только своего <code>chat_id</code>, начавшуюся не раньше старта прогона, с допуском 30 с на дрейф часов; иначе <code>None</code>.</li>
+<li>Добавлен regression на <strong>naive</strong> timestamp из SQLite (реальный краш оплаченного прогона): <code>test_a_naive_task_timestamp_is_read_as_utc</code>.</li>
+<li>Файлы <code>product-task-*.json</code> с чужим <code>task_id</code> сохранены как история, не переписаны.</li>
+</ul>
+<h3>4.5 Целостность копии модели и startup (§12)</h3>
+<ul>
+<li><code>copy_model</code> переиспользует копию только если размер совпал <strong>и</strong> manifest рядом содержит совпадающие head/middle/tail дайджесты; полный sha256 считается за один последовательный проход.</li>
+<li>Обрезанная копия, копия без manifest и повреждённый manifest <strong>не</strong> переиспользуются (<code>test_127_model_staging.py</code>, 11 тестов).</li>
+<li>Осознанный fallback печатает <code>ALEX_LLM_FALLBACK=mmap_over_volume reason=…</code> и переводит фазу в <code>starting_llm_slow</code>, чтобы 61-минутная загрузка не выглядела нормальной.</li>
+</ul>
+<h3>4.6 Защита RunPod и watchdog (§11)</h3>
+<ul>
+<li>Watchdog привязан к точной identity Pod: id, имя, volume и время создания; поиск по префиксу имени удалён.</li>
+<li>Маркер потери lease пишется атомарно; <code>lease_lost_recently()</code> больше не «истекает» по таймеру.</li>
+<li>Остановка модели подтверждается, а не предполагается.</li>
+<li><strong>Независимость от Windows не доказана</strong>: по <code>https://api.runpod.io/v2/openapi.json</code> <code>CreatePodRequest</code> не имеет полей terminate-after/TTL/idle-timeout/max-runtime, а <code>PodAction</code> — только <code>start/stop/restart/terminate</code>. Хост-контроллера вне Windows нет. Это записано как <code>OPEN</code> в <code>artifacts/agent-state.json</code>, а не как VERIFIED.</li>
+<li>Доказательство API: <code>artifacts/acceptance-127/live/a26-provider-api.json</code>.</li>
+</ul>
+<h3>4.7 Identity сборки и установка (§14, A30)</h3>
+<ul>
+<li><code>scripts/desktop-exe-identity.py</code> доказывает, что установленный EXE отличается от компилированного ровно одним объявленным NSS-байтом.</li>
+<li>1.2.11: compiled <code>b04d0acf…</code>, предсказанный installed <code>0c805ae2…</code>, фактический installed <code>0c805ae2…</code> — совпало; sidecar <code>b051ef28…</code> — совпал.</li>
+<li><code>/health</code>: <code>version=1.2.11</code>, <code>source_digest=d3e9c2c1…</code>, 172 файла, <code>provider=llamacpp</code>.</li>
+<li>Alembic остался <strong>0019</strong>, миграций не запускалось.</li>
+</ul>
+<h3>4.8 Правдивость состояния и очереди (§13, §15)</h3>
+<ul>
+<li><code>agent_state.py</code> привязывает публикацию к своей версии, читает новейший манифест и больше не подставляет <code>v1.2.8</code>.</li>
+<li>Убраны преждевременные <code>VERIFIED</code>: A06, A26, A23, A19, A28 переведены в <code>TESTING</code> с причиной.</li>
+<li>GPU-зависимые критерии (A02, A03, A08, A10, A11, A21, A25) — <code>BLOCKED_EXTERNAL</code> по живому capacity-probe; A31 — <code>EXTERNAL_ACCESS_BLOCKED</code> по собственному probe.</li>
+<li><code>agent_state.py --validate</code>: <code>{"ok": true, "errors": []}</code>.</li>
+</ul>
+<h3>4.9 Публикация</h3>
+<ul>
+<li>GitHub pre-release: <code>https://github.com/volkrist/canalla-llm/releases/tag/v1.2.11</code> (тег на product-commit <code>b682313</code>).</li>
+<li>Активы: установщик 95 069 280 байт, подпись 424 байта, манифест.</li>
+<li>Скачанные байты установщика и подписи совпадают с локальными; копия с одним перевёрнутым байтом даёт <code>artifact.signature_verifies FAIL</code>.</li>
+<li>GitHub хранит пробел в имени как точку (<code>Canalla.LLM_…</code>), как и в релизе 1.2.10; подписанный trusted comment сохраняет исходное имя.</li>
+</ul>
+<h2>5. Факты об артефактах и хеши</h2>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td>Установщик <code>Canalla LLM_1.2.11_x64-setup.exe</code></td><td>95 069 280</td><td><code>8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc</code></td></tr>
+<tr><td>Подпись <code>.sig</code></td><td>424</td><td><code>830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359</code></td></tr>
+<tr><td>Скомпилированный <code>alex-llm.exe</code></td><td>6 054 912</td><td><code>b04d0acf69a2b6f5c7cae69b1207b753cf756f3035aa53d02d33506c93e32e35</code></td></tr>
+<tr><td>Ожидаемый установленный EXE</td><td>—</td><td><code>0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533</code></td></tr>
+<tr><td>Фактический установленный EXE</td><td>6 054 912</td><td><code>0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533</code></td></tr>
+<tr><td>Sidecar <code>alex-backend.exe</code></td><td>23 726 213</td><td><code>b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81</code></td></tr>
+<tr><td>Tor runtime</td><td>10 248 704</td><td><code>da22856f95ee24f8ace4ad1ab04acbd818fd6c3042bc3cf8f1d7cc3fa3edcb2b</code></td></tr>
+</tbody></table>
+<p>Правило Tauri bundler: ровно одна замена <code>__TAURI_BUNDLE_TYPE_VAR_UNK</code> → <code>_NSS</code> по смещению 5 540 218; недекларированных отличий — 0.</p>
+<h2>6. Все проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+<th>Где</th>
+</tr></thead><tbody>
+<tr><td>Backend pytest</td><td><strong>1529 passed, 4 skipped</strong>, 0 failed (731 с)</td><td><code>apps/backend</code></td></tr>
+<tr><td>Gateway pytest</td><td><strong>262 passed</strong> (69 с)</td><td><code>apps/gateway</code></td></tr>
+<tr><td>ruff (app, tests, alembic)</td><td><strong>All checks passed</strong></td><td><code>apps/backend</code></td></tr>
+<tr><td>Sidecar stamp</td><td><strong>11 passed</strong> после пересборки</td><td><code>test_sidecar_stamp.py</code></td></tr>
+<tr><td><code>acceptance-live-rc-final.py --self-test</code></td><td><strong>28/28</strong> lifecycle cases PASS</td><td>без GPU и сети</td></tr>
+<tr><td><code>acceptance-post-release-1.1.0.py --self-test</code></td><td><strong>16/16</strong> cases PASS</td><td>без GPU и сети</td></tr>
+<tr><td><code>release-gate.py verify-artifact</code></td><td><strong>8/8 PASS</strong> (name, sha256, key, Ed25519, signed name, URL, commit)</td><td>установщик 1.2.11</td></tr>
+<tr><td>Подделанный установщик</td><td><strong>1 FAIL</strong> — <code>signature does not verify</code></td><td>отрицательный тест</td></tr>
+<tr><td>Установка</td><td><code>/health</code> = 1.2.11, установленные хеши = предсказанные</td><td><code>install-1.2.11/install-result.json</code></td></tr>
+<tr><td>Сохранность данных</td><td>user rows сохранены, <code>device_id</code> <code>6413489d…</code> не изменился</td><td><code>inventory-before/after.json</code></td></tr>
+<tr><td>Backup</td><td><code>20261209T102435Z-manual</code>, 9 056 503 байта, verified</td><td><code>installed-data-preservation.py</code></td></tr>
+<tr><td><code>agent_state.py --validate</code></td><td><code>ok: true</code>, <code>errors: []</code></td><td><code>artifacts/agent-state.json</code></td></tr>
+</tbody></table>
+<h2>7. Платная live-приёмка: что реально произошло</h2>
+<p>Окно capacity открылось в 10:29 UTC (US-MO-1: L40S $1.09/ч и A100 $2.09/ч). Был создан <strong>один</strong> Pod — A100 80GB PCIe по <strong>$2.09/ч</strong> (<code>7zxnloyc80rtkq</code>), готов в 10:34:32 (203 с). Баланс до <code>0.7993457841</code>, после <code>0.402960148</code>; потрачено около <strong>$0.396</strong>. Pod остановлен оператором в 10:42:46, активных Pod — 0.</p>
+<p>Сценарий host-loss был запущен дважды и <strong>не дал доказательства</strong>:</p>
+<ol>
+<li>host убит после двух tool results — задача уже была <code>COMPLETED</code> с 6 результатами;</li>
+<li>host убит до отправки prompt — задача всё равно <code>COMPLETED</code> с 6 результатами.</li>
+</ol>
+<p>После прогона найдены <strong>три живых</strong> <code>alex-host-loop.exe</code>. Причина: бинарь запускает worker того же образа, а запустивший процесс завершается, поэтому <code>Popen.kill()</code> убивал только launcher. Драйвер исправлен: убивается дерево процессов, проверяется отсутствие host-бинаря этого репозитория и ожидается, что продукт сам перестанет считать устройство online, и только потом отправляется prompt.</p>
+<p>Исправленный сценарий <strong>не выполнен</strong>: capacity снова закрылся (selectable = 0), остаток баланса $0.40 недостаточен для ещё одного Pod со загрузкой модели. Сценарий compaction на 8 файлов также <strong>не запускался</strong>.</p>
+<p>Поэтому:</p>
+<ul>
+<li>P0 host_offline: <strong>детерминированные тесты PASS, E2E NOT_TESTED</strong>;</li>
+<li>P0 compaction: <strong>детерминированные тесты PASS, live NOT_TESTED</strong>.</li>
+</ul>
+<p>Это не понижение уже полученного результата: в этой сборке live-результата не было.</p>
+<h2>8. Деньги и инфраструктура</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Баланс до прогона</td><td>$0.7993457841</td></tr>
+<tr><td>Баланс после</td><td>$0.402960148</td></tr>
+<tr><td>Потрачено на GPU</td><td>≈ $0.396</td></tr>
+<tr><td>Ставка Pod</td><td>$2.09/ч (A100 80GB, US-MO-1)</td></tr>
+<tr><td>Длительность Pod</td><td>11 мин 37 с</td></tr>
+<tr><td>Хранение</td><td>$0.009954/ч, два Network Volume сохранены</td></tr>
+<tr><td>Активных Pod сейчас</td><td>0</td></tr>
+<tr><td>Auto top-up</td><td>не выполнялся</td></tr>
+<tr><td>Authenticode</td><td>не покупался (waived)</td></tr>
+</tbody></table>
+<p>Отдельно: capacity-probe 10:05 UTC — selectable 0; 10:29 UTC — selectable 2; после прогона — снова 0.</p>
+<h2>9. Целостность production</h2>
+<ul>
+<li>Установленный продукт: 1.2.11, sidecar совпадает с собранным, stamp = 1.2.11.</li>
+<li>Пользовательская база не мигрировала: alembic <strong>0019</strong>.</li>
+<li><code>device_id</code> и install/session identity сохранены; Credential Manager не читался и не менялся.</li>
+<li>Один manual backup удалён — это документированная retention (10 manual), а не потеря: новый pre-upgrade backup создан и проверен, самый новый и последний verified не удаляются.</li>
+<li><code>presence_tickets</code> 5 → 3 — истёкшие TTL-записи, не пользовательские данные.</li>
+<li>Gateway не менялся; production сайт не трогался.</li>
+</ul>
+<h2>10. Честные уровни зрелости</h2>
+<table><thead><tr>
+<th>Область</th>
+<th>Уровень</th>
+<th>Почему</th>
+</tr></thead><tbody>
+<tr><td>Инженерный код P0</td><td><strong>ВЫСОКИЙ</strong></td><td>код + 1529 backend тестов + 262 gateway</td></tr>
+<tr><td>Установленный артефакт</td><td><strong>ПРОВЕРЕН</strong></td><td>health, identity, preservation, release gate</td></tr>
+<tr><td>Публикация</td><td><strong>ПРОВЕРЕНА</strong></td><td>pre-release, байты и подпись, отрицательный тест</td></tr>
+<tr><td>Live-автономность на 1.2.11</td><td><strong>НЕ ПРОВЕРЕНА</strong></td><td>платные сценарии не выполнены</td></tr>
+<tr><td>Независимость A26 от Windows</td><td><strong>НЕ ДОКАЗАНА</strong></td><td>нет provider TTL и внешнего контроллера</td></tr>
+<tr><td>Автообновление</td><td><strong>ВНЕШНЕ ЗАБЛОКИРОВАНО</strong></td><td>feed 204, downloads 403</td></tr>
+<tr><td>Модель</td><td><strong>РЕАЛЬНАЯ</strong></td><td>Qwen 27B, 31.9 tok/s в предыдущих прогонах; в этой сессии модель поднялась и ответила readiness 200</td></tr>
+</tbody></table>
+<h2>11. Исправленные дефекты</h2>
+<ol>
+<li>Повтор host-dependent инструментов при <code>host_offline</code> → парковка и остановка цикла.</li>
+<li>Оценка контекста по <code>planning[2:]</code> → весь запрос, включая tool schema.</li>
+<li><code>force=True</code>, заблокированный локальной оценкой → безусловное сжатие.</li>
+<li>Несжимающаяся сводка применялась → <code>COMPACTION_REFUSED</code>.</li>
+<li>Непонятный отказ verification → структурированный диагноз.</li>
+<li>Borrowed <code>task_id</code> в evidence → привязка к чату и старту прогона.</li>
+<li>Наивный timestamp SQLite ронял драйвер → читается как UTC.</li>
+<li>Переиспользование копии GGUF по размеру → manifest + дайджесты + полный sha256.</li>
+<li>Тихий откат на mmap → <code>ALEX_LLM_FALLBACK</code> и <code>starting_llm_slow</code>.</li>
+<li><code>tasklist</code> для liveness → <code>OpenProcess</code>.</li>
+<li>Watchdog по префиксу имени → точная identity Pod.</li>
+<li>Публикация «заимствовалась» из прошлого релиза → привязка к версии.</li>
+<li>Сравнение установки считало retention потерей → правила продукта.</li>
+<li>Keeper выбирал не самый дешёвый GPU → глобальный минимум по всем placements.</li>
+<li><code>host.kill()</code> убивал launcher, а не worker → tree-kill + проверка + ожидание offline.</li>
+<li>arXiv timeout без повтора → один повтор (<code>0f5a50b</code>).</li>
+</ol>
+<h2>12. Git</h2>
+<pre><code>0f5a50b  Start of this session (remote identical)
+c2a9694  Prove model-copy identity before reuse
+28ef91f  Ask the kernel whether a process is alive
+b682313  Set the 1.2.11 release version
+d92c865  Record the signed 1.2.11 release candidate
+ca4d3e3  Distinguish retention from data loss in install evidence
+40202de  Report 1.2.11 state without borrowed history
+9129476  Read naive task times and compare every GPU placement
+e37bc98  Kill the host worker, not its launcher
+4c7f6f1  Publish 1.2.11 as a pre-release and record the provider API</code></pre>
+<p>Каждый этап: commit → push → <code>git ls-remote</code> = локальный HEAD. Force-push не использовался, опубликованные теги не перемещались. Тег <code>v1.2.11</code> указывает на <code>b682313</code> — коммит, из которого собран артефакт; последующие коммиты меняют только scripts/tests/artifacts и не входят в пакет.</p>
+<h2>13. Что осталось и почему</h2>
+<table><thead><tr>
+<th>Пункт</th>
+<th>Причина</th>
+</tr></thead><tbody>
+<tr><td>Live host-loss E2E</td><td>capacity закрылся; исправленный драйвер ещё не запускался</td></tr>
+<tr><td>Live compaction 8 файлов</td><td>остаток баланса $0.40; нужен новый Pod и загрузка модели</td></tr>
+<tr><td>A26 независимость от Windows</td><td>в RunPod REST нет TTL/terminate-after; нет внешнего контроллера</td></tr>
+<tr><td>A31 updater feed</td><td>Gateway отдаёт 204/403; развёртывание feed не авторизовано</td></tr>
+<tr><td>A02/A03/A08/A10/A11/A21/A25</td><td>требуют реальную модель на GPU</td></tr>
+<tr><td>A06/A23/A19/A28/A26</td><td>частично доказаны, полный сценарий не закрыт</td></tr>
+<tr><td>A12/A13/A14/A15/A16/A17/A20/A24</td><td>ожидают live-прогона</td></tr>
+</tbody></table>
+<h2>14. Команды воспроизведения</h2>
+<pre><code># Backend
+cd apps/backend
+.venv/Scripts/python.exe -m pytest -q
+.venv/Scripts/python.exe -m ruff check app tests alembic
+
+# Gateway
+cd apps/gateway
+../../apps/backend/.venv/Scripts/python.exe -m pytest -q
+
+# Deterministic lifecycle proofs
+apps/backend/.venv/Scripts/python.exe scripts/acceptance-live-rc-final.py --self-test
+apps/backend/.venv/Scripts/python.exe scripts/acceptance-post-release-1.1.0.py --self-test
+
+# Release gate
+apps/backend/.venv/Scripts/python.exe scripts/release-gate.py verify-artifact \
+  --installer &quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.11_x64-setup.exe&quot; \
+  --version 1.2.11 \
+  --expect-sha256 8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc \
+  --expect-commit b6823138a6e26bb0829a4296ccc81d814bc3ef7e
+
+# Capacity (read-only, no Pod)
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/capacity_probe.py
+
+# State
+apps/backend/.venv/Scripts/python.exe scripts/agent_state.py --validate</code></pre>
+<h2>15. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Доказательство</th>
+<th>Путь</th>
+</tr></thead><tbody>
+<tr><td>Manifest 1.2.11</td><td><code>artifacts/acceptance-127/release-manifest-1.2.11.json</code></td></tr>
+<tr><td>Build record + release gate</td><td><code>artifacts/acceptance-127/release-1.2.11/build.json</code>, <code>release-gate-1.2.11.txt</code></td></tr>
+<tr><td>Установка и сохранность</td><td><code>artifacts/acceptance-127/install-1.2.11/</code></td></tr>
+<tr><td>Скриншот установленного продукта (обезличен)</td><td><code>artifacts/acceptance-127/install-1.2.11/installed-1.2.11.png</code></td></tr>
+<tr><td>Live-прогон 1.2.11</td><td><code>artifacts/acceptance-127/live/live-run-1.2.11.json</code></td></tr>
+<tr><td>Keeper log и события сессии</td><td><code>artifacts/acceptance-127/live/keeper.log</code>, <code>session-events.jsonl</code></td></tr>
+<tr><td>Watchdog</td><td><code>artifacts/acceptance-127/live/watchdog-live.json</code></td></tr>
+<tr><td>Capacity probe</td><td><code>artifacts/acceptance-127/live/capacity-probe.json</code></td></tr>
+<tr><td>Updater probe</td><td><code>artifacts/acceptance-127/live/updater-probe-1.2.11.json</code></td></tr>
+<tr><td>RunPod API (A26)</td><td><code>artifacts/acceptance-127/live/a26-provider-api.json</code></td></tr>
+<tr><td>Публикация</td><td><code>artifacts/acceptance-127/live/publication-1.2.11.json</code></td></tr>
+<tr><td>Состояние проекта</td><td><code>artifacts/agent-state.json</code></td></tr>
+<tr><td>Очередь</td><td><code>artifacts/execution-queue.json</code>, <code>execution-journal.jsonl</code></td></tr>
+<tr><td>Gate-матрица</td><td><code>artifacts/acceptance-127/live/gate-current.json</code></td></tr>
+</tbody></table>
+<p><img alt="Установленный Canalla LLM 1.2.11" src="data:image/jpeg;base64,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"></p>
+<h2>16. Правило отчётности</h2>
+<p>Этот отчёт создан по правилу проекта: полный отчёт без запроса подтверждения, в Markdown и self-contained HTML, на Desktop и в <code>artifacts/reports/</code>, только наблюдаемые данные. Ни один <code>BLOCKED</code>, <code>NOT_TESTED</code> или <code>UNKNOWN</code> не повышен до <code>PASS</code>. Секреты, ключи, токены и пароли не включены; скриншот обезличен (учётная запись закрыта).</p>
+</body>
+</html>
