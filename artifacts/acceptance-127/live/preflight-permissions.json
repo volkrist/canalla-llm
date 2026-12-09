@@ -1,0 +1,20 @@
+{
+ "at": "2026-12-09T12:43:02+00:00",
+ "api": "http://127.0.0.1:8012",
+ "provider": "mock",
+ "steps": [
+  {
+   "step": "saved",
+   "rule_id": "abb621da-de2b-4850-aef0-82561c3633d3",
+   "listed": true
+  },
+  {
+   "step": "after_restart",
+   "listed": true,
+   "resolver": true,
+   "rules": 1
+  }
+ ],
+ "ok": true,
+ "finished_at": "2026-12-09T12:43:25+00:00"
+}
