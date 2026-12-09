@@ -1,0 +1,46 @@
+{
+ "criterion": "A03/A04 real research with official sources",
+ "prompt": "Research the Python package httpx using its official documentation and PyPI. Report its current stable version, its license, and the exact class name for a synchronous client. Cite the official URLs you actually opened. Do not guess.",
+ "chat_id": "11853c37-c0c1-48d7-b54e-69cae181871e",
+ "request_id": "859d58e5-60a3-4b32-bd88-d269f4efd37e",
+ "task_id": null,
+ "task_note": "this turn created no LocalTask; the evidence is bound to the assistant message and its sources",
+ "answer": "Based on the verified tool results from the official `httpx` documentation and PyPI, here are the details:\n\n*   **Current stable version:** 0.29.0 [W1]\n*   **License:** BSD-3-Clause [W1]\n*   **Synchronous client class name:** `httpx.Client` [W2]\n\n**Official URLs opened:**\n*   https://pypi.org/project/httpx/ (Title: httpx) [W1]\n*   https://www.python-httpx.org/api/ (Title: Developer Interface - HTTPX) [W2]\n*   https://www.python-httpx.org/quickstart/ (Title: QuickStart - HTTPX) [W3]",
+ "sources": [
+  {
+   "label": "W1",
+   "url": "https://pypi.org/project/httpx/",
+   "title": "httpx",
+   "used": true,
+   "excerpt_chars": 5992
+  },
+  {
+   "label": "W2",
+   "url": "https://www.python-httpx.org/api/",
+   "title": "Developer Interface - HTTPX",
+   "used": true,
+   "excerpt_chars": 5994
+  },
+  {
+   "label": "W3",
+   "url": "https://www.python-httpx.org/quickstart/",
+   "title": "QuickStart - HTTPX",
+   "used": true,
+   "excerpt_chars": 5995
+  }
+ ],
+ "independent_verification": {
+  "pypi_version": "0.29.0",
+  "matches": true,
+  "license_classifier": "License :: OSI Approved :: BSD License",
+  "api_page_contains_httpx_client": true
+ },
+ "modes": {
+  "web": "on",
+  "tor": "off"
+ },
+ "build": {
+  "scope": "SOURCE_HEAD",
+  "commit": "f216d89d5817d086cb5f2b37be8d0cfbe97e65b7"
+ }
+}

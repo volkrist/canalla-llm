@@ -1,0 +1,1856 @@
+{
+ "at": "2026-12-09T13:39:39+00:00",
+ "run_id": "d18fb7b72ade411fbbac883b2183db3d",
+ "chat_id": "b3945fa3-bc0c-4bef-bbcd-21dc2df1d37e",
+ "started_at": "2026-12-09T13:38:15+00:00",
+ "request_id": "263eebce-63a6-478c-b018-f8fc32a310c2",
+ "stream_status": 200,
+ "elapsed_seconds": 84.7,
+ "prompt": "I attached six documents. Each contains a token starting with ATTACH-. Using only the attached document content, list each token and the document it belongs to. If a token is not present in the retrieved content, say which document was not read. Do not guess.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "chat_id": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "96ec6a97-ccbc-4741-818d-e17ef6a6e944",
+    "chat_id": "b3945fa3-bc0c-4bef-bbcd-21dc2df1d37e",
+    "role": "user",
+    "content": "I attached six documents. Each contains a token starting with ATTACH-. Using only the attached document content, list each token and the document it belongs to. If a token is not present in the retrieved content, say which document was not read. Do not guess.",
+    "created_at": "2026-12-09T13:38:15.177373Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "263eebce-63a6-478c-b018-f8fc32a310c2",
+    "chat_id": "b3945fa3-bc0c-4bef-bbcd-21dc2df1d37e",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-09T13:38:15.210353Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-09T13:38:15.210353Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "96ec6a97-ccbc-4741-818d-e17ef6a6e944"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Based"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "on"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "provided"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "reference"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "excerpts"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ","
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "here"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "are"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "tokens"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "found"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "and"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "documents"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "they"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "belong"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "to"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "JSON"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "6"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "6"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "d"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".json"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-P"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "DF"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "3"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "d"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "_text"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".pdf"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-X"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "LS"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "X"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "6"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "6"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "d"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".xlsx"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "CSV"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "d"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".csv"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "DOC"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "X"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "5"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "5"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "d"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".doc"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "x"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "6"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-M"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "3"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "3"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**:"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "d"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".md"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "0"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Documents"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "not"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "read"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "or"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "missing"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "tokens"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "in"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "retrieved"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "content"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "The"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "file"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "attachment"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "_probe"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".csv"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "is"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "mentioned"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "in"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "excerpts"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "and"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "]."
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "While"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "it"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "contains"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "token"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "CSV"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "in"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "excerpt"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "],"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "it"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "also"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "contains"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "OTHER"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "which"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "is"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "not"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "an"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "token"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "."
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Since"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "user"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "stated"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "there"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "are"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "six"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "documents"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "and"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "attachment"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "_probe"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".csv"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "is"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "distinct"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "from"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "others"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ","
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "but"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "token"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "CSV"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "8"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "is"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "also"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "explicitly"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "linked"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "to"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "d"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ".csv"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "in"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "["
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "D"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "],"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "we"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "have"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "identified"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "tokens"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "for"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "6"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "unique"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ATT"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ACH"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "prefixes"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "across"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "the"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "named"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "dossier"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "files"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "."
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "If"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "`"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "attachment"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "_probe"
+  }
+ ],
+ "assistant_content": "Based on the provided reference excerpts, here are the `ATTACH-` tokens found and the documents they belong to:\n\n*   **ATTACH-JSON-6612**: `dossier.json` [D1]\n*   **ATTACH-PDF-9931**: `dossier_text.pdf` [D2]\n*   **ATTACH-XLSX-2266**: `dossier.xlsx` [D4]\n*   **ATTACH-CSV-7788**: `dossier.csv` [D7]\n*   **ATTACH-DOCX-4455**: `dossier.docx` [D6]\n*   **ATTACH-MD-3344**: `dossier.md` [D10]\n\n**Documents not read or missing tokens in retrieved content:**\n*   The file `attachment_probe.csv` is mentioned in excerpts [D8] and [D9]. While it contains the token `ATTACH-CSV-7788` in excerpt [D9], it also contains `OTHER` which is not an `ATTACH-` token. Since the user stated there are six documents and `attachment_probe.csv` is distinct from the others, but the token `ATTACH-CSV-7788` is also explicitly linked to `dossier.csv` in [D7], we have identified tokens for 6 unique `ATTACH-` prefixes across the named dossier files.\n*   If `attachment_probe.csv` is considered one of the six attached documents, the token `ATTACH-CSV-7788` is present in its retrieved content [D9]. However, since `ATTACH-CSV-7788` is also explicitly identified as belonging to `dossier.csv` [D7], and no unique token exists for `attachment_probe.csv` that isn't shared or generic (`OTHER`), we list the clear associations above.\n*   All six specific `ATTACH-` tokens corresponding to the six unique dossier formats (JSON, PDF, XLSX, CSV, DOCX, MD) have been located.\n\nTherefore, all six `ATTACH-` tokens mentioned in the context of the six main documents have been identified:\n\n1.  `dossier.json` → **ATTACH-JSON-6612**\n2.  `dossier_text.pdf` → **ATTACH-PDF-9931**\n3.  `dossier.xlsx` → **ATTACH-XLSX-2266**\n4.  `dossier.csv` → **ATTACH-CSV-7788**\n5.  `dossier.docx` → **ATTACH-DOCX-4455**\n6.  `dossier.md` → **ATTACH-MD-3344**\n\nNo document from the primary set of six (json, pdf, xlsx, csv, docx, md) is missing a token in the retrieved content. The `attachment_probe.csv` file [D8][D9] contains `ATTACH-CSV-7788` as well, but since the prompt implies a one-to-one mapping for the six attached documents and `dossier.csv` is explicitly named in [D7], the token is attributed to `dossier.csv` primarily, with the probe file confirming the same token value. If `attachment_probe.csv` is considered one of the \"six\" instead of one of the dossiers, then `dossier.csv` and `attachment_probe.csv` share the token. Given the filenames `dossier.*`, it is most likely the six files are the `dossier` variants.\n\n**Final List:**\n*   `dossier.json`: **ATTACH-JSON-6612**\n*   `dossier_text.pdf`: **ATTACH-PDF-9931**\n*   `dossier.xlsx`: **ATTACH-XLSX-2266**\n*   `dossier.csv`: **ATTACH-CSV-7788**\n*   `dossier.docx`: **ATTACH-DOCX-4455**\n*   `dossier.md`: **ATTACH-MD-3344**",
+ "stream_text_tail": "data: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"six\"}\nevent: delta\ndata: {\"content\": \"attached\"}\nevent: delta\ndata: {\"content\": \"documents\"}\nevent: delta\ndata: {\"content\": \"and\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".csv\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"is\"}\nevent: delta\ndata: {\"content\": \"explicitly\"}\nevent: delta\ndata: {\"content\": \"named\"}\nevent: delta\ndata: {\"content\": \"in\"}\nevent: delta\ndata: {\"content\": \"[\"}\nevent: delta\ndata: {\"content\": \"D\"}\nevent: delta\ndata: {\"content\": \"7\"}\nevent: delta\ndata: {\"content\": \"],\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"token\"}\nevent: delta\ndata: {\"content\": \"is\"}\nevent: delta\ndata: {\"content\": \"attributed\"}\nevent: delta\ndata: {\"content\": \"to\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".csv\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"primarily\"}\nevent: delta\ndata: {\"content\": \",\"}\nevent: delta\ndata: {\"content\": \"with\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"probe\"}\nevent: delta\ndata: {\"content\": \"file\"}\nevent: delta\ndata: {\"content\": \"confirming\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"same\"}\nevent: delta\ndata: {\"content\": \"token\"}\nevent: delta\ndata: {\"content\": \"value\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: delta\ndata: {\"content\": \"If\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"attachment\"}\nevent: delta\ndata: {\"content\": \"_probe\"}\nevent: delta\ndata: {\"content\": \".csv\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"is\"}\nevent: delta\ndata: {\"content\": \"considered\"}\nevent: delta\ndata: {\"content\": \"one\"}\nevent: delta\ndata: {\"content\": \"of\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"\\\"\"}\nevent: delta\ndata: {\"content\": \"six\"}\nevent: delta\ndata: {\"content\": \"\\\"\"}\nevent: delta\ndata: {\"content\": \"instead\"}\nevent: delta\ndata: {\"content\": \"of\"}\nevent: delta\ndata: {\"content\": \"one\"}\nevent: delta\ndata: {\"content\": \"of\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"dossiers\"}\nevent: delta\ndata: {\"content\": \",\"}\nevent: delta\ndata: {\"content\": \"then\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".csv\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"and\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"attachment\"}\nevent: delta\ndata: {\"content\": \"_probe\"}\nevent: delta\ndata: {\"content\": \".csv\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"share\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"token\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: delta\ndata: {\"content\": \"Given\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"filenames\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".*\"}\nevent: delta\ndata: {\"content\": \"`,\"}\nevent: delta\ndata: {\"content\": \"it\"}\nevent: delta\ndata: {\"content\": \"is\"}\nevent: delta\ndata: {\"content\": \"most\"}\nevent: delta\ndata: {\"content\": \"likely\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"six\"}\nevent: delta\ndata: {\"content\": \"files\"}\nevent: delta\ndata: {\"content\": \"are\"}\nevent: delta\ndata: {\"content\": \"the\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"variants\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"Final\"}\nevent: delta\ndata: {\"content\": \"List\"}\nevent: delta\ndata: {\"content\": \":**\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".json\"}\nevent: delta\ndata: {\"content\": \"`:\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"ATT\"}\nevent: delta\ndata: {\"content\": \"ACH\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"JSON\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"6\"}\nevent: delta\ndata: {\"content\": \"6\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \"_text\"}\nevent: delta\ndata: {\"content\": \".pdf\"}\nevent: delta\ndata: {\"content\": \"`:\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"ATT\"}\nevent: delta\ndata: {\"content\": \"ACH\"}\nevent: delta\ndata: {\"content\": \"-P\"}\nevent: delta\ndata: {\"content\": \"DF\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"3\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".xlsx\"}\nevent: delta\ndata: {\"content\": \"`:\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"ATT\"}\nevent: delta\ndata: {\"content\": \"ACH\"}\nevent: delta\ndata: {\"content\": \"-X\"}\nevent: delta\ndata: {\"content\": \"LS\"}\nevent: delta\ndata: {\"content\": \"X\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \"6\"}\nevent: delta\ndata: {\"content\": \"6\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".csv\"}\nevent: delta\ndata: {\"content\": \"`:\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"ATT\"}\nevent: delta\ndata: {\"content\": \"ACH\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"CSV\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"7\"}\nevent: delta\ndata: {\"content\": \"7\"}\nevent: delta\ndata: {\"content\": \"8\"}\nevent: delta\ndata: {\"content\": \"8\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".doc\"}\nevent: delta\ndata: {\"content\": \"x\"}\nevent: delta\ndata: {\"content\": \"`:\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"ATT\"}\nevent: delta\ndata: {\"content\": \"ACH\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"DOC\"}\nevent: delta\ndata: {\"content\": \"X\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"5\"}\nevent: delta\ndata: {\"content\": \"5\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"`\"}\nevent: delta\ndata: {\"content\": \"d\"}\nevent: delta\ndata: {\"content\": \"ossier\"}\nevent: delta\ndata: {\"content\": \".md\"}\nevent: delta\ndata: {\"content\": \"`:\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"ATT\"}\nevent: delta\ndata: {\"content\": \"ACH\"}\nevent: delta\ndata: {\"content\": \"-M\"}\nevent: delta\ndata: {\"content\": \"D\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"3\"}\nevent: delta\ndata: {\"content\": \"3\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: done\ndata: {\"message_id\": \"263eebce-63a6-478c-b018-f8fc32a310c2\"}\n"
+}

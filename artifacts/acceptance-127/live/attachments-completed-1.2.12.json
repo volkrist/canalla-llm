@@ -1,0 +1,66 @@
+{
+ "criterion": "A22/A23 attachment lifecycle and real-model document reading",
+ "chat_id": "b3945fa3-bc0c-4bef-bbcd-21dc2df1d37e",
+ "request_id": "263eebce-63a6-478c-b018-f8fc32a310c2",
+ "task_id": null,
+ "task_note": "a plain document turn creates no LocalTask; evidence is bound to the assistant message",
+ "prompt": "I attached six documents. Each contains a token starting with ATTACH-. Using only the attached document content, list each token and the document it belongs to. If a token is not present in the retrieved content, say which document was not read. Do not guess.",
+ "answer": "Based on the provided reference excerpts, here are the `ATTACH-` tokens found and the documents they belong to:\n\n*   **ATTACH-JSON-6612**: `dossier.json` [D1]\n*   **ATTACH-PDF-9931**: `dossier_text.pdf` [D2]\n*   **ATTACH-XLSX-2266**: `dossier.xlsx` [D4]\n*   **ATTACH-CSV-7788**: `dossier.csv` [D7]\n*   **ATTACH-DOCX-4455**: `dossier.docx` [D6]\n*   **ATTACH-MD-3344**: `dossier.md` [D10]\n\n**Documents not read or missing tokens in retrieved content:**\n*   The file `attachment_probe.csv` is mentioned in excerpts [D8] and [D9]. While it contains the token `ATTACH-CSV-7788` in excerpt [D9], it also contains `OTHER` which is not an `ATTACH-` token. Since the user stated there are six documents and `attachment_probe.csv` is distinct from the others, but the token `ATTACH-CSV-7788` is also explicitly linked to `dossier.csv` in [D7], we have identified tokens for 6 unique `ATTACH-` prefixes across the named dossier files.\n*   If `attachment_probe.csv` is considered one of the six attached documents, the token `ATTACH-CSV-7788` is present in its retrieved content [D9]. However, since `ATTACH-CSV-7788` is also explicitly identified as belonging to `dossier.csv` [D7], and no unique token exists for `attachment_probe.csv` that isn't shared or generic (`OTHER`), we list the clear associations above.\n*   All six specific `ATTACH-` tokens corresponding to the six unique dossier formats (JSON, PDF, XLSX, CSV, DOCX, MD) have been located.\n\nTherefore, all six `ATTACH-` tokens mentioned in the context of the six main documents have been identified:\n\n1.  `dossier.json` → **ATTACH-JSON-6612**\n2.  `dossier_text.pdf` → **ATTACH-PDF-9931**\n3.  `dossier.xlsx` → **ATTACH-XLSX-2266**\n4.  `dossier.csv` → **ATTACH-CSV-7788**\n5.  `dossier.docx` → **ATTACH-DOCX-4455**\n6.  `dossier.md` → **ATTACH-MD-3344**\n\nNo document from the primary set of six (json, pdf, xlsx, csv, docx, md) is missing a token in the retrieved content. The `attachment_probe.csv` file [D8][D9] contains `ATTACH-CSV-7788` as well, but since the prompt implies a one-to-one mapping for the six attached documents and `dossier.csv` is explicitly named in [D7], the token is attributed to `dossier.csv` primarily, with the probe file confirming the same token value. If `attachment_probe.csv` is considered one of the \"six\" instead of one of the dossiers, then `dossier.csv` and `attachment_probe.csv` share the token. Given the filenames `dossier.*`, it is most likely the six files are the `dossier` variants.\n\n**Final List:**\n*   `dossier.json`: **ATTACH-JSON-6612**\n*   `dossier_text.pdf`: **ATTACH-PDF-9931**\n*   `dossier.xlsx`: **ATTACH-XLSX-2266**\n*   `dossier.csv`: **ATTACH-CSV-7788**\n*   `dossier.docx`: **ATTACH-DOCX-4455**\n*   `dossier.md`: **ATTACH-MD-3344**",
+ "expected_sentinels": {
+  "pdf": "ATTACH-PDF-9931",
+  "docx": "ATTACH-DOCX-4455",
+  "xlsx": "ATTACH-XLSX-2266",
+  "csv": "ATTACH-CSV-7788",
+  "json": "ATTACH-JSON-6612",
+  "md": "ATTACH-MD-3344"
+ },
+ "sentinel_matches": {
+  "pdf": true,
+  "docx": true,
+  "xlsx": true,
+  "csv": true,
+  "json": true,
+  "md": true
+ },
+ "all_sentinels_found": true,
+ "documents": [
+  {
+   "name": "dossier.pdf",
+   "id": "1c8fca67-2f77-4938-9922-b342a2f0aa8e"
+  },
+  {
+   "name": "dossier.docx",
+   "id": "2ba59170-97d5-4d26-8ee5-7646709b74d4"
+  },
+  {
+   "name": "dossier.xlsx",
+   "id": "1662441f-9132-4e61-9ecc-f3c6909b33d9"
+  },
+  {
+   "name": "dossier.csv",
+   "id": "1f02e18d-6d12-41a3-82e2-55024d12c6b7"
+  },
+  {
+   "name": "dossier.json",
+   "id": "5fd98604-e464-4fde-9c73-5bc22df83130"
+  },
+  {
+   "name": "dossier.md",
+   "id": "bae74ec3-b2bb-444c-aca8-0ee53bbde271"
+  },
+  {
+   "name": "dossier_text.pdf",
+   "id": "59b52cf1-ff15-4170-a86b-bb0009284921"
+  }
+ ],
+ "rag_snapshot": {
+  "document_count": 7,
+  "document_chunk_count": 10,
+  "document_chars": 391,
+  "rag_warning": null
+ },
+ "build": {
+  "scope": "SOURCE_HEAD",
+  "commit": "f216d89d5817d086cb5f2b37be8d0cfbe97e65b7"
+ }
+}

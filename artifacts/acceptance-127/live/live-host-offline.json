@@ -3,61 +3,60 @@
  "stages": [
   {
    "stage": "host_online",
-   "at": "2026-12-09T10:39:09+00:00",
-   "online": true,
-   "pid": 19824
+   "at": "2026-12-09T13:25:38+00:00",
+   "state": "online",
+   "pid": 10184
   },
   {
    "stage": "host_killed",
-   "at": "2026-12-09T10:39:09+00:00",
-   "pid": 19824,
-   "phase": "before_prompt"
+   "at": "2026-12-09T13:25:39+00:00",
+   "pid": 10184,
+   "phase": "before_prompt",
+   "host_processes_gone": true
+  },
+  {
+   "stage": "host_offline",
+   "at": "2026-12-09T13:26:24+00:00",
+   "seconds_after_kill": 44.4,
+   "state": "offline",
+   "processes_gone": true
   },
   {
    "stage": "running",
-   "at": "2026-12-09T10:40:12+00:00",
-   "task_id": "db6feb89-266e-4cdf-b3ee-03097a6adf5c",
-   "tool_results": 6,
-   "status": "COMPLETED"
+   "at": "2026-12-09T13:26:50+00:00",
+   "task_id": "067c4ad5-acc4-4f13-b7af-ee89b25940f6",
+   "tool_results": 1,
+   "status": "WAITING_DEVICE"
   },
   {
    "stage": "parked",
-   "at": "2026-12-09T10:41:43+00:00",
-   "waiting_device_events": 0,
-   "status": "COMPLETED",
-   "tool_results": 6
+   "at": "2026-12-09T13:26:53+00:00",
+   "waiting_device_events": 2,
+   "status": "WAITING_DEVICE",
+   "tool_results": 1
   },
   {
    "stage": "quiet_window",
-   "at": "2026-12-09T10:42:28+00:00",
+   "at": "2026-12-09T13:27:38+00:00",
    "seconds": 45,
-   "tool_results_before": 6,
-   "tool_results_after": 6,
-   "model_responses_before": 7,
-   "model_responses_after": 7,
+   "tool_results_before": 1,
+   "tool_results_after": 1,
+   "model_responses_before": 1,
+   "model_responses_after": 1,
    "quiet": true,
-   "status": "COMPLETED"
+   "status": "WAITING_DEVICE"
   },
   {
    "stage": "host_restarted",
-   "at": "2026-12-09T10:42:28+00:00",
-   "online": true,
-   "pid": 8096,
-   "seconds_offline": 199.4
-  },
-  {
-   "stage": "after_reconnect",
-   "at": "2026-12-09T10:42:33+00:00",
-   "revived": false,
-   "new_tool_results": false,
-   "tool_results": 6,
-   "status": "COMPLETED",
-   "same_task_id": "db6feb89-266e-4cdf-b3ee-03097a6adf5c"
+   "at": "2026-12-09T13:27:38+00:00",
+   "state": "offline",
+   "pid": 10828,
+   "seconds_offline": 118.7
   }
  ],
- "chat_id": "07dd846f-cdfa-4869-970c-62203e1ed866",
- "task_id": "db6feb89-266e-4cdf-b3ee-03097a6adf5c",
- "artifact": "alpha-line\nbeta-line\ngamma-line\n",
- "artifact_correct": true,
- "ok": false
+ "chat_id": "cd6e74cc-87db-43d8-9879-85599c1ac4da",
+ "task_id": "067c4ad5-acc4-4f13-b7af-ee89b25940f6",
+ "request_id": "bac79fdc-1ec2-41f2-8762-b0092f8ce724",
+ "ok": false,
+ "precondition": "restarted host never reached a confirmed ONLINE state (got offline)"
 }

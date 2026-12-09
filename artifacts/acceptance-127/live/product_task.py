@@ -99,11 +99,20 @@ def main() -> int:
     # A task is only this run's when its chat matches and it started after the run began. A chat
     # turn that needed no tools creates no LocalTask, and reporting an older task as this run's
     # was the defect that put a measurements.csv task id on the Tor and PDF evidence.
+    # The first SSE event is `meta` and carries `assistant.id`, the request that owns this turn.
+    # Selecting by that id is exact; time alone cannot separate two tasks in one chat.
+    meta = next(
+        (e for e in events if isinstance(e, dict) and isinstance(e.get("assistant"), dict)),
+        None,
+    )
+    exact_request = str((meta or {}).get("assistant", {}).get("id") or "") or None
     matching = None
     deadline = time.time() + 120
     while time.time() < deadline:
         tasks = http.get("/tasks", params={"chat_id": chat_id, "limit": 50}).json()
-        matching = select_task(tasks, chat_id=chat_id, started_at=run_started)
+        matching = select_task(
+            tasks, chat_id=chat_id, started_at=run_started, generation_id=exact_request
+        )
         if matching and str(matching.get("status") or "").upper() in TERMINAL:
             break
         if not matching and time.time() > deadline - 60:
@@ -117,7 +126,7 @@ def main() -> int:
     messages = http.get(f"/chats/{chat_id}/messages").json()
     assistant = [row for row in messages if row.get("role") == "assistant"]
     assistant_content = assistant[-1]["content"] if assistant else ""
-    request_id = none_if_empty(assistant[-1].get("id") if assistant else "")
+    request_id = exact_request or none_if_empty(assistant[-1].get("id") if assistant else "")
 
     out = {
         "at": now(),

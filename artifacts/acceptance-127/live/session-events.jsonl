@@ -38,3 +38,18 @@
 {"at": "2026-12-09T10:36:59+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
 {"at": "2026-12-09T10:42:20+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
 {"at": "2026-12-09T10:42:46+00:00", "kind": "terminated_by_operator", "pod_id": "7zxnloyc80rtkq", "before": ["7zxnloyc80rtkq"], "after": []}
+{"at": "2026-12-09T12:47:09+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T12:47:11+00:00", "kind": "pod_created", "pod_id": "cgkzyzs37qf979", "gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 1800}
+{"at": "2026-12-09T12:47:46+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-09T12:50:34+00:00", "kind": "ready", "startup_heartbeats": 10, "models_status": 200}
+{"at": "2026-12-09T12:53:03+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-09T12:58:28+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-09T13:03:50+00:00", "kind": "heartbeat", "beats": 60, "status": 200}
+{"at": "2026-12-09T13:09:14+00:00", "kind": "heartbeat", "beats": 80, "status": 200}
+{"at": "2026-12-09T13:14:39+00:00", "kind": "heartbeat", "beats": 100, "status": 200}
+{"at": "2026-12-09T13:20:02+00:00", "kind": "heartbeat", "beats": 120, "status": 200}
+{"at": "2026-12-09T13:25:24+00:00", "kind": "heartbeat", "beats": 140, "status": 200}
+{"at": "2026-12-09T13:30:49+00:00", "kind": "heartbeat", "beats": 160, "status": 200}
+{"at": "2026-12-09T13:36:12+00:00", "kind": "heartbeat", "beats": 180, "status": 200}
+{"at": "2026-12-09T13:41:36+00:00", "kind": "heartbeat", "beats": 200, "status": 200}
+{"at": "2026-12-09T13:46:05+00:00", "kind": "terminated_by_operator", "pod_id": "cgkzyzs37qf979", "before": ["cgkzyzs37qf979"], "after": []}

@@ -65,7 +65,10 @@ def login() -> httpx.Client:
 
 
 def events(http: httpx.Client, task_id: str) -> list[dict]:
-    return http.get(f"/tasks/{task_id}", params={"include_events": "true"}).json().get("events", [])
+    payload = safe_json(
+        http, f"/tasks/{task_id}", {"include_events": "true"}, default={}
+    ) or {}
+    return payload.get("events", [])
 
 
 def count(rows: list[dict], kind: str) -> int:
@@ -73,7 +76,8 @@ def count(rows: list[dict], kind: str) -> int:
 
 
 def task_status(http: httpx.Client, task_id: str) -> str:
-    return str(http.get(f"/tasks/{task_id}").json().get("status") or "")
+    payload = safe_json(http, f"/tasks/{task_id}", default={}) or {}
+    return str(payload.get("status") or "")
 
 
 def set_workspace(http: httpx.Client, root: pathlib.Path) -> None:
@@ -88,15 +92,18 @@ def set_workspace(http: httpx.Client, root: pathlib.Path) -> None:
 
 def start_host() -> subprocess.Popen:
     token = login().headers["Authorization"].split(" ", 1)[1]
-    device_dir = PRIVATE / "device"
+    # A unique device directory and credential target per driver process. A previous run's stored
+    # credential made the host re-pair as a *new* device id, so a task bound to the old id could not
+    # revive; the safety rule then correctly refused to move it. A unique target pairs once, cleanly.
+    device_dir = PRIVATE / f"device-{os.getpid()}"
     device_dir.mkdir(parents=True, exist_ok=True)
     env = {
         **os.environ,
         "ALEX_BACKEND_URL": API,
         "ALEX_TOKEN": token,
-        "ALEX_DEVICE_NAME": "live-host-127",
+        "ALEX_DEVICE_NAME": HOST_NAME,
         "ALEX_DEVICE_DIR": str(device_dir),
-        "ALEX_DEVICE_CREDENTIAL_TARGET": "CanallaLLM/Acceptance/device-credential",
+        "ALEX_DEVICE_CREDENTIAL_TARGET": f"CanallaLLM/Acceptance/device-credential-{os.getpid()}",
     }
     process = subprocess.Popen(
         [str(HOST_BIN)],
@@ -177,6 +184,21 @@ def stop_host(process: subprocess.Popen, seconds: float = 30) -> bool:
     return not host_processes() and not pid_alive(process.pid)
 
 
+def safe_json(http: httpx.Client, path: str, params: dict | None = None, default=None):
+    """A read that survives a transient reset from the backend it is watching.
+
+    A single `WinError 10054` on a localhost socket aborted a healthy task at 33 tool calls and the
+    `finally` then stopped its host. A poll is not a verdict; it is retried.
+    """
+    for _ in range(6):
+        try:
+            response = http.get(path, params=params) if params else http.get(path)
+            return response.json()
+        except (httpx.HTTPError, ValueError):
+            time.sleep(2)
+    return default
+
+
 def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
     """Send one prompt, wait for its own task, and record every stage as it happens."""
     run_started = now()
@@ -198,7 +220,7 @@ def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
         if not capture.get("assistant_id") and time.time() - started_monotonic < 30:
             time.sleep(1)
             continue
-        mine = http.get("/tasks", params={"chat_id": chat, "limit": 20}).json()
+        mine = safe_json(http, "/tasks", {"chat_id": chat, "limit": 20}, default=[]) or []
         found = select_task(
             mine, chat_id=chat, started_at=run_started, generation_id=capture.get("assistant_id")
         )
@@ -209,7 +231,7 @@ def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
         time.sleep(5)
     result["task_id"] = task_id
     result["status"] = task_status(http, task_id) if task_id else None
-    messages = http.get(f"/chats/{chat}/messages").json()
+    messages = safe_json(http, f"/chats/{chat}/messages", default=[]) or []
     assistant = [row for row in messages if row.get("role") == "assistant"]
     result["assistant_content"] = assistant[-1]["content"] if assistant else ""
     result["request_id"] = capture.get("assistant_id") or (assistant[-1]["id"] if assistant else None)
@@ -223,17 +245,35 @@ def run_turn(http: httpx.Client, prompt: str, *, budget: float) -> dict:
 
 def scenario_compaction(http: httpx.Client, budget: float, out: pathlib.Path) -> dict:
     root = PRIVATE / "workspace-compact"
+    # `sentinels.json` held the answers and lived inside the workspace the model can read, so it is
+    # removed before the run; the expected values are kept outside it. Deleting it and then reading
+    # it from the workspace was also a crash waiting to happen.
     for stale in ("all_eight.txt", "sentinels.json"):
         (root / stale).unlink(missing_ok=True)
+    expected_map = json.loads((PRIVATE / "compaction-expected.json").read_text(encoding="utf-8"))
     set_workspace(http, root)
-    data = run_turn(http, COMPACTION_PROMPT, budget=budget)
+    # The file tools are served by the paired host. Starting one here keeps the compaction scenario
+    # independent of whether another scenario left a device online.
+    host = start_host()
+    try:
+        state = UNKNOWN
+        deadline = time.time() + 90
+        while time.time() < deadline:
+            state = host_state(http)
+            if state == ONLINE:
+                break
+            time.sleep(2)
+        if state != ONLINE:
+            return {
+                "criterion": "A13/A14 compaction",
+                "ok": False,
+                "precondition": f"host did not reach ONLINE (got {state})",
+            }
+        data = run_turn(http, COMPACTION_PROMPT, budget=budget)
+    finally:
+        stop_host(host)
     data["criterion"] = "A13/A14 compaction completes the task through the real model"
-    data["expected_sentinels"] = {
-        f"report_{i:02d}.txt": json.loads((root / "sentinels.json").read_text(encoding="utf-8"))[
-            f"report_{i:02d}.txt"
-        ]
-        for i in range(1, 9)
-    }
+    data["expected_sentinels"] = expected_map
     written = root / "all_eight.txt"
     data["artifact"] = written.read_text(encoding="utf-8") if written.is_file() else None
     expected = list(data["expected_sentinels"].values())
@@ -260,11 +300,10 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
 
     host = start_host()
     state = UNKNOWN
-    for _ in range(40):
+    deadline = time.time() + 90
+    while time.time() < deadline:
         state = host_state(http)
         if state == ONLINE:
-            break
-        if state == OFFLINE:
             break
         time.sleep(2)
     stage("host_online", state=state, pid=host.pid)
@@ -319,7 +358,7 @@ def scenario_host_loss(http: httpx.Client, budget: float, out: pathlib.Path) -> 
         if not capture.get("assistant_id") and time.time() - started_monotonic < 30:
             time.sleep(1)
             continue
-        mine = http.get("/tasks", params={"chat_id": chat, "limit": 20}).json()
+        mine = safe_json(http, "/tasks", {"chat_id": chat, "limit": 20}, default=[]) or []
         found = select_task(
             mine, chat_id=chat, started_at=run_started, generation_id=capture.get("assistant_id")
         )
