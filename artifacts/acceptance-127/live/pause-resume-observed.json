@@ -1,0 +1,88 @@
+{
+ "criterion": "A24 pause/resume/stop on a real task (A25 backend restart NOT independently proven in this run)",
+ "task_id": "1c0beab2-5996-4b98-a2c3-3664a1ed3d44",
+ "final_status": "FAILED",
+ "observed": {
+  "paused_events": 3,
+  "resumed_events": 2,
+  "tool_results": 44,
+  "retry_events": 4,
+  "waiting_device_events": 0
+ },
+ "timeline": [
+  {
+   "at": "2026-12-09T05:08:43.696924",
+   "kind": "TASK_CREATED",
+   "payload": {
+    "title": "In your workspace read report_01.txt, report_02.txt, report_03.txt and report_04"
+   }
+  },
+  {
+   "at": "2026-12-09T05:09:08.996014",
+   "kind": "PAUSED",
+   "payload": {}
+  },
+  {
+   "at": "2026-12-09T05:09:14.924616",
+   "kind": "PAUSED",
+   "payload": {}
+  },
+  {
+   "at": "2026-12-09T05:09:14.925616",
+   "kind": "PAUSED",
+   "payload": {}
+  },
+  {
+   "at": "2026-12-09T05:09:29.009401",
+   "kind": "RESUMED",
+   "payload": {}
+  },
+  {
+   "at": "2026-12-09T05:09:29.056947",
+   "kind": "RESUMED",
+   "payload": {
+    "from": "READY"
+   }
+  },
+  {
+   "at": "2026-12-09T05:14:44.074352",
+   "kind": "RETRY",
+   "payload": {
+    "tool": "read_file",
+    "error": "timeout"
+   }
+  },
+  {
+   "at": "2026-12-09T05:19:51.161705",
+   "kind": "RETRY",
+   "payload": {
+    "tool": "run_process",
+    "error": "timeout"
+   }
+  },
+  {
+   "at": "2026-12-09T05:24:56.696623",
+   "kind": "RETRY",
+   "payload": {
+    "tool": "read_file",
+    "error": "timeout"
+   }
+  },
+  {
+   "at": "2026-12-09T05:30:04.003055",
+   "kind": "RETRY",
+   "payload": {
+    "tool": "run_process",
+    "error": "timeout"
+   }
+  }
+ ],
+ "not_proven": [
+  "A25 LEVEL 7: the driver that killed and restarted the backend was cut off by the harness 30-minute cap before it wrote its own record, so a same-task continuation across a confirmed restart boundary is NOT asserted here."
+ ],
+ "defect_found": {
+  "summary": "After the host agent went offline the task retried the same read_file every ~13 s for more than eight minutes instead of parking in WAITING_DEVICE.",
+  "evidence": "RETRY events with error host_offline from 2026-12-09T05:30:17Z to 05:38:35Z",
+  "status": "PRODUCT_DEFECT_OPEN"
+ }
+}

@@ -45,6 +45,8 @@ EVENTS = HERE / "session-events.jsonl"
 PLACEMENTS = (("US-TX-3", "uwgeaie5b0"), ("US-MO-1", "y92bt25ru8"))
 NAME = "alex-llm-live-session"
 LEASE_SECONDS = 1800
+def lease_seconds_from(args):
+    return int(getattr(args, "lease_seconds", 0) or LEASE_SECONDS)
 
 
 def now() -> str:
@@ -114,7 +116,8 @@ async def start(args) -> int:
     os.environ.setdefault("JWT_SECRET", "live-session-0123456789abcdef0123456789")
     os.environ.setdefault("LLM_PROVIDER", "llamacpp")
     os.environ["RUNPOD_API_KEY"] = key_or_exit()
-    os.environ["RUNPOD_LEASE_TIMEOUT"] = str(LEASE_SECONDS)
+    lease_seconds = lease_seconds_from(args)
+    os.environ["RUNPOD_LEASE_TIMEOUT"] = str(lease_seconds)
     key = os.environ.get("LLM_API_KEY") or secrets.token_hex(24)
     os.environ["LLM_API_KEY"] = key
 
@@ -124,7 +127,7 @@ async def start(args) -> int:
     from app.config import get_settings
 
     settings = get_settings()
-    settings.runpod_lease_timeout = LEASE_SECONDS
+    settings.runpod_lease_timeout = lease_seconds
     api = RunPodAPI(settings)
     prefs = ComputePreferences(
         max_hourly_price=Decimal("2.19"),
@@ -157,7 +160,7 @@ async def start(args) -> int:
         rate=str(gpu.hourly_rate),
         datacenter=chosen[0],
         volume=chosen[1],
-        lease_seconds=LEASE_SECONDS,
+        lease_seconds=lease_seconds,
     )
     data = {
         "pod_id": pod.id,
@@ -166,7 +169,7 @@ async def start(args) -> int:
         "rate": str(gpu.hourly_rate),
         "datacenter": chosen[0],
         "volume": chosen[1],
-        "lease_seconds": LEASE_SECONDS,
+        "lease_seconds": lease_seconds,
         "base_url": base_url(pod.id),
         "llm_api_key": key,
         "lease_token": lease.session_token(key, NAME),
@@ -288,6 +291,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p_start = sub.add_parser("start")
     p_start.add_argument("--leave-on-exit", action="store_true")
+    p_start.add_argument("--lease-seconds", type=int, default=0)
     sub.add_parser("status")
     sub.add_parser("terminate")
     p_chat = sub.add_parser("chat")

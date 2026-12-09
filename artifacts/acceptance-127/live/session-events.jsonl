@@ -12,3 +12,17 @@
 {"at": "2026-12-09T04:52:36+00:00", "kind": "heartbeat", "beats": 180, "status": 200}
 {"at": "2026-12-09T04:57:59+00:00", "kind": "heartbeat", "beats": 200, "status": 200}
 {"at": "2026-12-09T05:03:22+00:00", "kind": "heartbeat", "beats": 220, "status": 200}
+{"at": "2026-12-09T05:08:45+00:00", "kind": "heartbeat", "beats": 240, "status": 200}
+{"at": "2026-12-09T05:14:11+00:00", "kind": "heartbeat", "beats": 260, "status": 200}
+{"at": "2026-12-09T05:19:37+00:00", "kind": "heartbeat", "beats": 280, "status": 200}
+{"at": "2026-12-09T05:25:02+00:00", "kind": "heartbeat", "beats": 300, "status": 200}
+{"at": "2026-12-09T05:30:24+00:00", "kind": "heartbeat", "beats": 320, "status": 200}
+{"at": "2026-12-09T05:35:50+00:00", "kind": "heartbeat", "beats": 340, "status": 200}
+{"at": "2026-12-09T05:40:58+00:00", "kind": "pod_created", "pod_id": "8ana2ez2c6nr4j", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0", "lease_seconds": 120}
+{"at": "2026-12-09T05:41:17+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": false}
+{"at": "2026-12-09T05:41:50+00:00", "kind": "ready", "startup_heartbeats": 2, "models_status": 200}
+{"at": "2026-12-09T05:46:30+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-09T05:51:55+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-09T05:57:12+00:00", "kind": "pod_created", "pod_id": "szovkudl7pxq4e", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0", "lease_seconds": 120}
+{"at": "2026-12-09T05:57:47+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": false}
+{"at": "2026-12-09T05:58:20+00:00", "kind": "ready", "startup_heartbeats": 2, "models_status": 200}
