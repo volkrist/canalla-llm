@@ -71,6 +71,13 @@ class Settings(BaseSettings):
     # enforced by the runtime inside the Pod, so it survives a sleeping or dead client computer.
     runpod_heartbeat_port: int = Field(default=9001, ge=1024, le=65535)
     runpod_lease_timeout: int = Field(default=900, ge=120, le=86400)
+    # A26: the independent lease controller. The in-Pod lease parks the runtime, but a parked
+    # container is still billed and a provider restart brings it back. When this URL is set the
+    # session announces its one Pod to a controller on infrastructure that outlives this computer,
+    # which terminates the Pod if the refreshes stop. Empty means "not deployed here".
+    lease_controller_url: str = ""
+    lease_controller_token: str = ""
+    lease_controller_ttl_seconds: int = Field(default=300, ge=60, le=3600)
     presence_heartbeat_seconds: int = Field(default=20, ge=10, le=30)
     presence_idle_seconds: int = Field(default=300, ge=30, le=3600)
     presence_offline_seconds: int = Field(default=75, ge=40, le=180)

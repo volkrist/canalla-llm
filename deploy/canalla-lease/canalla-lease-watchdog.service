@@ -1,0 +1,31 @@
+[Unit]
+Description=Canalla LLM independent lease controller (terminates a Pod whose client is gone)
+Documentation=https://github.com/volkrist/canalla-llm
+After=network-online.target
+Wants=network-online.target
+# A26: this unit is the layer that outlives the desktop. It must survive everything.
+
+[Service]
+Type=simple
+User=canalla-lease
+Group=canalla-lease
+EnvironmentFile=/etc/canalla-lease/env
+ExecStart=/usr/bin/python3 /opt/canalla-lease/canalla-lease-watchdog.py --serve --port 8077 --tick-seconds 5
+# The lease registry is a security-relevant record; keep it on a private directory.
+StateDirectory=canalla-lease
+StateDirectoryMode=0700
+LogsDirectory=canalla-lease
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# The controller only needs to write its own state and log directories.
+ReadWritePaths=/var/lib/canalla-lease /var/log/canalla-lease
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -21,6 +21,7 @@ from ..providers import LlamaCppProvider
 from ..security import can_start_compute
 from . import candidates as candidate_policy
 from . import lease
+from . import lease_remote
 from . import storage as storage_layout
 from .models import (
     ComputeControl,
@@ -912,8 +913,21 @@ class RunPodController:
         if pod.status in lease.LIVE_STATUSES:
             token = lease.session_token(self.settings.llm_api_key, row.pod_name or pod.id)
             lease.ensure_heartbeat(pod.id, self.settings.runpod_heartbeat_port, token)
+            # The second, independent layer: a controller that outlives this computer terminates
+            # the Pod when these announcements stop. Parking alone keeps billing.
+            if lease_remote.configured(self.settings):
+                lease_remote.announce(
+                    self.settings,
+                    pod.id,
+                    session_id=str(row.id),
+                    gpu=str(row.gpu_type or ""),
+                    max_hourly=float(row.max_hourly_price or 0),
+                    created_at=str(row.created_at or ""),
+                )
         elif pod.status in {"EXITED", "TERMINATED", "ERROR"}:
             lease.stop_heartbeat(pod.id, self.settings.runpod_heartbeat_port)
+            if lease_remote.configured(self.settings):
+                lease_remote.release(self.settings, pod.id)
 
     def finish_stopped(self, db, row, reason):
         row.status, row.stopped_at, row.stop_reason = "stopped", self.clock(), reason

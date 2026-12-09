@@ -1,0 +1,38 @@
+{
+ "read_at": "2026-12-09T14:30:55+00:00",
+ "controller": "https://gateway.12testers.store/lease",
+ "pod_id": "notarealpod99",
+ "steps": [
+  {
+   "register": 200,
+   "response": {
+    "pod_id": "notarealpod99",
+    "ttl_seconds": 60,
+    "renewed_at": "2026-12-09T14:30:56+00:00"
+   }
+  }
+ ],
+ "after_register": {
+  "pod_id": "notarealpod99",
+  "session_id": "free-proof",
+  "status": "live",
+  "ttl_seconds": 60,
+  "last_seen": "2026-12-09T14:30:56+00:00",
+  "gpu": "none",
+  "created_at": "",
+  "detail": ""
+ },
+ "after_expiry": {
+  "pod_id": "notarealpod99",
+  "session_id": "free-proof",
+  "status": "terminated",
+  "ttl_seconds": 60,
+  "last_seen": "2026-12-09T14:30:56+00:00",
+  "gpu": "none",
+  "created_at": "",
+  "detail": "lease_expired; terminate HTTP 404 {\"detail\":\"pod not found\",\"status\":404,\"title\":\"Not Found\"}\n; verify=HTTP 404/absent"
+ },
+ "elapsed_seconds": 74.3,
+ "verdict": "PASS",
+ "meaning": "A lease nobody refreshed was closed as terminated by the controller through the provider API. The Pod id does not exist, so this proves the control path and the bookkeeping, not the termination of a billing Pod — that is the LIVE half of A26."
+}
