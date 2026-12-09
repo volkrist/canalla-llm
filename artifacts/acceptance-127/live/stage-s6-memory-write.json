@@ -1,0 +1,273 @@
+{
+ "at": "2026-12-09T17:18:20+00:00",
+ "run_id": "298d27cc75bd404f99c2a19b02a5b383",
+ "chat_id": "6120d694-4d6b-47a7-acde-3b34d2dfa2e7",
+ "started_at": "2026-12-09T17:17:34+00:00",
+ "request_id": "05475fe1-b05e-4e5c-8d30-627d44ed579a",
+ "stream_status": 200,
+ "stream_interrupted": null,
+ "elapsed_seconds": 46.1,
+ "prompt": "Запомни навсегда для этого проекта: кодовое имя проекта SIGMA-77, релизный ключ REL-4402, дедлайн 14 марта. Ничего не создавай, просто подтверди, что запомнил.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "chat_id": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "e3684697-2fdc-404c-83cd-e362ab386555",
+    "chat_id": "6120d694-4d6b-47a7-acde-3b34d2dfa2e7",
+    "role": "user",
+    "content": "Запомни навсегда для этого проекта: кодовое имя проекта SIGMA-77, релизный ключ REL-4402, дедлайн 14 марта. Ничего не создавай, просто подтверди, что запомнил.",
+    "created_at": "2026-12-09T17:17:34.140393Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "05475fe1-b05e-4e5c-8d30-627d44ed579a",
+    "chat_id": "6120d694-4d6b-47a7-acde-3b34d2dfa2e7",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-09T17:17:34.334144Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-09T17:17:34.334144Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "e3684697-2fdc-404c-83cd-e362ab386555"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "За"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "пом"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "нил"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "."
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "К"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "од"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ов"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ое"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "имя"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "проекта"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "SIG"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "MA"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Р"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ели"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "зный"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ключ"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "REL"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "0"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Д"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ед"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "лайн"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "марта"
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "05475fe1-b05e-4e5c-8d30-627d44ed579a"
+  }
+ ],
+ "assistant_content": "Запомнил.\nКодовое имя проекта: SIGMA-77\nРелизный ключ: REL-4402\nДедлайн: 14 марта",
+ "stream_text_tail": "event: meta\ndata: {\"user\": {\"id\": \"e3684697-2fdc-404c-83cd-e362ab386555\", \"chat_id\": \"6120d694-4d6b-47a7-acde-3b34d2dfa2e7\", \"role\": \"user\", \"content\": \"Запомни навсегда для этого проекта: кодовое имя проекта SIGMA-77, релизный ключ REL-4402, дедлайн 14 марта. Ничего не создавай, просто подтверди, что запомнил.\", \"created_at\": \"2026-12-09T17:17:34.140393Z\", \"status\": \"complete\", \"edited_at\": null, \"generation_started_at\": null, \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"assistant\": {\"id\": \"05475fe1-b05e-4e5c-8d30-627d44ed579a\", \"chat_id\": \"6120d694-4d6b-47a7-acde-3b34d2dfa2e7\", \"role\": \"assistant\", \"content\": \"\", \"created_at\": \"2026-12-09T17:17:34.334144Z\", \"status\": \"generating\", \"edited_at\": null, \"generation_started_at\": \"2026-12-09T17:17:34.334144Z\", \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"replace_after_id\": \"e3684697-2fdc-404c-83cd-e362ab386555\"}\nevent: delta\ndata: {\"content\": \"За\"}\nevent: delta\ndata: {\"content\": \"пом\"}\nevent: delta\ndata: {\"content\": \"нил\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: delta\ndata: {\"content\": \"К\"}\nevent: delta\ndata: {\"content\": \"од\"}\nevent: delta\ndata: {\"content\": \"ов\"}\nevent: delta\ndata: {\"content\": \"ое\"}\nevent: delta\ndata: {\"content\": \"имя\"}\nevent: delta\ndata: {\"content\": \"проекта\"}\nevent: delta\ndata: {\"content\": \":\"}\nevent: delta\ndata: {\"content\": \"SIG\"}\nevent: delta\ndata: {\"content\": \"MA\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"7\"}\nevent: delta\ndata: {\"content\": \"7\"}\nevent: delta\ndata: {\"content\": \"Р\"}\nevent: delta\ndata: {\"content\": \"ели\"}\nevent: delta\ndata: {\"content\": \"зный\"}\nevent: delta\ndata: {\"content\": \"ключ\"}\nevent: delta\ndata: {\"content\": \":\"}\nevent: delta\ndata: {\"content\": \"REL\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"0\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \"Д\"}\nevent: delta\ndata: {\"content\": \"ед\"}\nevent: delta\ndata: {\"content\": \"лайн\"}\nevent: delta\ndata: {\"content\": \":\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"марта\"}\nevent: done\ndata: {\"message_id\": \"05475fe1-b05e-4e5c-8d30-627d44ed579a\"}\n"
+}

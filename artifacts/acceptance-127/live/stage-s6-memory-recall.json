@@ -1,0 +1,141 @@
+{
+ "at": "2026-12-09T17:19:10+00:00",
+ "run_id": "aa78a17555ea4faab234ace00e217a35",
+ "chat_id": "ffee5243-64d0-4157-8edc-3bd72cf3372d",
+ "started_at": "2026-12-09T17:18:27+00:00",
+ "request_id": "a1e0abba-8976-4f9d-8721-1cc7349cf4d0",
+ "stream_status": 200,
+ "stream_interrupted": null,
+ "elapsed_seconds": 43.6,
+ "prompt": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой, без инструментов.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "chat_id": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "ef34c2ff-bc1b-4caf-a377-e504b0ef16bd",
+    "chat_id": "ffee5243-64d0-4157-8edc-3bd72cf3372d",
+    "role": "user",
+    "content": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой, без инструментов.",
+    "created_at": "2026-12-09T17:18:27.304404Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "a1e0abba-8976-4f9d-8721-1cc7349cf4d0",
+    "chat_id": "ffee5243-64d0-4157-8edc-3bd72cf3372d",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-09T17:18:27.524431Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-09T17:18:27.524431Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "ef34c2ff-bc1b-4caf-a377-e504b0ef16bd"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Пр"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ое"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "кт"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "sentinel"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ","
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "рели"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "зный"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ключ"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "не"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "указан"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "."
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "a1e0abba-8976-4f9d-8721-1cc7349cf4d0"
+  }
+ ],
+ "assistant_content": "Проект: sentinel, релизный ключ не указан.",
+ "stream_text_tail": "event: meta\ndata: {\"user\": {\"id\": \"ef34c2ff-bc1b-4caf-a377-e504b0ef16bd\", \"chat_id\": \"ffee5243-64d0-4157-8edc-3bd72cf3372d\", \"role\": \"user\", \"content\": \"Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой, без инструментов.\", \"created_at\": \"2026-12-09T17:18:27.304404Z\", \"status\": \"complete\", \"edited_at\": null, \"generation_started_at\": null, \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"assistant\": {\"id\": \"a1e0abba-8976-4f9d-8721-1cc7349cf4d0\", \"chat_id\": \"ffee5243-64d0-4157-8edc-3bd72cf3372d\", \"role\": \"assistant\", \"content\": \"\", \"created_at\": \"2026-12-09T17:18:27.524431Z\", \"status\": \"generating\", \"edited_at\": null, \"generation_started_at\": \"2026-12-09T17:18:27.524431Z\", \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"replace_after_id\": \"ef34c2ff-bc1b-4caf-a377-e504b0ef16bd\"}\nevent: delta\ndata: {\"content\": \"Пр\"}\nevent: delta\ndata: {\"content\": \"ое\"}\nevent: delta\ndata: {\"content\": \"кт\"}\nevent: delta\ndata: {\"content\": \":\"}\nevent: delta\ndata: {\"content\": \"sentinel\"}\nevent: delta\ndata: {\"content\": \",\"}\nevent: delta\ndata: {\"content\": \"рели\"}\nevent: delta\ndata: {\"content\": \"зный\"}\nevent: delta\ndata: {\"content\": \"ключ\"}\nevent: delta\ndata: {\"content\": \"не\"}\nevent: delta\ndata: {\"content\": \"указан\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: done\ndata: {\"message_id\": \"a1e0abba-8976-4f9d-8721-1cc7349cf4d0\"}\n"
+}

@@ -1,39 +1,66 @@
 {
  "attempts": [
   {
-   "at": "2026-12-09T15:32:25+00:00",
+   "at": "2026-12-09T16:48:49+00:00",
    "exit": 2,
-   "seconds": 6.8,
+   "seconds": 3.6,
    "tail": [
-    "{\"at\": \"2026-12-09T15:32:25+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
-    "{\"at\": \"2026-12-09T15:32:25+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
+    "{\"at\": \"2026-12-09T16:48:49+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
+    "{\"at\": \"2026-12-09T16:48:49+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
    ]
   },
   {
-   "at": "2026-12-09T15:32:59+00:00",
+   "at": "2026-12-09T16:49:12+00:00",
    "exit": 2,
-   "seconds": 8.6,
+   "seconds": 3.2,
    "tail": [
-    "{\"at\": \"2026-12-09T15:32:59+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
-    "{\"at\": \"2026-12-09T15:32:59+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
+    "{\"at\": \"2026-12-09T16:49:12+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
+    "{\"at\": \"2026-12-09T16:49:12+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
    ]
   },
   {
-   "at": "2026-12-09T15:33:34+00:00",
+   "at": "2026-12-09T16:49:35+00:00",
    "exit": 2,
-   "seconds": 10.2,
+   "seconds": 3.0,
    "tail": [
-    "{\"at\": \"2026-12-09T15:33:34+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
-    "{\"at\": \"2026-12-09T15:33:34+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
+    "{\"at\": \"2026-12-09T16:49:35+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
+    "{\"at\": \"2026-12-09T16:49:35+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
    ]
   },
   {
-   "at": "2026-12-09T15:47:17+00:00",
-   "exit": 3221225786,
-   "seconds": 797.9,
+   "at": "2026-12-09T16:49:58+00:00",
+   "exit": 2,
+   "seconds": 3.2,
    "tail": [
-    "{\"at\": \"2026-12-09T15:39:46+00:00\", \"kind\": \"heartbeat\", \"beats\": 20, \"status\": 200}",
-    "{\"at\": \"2026-12-09T15:45:11+00:00\", \"kind\": \"heartbeat\", \"beats\": 40, \"status\": 200}"
+    "{\"at\": \"2026-12-09T16:49:58+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
+    "{\"at\": \"2026-12-09T16:49:58+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
+   ]
+  },
+  {
+   "at": "2026-12-09T16:50:21+00:00",
+   "exit": 2,
+   "seconds": 3.2,
+   "tail": [
+    "{\"at\": \"2026-12-09T16:50:21+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
+    "{\"at\": \"2026-12-09T16:50:21+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
+   ]
+  },
+  {
+   "at": "2026-12-09T16:50:45+00:00",
+   "exit": 2,
+   "seconds": 3.3,
+   "tail": [
+    "{\"at\": \"2026-12-09T16:50:44+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
+    "{\"at\": \"2026-12-09T16:50:44+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
+   ]
+  },
+  {
+   "at": "2026-12-09T16:51:08+00:00",
+   "exit": 2,
+   "seconds": 3.8,
+   "tail": [
+    "{\"at\": \"2026-12-09T16:51:08+00:00\", \"kind\": \"allocation\", \"candidates\": [], \"chosen\": null, \"rule\": \"cheapest compatible offer across every placement\"}",
+    "{\"at\": \"2026-12-09T16:51:08+00:00\", \"kind\": \"capacity_unavailable\", \"placements\": [[\"US-TX-3\", \"uwgeaie5b0\"], [\"US-MO-1\", \"y92bt25ru8\"]]}"
    ]
   }
  ]

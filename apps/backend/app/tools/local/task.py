@@ -347,9 +347,7 @@ class LocalTaskController:
         context.task_title = row.title
         from .scope import build_scope
 
-        scope = build_scope(
-            prompt, roots, row.id, access_mode=access_mode, allowed_paths=allowed_paths
-        )
+        scope = build_scope(prompt, roots, row.id, access_mode=access_mode, allowed_paths=allowed_paths)
         context.task_scope = scope
         facts = dict(row.facts or {})
         facts["scope"] = {
@@ -1745,6 +1743,17 @@ class LocalTaskController:
         active = (row.verification or {}).get("security") or {}
         if active.get("open"):
             missing.append("security_findings_open")
+        # 1.2.12: a file the request explicitly asked to create has to exist. A real task named
+        # `index.md` and `totals.json`, then completed after three read-only calls: the answer
+        # quoted the instructions back and the review had nothing to contradict it.
+        from .deliverables import missing_deliverables
+
+        absent = missing_deliverables(
+            row.original_user_request or "",
+            str((facts.get("scope") or {}).get("primary_root") or ""),
+        )
+        if absent:
+            missing.append("artifact_missing:" + ",".join(absent))
         report = {
             "files": [
                 item

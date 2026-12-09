@@ -130,6 +130,7 @@ def _verified_lines(facts: dict, limit: int = 6) -> list[str]:
 FAILURE_LABELS = {
     "verification_required": "не подтверждена проверка изменений (verification_required)",
     "tests_not_verified": "тесты не подтвердили изменение (tests_not_verified)",
+    "artifact_missing": "запрошенный файл не создан (artifact_missing)",
     "no_effective_change": "изменения не были внесены (no_effective_change)",
     "git_not_reviewed": "не проверен git diff (git_not_reviewed)",
     "sources_missing": "не подтверждены источники (sources_missing)",
@@ -178,7 +179,7 @@ def failure_summary(facts: dict, code: str | None, *, missing_answer: bool = Fal
     The verified actions are real and worth keeping, but nothing here claims success, and the
     task is not described as continuing on its own: a FAILED task waits for the user.
     """
-    detail = FAILURE_LABELS.get(code or "") or (code or "причина не указана")
+    detail = FAILURE_LABELS.get((code or "").split(":", 1)[0]) or (code or "причина не указана")
     head = f"Задача завершилась с ошибкой: {detail}."
     if missing_answer:
         head += " Итоговый текст модели не сохранён: вместо ответа она вызвала инструмент."

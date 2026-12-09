@@ -26,11 +26,15 @@ import json
 import re
 
 OPEN = re.compile(r"<tool_call>\s*<function\s*=\s*([A-Za-z_][A-Za-z0-9_.-]*)\s*>", re.S)
-OPEN_ATTR = re.compile(r"<tool_call>\s*<function\s+name\s*=\s*\"([A-Za-z_][A-Za-z0-9_.-]*)\"\s*>", re.S)
+# The served model also emits the function block with no opening `<tool_call>` at all — observed
+# live as `…<function=Bash><parameter=command>find / -type d …`. Only a block that closes and
+# carries at least one parameter is a call; everything else stays text.
+BARE = re.compile(r"<function\s*=\s*([A-Za-z_][A-Za-z0-9_.-]*)\s*>(.*?)</function\s*>", re.S)
 PARAM = re.compile(r"<parameter\s*=\s*([A-Za-z_][A-Za-z0-9_.-]*)\s*>(.*?)</parameter>", re.S)
 CLOSE_BLOCK = "</tool_call>"
-CLOSE_FUNC = "</function>"
-_THINK = re.compile(r"<think\b[^>]*>.*?</think\s*>", re.S)
+_THINK = re.compile(r"<think\b[^>]*>.*?</think[^>]*>", re.S)
+# The server sometimes writes the name as an attribute; one shape reaches the scanner.
+_ATTR_FUNC = re.compile(r'<function\s+name\s*=\s*"([A-Za-z_][A-Za-z0-9_.-]*)"\s*>')
 
 
 def _call_id(name: str, index: int, payload: str) -> str:
@@ -55,37 +59,31 @@ def _coerce(value: str):
 def parse_native_tool_calls(content: str) -> list[dict] | None:
     """Every complete native call in ``content``, as OpenAI tool calls. ``None`` when there are none.
 
-    An incomplete block (a truncated response) yields ``None`` for the whole string: executing the
-    calls that happen to be complete while dropping one the model meant to send is worse than
+    Two shapes are accepted, because both were observed on the same model: the documented
+    ``<tool_call><function=…>`` block and the bare ``<function=…>…</function>`` block the model
+    emits without the wrapper. An incomplete block (a truncated response) yields ``None``: executing
+    the calls that happen to be complete while dropping one the model meant to send is worse than
     asking again with a smaller payload.
     """
-    if not content or "<tool_call>" not in content:
+    if not content or "<function" not in content:
         return None
-    text = _THINK.sub("", content)
+    # The server sometimes writes the name as an attribute; one shape reaches the scanner.
+    text = _ATTR_FUNC.sub(lambda match: "<function=" + match.group(1) + ">", _THINK.sub("", content))
     calls: list[dict] = []
     index = 0
-    position = 0
-    while True:
-        match = OPEN.search(text, position) or OPEN_ATTR.search(text, position)
-        if not match:
-            break
+    consumed = 0
+    for match in BARE.finditer(text):
         name = match.group(1)
-        body_start = match.end()
-        body_end = text.find(CLOSE_BLOCK, body_start)
-        if body_end == -1:
-            return None
-        func_end = text.find(CLOSE_FUNC, body_start)
-        if func_end == -1 or func_end > body_end:
-            return None
-        body = text[body_start:func_end]
+        body = match.group(2)
         arguments: dict[str, object] = {}
         for param in PARAM.finditer(body):
             key, raw = param.group(1), param.group(2)
             if key in arguments:
                 return None
             arguments[key] = _coerce(raw)
-        if not arguments and body.strip():
-            return None
+        # A function block with no parameters is markup in prose, not a call.
+        if not arguments:
+            continue
         payload = json.dumps(arguments, ensure_ascii=False, sort_keys=True)
         calls.append(
             {
@@ -96,12 +94,20 @@ def parse_native_tool_calls(content: str) -> list[dict] | None:
             }
         )
         index += 1
-        position = body_end + len(CLOSE_BLOCK)
+        consumed += 1
+    # An opening tag whose block never closes is a truncated call, not a call-free answer.
+    if "<function" in text and text.count("<function") > consumed:
+        truncated = re.search(r"<function\s*=?\s*[A-Za-z_][A-Za-z0-9_.-]*\s*>", text)
+        if truncated and "</function" not in text[truncated.start():]:
+            return None
     return calls or None
 
 
 def strip_native_tool_calls(content: str) -> str:
     """The answer with the markup removed, for the turn that consumed those calls as tools."""
-    if not content or "<tool_call>" not in content:
+    if not content or "<function" not in content:
         return content
-    return re.sub(r"<tool_call>.*?</tool_call>", "", content, flags=re.S).strip()
+    cleaned = re.sub(r"<tool_call>\s*<function\s*=.*?</tool_call>", "", content, flags=re.S)
+    cleaned = BARE.sub("", cleaned)
+    tail = cleaned.split("</tool_call>")[0] if "</tool_call>" in cleaned else cleaned
+    return re.sub(r"</tool_call>", "", tail).strip()

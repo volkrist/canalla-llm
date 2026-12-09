@@ -146,3 +146,24 @@ def test_the_provider_returns_them_as_tool_calls_not_as_an_answer():
     assert _json.loads(call["function"]["arguments"]) == {"path": "/app/calc"}
     assert "<tool_call>" not in (decision.get("content") or "")
     assert decision["_provenance"]["live"] is True
+
+
+def test_the_bare_form_without_the_wrapper_is_the_shape_the_live_model_really_used():
+    """Captured from a real coding turn: no opening tag, parameters, closing function tag."""
+    live = (
+        "I'll start by exploring the working directory to find the `calc` project and the test file."
+        '<function=Bash><parameter=command>find / -type d -name "calc" 2>/dev/null | head -20</parameter>'
+        "<parameter=description>Find calc directory</parameter></function></tool_call>"
+    )
+    calls = parse_native_tool_calls(live)
+    assert calls and len(calls) == 1
+    assert calls[0]["function"]["name"] == "Bash"
+    arguments = json.loads(calls[0]["function"]["arguments"])
+    assert arguments["command"].startswith("find / -type d")
+    assert arguments["description"] == "Find calc directory"
+    stripped = strip_native_tool_calls(live)
+    assert "<function" not in stripped and "exploring the working directory" in stripped
+
+
+def test_a_bare_truncated_block_is_still_not_executed():
+    assert parse_native_tool_calls('<function=Bash><parameter=command>ls -la') is None

@@ -68,3 +68,27 @@
 {"at": "2026-12-09T15:39:46+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
 {"at": "2026-12-09T15:45:11+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
 {"at": "2026-12-09T16:12:23+00:00", "kind": "terminated_by_operator", "pod_id": "mavemkdgle9j5h", "before": ["mavemkdgle9j5h"], "after": []}
+{"at": "2026-12-09T16:48:49+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:48:49+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T16:49:12+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:49:12+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T16:49:35+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:49:35+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T16:49:58+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:49:58+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T16:50:21+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:50:21+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T16:50:44+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:50:44+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T16:51:08+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:51:08+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-09T16:51:32+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-09T16:51:34+00:00", "kind": "pod_created", "pod_id": "v5aoqupysvu82k", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 1800}
+{"at": "2026-12-09T16:51:53+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_404"}
+{"at": "2026-12-09T16:53:33+00:00", "kind": "ready", "startup_heartbeats": 6, "models_status": 200}
+{"at": "2026-12-09T16:57:04+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-09T17:02:29+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-09T17:07:50+00:00", "kind": "heartbeat", "beats": 60, "status": 200}
+{"at": "2026-12-09T17:13:15+00:00", "kind": "heartbeat", "beats": 80, "status": 200}
+{"at": "2026-12-09T17:18:39+00:00", "kind": "heartbeat", "beats": 100, "status": 200}
+{"at": "2026-12-09T17:19:36+00:00", "kind": "terminated_by_operator", "pod_id": "v5aoqupysvu82k", "before": ["v5aoqupysvu82k"], "after": []}

@@ -1,10 +1,10 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-09T11:01:34+00:00",
+ "updated_at": "2026-12-09T16:52:56+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "49eee2414274d06dc72896d472c9b83ff1e14d39",
- "current_product_commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e",
+ "current_repository_head": "8cdf3f1e61870d3cf2ac030e791069248389aaa8",
+ "current_product_commit": "138a1f34eb8985480f912fed2b4e7602f0dd0362",
  "installed_version": "1.2.11",
  "installed_build_identity": {
   "version": "1.2.11",
@@ -14,25 +14,18 @@
   "rollout_verdict": "UPGRADED",
   "verified_at": "2026-12-09T10:26:00+00:00"
  },
- "candidate_version": "1.2.11",
+ "candidate_version": "1.2.12",
  "candidate_build_identity": {
-  "version": "1.2.11",
-  "product_commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e",
-  "installer_sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
-  "installer_bytes": 95069280,
-  "compiled_desktop_sha256": "b04d0acf69a2b6f5c7cae69b1207b753cf756f3035aa53d02d33506c93e32e35",
-  "expected_installed_desktop_sha256": "0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533",
-  "packaged_sidecar_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
-  "bundler_substitutions": [
-   {
-    "offset": 5540218,
-    "before_hex": "554e4b",
-    "after_hex": "4e5353",
-    "meaning": "__TAURI_BUNDLE_TYPE_VAR_UNK -> __TAURI_BUNDLE_TYPE_VAR_NSS"
-   }
-  ],
+  "version": "1.2.12",
+  "product_commit": "138a1f34eb8985480f912fed2b4e7602f0dd0362",
+  "installer_sha256": "18126bb302d86472a067141e9ffa50d638b2f7e34dfd8b60d1134825ae1e4138",
+  "installer_bytes": 95581804,
+  "compiled_desktop_sha256": "07ffa067eeda3c4fd48cd3014c87b457fb04edabef3cedb7e4799ce0d8950def",
+  "expected_installed_desktop_sha256": null,
+  "packaged_sidecar_sha256": "a7b950a227b465984a9d5669b953ae9bd3450a0f56bcd7178bd260d13ec27700",
+  "bundler_substitutions": [],
   "alembic_head": "0019",
-  "tag": "v1.2.11"
+  "tag": "v1.2.12"
  },
  "build_identities": {
   "INSTALLED_BUILD": {
@@ -44,22 +37,22 @@
    "verified_at": "2026-12-09T10:26:00+00:00"
   },
   "SOURCE_HEAD": {
-   "commit": "49eee2414274d06dc72896d472c9b83ff1e14d39",
-   "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
-   "source_files": 172,
+   "commit": "8cdf3f1e61870d3cf2ac030e791069248389aaa8",
+   "source_digest": "94c568dbc80782c1621b5774c50056dcc7fc0554d4a67de7720b606da791a1cc",
+   "source_files": 174,
    "packaged": false
   },
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": {
-   "version": "1.2.11",
-   "product_commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e",
-   "installer_sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
-   "tag": "v1.2.11"
+   "version": "1.2.12",
+   "product_commit": "138a1f34eb8985480f912fed2b4e7602f0dd0362",
+   "installer_sha256": "18126bb302d86472a067141e9ffa50d638b2f7e34dfd8b60d1134825ae1e4138",
+   "tag": "v1.2.12"
   },
   "PUBLISHED_RELEASE": {
-   "tag": "v1.2.11",
-   "assets_complete": true,
-   "source": "artifacts\\acceptance-127\\live\\publication-1.2.11.json"
+   "tag": null,
+   "assets_complete": false,
+   "source": null
   }
  },
  "historical_release": {
@@ -292,8 +285,8 @@
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-09T10:45:21+00:00",
-  "balance_usd": "0.402960148",
+  "read_at": "2026-12-09T16:46:42+00:00",
+  "balance_usd": "7.4591249871",
   "pods_active": 0,
   "volumes": [
    {
@@ -331,54 +324,11 @@
   "verdict": "UPGRADED"
  },
  "publication_status": {
-  "source": "artifacts\\acceptance-127\\live\\publication-1.2.11.json",
-  "steps": {
-   "SOURCE_PUSHED": {
-    "ok": true,
-    "detail": "e37bc9840f4b9bf95be369535f16386bd2d96709"
-   },
-   "TAG_PUBLISHED": {
-    "ok": true,
-    "detail": "v1.2.11"
-   },
-   "GITHUB_RELEASE_CREATED": {
-    "ok": true,
-    "detail": "https://github.com/volkrist/canalla-llm/releases/tag/v1.2.11"
-   },
-   "INSTALLER_ASSET_PUBLISHED": {
-    "ok": true,
-    "detail": {
-     "size": 95069280,
-     "digest": "sha256:8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
-     "stored_name": "Canalla.LLM_1.2.11_x64-setup.exe",
-     "note": "GitHub stores a space as a dot; the signed trusted comment keeps the original name"
-    }
-   },
-   "SIGNATURE_ASSET_PUBLISHED": {
-    "ok": true,
-    "detail": 424
-   },
-   "DOWNLOAD_VERIFIED": {
-    "ok": true,
-    "detail": {
-     "sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
-     "signature_sha256": "830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359",
-     "bytes_match_published": true
-    }
-   },
-   "TAMPERED_ARTIFACT_REJECTED": {
-    "ok": true,
-    "detail": "one flipped byte -> artifact.signature_verifies FAIL"
-   },
-   "UPDATER_FEED_PUBLISHED": {
-    "ok": false,
-    "status": "EXTERNAL_ACCESS_BLOCKED",
-    "detail": "gateway /updates/latest 204, /downloads/ 403 (probe 2026-12-09T10:29Z)"
-   }
-  },
-  "assets_complete": true,
-  "tag_exists": true,
-  "note": null
+  "source": null,
+  "steps": {},
+  "assets_complete": false,
+  "tag_exists": false,
+  "note": "no GitHub Release/asset verification artifact exists; a tag is not a publication"
  },
  "updater_status": {
   "feed": "EXTERNAL_ACCESS_BLOCKED",
@@ -410,13 +360,13 @@
  ],
  "current_phase": "FINAL_COMPLETION",
  "pending_source_changes": {
-  "source_ahead_of_installed": false,
+  "source_ahead_of_installed": true,
   "files": [],
-  "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
+  "source_digest": "94c568dbc80782c1621b5774c50056dcc7fc0554d4a67de7720b606da791a1cc",
   "installed_source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
   "shipping_version": null,
-  "next_version": null,
-  "why": null
+  "next_version": "a new patch release (requires an explicit version bump)",
+  "why": "The source digest differs from the digest the installed build reports. A packaged change is not in the installed binary until the next patch is built, installed and re-verified; a commit or a test run does not ship it."
  },
  "next_execution_step": "Close or type the open criteria: A02, A03, A06, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A19, A20, A21, A23, A24, A25, A26, A28, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"

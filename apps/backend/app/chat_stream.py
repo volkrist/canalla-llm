@@ -114,6 +114,20 @@ async def stream_response(
                 target.content, target.edited_at = content, now()
         chat.updated_at = now()
         db.flush()
+        # An explicit "remember this" instruction is stored before the answer is generated, so the
+        # fact survives even if the turn fails. Recall already existed; nothing ever wrote.
+        try:
+            from .memory_capture import capture as capture_memory
+
+            capture_memory(
+                db,
+                user_id=user.id,
+                chat_id=chat.id,
+                message_id=user_message.id,
+                text=user_message.content or "",
+            )
+        except Exception:  # noqa: BLE001 - a memory write must never break a chat turn
+            logger.warning("memory_capture_failed", exc_info=True)
         context = ContextBuilder().build(db, user, chat, user_message, track=True)
         history = context["messages"]
         assistant = Message(

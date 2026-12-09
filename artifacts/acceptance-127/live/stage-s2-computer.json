@@ -37,6 +37,19 @@
  },
  "artifact_expected": "C:/Users/Volkr/Documents/canalla-gui-7C31.txt",
  "artifact_found": false,
- "meaning": "The model really drove Native Windows Computer Use: 44 window_inspect and 13 window_act calls on a live Notepad window. It did not complete the save dialog, so no file was produced. Real tools, incomplete outcome.",
- "note": "The acceptance driver itself was killed by its own timeout while the task kept running; this record is read from the product's own task journal."
+ "meaning": "The model really drove Native Windows Computer Use: 44 window_inspect, 13 window_act on a live Notepad window, and it did reach a save flow — the window it focused was titled after a file it chose itself (canalla-native-1796736945.txt), not the name it was asked to use. It then searched for the requested name, did not find it, and the driver's own timeout interrupted the task. Real tools, a real window, a wrong filename, and no artifact: PARTIAL.",
+ "note": "The acceptance driver itself was killed by its own timeout while the task kept running; this record is read from the product's own task journal.",
+ "observed": {
+  "window_title_seen": "canalla-native-1796736945.txt — Блокнот",
+  "window_act_focus_completed": true,
+  "requested_file": "C:/Users/Volkr/Documents/canalla-gui-7C31.txt",
+  "requested_file_exists": false,
+  "any_canalla_txt_in_profile": false,
+  "tool_runs": 104,
+  "tool_errors": {
+   "backend_interrupted": 4,
+   "read_failed": 3,
+   "provider_unavailable": 1
+  }
+ }
 }
