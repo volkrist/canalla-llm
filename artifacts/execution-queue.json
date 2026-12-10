@@ -521,7 +521,7 @@
    "requirement": "After an explicit category grant, ordinary actions in that area do not ask again.",
    "engineering_goal": "Categories persist across messages, chats, Desktop/backend restarts, Resume and revoke.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
    "verification_status": "NOT_VERIFIED",
    "resources": [
@@ -530,10 +530,9 @@
    "blocking_reason": null,
    "evidence": [
     "artifacts/acceptance-127/live/permissions-task-e2e.json",
-    "apps/backend/tests/test_127_permissions.py",
-    "apps/backend/tests/test_127_unlimited_limits.py",
-    "artifacts/acceptance-127/live/permissions-task-e2e.json",
-    "artifacts/acceptance-127/live/preflight-permissions.json"
+    "artifacts/acceptance-127/live/a19-permission-restart.json",
+    "artifacts/acceptance-127/live/a19_permission_restart.py",
+    "apps/backend/tests/test_127_permissions.py"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
@@ -748,6 +747,8 @@
    ],
    "blocking_reason": null,
    "evidence": [
+    "artifacts/acceptance-127/live/a27-data-integrity.json",
+    "artifacts/acceptance-127/live/a27_data_integrity.py",
     "artifacts/acceptance-127/live/backup-migration-evidence.json",
     "artifacts/acceptance-127/install-1.2.11/install-result.json"
    ],

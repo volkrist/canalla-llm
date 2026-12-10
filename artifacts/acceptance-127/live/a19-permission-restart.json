@@ -1,0 +1,67 @@
+{
+ "at": "2026-12-10T12:36:02+00:00",
+ "method": "packaged 1.2.12 sidecar over an isolated data root",
+ "steps": [
+  {
+   "step": "start",
+   "started": true,
+   "version": "1.2.12"
+  },
+  {
+   "step": "account",
+   "register": 201,
+   "chat": 201,
+   "user_id": "33c15821-b2d3-4b43-aad5-f726e9a81915",
+   "chat_id": "44b1f87b-bf9e-4dd4-a33c-e56ca6c25a51"
+  },
+  {
+   "step": "after_seed",
+   "status": 200,
+   "rule_visible": true,
+   "rule": {
+    "id": "90d80255-4106-4450-819f-c973bcc51e02",
+    "tool_name": "write_file",
+    "workspace": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a19-0d6gnk78\\workspace",
+    "capability": "local_fs",
+    "kind": "tool",
+    "constraints": {},
+    "created_at": "2026-12-10T12:36:44+00:00",
+    "last_used_at": null,
+    "uses": 0,
+    "revoked": false
+   }
+  },
+  {
+   "step": "restart_and_revoke",
+   "restarted": true,
+   "version": "1.2.12",
+   "rule_visible_after_restart": true,
+   "delete_status": 200,
+   "delete_body": {
+    "revoked": true
+   },
+   "rule_revoked": true
+  },
+  {
+   "step": "second_restart",
+   "started": true,
+   "rule_revoked_after_second_restart": true
+  }
+ ],
+ "payload": {
+  "installer": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.12_x64-setup.exe",
+  "returncode": 0,
+  "sidecar": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a19-0d6gnk78\\app\\sidecar\\alex-backend\\alex-backend.exe",
+  "sidecar_bytes": 24252135
+ },
+ "checks": {
+  "sidecar_is_1_2_12": true,
+  "rule_created_and_visible": true,
+  "rule_survives_restart": true,
+  "revoke_accepted": true,
+  "revoked_rule_stays_revoked": true,
+  "revocation_survives_restart": true
+ },
+ "finished_at": "2026-12-10T12:37:10+00:00",
+ "verdict": "PASS"
+}

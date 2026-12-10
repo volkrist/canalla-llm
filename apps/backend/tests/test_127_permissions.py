@@ -92,6 +92,87 @@ def scope(client, auth):
 # --------------------------------------------------------------------------- rule semantics
 
 
+def test_a_saved_rule_survives_a_new_session(scope):
+    """The rule is a row, not process memory: a backend restart must not re-ask."""
+    _, context, _, user_id = scope
+    with SessionLocal() as db:
+        remember(
+            db,
+            user_id=user_id,
+            workspace=WORKSPACE,
+            tool_name="write_file",
+            capability="local_fs",
+            constraints={},
+        )
+        db.commit()
+    # Simulate the restart: a new session, no identity map, and the row read fresh.
+    with SessionLocal() as db:
+        db.expire_all()
+        rule = active_rule(db, user_id=user_id, workspace=WORKSPACE, tool_name="write_file")
+        assert rule is not None and rule.tool_name == "write_file"
+        definition = ToolDefinition(
+            "write_file",
+            "write",
+            SensitiveArgs,
+            "local_fs",
+            RiskLevel.NORMAL_CHANGE,
+            "free",
+            10,
+            "fake",
+        )
+        assert rule_allows(rule, definition, WORKSPACE)
+
+
+def test_revoking_a_rule_is_visible_after_a_reload(scope):
+    _, context, _, user_id = scope
+    with SessionLocal() as db:
+        rule = remember(
+            db,
+            user_id=user_id,
+            workspace=WORKSPACE,
+            tool_name="write_file",
+            capability="local_fs",
+            constraints={},
+        )
+        db.commit()
+        revoke(db, user_id=user_id, rule_id=rule.id)
+        db.commit()
+    with SessionLocal() as db:
+        db.expire_all()
+        assert active_rule(db, user_id=user_id, workspace=WORKSPACE, tool_name="write_file") is None
+
+
+def test_access_modes_are_three_different_scopes():
+    """workspace, selected and all_user_files are not synonyms, and none bypasses risk."""
+    from app.tools.policy import inside_trusted_scope
+
+    class Args(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        path: str
+
+    definition = ToolDefinition(
+        "test_file", "file", Args, "local_fs", RiskLevel.NORMAL_CHANGE, "free", 10, "fake"
+    )
+    outside = "C:/Users/someone/Documents/report.txt"
+    selected_path = "C:/Users/someone/Projects/alpha"
+    args = SimpleNamespace(path=outside)
+    assert inside_trusted_scope(definition, args, [WORKSPACE], "workspace") is False
+    assert (
+        inside_trusted_scope(definition, args, [WORKSPACE], "selected", [selected_path]) is False
+    )
+    inside_selected = SimpleNamespace(path=selected_path + "/notes.txt")
+    assert (
+        inside_trusted_scope(definition, inside_selected, [WORKSPACE], "selected", [selected_path])
+        is True
+    )
+    assert inside_trusted_scope(definition, args, [WORKSPACE], "all_user_files") is True
+    # A SENSITIVE action is outside every trusted scope, including the widest one.
+    sensitive = ToolDefinition(
+        "test_delete", "delete", Args, "local_fs", RiskLevel.SENSITIVE, "free", 10, "fake"
+    )
+    assert inside_trusted_scope(sensitive, args, [WORKSPACE], "all_user_files") is False
+
+
 def test_a_rule_is_bound_to_one_workspace_one_tool(scope):
     _headers, context, _client, user_id = scope
     with SessionLocal() as db:

@@ -1,0 +1,136 @@
+{
+ "criterion": "A27 user data preserved by content",
+ "at": "2026-12-10T12:34:03+00:00",
+ "live_root": "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM",
+ "reference_backup": {
+  "path": "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM\\backups\\20261209T102435Z-manual",
+  "id": "20261209T102435Z-manual",
+  "app_version": "1.2.11",
+  "schema_revision": "0019",
+  "created_at": "2026-12-09T10:24:35.535200+00:00",
+  "kind": "manual"
+ },
+ "checks": {
+  "tables": {
+   "users": {
+    "before": 2,
+    "after": 2,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": [
+     "updated_at",
+     "use_memory",
+     "relevant_memory",
+     "max_memories",
+     "is_owner"
+    ]
+   },
+   "projects": {
+    "before": 1,
+    "after": 1,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": [
+     "updated_at"
+    ]
+   },
+   "chats": {
+    "before": 56,
+    "after": 56,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": [
+     "updated_at",
+     "pinned"
+    ]
+   },
+   "messages": {
+    "before": 135,
+    "after": 135,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": [
+     "status",
+     "edited_at",
+     "generation_started_at",
+     "first_token_at",
+     "completed_at",
+     "ttft_ms",
+     "cancellation"
+    ]
+   },
+   "documents": {
+    "before": 0,
+    "after": 0,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": [
+     "size_bytes",
+     "storage_key",
+     "status",
+     "error_message",
+     "job_id",
+     "updated_at",
+     "indexed_at",
+     "chunk_count",
+     "text_char_count",
+     "mime_type",
+     "extension"
+    ]
+   },
+   "memories": {
+    "before": 2,
+    "after": 2,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": [
+     "importance",
+     "source_chat_id",
+     "source_message_id",
+     "is_pinned",
+     "is_active",
+     "updated_at",
+     "last_used_at",
+     "use_count",
+     "category"
+    ]
+   },
+   "tool_permissions": {
+    "before": 0,
+    "after": 0,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": [
+     "last_used_at",
+     "uses",
+     "revoked_at",
+     "constraints"
+    ]
+   },
+   "tool_preferences": {
+    "before": 1,
+    "after": 1,
+    "missing": [],
+    "changed": [],
+    "preserved": true,
+    "volatile_columns_excluded": []
+   }
+  },
+  "all_stable_rows_preserved": true,
+  "live_integrity_check": "ok",
+  "live_foreign_key_violations": 0,
+  "alembic": "0019",
+  "device_id_present": true,
+  "device_identity_note": "the archive never carries device.json or a credential; identity is expected to survive in place, not to be restored from the backup",
+  "identity_in_backup": false
+ },
+ "history_note": "The reference backup predates the 1.2.12 upgrade, so every row it contains must still exist. Rows created after it are counted but cannot be compared backwards.",
+ "verdict": "PASS"
+}

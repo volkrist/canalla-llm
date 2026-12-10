@@ -48,6 +48,24 @@ UPDATES = {
             "artifacts/acceptance-127/live/recover-pause-journal.py",
         ],
     },
+    "A19": {
+        "status": "VERIFIED",
+        "evidence_type": "NATIVE_HOST",
+        "evidence": [
+            "artifacts/acceptance-127/live/permissions-task-e2e.json",
+            "artifacts/acceptance-127/live/a19-permission-restart.json",
+            "artifacts/acceptance-127/live/a19_permission_restart.py",
+            "apps/backend/tests/test_127_permissions.py",
+        ],
+    },
+    "A27": {
+        "evidence": [
+            "artifacts/acceptance-127/live/a27-data-integrity.json",
+            "artifacts/acceptance-127/live/a27_data_integrity.py",
+            "artifacts/acceptance-127/live/backup-migration-evidence.json",
+            "artifacts/acceptance-127/install-1.2.11/install-result.json",
+        ],
+    },
     "A28": {
         "evidence": [
             "artifacts/acceptance-127/live/a28-cross-version-rollback.json",
