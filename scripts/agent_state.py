@@ -97,37 +97,77 @@ SOURCE_SKIP_SUFFIXES = (".pyc", ".pyo", ".db", ".db-wal", ".db-shm")
 # here so the state never reports "nothing open" merely because no publication record exists.
 KNOWN_DEFECTS = [
     {
-        "id": "A26_WINDOWS_INDEPENDENCE",
-        "status": "OPEN",
+        "id": "A26_ALLOCATION_GAP",
+        "status": "FIXED_IN_SOURCE_DEPLOYMENT_PENDING",
         "reason": (
-            "The detached watchdog runs on the same PC as the backend, so a power loss or a sleep "
-            "still leaves a Pod billing. The RunPod API exposes no terminate-after field and this "
-            "machine has no off-Windows controller, so independence from Windows is not proved."
+            "The client now registers a durable allocation intent before the provider create and "
+            "refuses to create without an acknowledgement; the guard reconciles an expired intent "
+            "by Pod name. The fix is unit- and self-test-proven and is not yet deployed to the "
+            "Gateway controller, so the deployed build still has the old behaviour."
+        ),
+    },
+    {
+        "id": "A26_WINDOWS_INDEPENDENCE",
+        "status": "PARTIAL",
+        "reason": (
+            "An independent controller on the Gateway terminates a Pod whose lease stops being "
+            "renewed, and it was accepted live (02:49 UTC, terminate 204 / verify 404). The "
+            "deployed build predates the allocation-intent and ownership hardening, so the full "
+            "independence proof is pending that deployment."
+        ),
+    },
+    {
+        "id": "MULTI_STEP_COMPLETION",
+        "status": "FIXED_IN_SOURCE_NOT_LIVE_PROVEN",
+        "reason": (
+            "The working set survives compaction, two no-new-input turns trigger one consolidated "
+            "intervention carrying the recorded excerpts, and obligations are checked by content. "
+            "The scripted regression passes; the 26-file task has not yet been completed by the "
+            "real model on this build."
+        ),
+    },
+    {
+        "id": "MEMORY_PROJECT_SCOPE",
+        "status": "FIXED_IN_SOURCE",
+        "reason": (
+            "Supersede, forget, dedupe and retrieval-side suppression are scoped by project. Unit "
+            "tests cover two users, two projects and the global scope; a short LIVE regression is "
+            "still to run in the next paid window."
+        ),
+    },
+    {
+        "id": "READ_CACHE_FRESHNESS",
+        "status": "FIXED_IN_SOURCE",
+        "reason": (
+            "A cached read is reused only while the file still hashes to the digest the read "
+            "recorded, so an editor, a script, a GUI save or a restored backup invalidates it."
         ),
     },
     {
         "id": "CAPACITY_BLOCKED",
         "status": "BLOCKED_EXTERNAL",
         "reason": (
-            "No compatible 48 GB+ GPU is in stock inside the authorised price ceiling; the only "
-            "available card is an H100 at $4.39/hour. Paid acceptance cannot start without "
-            "violating the capacity and money rules."
+            "Paid acceptance needs a compatible 48 GB+ GPU inside the authorised $2.19/hour "
+            "ceiling. Availability changes minute to minute and is re-probed immediately before "
+            "each window; the last probe must be read as a snapshot, not a standing fact."
         ),
     },
     {
         "id": "UPDATER_FEED_NOT_DEPLOYED",
-        "status": "EXTERNAL_ACCESS_BLOCKED",
+        "status": "UNVERIFIED_THIS_SESSION",
         "reason": (
-            "The updater endpoint on the Gateway answers 204 for latest and 404 for downloads, so "
-            "an installed client cannot fetch 1.2.11 through the product updater."
+            "The endpoint answered 204 for latest and 404 for downloads in the previous session. "
+            "The deployment access must be re-checked before this is treated as a standing "
+            "external blocker."
         ),
     },
     {
         "id": "LIVE_MODEL_ACCEPTANCE_PENDING",
         "status": "NOT_TESTED",
         "reason": (
-            "The real-model acceptance for the three P0 fixes has not run on 1.2.11 because capacity "
-            "is unavailable; the deterministic and unit proofs are recorded but are not a substitute."
+            "The real-model acceptance for the multi-step, memory, browser, Tor and LEVEL 7 rows "
+            "has not run on the current source build; the deterministic proofs are recorded but "
+            "are not a substitute for a live model."
         ),
     },
 ]
@@ -303,7 +343,16 @@ def build_state() -> dict[str, Any]:
     product_commit = str(manifest.get("product_commit") or "")
     desktop = manifest.get("desktop") or {}
     sidecar = manifest.get("sidecar") or {}
-    stages = {name: row.get("verdict") for name, row in (gate.get("stages") or {}).items()}
+    stages = {}
+    for name, row in (gate.get("stages") or {}).items():
+        # The gate writes `{reached: bool, open: [...]}`; the state file's contract is a verdict
+        # string per stage, and the validator derives the highest contiguous stage from it.
+        if isinstance(row, dict):
+            stages[name] = (
+                "PASS" if row.get("reached") else ("OPEN" if row.get("open") else "NOT_READY")
+            )
+        else:
+            stages[name] = row
     criteria = {
         criterion_id: {
             "status": row.get("status"),

@@ -1,0 +1,48 @@
+{
+ "at": "2026-12-10T07:43:33+00:00",
+ "verdict": "UPGRADED",
+ "health": {
+  "version": "1.2.12",
+  "backend_exe_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+  "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+  "provider": "llamacpp",
+  "llm_ready": false
+ },
+ "before": {
+  "version": "1.2.11"
+ },
+ "after": {
+  "version": "1.2.12",
+  "build": {
+   "version": "1.2.12",
+   "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+   "backend_exe_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+   "provider": "llamacpp",
+   "llm_ready": false
+  },
+  "alembic": "0019",
+  "integrity": "NOT_RECORDED",
+  "foreign_key_violations": null
+ },
+ "installer": {
+  "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.12_x64-setup.exe",
+  "bytes": 95630215,
+  "sha256": "8874c63d177ca9a32b5b47d93ac9848e23fef6b07b55e0aae00ebc4f53155fd1",
+  "signature_key_id": "9B328EFF111D1FB2"
+ },
+ "data_preserved": true,
+ "preservation": {
+  "rows": {
+   "users": 2,
+   "chats": 56,
+   "messages": 135,
+   "local_tasks": 31,
+   "tool_runs": 506,
+   "memories": 2
+  },
+  "result": "ROWS_PRESERVED",
+  "note": "Row counts before/after are recorded. A canonical content comparison and PRAGMA integrity_check were not captured for this upgrade; A27 is therefore not claimed as closed."
+ },
+ "source": "artifacts/acceptance-127/live/installed-1.2.12-verification.json",
+ "note": "Built from the installed 1.2.12 verification. No backup id or table-level diff was recorded for this specific upgrade."
+}

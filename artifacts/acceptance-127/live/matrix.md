@@ -1,13 +1,13 @@
 # Acceptance matrix
 
-Generated 2026-12-10T07:43:41+00:00 from `artifacts/execution-queue.json`.
-Source head `b5e675a998f4db711570419f4fa2b5bd55135a06`; installed 1.2.11, candidate 1.2.12, published v1.2.11.
+Generated 2026-12-10T12:27:55+00:00 from `artifacts/execution-queue.json`.
+Source head `361701e9298e312b8d937145589fd4a6fae8ef11`; installed 1.2.12, candidate 1.2.12, published v1.2.11.
 
 | | count |
 |---|---|
 | total | 33 |
-| pass | 24 |
-| partial | 6 |
+| pass | 20 |
+| partial | 10 |
 | blocked | 3 |
 | not_verified | 0 |
 | unknown | 0 |
@@ -18,7 +18,7 @@ Highest stage: **ENGINEERING_READY**
 |---|---|---|---|
 | A01 | PASS | UNIT |  |
 | A02 | PASS | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
-| A03 | PASS | MODEL_DRIVEN |  |
+| A03 | PARTIAL | MODEL_DRIVEN | evidence was measured on f216d89d5817, not on 361701e9298e |
 | A04 | PASS | REAL_NETWORK |  |
 | A05 | PASS | REAL_NETWORK |  |
 | A06 | PARTIAL | REAL_NETWORK |  |
@@ -29,7 +29,7 @@ Highest stage: **ENGINEERING_READY**
 | A11 | PASS | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
 | A12 | PARTIAL | OPERATOR |  |
 | A13 | PASS | MODEL_DRIVEN |  |
-| A14 | PASS |  |  |
+| A14 | PARTIAL | MODEL_DRIVEN | evidence was measured on f216d89d5817, not on 361701e9298e |
 | A15 | PARTIAL | SCRIPTED |  |
 | A16 | PARTIAL | SCRIPTED |  |
 | A17 | PARTIAL | SCRIPTED |  |
@@ -38,10 +38,10 @@ Highest stage: **ENGINEERING_READY**
 | A20 | PASS | NATIVE_HOST |  |
 | A21 | PASS | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
 | A22 | PASS | NATIVE_HOST |  |
-| A23 | PASS |  |  |
+| A23 | PARTIAL | MODEL_DRIVEN | evidence was measured on f216d89d5817, not on 361701e9298e |
 | A24 | PASS | MODEL_DRIVEN |  |
 | A25 | BLOCKED | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
-| A26 | PASS | REAL_NETWORK |  |
+| A26 | PARTIAL | REAL_NETWORK | The allocation-intent, ownership and keeper fixes are proven by the deterministic controller and client tests; |
 | A27 | PASS | UNIT |  |
 | A28 | PASS | NATIVE_HOST |  |
 | A29 | PASS | NATIVE_HOST |  |

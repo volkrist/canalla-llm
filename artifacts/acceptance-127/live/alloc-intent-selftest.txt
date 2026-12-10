@@ -1,0 +1,1 @@
+SELF-TEST PASS typed-read fail-closed ttl=clamped terminate=verified blind=kept risk=flagged intent=precreate reconcile=by-name closed=terminal

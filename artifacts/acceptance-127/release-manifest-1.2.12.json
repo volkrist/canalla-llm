@@ -29,5 +29,7 @@
   "evidence": "artifacts/acceptance-127/live/installed-1.2.12-verification.json"
  },
  "published": null,
- "publication_blocked_by": "PRE_ROLLOUT_READY is not reached: A06, A08, A12, A15, A16, A17 and A25 are open."
+ "publication_blocked_by": "PRE_ROLLOUT_READY is not reached: A06, A08, A12, A15, A16, A17 and A25 are open.",
+ "version": "1.2.12",
+ "product_commit": "b5e675a998f4db711570419f4fa2b5bd55135a06"
 }

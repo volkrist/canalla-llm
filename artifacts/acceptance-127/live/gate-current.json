@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-10T07:43:41+00:00",
+ "generated_at": "2026-12-10T12:27:55+00:00",
  "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "source_head": "b5e675a998f4db711570419f4fa2b5bd55135a06",
-  "installed": "1.2.11",
+  "source_head": "361701e9298e312b8d937145589fd4a6fae8ef11",
+  "installed": "1.2.12",
   "candidate": "1.2.12",
   "published": "v1.2.11"
  },
  "counts": {
   "total": 33,
-  "pass": 24,
-  "partial": 6,
+  "pass": 20,
+  "partial": 10,
   "blocked": 3,
   "not_verified": 0,
   "unknown": 0
@@ -19,7 +19,14 @@
  "stages": {
   "ENGINEERING_READY": {
    "reached": true,
-   "meaning": "the free engineering rows pass and the suites are green"
+   "open": [],
+   "suite": {
+    "ok": true,
+    "file": "artifacts\\full-suite-b809fa3.log",
+    "passed": 1677,
+    "failed": 0
+   },
+   "meaning": "every unit/simulator row passes and the full backend suite is green"
   },
   "NATIVE_READY": {
    "reached": false,
@@ -31,38 +38,76 @@
   "LIVE_READY": {
    "reached": false,
    "open": [
+    "A03",
     "A06",
     "A08",
     "A12",
+    "A14",
     "A15",
     "A16",
     "A17",
-    "A25"
+    "A23",
+    "A25",
+    "A26"
    ],
    "meaning": "every model-driven scenario was executed on the real model"
   },
   "PRE_ROLLOUT_READY": {
    "reached": false,
    "open": [
+    "A03",
     "A06",
     "A08",
     "A12",
+    "A14",
     "A15",
     "A16",
     "A17",
     "A19",
-    "A25"
+    "A23",
+    "A25",
+    "A26"
    ],
    "meaning": "live and native are closed, rollback is proven"
   },
-  "PRODUCTION_READY": {
+  "PRODUCTION_VERIFIED": {
    "reached": false,
-   "meaning": "the package is installed and verified *and* nothing before it is open"
+   "meaning": "the package is installed and verified and nothing before it is open"
   },
-  "PUBLICATION_READY": {
+  "PUBLICATION_VERIFIED": {
    "reached": false,
    "meaning": "a signed release is published, downloadable and installed"
+  },
+  "FULL_ACCEPTANCE_VERIFIED": {
+   "reached": false,
+   "open": [
+    "A03",
+    "A06",
+    "A08",
+    "A12",
+    "A14",
+    "A15",
+    "A16",
+    "A17",
+    "A19",
+    "A23",
+    "A25",
+    "A26",
+    "A31"
+   ],
+   "meaning": "every one of the 33 criteria is PASS"
   }
+ },
+ "engineering_rows": [
+  "A01",
+  "A18",
+  "A27"
+ ],
+ "suite": {
+  "ok": true,
+  "file": "artifacts\\full-suite-b809fa3.log",
+  "passed": 1677,
+  "failed": 0
  },
  "criteria": {
   "A01": {
@@ -74,6 +119,9 @@
     "artifacts/acceptance-127/live/gate-selftest.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Строгая достоверная приёмка",
    "requirement": "Acceptance must not mix builds, must not upgrade untested rows to PASS, and must keep real failures.",
    "blocking_reason": null,
@@ -91,6 +139,9 @@
     "artifacts/acceptance-127/live/stage-s4-repair-3-final.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Автономное программирование",
    "requirement": "Canalla studies a project, finds a root cause, edits code, chooses tests, runs them and verifies the result.",
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
@@ -98,7 +149,7 @@
    "note": ""
   },
   "A03": {
-   "status": "PASS",
+   "status": "PARTIAL",
    "queue_status": "VERIFIED",
    "verification_status": "VERIFIED",
    "evidence_type": "MODEL_DRIVEN",
@@ -108,11 +159,14 @@
     "artifacts/acceptance-127/live/research-live-1.2.12.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": "f216d89d5817d086cb5f2b37be8d0cfbe97e65b7",
+   "build_match": "HISTORICAL",
    "title": "Deep Research",
    "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
    "blocking_reason": null,
    "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
-   "note": ""
+   "note": "evidence was measured on f216d89d5817, not on 361701e9298e"
   },
   "A04": {
    "status": "PASS",
@@ -123,6 +177,9 @@
     "artifacts/acceptance-127/live/search-live.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Актуальный Web Search",
    "requirement": "Search works for arbitrary projects and questions, not four hardcoded acceptance queries.",
    "blocking_reason": null,
@@ -139,6 +196,9 @@
     "artifacts/acceptance-127/live/tor-free-check.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Tor Connection",
    "requirement": "A persisted SOCKS5h circuit proof, fail-closed to Tor, no clearnet fallback.",
    "blocking_reason": null,
@@ -158,6 +218,9 @@
     "artifacts/acceptance-127/live/tor-search-1.2.12.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Tor Search через продукт",
    "requirement": "A search executed through the product's tool registration, authorization and executor.",
    "blocking_reason": null,
@@ -176,6 +239,9 @@
     "artifacts/acceptance-127/live/tor-browser.png"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Tor Browser",
    "requirement": "Real browser navigation through Tor: load, content, navigate, screenshot, close, reopen.",
    "blocking_reason": null,
@@ -192,6 +258,9 @@
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Browser Computer Use",
    "requirement": "The agent operates a real browser through tools, not by writing files.",
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
@@ -210,6 +279,9 @@
     "apps/backend/tests/test_127_windows_uia.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Native Windows Computer Use",
    "requirement": "Launch an app, inspect UIA, find elements, click, type, use keyboard/mouse/clipboard, save, verify.",
    "blocking_reason": null,
@@ -227,6 +299,9 @@
     "artifacts/acceptance-127/live/stage-s4-repair-3-final.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Autonomous Repair",
    "requirement": "The model diagnoses a failing project, repairs it and proves the repair with tests.",
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
@@ -243,6 +318,9 @@
     "artifacts/acceptance-127/live/verify-security-1.2.12b.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Security",
    "requirement": "An authorized local security assessment with applicable findings and fixes.",
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
@@ -258,6 +336,9 @@
     "artifacts/acceptance-127/live/audit-source.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Самостоятельный аудит 12testers.store",
    "requirement": "Canalla audits its own authorized local copy; production checks are non-destructive.",
    "blocking_reason": null,
@@ -279,6 +360,9 @@
     "apps/backend/tests/test_127_memory_capture.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Memory",
    "requirement": "The task keeps requirements and tool results outside the context window and can retrieve them.",
    "blocking_reason": null,
@@ -286,20 +370,25 @@
    "note": ""
   },
   "A14": {
-   "status": "PASS",
+   "status": "PARTIAL",
    "queue_status": "VERIFIED",
    "verification_status": "VERIFIED",
-   "evidence_type": null,
+   "evidence_type": "MODEL_DRIVEN",
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
-    "artifacts/acceptance-127/live/compaction-completed-1.2.12.json"
+    "artifacts/acceptance-127/live/product-task-compaction.json",
+    "artifacts/acceptance-127/live/compaction-completed-1.2.12.json",
+    "apps/backend/tests/test_127_compaction.py",
+    "apps/backend/tests/test_127_working_set.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": "f216d89d5817d086cb5f2b37be8d0cfbe97e65b7",
+   "build_match": "HISTORICAL",
    "title": "LIVE context compaction",
    "requirement": "A real task crosses the threshold, compacts, keeps the same task_id and continues usefully.",
    "blocking_reason": null,
    "next_execution_step": "The eight-file task completed on the real model: 37 tool calls, 88 model responses, 5 CONTEXT_COMPACTED events, 3 CHECK_INVALID verifications self-corrected, artifact 8/8 sentinels.",
-   "note": ""
+   "note": "evidence was measured on f216d89d5817, not on 361701e9298e"
   },
   "A15": {
    "status": "PARTIAL",
@@ -310,6 +399,9 @@
     "artifacts/acceptance-127/live/long-task-e2e.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Завершённая длительная задача",
    "requirement": "A useful task runs longer than 30 minutes and finishes COMPLETED.",
    "blocking_reason": null,
@@ -325,6 +417,9 @@
     "artifacts/acceptance-127/live/long-task-e2e.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Более 50 необходимых действий",
    "requirement": "More than 50 necessary tool actions in the same task, each doing useful work.",
    "blocking_reason": null,
@@ -340,6 +435,9 @@
     "artifacts/acceptance-127/live/long-task-e2e.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Работа более чем с 20 файлами",
    "requirement": "More than 20 necessary files touched in the same task.",
    "blocking_reason": null,
@@ -355,6 +453,9 @@
     "artifacts/acceptance-127/live/effective-limits-evidence.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Unlimited и effective limits",
    "requirement": "No fixed 40 calls / 20 files / 30 minutes return on create, resume, restart or compaction.",
    "blocking_reason": null,
@@ -374,6 +475,9 @@
     "artifacts/acceptance-127/live/preflight-permissions.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Постоянные разрешения",
    "requirement": "After an explicit category grant, ordinary actions in that area do not ask again.",
    "blocking_reason": null,
@@ -390,6 +494,9 @@
     "artifacts/acceptance-127/live/file_access_check.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Файловый доступ",
    "requirement": "Workspace, selected and all_user_files modes work for ordinary Windows files.",
    "blocking_reason": null,
@@ -403,9 +510,13 @@
    "evidence_type": "MODEL_DRIVEN",
    "evidence": [
     "artifacts/acceptance-127/live/provisioning-1.2.12b.json",
-    "artifacts/acceptance-127/live/window2-evidence.json"
+    "artifacts/acceptance-127/live/window2-evidence.json",
+    "artifacts/acceptance-127/live/qr-a21-decode-1.2.12.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Самостоятельная установка инструментов",
    "requirement": "DISCOVER -> SELECT -> VERIFY -> INSTALL -> TEST -> USE -> CONTINUE.",
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
@@ -422,6 +533,9 @@
     "artifacts/acceptance-127/live/attachments-completed-1.2.12.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": "f216d89d5817d086cb5f2b37be8d0cfbe97e65b7",
+   "build_match": "HISTORICAL",
    "title": "Скрепка и attachment lifecycle",
    "requirement": "The attach dialog opens, closes, honours Escape, keeps focus and never blocks the UI.",
    "blocking_reason": null,
@@ -429,22 +543,25 @@
    "note": ""
   },
   "A23": {
-   "status": "PASS",
+   "status": "PARTIAL",
    "queue_status": "VERIFIED",
    "verification_status": "VERIFIED",
-   "evidence_type": null,
+   "evidence_type": "MODEL_DRIVEN",
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/attachment-live.json",
     "artifacts/acceptance-127/live/attachment-live.json",
     "artifacts/acceptance-127/live/attachments-completed-1.2.12.json",
-    "artifacts/acceptance-127/live/attachments-live-1.2.12.json"
+    "artifacts/acceptance-127/live/attachments-live-1.2.12.json",
+    "apps/backend/tests/test_127_obligations_adversarial.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": "f216d89d5817d086cb5f2b37be8d0cfbe97e65b7",
+   "build_match": "HISTORICAL",
    "title": "Чтение вложений настоящей моделью",
    "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
    "blocking_reason": null,
    "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
-   "note": ""
+   "note": "evidence was measured on f216d89d5817, not on 361701e9298e"
   },
   "A24": {
    "status": "PASS",
@@ -454,9 +571,13 @@
    "evidence": [
     "artifacts/acceptance-127/live/pause-resume-1.2.12b.json",
     "artifacts/acceptance-127/live/window2-evidence.json",
-    "artifacts/acceptance-127/live/verify-repair-1.2.12b.json"
+    "artifacts/acceptance-127/live/pause-resume-journal-1.2.12.json",
+    "artifacts/acceptance-127/live/recover-pause-journal.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Pause / Stop / Resume",
    "requirement": "Pause stops new actions safely; Stop cancels and releases; Resume continues the same task.",
    "blocking_reason": null,
@@ -473,6 +594,9 @@
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": "a3c00aab7f772a85211036da84c4f4331119b349",
+   "build_match": "HISTORICAL",
    "title": "LEVEL 7",
    "requirement": "A live task survives a real backend restart and continues with new model output.",
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
@@ -480,24 +604,26 @@
    "note": ""
   },
   "A26": {
-   "status": "PASS",
-   "queue_status": "VERIFIED",
+   "status": "PARTIAL",
+   "queue_status": "TESTING",
    "verification_status": "VERIFIED",
    "evidence_type": "REAL_NETWORK",
    "evidence": [
     "artifacts/acceptance-127/live/a26-remote-controller.json",
     "artifacts/acceptance-127/live/a26-controller-free.json",
     "artifacts/acceptance-127/live/a26-watchdog.json",
-    "artifacts/acceptance-127/live/capacity-probe.json",
-    "artifacts/acceptance-127/live/lease-live.json",
+    "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
     "apps/backend/tests/test_127_lease_controller.py",
-    "apps/backend/tests/test_127_lease_watchdog.py",
+    "apps/backend/tests/test_127_allocation_intent.py",
     "scripts/canalla-lease-watchdog.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Независимый GPU lifecycle",
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
-   "blocking_reason": null,
+   "blocking_reason": "The allocation-intent, ownership and keeper fixes are proven by the deterministic controller and client tests; the Gateway controller has not yet been redeployed, so the deployed build still runs the pre-intent lifecycle.",
    "next_execution_step": "Paid Pod j17skr1pix0kin, TTL 120 s: the only local renewer was killed, the deployed controller logged lease_expired -> terminate ACCEPTED 204 -> verified ABSENT 404 at 06:49:13, the provider showed zero Pods and both Network Volumes intact. No local terminate was used.",
    "note": ""
   },
@@ -511,6 +637,9 @@
     "artifacts/acceptance-127/install-1.2.11/install-result.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Backup и migration",
    "requirement": "No migration without a verified pre-upgrade backup; secrets and machine identity stay out.",
    "blocking_reason": null,
@@ -527,6 +656,9 @@
     "artifacts/acceptance-127/live/a28_staging_rollback.py"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Rollback",
    "requirement": "A critical failure rolls back to a verified point without corrupting production.",
    "blocking_reason": null,
@@ -542,6 +674,9 @@
     "artifacts/acceptance-127/live/scroll-1000.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Интерфейс и длинная история",
    "requirement": "The Desktop shows real state and survives more than 1000 events with independent scrolling.",
    "blocking_reason": null,
@@ -559,6 +694,9 @@
     "artifacts/reports/screenshots/installed-1.2.12.png"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": "b5e675a998f4db711570419f4fa2b5bd55135a06",
+   "build_match": "HISTORICAL",
    "title": "Установленный проверенный продукт",
    "requirement": "The installed build is the verified build, with data preserved and a restart proven.",
    "blocking_reason": null,
@@ -580,6 +718,9 @@
     "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
     "artifacts/acceptance-127/live/updater-feed-1.2.9.json"
    ],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Публикация и автоматические обновления",
    "requirement": "A published release with signed assets and a working updater chain.",
    "blocking_reason": "Publication is deliberately held until PRE_ROLLOUT_READY. The 1.2.12 updater manifest is built and validated by the deployed Gateway's own parser; the feed still serves v1.2.11.",
@@ -595,6 +736,9 @@
     "artifacts/acceptance-127/live/cleanup.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Cleanup",
    "requirement": "Test Pods, staging processes and ports are released; Network Volumes are untouched.",
    "blocking_reason": null,
@@ -610,6 +754,9 @@
     "artifacts/acceptance-127/live/vm-attestation.json"
    ],
    "evidence_missing": [],
+   "evidence_rejected": [],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "VM INTERACTIONS = 0",
    "requirement": "No VirtualBox/VMware/Hyper-V/QEMU/Sandbox/WSL2 interaction at all.",
    "blocking_reason": null,
@@ -618,6 +765,10 @@
   }
  },
  "blocked": [
+  {
+   "id": "A03",
+   "reason": "evidence was measured on f216d89d5817, not on 361701e9298e"
+  },
   {
    "id": "A06",
    "reason": ""
@@ -629,6 +780,10 @@
   {
    "id": "A12",
    "reason": ""
+  },
+  {
+   "id": "A14",
+   "reason": "evidence was measured on f216d89d5817, not on 361701e9298e"
   },
   {
    "id": "A15",
@@ -647,8 +802,16 @@
    "reason": ""
   },
   {
+   "id": "A23",
+   "reason": "evidence was measured on f216d89d5817, not on 361701e9298e"
+  },
+  {
    "id": "A25",
    "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
+  },
+  {
+   "id": "A26",
+   "reason": "The allocation-intent, ownership and keeper fixes are proven by the deterministic controller and client tests; the Gateway controller has not yet been redeployed, so the deployed build still runs the pre-intent lifecycle."
   },
   {
    "id": "A31",
