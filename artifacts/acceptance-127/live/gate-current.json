@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-10T15:55:48+00:00",
+ "generated_at": "2026-12-10T15:57:29+00:00",
  "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "source_head": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
+  "source_head": "0c52ec7c2f520944263f85fa1eed01a853d8d2b6",
   "installed": "1.2.12",
   "candidate": "1.2.12",
   "published": "v1.2.11"
@@ -156,7 +156,7 @@
    "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
    "blocking_reason": null,
    "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
-   "note": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
+   "note": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
   },
   "A04": {
    "status": "PASS",
@@ -549,7 +549,7 @@
    "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
    "blocking_reason": null,
    "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
-   "note": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
+   "note": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
   },
   "A24": {
    "status": "PASS",
@@ -693,7 +693,7 @@
    "evidence_missing": [],
    "evidence_rejected": [],
    "evidence_build": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
-   "build_match": "MATCH",
+   "build_match": "HISTORICAL",
    "title": "Установленный проверенный продукт",
    "requirement": "The installed build is the verified build, with data preserved and a restart proven.",
    "blocking_reason": null,
@@ -717,7 +717,7 @@
     "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt: invalid JSON"
    ],
    "evidence_build": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
-   "build_match": "MATCH",
+   "build_match": "HISTORICAL",
    "title": "Публикация и автоматические обновления",
    "requirement": "A published release with signed assets and a working updater chain.",
    "blocking_reason": "The Gateway feed and SSH deployment are reachable and the manifest validates, but the production updater key 9B328EFF111D1FB2 is password-protected and its password is not available in this session. A test-key signature is rejected by the compiled-in public key, so nothing was published and the signature check was not disabled.",
@@ -764,7 +764,7 @@
  "blocked": [
   {
    "id": "A03",
-   "reason": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
+   "reason": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
   },
   {
    "id": "A06",
@@ -792,7 +792,7 @@
   },
   {
    "id": "A23",
-   "reason": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
+   "reason": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
   },
   {
    "id": "A25",
