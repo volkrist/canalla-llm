@@ -274,7 +274,7 @@ apps/backend/.venv/Scripts/python.exe scripts/agent_state.py --write
 * Скриншот установленного продукта: `artifacts/reports/screenshots/installed-1.2.12.png`
   (установленная сборка `8ee102b4`, не новый кандидат).
 
-![Установленный Canalla LLM 1.2.12](artifacts/reports/screenshots/installed-1.2.12.png)
+![Установленный Canalla LLM 1.2.12](screenshots/installed-1.2.12.png)
 
 ## 15. Правило отчётности
 
