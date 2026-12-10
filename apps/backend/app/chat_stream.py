@@ -116,20 +116,42 @@ async def stream_response(
         db.flush()
         # An explicit "remember this" instruction is stored before the answer is generated, so the
         # fact survives even if the turn fails. Recall already existed; nothing ever wrote.
+        # `memory_note` is what makes the answer honest: if the write did not happen, the model is
+        # told so in this turn and cannot claim «Запомнил» on a failed transaction.
+        memory_note: str | None = None
         try:
             from .memory_capture import capture as capture_memory
 
-            capture_memory(
+            captured = capture_memory(
                 db,
                 user_id=user.id,
                 chat_id=chat.id,
                 message_id=user_message.id,
                 text=user_message.content or "",
+                project_id=getattr(chat, "project_id", None),
             )
+            if captured.reason == "refused_secret":
+                memory_note = (
+                    "Система: в сообщении найден секрет, поэтому в память ничего не записано. "
+                    "Не утверждайте, что сохранили его."
+                )
+            elif captured.reason == "no_explicit_instruction" and (
+                "запомни" in (user_message.content or "").casefold()
+                or "remember" in (user_message.content or "").casefold()
+            ):
+                memory_note = (
+                    "Система: сохранить в память не удалось — распоряжение не распознано как факт. "
+                    "Не утверждайте, что запомнили."
+                )
         except Exception:  # noqa: BLE001 - a memory write must never break a chat turn
             logger.warning("memory_capture_failed", exc_info=True)
+            memory_note = (
+                "Система: запись в память завершилась ошибкой. Не утверждайте, что запомнили."
+            )
         context = ContextBuilder().build(db, user, chat, user_message, track=True)
         history = context["messages"]
+        if memory_note:
+            history = [*history, {"role": "system", "content": memory_note}]
         assistant = Message(
             chat_id=chat.id,
             role="assistant",

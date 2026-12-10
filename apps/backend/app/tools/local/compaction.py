@@ -255,6 +255,15 @@ def summarise(
     ]
     if constraints:
         head += section("OWNER CONSTRAINTS", [constraints])
+    # What the task promised is part of `head`, which is never dropped or summarised: a compaction
+    # that lost an open obligation would let the task finish without it.
+    obligations = [
+        f"- {item.get('kind')}: {item.get('target')} ({item.get('source')})"
+        for item in (facts.get("obligations") or [])
+        if isinstance(item, dict) and item.get("target")
+    ]
+    if obligations:
+        head += section("OBLIGATIONS (must be true at completion)", obligations)
     head += section("PLAN", [f"- [{step['status']}] {step['title']}" for step in steps])
     if not steps:
         head += ["- (no explicit plan; continue from the request)"]

@@ -259,6 +259,18 @@ class LocalTaskController:
 
             if busy_writer(db, lock_key):
                 queued = True
+        # The task's promise, extracted once and kept as data: it survives compaction and it is
+        # what the final review checks, instead of relying on the model's own claim.
+        from .obligations import collect as collect_obligations
+
+        obligation_root = (
+            getattr(preview_scope, "primary_root", None) or workspace.root or ""
+        )
+        obligations = (
+            collect_obligations(prompt, obligation_root)
+            if obligation_root and computer
+            else []
+        )
         row = LocalTask(
             user_id=context.user_id,
             chat_id=context.chat_id,
@@ -277,7 +289,7 @@ class LocalTaskController:
             file_change_budget=getattr(prefs, "task_max_files", None),
             retry_budget=cfg.tools_task_max_retries,
             success_criteria=self._criteria(prompt, context.coding_task, needs_research(prompt)),
-            facts={},
+            facts={"obligations": obligations} if obligations else {},
             verification={},
             checkpoint={
                 "workspace": workspace.root,
@@ -434,6 +446,15 @@ class LocalTaskController:
         if stored.get("scratch"):
             scope.scratch = stored["scratch"]
         context.task_scope = scope
+        # A resumed task keeps its budget accounting. Starting the counter at zero made a task that
+        # had already run 37 tools report 37 even after it ran 39 more: the row kept `max(old, new)`
+        # of two partial counts, and the journal held 76 calls against a reported 37.
+        limits = getattr(context, "limits", None)
+        if limits is not None:
+            limits.calls = max(int(getattr(limits, "calls", 0) or 0), int(row.tool_calls_used or 0))
+            context.completed_tool_calls = max(
+                int(getattr(context, "completed_tool_calls", 0) or 0), int(row.tool_calls_used or 0)
+            )
         from .targets import last_file_target
 
         context.verified_facts = facts
@@ -661,7 +682,13 @@ class LocalTaskController:
                 started = started.replace(tzinfo=timezone.utc)
             elapsed = int(max(0, (now() - started).total_seconds()))
         row.elapsed_runtime = elapsed
-        row.tool_calls_used = max(row.tool_calls_used, int(getattr(context.limits, "calls", 0)))
+        row.tool_calls_used = max(
+            row.tool_calls_used,
+            int(getattr(context.limits, "calls", 0)),
+            # The journal is the source of truth: a tool that completed is a tool that was used,
+            # whatever the per-context counter believed.
+            int(getattr(context, "completed_tool_calls", 0) or 0),
+        )
         row.files_changed = getattr(context, "files_changed", row.files_changed)
         row.generation_id = context.generation_id or row.generation_id
         completed = [
@@ -871,7 +898,13 @@ class LocalTaskController:
         if not row:
             return
         secrets = getattr(context, "secrets", ())
-        row.tool_calls_used = max(row.tool_calls_used, int(getattr(context.limits, "calls", 0)))
+        row.tool_calls_used = max(
+            row.tool_calls_used,
+            int(getattr(context.limits, "calls", 0)),
+            # The journal is the source of truth: a tool that completed is a tool that was used,
+            # whatever the per-context counter believed.
+            int(getattr(context, "completed_tool_calls", 0) or 0),
+        )
         meta = (output or {}).get("metadata") or {}
         if name in WRITE_TOOLS and (meta.get("after_sha256") or meta.get("files_changed")):
             append_event(
@@ -1743,17 +1776,22 @@ class LocalTaskController:
         active = (row.verification or {}).get("security") or {}
         if active.get("open"):
             missing.append("security_findings_open")
-        # 1.2.12: a file the request explicitly asked to create has to exist. A real task named
-        # `index.md` and `totals.json`, then completed after three read-only calls: the answer
-        # quoted the instructions back and the review had nothing to contradict it.
-        from .deliverables import missing_deliverables
+        # 1.2.12: what the task promised has to be true. Obligations are extracted from the request
+        # *and* from a specification it was told to follow, kept in `facts` (so compaction cannot
+        # drop them), and checked here: a file must exist, be non-empty and be valid JSON where the
+        # name says JSON, and an input the user said not to touch must be byte-identical.
+        from .obligations import collect as collect_obligations
+        from .obligations import unmet as unmet_obligations
 
-        absent = missing_deliverables(
-            row.original_user_request or "",
-            str((facts.get("scope") or {}).get("primary_root") or ""),
-        )
-        if absent:
-            missing.append("artifact_missing:" + ",".join(absent))
+        obligation_root = str((facts.get("scope") or {}).get("primary_root") or "")
+        # A task opened before obligations existed (or resumed from an older row) still gets the
+        # check: the request is the same source the task was opened from.
+        obligations = facts.get("obligations")
+        if not obligations and obligation_root:
+            obligations = collect_obligations(row.original_user_request or "", obligation_root)
+        outstanding = unmet_obligations(obligations or [], obligation_root)
+        if outstanding:
+            missing.append("artifact_missing:" + ",".join(outstanding))
         report = {
             "files": [
                 item
