@@ -2,10 +2,10 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+ "source_head": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.12",
-  "SOURCE_HEAD": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+  "SOURCE_HEAD": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": "1.2.12",
   "PUBLISHED_RELEASE": "v1.2.11",
@@ -916,7 +916,7 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-10T15:10:41+00:00",
+ "updated_at": "2026-12-10T15:55:46+00:00",
  "resource_status": {
   "GPU": {
    "state": "NO_SELECTABLE_OFFER",

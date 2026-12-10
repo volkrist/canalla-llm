@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-10T15:10:43+00:00",
+ "generated_at": "2026-12-10T15:55:48+00:00",
  "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "source_head": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+  "source_head": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
   "installed": "1.2.12",
   "candidate": "1.2.12",
   "published": "v1.2.11"
@@ -15,15 +15,16 @@
   "not_verified": 0,
   "unknown": 0
  },
- "highest_stage": "NONE",
+ "highest_stage": "NATIVE_READY",
  "stages": {
   "ENGINEERING_READY": {
-   "reached": false,
+   "reached": true,
    "open": [],
    "suite": {
-    "ok": false,
-    "file": "artifacts\\full-suite-final.log",
-    "reason": "no summary line"
+    "ok": true,
+    "file": "artifacts\\full-suite-final2.log",
+    "passed": 1730,
+    "failed": 0
    },
    "meaning": "every unit/simulator row passes and the full backend suite is green"
   },
@@ -93,9 +94,10 @@
   "A27"
  ],
  "suite": {
-  "ok": false,
-  "file": "artifacts\\full-suite-final.log",
-  "reason": "no summary line"
+  "ok": true,
+  "file": "artifacts\\full-suite-final2.log",
+  "passed": 1730,
+  "failed": 0
  },
  "criteria": {
   "A01": {
@@ -154,7 +156,7 @@
    "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
    "blocking_reason": null,
    "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
-   "note": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
+   "note": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
   },
   "A04": {
    "status": "PASS",
@@ -547,7 +549,7 @@
    "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
    "blocking_reason": null,
    "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
-   "note": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
+   "note": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
   },
   "A24": {
    "status": "PASS",
@@ -690,7 +692,7 @@
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
-   "evidence_build": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+   "evidence_build": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
    "build_match": "MATCH",
    "title": "Установленный проверенный продукт",
    "requirement": "The installed build is the verified build, with data preserved and a restart proven.",
@@ -714,7 +716,7 @@
     "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json: invalid JSON",
     "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt: invalid JSON"
    ],
-   "evidence_build": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+   "evidence_build": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
    "build_match": "MATCH",
    "title": "Публикация и автоматические обновления",
    "requirement": "A published release with signed assets and a working updater chain.",
@@ -762,7 +764,7 @@
  "blocked": [
   {
    "id": "A03",
-   "reason": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
+   "reason": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
   },
   {
    "id": "A06",
@@ -790,7 +792,7 @@
   },
   {
    "id": "A23",
-   "reason": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
+   "reason": "evidence was measured on f216d89d5817, not on 96a4c43fae0d"
   },
   {
    "id": "A25",

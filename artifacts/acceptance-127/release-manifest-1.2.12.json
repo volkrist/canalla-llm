@@ -1,38 +1,54 @@
 {
- "product": "alex-llm",
+ "version": "1.2.12",
  "product_version": "1.2.12",
+ "product": "alex-llm",
  "display_name": "Canalla LLM",
  "state": "CANDIDATE_BUILT_NOT_INSTALLED_NOT_PUBLISHED",
- "updated_at": "2026-12-10T14:57:00+00:00",
- "artifact": {
-  "name": "Canalla LLM_1.2.12_x64-setup.exe",
-  "size": 95631921,
-  "sha256": "701595d2b6fb0db83952ab6aad47059e9d196ac66a5de02615191f53e19267d7",
-  "signature": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig",
-  "signature_key_id": "B79FF90B52D00F24",
-  "updater_signature_valid_for_production": false,
-  "note": "built from 95c550c; signed with the operator test key because the production key password is missing"
- },
+ "updated_at": "2026-12-11T00:39:00+00:00",
+ "product_commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
  "source": {
-  "head": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
-  "sidecar_source_digest": "e7cd437c6f0934dfa7be2c68e18c3978b69cc32ccea21e0a18363891c2a1640c",
-  "sidecar_sha256": "425f19836983c090b7cac2247f73e2a8c06d24712ee2557f89c881d1d869e4de",
+  "head": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
+  "sidecar_source_digest": "9e5dcf21d127b2cddbfbee22d53a8e27a0dcbe15033963811eff1d31d7f4f0b5",
+  "sidecar_sha256": "1c2114e5a6fa5d36ba9ae487684ee7e112ab458981ede9e4f0f0a698939e1e7a",
   "source_files": 177
+ },
+ "alembic_head": "0019",
+ "installer": {
+  "sha256": "70db041eb453444f1a42e548987b716038bebb86206077a02db289e82552c4c1",
+  "bytes": 95643483,
+  "name": "Canalla LLM_1.2.12_x64-setup.exe"
+ },
+ "signature": {
+  "sha256": "a0d4be0d88865d623a1bc1d58bfa18ecd503e2fc122fae07e83bcfe270bf25a4",
+  "key_id": "B79FF90B52D00F24",
+  "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig",
+  "updater_signature_valid_for_production": false,
+  "note": "signed with the operator test key because the production key password is unknown; the compiled-in production public key rejects it"
+ },
+ "desktop": {
+  "sha256": "fc0444bef4c7172b5436d06feb7d778c82b8c2990392e71b9379926ba1b94ab2",
+  "expected_installed_desktop_sha256": null,
+  "bundler_substitutions": [],
+  "note": "the candidate installer was not executed, so no installed desktop hash was derived"
+ },
+ "sidecar": {
+  "sha256": "1c2114e5a6fa5d36ba9ae487684ee7e112ab458981ede9e4f0f0a698939e1e7a",
+  "source_digest": "9e5dcf21d127b2cddbfbee22d53a8e27a0dcbe15033963811eff1d31d7f4f0b5"
  },
  "release_gate": {
   "mode": "verify-artifact",
   "steps": 8,
   "failed": 2,
   "verdict": "FAIL",
-  "reason": "updater signature is not from the production key"
+  "reason": "updater signature is not from the production key",
+  "evidence": "artifacts/acceptance-127/live/release-gate-1.2.12-rebuild.log"
  },
  "installed": {
   "version": "1.2.12",
   "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
-  "note": "the installed build predates this candidate; it was not replaced because PRE_ROLLOUT_READY is not reached"
+  "note": "this is the earlier installed 1.2.12 build; it was not replaced because PRE_ROLLOUT_READY is not reached"
  },
  "published": null,
  "publication_blocked_by": "A31: the production updater key password is missing; a test-key signature is rejected by the compiled-in production public key.",
- "version": "1.2.12",
- "product_commit": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8"
+ "gateway_url": "https://gateway.12testers.store"
 }

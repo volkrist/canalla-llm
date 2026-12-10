@@ -1,7 +1,7 @@
 # Acceptance matrix
 
-Generated 2026-12-10T15:10:43+00:00 from `artifacts/execution-queue.json`.
-Source head `95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8`; installed 1.2.12, candidate 1.2.12, published v1.2.11.
+Generated 2026-12-10T15:55:48+00:00 from `artifacts/execution-queue.json`.
+Source head `96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18`; installed 1.2.12, candidate 1.2.12, published v1.2.11.
 
 | | count |
 |---|---|
@@ -12,13 +12,13 @@ Source head `95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8`; installed 1.2.12, candid
 | not_verified | 0 |
 | unknown | 0 |
 
-Highest stage: **NONE**
+Highest stage: **NATIVE_READY**
 
 | ID | status | evidence | note |
 |---|---|---|---|
 | A01 | PASS | UNIT |  |
 | A02 | PASS | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
-| A03 | PARTIAL | MODEL_DRIVEN | evidence was measured on f216d89d5817, not on 95c550ce35ab |
+| A03 | PARTIAL | MODEL_DRIVEN | evidence was measured on f216d89d5817, not on 96a4c43fae0d |
 | A04 | PASS | REAL_NETWORK |  |
 | A05 | PASS | REAL_NETWORK |  |
 | A06 | PARTIAL | REAL_NETWORK |  |
@@ -38,7 +38,7 @@ Highest stage: **NONE**
 | A20 | PASS | NATIVE_HOST |  |
 | A21 | PASS | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
 | A22 | PASS | NATIVE_HOST |  |
-| A23 | PARTIAL | MODEL_DRIVEN | evidence was measured on f216d89d5817, not on 95c550ce35ab |
+| A23 | PARTIAL | MODEL_DRIVEN | evidence was measured on f216d89d5817, not on 96a4c43fae0d |
 | A24 | PASS | MODEL_DRIVEN |  |
 | A25 | PARTIAL | MODEL_DRIVEN | Restart and resume work: the same task id continued with new model responses and tool calls and the checkpoint |
 | A26 | PASS | REAL_NETWORK |  |

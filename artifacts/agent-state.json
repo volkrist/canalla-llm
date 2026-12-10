@@ -1,10 +1,10 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-10T12:40:19+00:00",
+ "updated_at": "2026-12-10T15:55:48+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "5bdc0c3ed68a3d0d0241bf212fc1454fd405855a",
- "current_product_commit": "b5e675a998f4db711570419f4fa2b5bd55135a06",
+ "current_repository_head": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
+ "current_product_commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
  "installed_version": "1.2.12",
  "installed_build_identity": {
   "version": "1.2.12",
@@ -17,14 +17,14 @@
  "candidate_version": "1.2.12",
  "candidate_build_identity": {
   "version": "1.2.12",
-  "product_commit": "b5e675a998f4db711570419f4fa2b5bd55135a06",
-  "installer_sha256": "",
-  "installer_bytes": null,
-  "compiled_desktop_sha256": null,
+  "product_commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
+  "installer_sha256": "70db041eb453444f1a42e548987b716038bebb86206077a02db289e82552c4c1",
+  "installer_bytes": 95643483,
+  "compiled_desktop_sha256": "fc0444bef4c7172b5436d06feb7d778c82b8c2990392e71b9379926ba1b94ab2",
   "expected_installed_desktop_sha256": null,
-  "packaged_sidecar_sha256": null,
+  "packaged_sidecar_sha256": "1c2114e5a6fa5d36ba9ae487684ee7e112ab458981ede9e4f0f0a698939e1e7a",
   "bundler_substitutions": [],
-  "alembic_head": null,
+  "alembic_head": "0019",
   "tag": "v1.2.12"
  },
  "build_identities": {
@@ -37,16 +37,16 @@
    "verified_at": "2026-12-10T07:43:33+00:00"
   },
   "SOURCE_HEAD": {
-   "commit": "5bdc0c3ed68a3d0d0241bf212fc1454fd405855a",
-   "source_digest": "fd3e0e64ef438a24ffb48cf88afab5c2208065c7b79d6e48b1c7fcc9f50923d9",
+   "commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
+   "source_digest": "9e5dcf21d127b2cddbfbee22d53a8e27a0dcbe15033963811eff1d31d7f4f0b5",
    "source_files": 177,
    "packaged": false
   },
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": {
    "version": "1.2.12",
-   "product_commit": "b5e675a998f4db711570419f4fa2b5bd55135a06",
-   "installer_sha256": "",
+   "product_commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
+   "installer_sha256": "70db041eb453444f1a42e548987b716038bebb86206077a02db289e82552c4c1",
    "tag": "v1.2.12"
   },
   "PUBLISHED_RELEASE": {
@@ -202,20 +202,18 @@
     "status": "PASS",
     "evidence": [
      "artifacts/acceptance-127/live/memory-live-1.2.12b.json",
-     "artifacts/acceptance-127/live/memory-write-turn.json",
-     "artifacts/acceptance-127/live/memory-recall-turn.json",
-     "artifacts/acceptance-127/live/memory-after-restart-turn.json",
-     "artifacts/acceptance-127/live/memory-update-turn.json",
-     "artifacts/acceptance-127/live/memory-after-update-2-turn.json",
-     "apps/backend/tests/test_127_memory_capture.py"
+     "artifacts/acceptance-127/live/memory-two-projects-1.2.12.json",
+     "artifacts/acceptance-127/live/memory_two_projects_live.py",
+     "apps/backend/tests/test_127_memory_scope.py"
     ],
     "evidence_type": "MODEL_DRIVEN"
    },
    "A14": {
-    "status": "PARTIAL",
+    "status": "PASS",
     "evidence": [
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
      "artifacts/acceptance-127/live/product-task-compaction.json",
-     "artifacts/acceptance-127/live/compaction-completed-1.2.12.json",
      "apps/backend/tests/test_127_compaction.py",
      "apps/backend/tests/test_127_working_set.py"
     ],
@@ -224,21 +222,22 @@
    "A15": {
     "status": "PARTIAL",
     "evidence": [
-     "artifacts/acceptance-127/live/long-task-e2e.json"
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
     ],
     "evidence_type": "SCRIPTED"
    },
    "A16": {
     "status": "PARTIAL",
     "evidence": [
-     "artifacts/acceptance-127/live/long-task-e2e.json"
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
     ],
     "evidence_type": "SCRIPTED"
    },
    "A17": {
     "status": "PARTIAL",
     "evidence": [
-     "artifacts/acceptance-127/live/long-task-e2e.json"
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-resume.json"
     ],
     "evidence_type": "SCRIPTED"
    },
@@ -305,18 +304,21 @@
     "evidence_type": "MODEL_DRIVEN"
    },
    "A25": {
-    "status": "BLOCKED",
+    "status": "PARTIAL",
     "evidence": [
-     "artifacts/acceptance-127/live/level7-live.json",
-     "artifacts/acceptance-127/live/capacity-probe.json"
+     "artifacts/acceptance-127/live/level7-restart-1.2.12e.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-l7c-resume.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-l7e-resume.json"
     ],
     "evidence_type": "MODEL_DRIVEN"
    },
    "A26": {
-    "status": "PARTIAL",
+    "status": "PASS",
     "evidence": [
-     "artifacts/acceptance-127/live/a26-remote-controller.json",
+     "artifacts/acceptance-127/live/live-window-1.2.12e.json",
+     "artifacts/acceptance-127/live/a26-deployment.json",
      "artifacts/acceptance-127/live/a26-controller-free.json",
+     "artifacts/acceptance-127/live/a26-remote-controller.json",
      "artifacts/acceptance-127/live/a26-watchdog.json",
      "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
      "apps/backend/tests/test_127_lease_controller.py",
@@ -363,10 +365,10 @@
    "A31": {
     "status": "BLOCKED",
     "evidence": [
-     "artifacts/acceptance-127/live/publication.json",
-     "artifacts/acceptance-127/live/updater-feed.json",
+     "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
+     "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
      "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
-     "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json"
+     "artifacts/acceptance-127/release-manifest-1.2.12.json"
     ],
     "evidence_type": "PUBLICATION"
    },
@@ -390,20 +392,18 @@
    "A06",
    "A08",
    "A12",
-   "A14",
    "A15",
    "A16",
    "A17",
    "A23",
    "A25",
-   "A26",
    "A31"
   ]
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-10T09:50:13+00:00",
-  "balance_usd": "4.5417725897",
+  "read_at": "2026-12-10T14:50:00+00:00",
+  "balance_usd": "2.1832296674",
   "pods_active": 0,
   "volumes": [
    {
@@ -498,25 +498,13 @@
  "current_phase": "FINAL_COMPLETION",
  "pending_source_changes": {
   "source_ahead_of_installed": true,
-  "files": [
-   "apps/backend/app/compute/controller.py",
-   "apps/backend/app/compute/lease.py",
-   "apps/backend/app/compute/lease_remote.py",
-   "apps/backend/app/compute/runpod_api.py",
-   "apps/backend/app/context_builder.py",
-   "apps/backend/app/memory_capture.py",
-   "apps/backend/app/tools/executor.py",
-   "apps/backend/app/tools/local/obligations.py",
-   "apps/backend/app/tools/local/progress.py",
-   "apps/backend/app/tools/local/task.py",
-   "apps/backend/app/tools/orchestrator.py"
-  ],
-  "source_digest": "fd3e0e64ef438a24ffb48cf88afab5c2208065c7b79d6e48b1c7fcc9f50923d9",
+  "files": [],
+  "source_digest": "9e5dcf21d127b2cddbfbee22d53a8e27a0dcbe15033963811eff1d31d7f4f0b5",
   "installed_source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
   "shipping_version": null,
   "next_version": "a new patch release (requires an explicit version bump)",
   "why": "The source digest differs from the digest the installed build reports. A packaged change is not in the installed binary until the next patch is built, installed and re-verified; a commit or a test run does not ship it."
  },
- "next_execution_step": "Build the next patch release from HEAD, sign it with the production key and install it, because the installed build does not contain: apps/backend/app/compute/controller.py, apps/backend/app/compute/lease.py, apps/backend/app/compute/lease_remote.py, apps/backend/app/compute/runpod_api.py, apps/backend/app/context_builder.py, apps/backend/app/memory_capture.py, apps/backend/app/tools/executor.py, apps/backend/app/tools/local/obligations.py, apps/backend/app/tools/local/progress.py, apps/backend/app/tools/local/task.py, apps/backend/app/tools/orchestrator.py. Close or type the open criteria: A03, A06, A08, A12, A14, A15, A16, A17, A23, A25, A26, A31.",
+ "next_execution_step": "Close or type the open criteria: A03, A06, A08, A12, A15, A16, A17, A23, A25, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }
