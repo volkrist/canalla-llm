@@ -123,6 +123,7 @@ def announce(
     pod_id: str,
     *,
     session_id: str = "",
+    intent_id: str = "",
     gpu: str = "",
     max_hourly: float = 0.0,
     created_at: str = "",
@@ -133,9 +134,14 @@ def announce(
     Returns ``{"confirmed": bool, "suppressed": bool, "status": int, "last_confirmed": float}``.
     ``confirmed`` means *this* call, or the attempt it was suppressed by, was acknowledged. A call
     suppressed by the rate limiter inherits the last **confirmed** state and never invents one.
+    ``conflict`` marks a 409: the Pod belongs to another session, so this client must not stop it.
     """
     if not configured(settings) or not pod_id:
         return {"confirmed": False, "suppressed": False, "status": 0, "reason": "not_configured"}
+    if not session_id:
+        # The controller refuses a lease without a session identity, and so does this client: an
+        # anonymous renewal is exactly the request that could extend someone else's allocation.
+        return {"confirmed": False, "suppressed": False, "status": 0, "reason": "session_required"}
     moment = time.monotonic()
     with _lock:
         track = _tracks.get(pod_id) or _Track()
@@ -148,6 +154,7 @@ def announce(
                 "suppressed": True,
                 "status": track.last_status,
                 "last_confirmed": track.last_confirmed,
+                "conflict": track.last_status == 409,
             }
         track.last_attempt = moment
     base = _url(settings)
@@ -158,6 +165,7 @@ def announce(
         payload={
             "pod_id": pod_id,
             "session_id": session_id,
+            "intent_id": intent_id,
             "ttl_seconds": int(getattr(settings, "lease_controller_ttl_seconds", 300) or 300),
             "gpu": gpu,
             "max_hourly": float(max_hourly or 0),
@@ -181,7 +189,73 @@ def announce(
         "status": status,
         "last_confirmed": last_confirmed,
         "failures": track.failures,
+        "conflict": status == 409,
     }
+
+
+def intent(
+    settings,
+    pod_name: str,
+    *,
+    intent_id: str,
+    session_id: str,
+    gpu: str = "",
+    max_hourly: float = 0.0,
+    session_budget: float = 0.0,
+    balance_usd: float = 0.0,
+    created_at: str = "",
+) -> tuple[bool, dict]:
+    """Register the intention to create this exact Pod *before* the provider call.
+
+    The guard watches the declared name for the whole (bounded) window: a create whose answer was
+    lost, or whose client died before it could register the Pod, is still found and stopped. A
+    refusal here means **do not create** — the caller must not fall through to the provider.
+    """
+    if not configured(settings):
+        return False, {"reason": "lease_controller_not_configured"}
+    if not pod_name or not intent_id or not session_id:
+        return False, {"reason": "intent_identity_missing"}
+    base = _url(settings)
+    status, body = _call(
+        base + "/lease/intent",
+        str(settings.lease_controller_token),
+        method="POST",
+        payload={
+            "intent_id": intent_id,
+            "pod_name": pod_name,
+            "session_id": session_id,
+            "gpu": gpu,
+            "max_hourly": float(max_hourly or 0),
+            "session_budget": float(session_budget or 0),
+            "balance_usd": float(balance_usd or 0),
+            "created_at": created_at,
+            "ttl_seconds": min(
+                float(getattr(settings, "lease_controller_ttl_seconds", 300) or 300), 600.0
+            ),
+        },
+    )
+    try:
+        detail = json.loads(body) if body else {}
+    except ValueError:
+        detail = {"raw": body[:300]}
+    if status == 200 and isinstance(detail, dict):
+        return True, detail
+    if status in TOKEN_REJECTED:
+        return False, {"reason": "lease_controller_rejected_token", **detail}
+    return False, {"reason": f"lease_intent_refused HTTP {status}", **detail}
+
+
+def withdraw_intent(settings, intent_id: str, *, session_id: str) -> bool:
+    """Tell the guard that the walk ended without a Pod, so it need not wait out the window."""
+    if not configured(settings) or not intent_id or not session_id:
+        return False
+    status, _body = _call(
+        f"{_url(settings)}/lease/intent/{intent_id}",
+        str(settings.lease_controller_token),
+        method="DELETE",
+        extra_headers={"X-Lease-Session": session_id},
+    )
+    return status == 200
 
 
 def release(settings, pod_id: str, *, session_id: str = "") -> bool:

@@ -28,6 +28,7 @@ class Supplier:
         self.creates = []
         self.actions = []
         self.failure = None
+        self.balance_reads = 0
         # The cheapest selectable fictional GPU must fit the product's default policy
         # ($0.52/h), otherwise every default-policy test would stop at "searching".
         self.price = 0.48
@@ -41,6 +42,17 @@ class Supplier:
         path = request.url.path
         assert request.url.host == "api.runpod.io"
         assert request.headers["Authorization"] == "Bearer test-only-fake-key"
+        if path.endswith("/graphql"):
+            # Read-only balance, taken before the allocation intent so the guard knows the limit.
+            self.balance_reads += 1
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "myself": {"clientBalance": 4.5, "currentSpendPerHr": 0}
+                    }
+                },
+            )
         if path.endswith("/catalog/gpus"):
             return httpx.Response(
                 200,

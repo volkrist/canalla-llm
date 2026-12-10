@@ -797,6 +797,45 @@ class RunPodController:
             control.next_search_at, control.search_quote_id, control.error_code = None, None, None
             self.event(db, "creating", session, user.id)
             db.commit()
+        # The allocation intent is registered *before* the provider call. From this moment the
+        # independent guard knows the exact Pod name that may start billing; a process that dies
+        # between the create and the lease registration leaves a resource the guard will still find
+        # and stop. This is the only ordering that closes that window: registering afterwards is
+        # exactly the gap a crash used to fall through.
+        if lease_remote.required(self.settings):
+            balance = 0.0
+            try:
+                snapshot = await self.api.account_balance()
+                balance = float(snapshot.get("balance") or 0)
+            except (RunPodError, TypeError, ValueError):
+                # An unreadable balance must not become a zero: 0 means "unknown" to the intent and
+                # the guard then relies on the session budget, which the user set.
+                balance = 0.0
+            registered, detail = lease_remote.intent(
+                self.settings,
+                session.pod_name,
+                intent_id=session.id,
+                session_id=session.id,
+                gpu=str(candidates[0][0].id or ""),
+                max_hourly=float(session.max_hourly_price or 0),
+                session_budget=float(session.session_budget or 0),
+                balance_usd=balance,
+                created_at=str(session.created_at or ""),
+            )
+            if not registered:
+                with self.sessions() as db:
+                    row = session_row(db, session.id)
+                    row.status, row.error_code, row.stopped_at = (
+                        "error",
+                        "lease_guard_unavailable",
+                        self.clock(),
+                    )
+                    control = control_row(db)
+                    control.active_session_id, control.search_state = None, "offline"
+                    control.error_code = "lease_guard_unavailable"
+                    self.event(db, "lease_intent_refused", row, user.id)
+                    db.commit()
+                raise RunPodError("lease_guard_unavailable", 503)
         # One total budget for the whole walk (never per candidate), and one bounded provider
         # call at a time: a candidate can never consume the budget that belongs to the others.
         deadline = self.clock() + timedelta(seconds=candidate_policy.ALLOCATION_WINDOW_SECONDS)
@@ -849,16 +888,33 @@ class RunPodController:
                         control_row(db).search_state = "error"
                     self.event(db, row.status, row, user.id, row.error_code)
                     db.commit()
+                if not unknown and lease_remote.configured(self.settings):
+                    # A definitive refusal created nothing, so the intent must not stay open.
+                    lease_remote.withdraw_intent(
+                        self.settings, str(session.id), session_id=str(session.id)
+                    )
                 return self.get_compute_status(user)
             with self.sessions() as db:
                 row = session_row(db, session.id)
                 row.pod_id, row.status = pod.id, "starting_pod"
-                self.record_pod(row, pod)
+                watch = self.record_pod(row, pod)
                 self.event(db, "starting_pod", row, user.id)
                 db.commit()
             if pod.cost > min(prefs.max_hourly_price, approved.hourly_rate):
                 await self._terminate(session.id, "price_violation")
+            elif (
+                lease_remote.required(self.settings)
+                and watch is not None
+                and not watch.get("confirmed")
+            ):
+                # A created Pod the guard did not acknowledge is a Pod nothing would stop if this
+                # process died now. Refuse to keep it: the terminate is the fail-closed path.
+                await self._terminate(session.id, "lease_registration_failed")
             return self.get_compute_status(user)
+        if lease_remote.configured(self.settings):
+            # The walk ended without a Pod: withdraw the intent so the guard does not hold a window
+            # open for an allocation that never happened.
+            lease_remote.withdraw_intent(self.settings, str(session.id), session_id=str(session.id))
         with self.sessions() as db:
             row = session_row(db, session.id)
             row.status, row.error_code, row.stopped_at = "error", "placement_rejected", self.clock()
@@ -914,11 +970,17 @@ class RunPodController:
         ]
 
     def record_pod(self, row, pod):
+        """Persist one observation and keep both protection layers in step.
+
+        Returns the guard's announcement (or None when no guard is configured) so the create path
+        can fail closed on an unconfirmed registration instead of waiting for a later tick.
+        """
         if not row.started_at and pod.started_at and pod.cost > 0:
             row.started_at = utc(datetime.fromisoformat(pod.started_at.replace("Z", "+00:00")))
             row.hourly_rate = pod.cost
         row.billable_seconds, row.estimated_cost = estimate(row, self.clock())
         row.updated_at = self.clock()
+        watch = None
         # Refresh the in-Pod lease only for the Pod this session actually owns. When this process
         # stops refreshing (sleep, crash, no network), the runtime inside the Pod exits by itself.
         if pod.status in lease.LIVE_STATUSES:
@@ -927,15 +989,23 @@ class RunPodController:
             # The second, independent layer: a controller that outlives this computer terminates
             # the Pod when these announcements stop. Parking alone keeps billing.
             if lease_remote.configured(self.settings):
-                lease_remote.announce(
+                watch = lease_remote.announce(
                     self.settings,
                     pod.id,
                     session_id=str(row.id),
+                    intent_id=str(row.id),
                     gpu=str(row.gpu_type or ""),
                     max_hourly=float(row.max_hourly_price or 0),
                     created_at=str(row.created_at or ""),
                 )
-                if lease_remote.compromised(self.settings, pod.id):
+                if watch.get("conflict"):
+                    # The guard says another session owns this Pod. It must not be stopped from
+                    # here: doing so would release someone else's allocation, which is the exact
+                    # mistake the session check exists to prevent.
+                    row.pending_stop = False
+                    row.stop_reason = "lease_foreign"
+                    row.error_code = "lease_foreign"
+                elif not watch.get("confirmed") and lease_remote.compromised(self.settings, pod.id):
                     # The guard has not confirmed this Pod for most of its TTL. Nothing would stop
                     # it if this process died, so the safe direction is to stop it now. `ERROR` is
                     # not proof either way: only the guard's confirmation counts.
@@ -947,12 +1017,18 @@ class RunPodController:
             if lease_remote.configured(self.settings):
                 # Intent, not proof: the guard verifies the Pod before it closes its record.
                 lease_remote.release(self.settings, pod.id, session_id=str(row.id))
+        return watch
 
     def finish_stopped(self, db, row, reason):
         row.status, row.stopped_at, row.stop_reason = "stopped", self.clock(), reason
         row.pending_stop = False
         row.billable_seconds, row.estimated_cost = estimate(row, self.clock())
         row.updated_at = self.clock()
+        # The keeper belongs to this Pod's lifecycle. Once the session is finished there is nothing
+        # to refresh, and a thread that keeps posting to a terminated Pod is the noise the
+        # session-events log showed from 06:49 to 07:19.
+        if row.pod_id:
+            lease.stop_heartbeat(row.pod_id, self.settings.runpod_heartbeat_port)
         if reason == "session_budget":
             row.error_code = "COMPUTE_BUDGET_REACHED"
         control = control_row(db)
@@ -1165,6 +1241,9 @@ class RunPodController:
                 control = control_row(db)
                 row = db.get(ComputeSession, control.active_session_id) if control.active_session_id else None
                 if not row:
+                    # No managed session means no Pod whose lease this process is responsible for
+                    # refreshing. Any surviving keeper is an orphan and is stopped here.
+                    lease.stop_all()
                     if self._manual_off():
                         # A parked retry must not resurrect what the user stopped by hand.
                         return

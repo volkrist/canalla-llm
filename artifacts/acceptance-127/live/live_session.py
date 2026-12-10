@@ -50,6 +50,9 @@ LEASE_SECONDS = 1800
 # One session id for the whole live session: the controller binds a lease to the first session that
 # announced it and refuses a different one, so the harness and its keeper must agree.
 LEASE_SESSION = "live-acceptance-1.2.12"
+# The allocation intent is registered before the provider call. Its id is the same identity the
+# keeper renews with; the controller refuses a lease that has no matching intent.
+LEASE_INTENT = "live-acceptance-1-2-12"
 LEASE_ENV = PRIVATE / "lease-controller.env"
 
 
@@ -248,6 +251,24 @@ async def start(args) -> int:
         return 2
     settings.runpod_datacenter, settings.runpod_network_volume_id = chosen
 
+    # The guard must know the exact Pod name that may start billing *before* the create call. A
+    # refusal here means no Pod at all: this is the window the A26 directive closes.
+    intent_ok, intent_detail = lease_remote.intent(
+        settings,
+        NAME,
+        intent_id=LEASE_INTENT,
+        session_id=LEASE_SESSION,
+        gpu=gpu.id,
+        max_hourly=float(gpu.hourly_rate),
+        session_budget=20.0,
+        balance_usd=0.0,
+        created_at=now(),
+    )
+    event("lease_intent_registered", ok=intent_ok, detail=intent_detail)
+    if not intent_ok:
+        event("lease_intent_refused_create")
+        return 4
+
     # Written before the create request: if the keeper dies between the provider call and its
     # answer, the watchdog can still recognise the Pod by name, volume and request time.
     identity = {
@@ -279,6 +300,8 @@ async def start(args) -> int:
         "datacenter": chosen[0],
         "volume": chosen[1],
         "lease_seconds": lease_seconds,
+        "intent_id": LEASE_INTENT,
+        "session_id": LEASE_SESSION,
         "base_url": base_url(pod.id),
         "llm_api_key": key,
         "lease_token": lease.session_token(key, NAME),
@@ -299,6 +322,7 @@ async def start(args) -> int:
         settings,
         pod.id,
         session_id=LEASE_SESSION,
+        intent_id=LEASE_INTENT,
         gpu=gpu.id,
         max_hourly=float(gpu.hourly_rate),
         created_at=data["created_at"],

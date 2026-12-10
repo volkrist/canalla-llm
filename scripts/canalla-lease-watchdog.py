@@ -72,10 +72,20 @@ MAX_TTL_SECONDS = 3600
 DEFAULT_TTL_SECONDS = 300
 # The owner's authorisation, enforced here and not by the client.
 MAX_HOURLY_PRICE_USD = 2.19
+MAX_SESSION_BUDGET_USD = 1000.0
+# A create whose client died is found by name inside this hard-bounded window. It is longer than
+# the client's own 60-second allocation walk (a provider call can be slow) and short enough that a
+# forgotten Pod is terminated while it is still worth stopping.
+INTENT_WINDOW_SECONDS = 120
+MAX_INTENT_WINDOW_SECONDS = 600
+# A terminate returns before billing stops; the worst-case spend always includes this grace.
+TERMINATE_GRACE_SECONDS = 90.0
 # A terminate is re-sent at most this often while the provider refuses to confirm it.
 TERMINATE_BACKOFF_SECONDS = 10.0
 # After this many unconfirmed terminate attempts the lease is flagged as an active financial risk.
 RISK_AFTER_ATTEMPTS = 3
+POD_NAME = re.compile(r"^alex-llm-[a-zA-Z0-9-]{8,48}$")
+INTENT_ID = re.compile(r"^[a-zA-Z0-9-]{8,64}$")
 def _state_dir() -> Path:
     """``CANALLA_LEASE_STATE`` may name a directory or the JSON file itself.
 
@@ -161,6 +171,45 @@ def valid_pod_id(value: object) -> bool:
     return isinstance(value, str) and bool(POD_ID.match(value))
 
 
+def valid_intent_id(value: object) -> bool:
+    return isinstance(value, str) and bool(INTENT_ID.match(value))
+
+
+def valid_pod_name(value: object) -> bool:
+    return isinstance(value, str) and bool(POD_NAME.match(value))
+
+
+def clamp_budget(value: object) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 3.0
+    if not (number > 0):
+        return 3.0
+    return min(number, MAX_SESSION_BUDGET_USD)
+
+
+def clamp_window(value: object) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return float(INTENT_WINDOW_SECONDS)
+    return max(60.0, min(number, float(MAX_INTENT_WINDOW_SECONDS)))
+
+
+def parse_timestamp(value: object) -> float | None:
+    """ISO-8601 to epoch seconds, or None. Naive timestamps are treated as UTC."""
+    if not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.timestamp()
+
+
 def expired(lease: "Lease", now: float) -> bool:
     return now - lease.last_seen_at >= lease.ttl_seconds
 
@@ -190,9 +239,12 @@ def provider_created_at(pod: dict) -> str | None:
 class Lease:
     pod_id: str
     session_id: str = ""
+    intent_id: str = ""
     ttl_seconds: int = DEFAULT_TTL_SECONDS
     gpu: str = ""
     max_hourly: float = MAX_HOURLY_PRICE_USD
+    session_budget: float = 3.0
+    balance_usd: float = 0.0
     announced_at: float = field(default_factory=time.time)
     last_seen_at: float = field(default_factory=time.time)
     created_at: str = ""
@@ -206,10 +258,44 @@ class Lease:
     release_requested_at: float = 0.0
     last_state: str = ""
     risk: str = ""
+    # The provider's own rate, read on every tick; the client's ceiling is never trusted as a cost.
+    rate_observed: float = 0.0
 
     @property
     def last_seen_iso(self) -> str:
         return datetime.fromtimestamp(self.last_seen_at, timezone.utc).isoformat(timespec="seconds")
+
+
+@dataclass
+class Intent:
+    """A durable intention to create one paid Pod, registered *before* the provider call.
+
+    The provider create cannot be made transactional from the client, so the independent guard has
+    to know the Pod's future name before it exists. An expired pending intent is reconciled against
+    the provider by name: a matching Pod is terminated, no match closes the intent. That is the
+    only window a client crash can otherwise leave unprotected.
+    """
+
+    intent_id: str
+    pod_name: str
+    session_id: str
+    gpu: str = ""
+    max_hourly: float = MAX_HOURLY_PRICE_USD
+    session_budget: float = 3.0
+    balance_usd: float = 0.0
+    created_at: str = ""
+    registered_at: float = field(default_factory=time.time)
+    expires_at: float = field(default_factory=lambda: time.time() + INTENT_WINDOW_SECONDS)
+    # pending | claimed | abandoned
+    status: str = "pending"
+    pod_id: str = ""
+    detail: str = ""
+    attempts: int = 0
+    last_attempt_at: float = 0.0
+
+    @property
+    def registered_iso(self) -> str:
+        return datetime.fromtimestamp(self.registered_at, timezone.utc).isoformat(timespec="seconds")
 
 
 class Registry:
@@ -224,6 +310,7 @@ class Registry:
         self.path = path or (STATE_DIR / "leases.json")
         self._lock = threading.Lock()
         self._leases: dict[str, Lease] = {}
+        self._intents: dict[str, Intent] = {}
         self.corrupt = False
         self._load()
 
@@ -246,6 +333,17 @@ class Registry:
                 self.corrupt = True
                 continue
             self._leases[lease.pod_id] = lease
+        intents = raw.get("intents") or []
+        if isinstance(intents, list):
+            for row in intents:
+                try:
+                    intent = Intent(**{k: v for k, v in row.items() if k in Intent.__dataclass_fields__})
+                except (TypeError, ValueError):
+                    self.corrupt = True
+                    continue
+                self._intents[intent.intent_id] = intent
+        elif intents:
+            self.corrupt = True
 
     def save(self) -> None:
         with self._lock:
@@ -253,6 +351,7 @@ class Registry:
                 "written_at": iso(),
                 "corrupt_on_load": self.corrupt,
                 "leases": [asdict(lease) for lease in self._leases.values()],
+                "intents": [asdict(intent) for intent in self._intents.values()],
             }
             text = json.dumps(payload, ensure_ascii=False, indent=1)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -268,25 +367,74 @@ class Registry:
                 lease = Lease(pod_id=pod_id, announced_at=moment)
                 self._leases[pod_id] = lease
             elif lease.status in {"terminated", "released", "failed"}:
-                # A new announcement for a closed lease is only a new session if the provider still
-                # has the Pod; re-open so a slow client retry is not silently dropped, and let the
-                # next tick judge it.
-                lease.status, lease.detail = "live", ""
-                lease.terminate_attempts = 0
-                lease.risk = ""
+                # A closed lease means the guard already stopped that exact Pod. Re-opening it from
+                # an announcement let a stale or foreign client resurrect billing on an id the guard
+                # had retired; a new session always has a new Pod id.
+                raise ValueError("lease_closed")
             lease.ttl_seconds = clamp_ttl(fields.get("ttl_seconds", lease.ttl_seconds))
             lease.last_seen_at = moment
             if fields.get("session_id"):
                 lease.session_id = str(fields["session_id"])[:64]
+            if fields.get("intent_id"):
+                lease.intent_id = str(fields["intent_id"])[:64]
             if fields.get("gpu"):
                 lease.gpu = str(fields["gpu"])[:80]
             if fields.get("max_hourly"):
-                lease.max_hourly = clamp_price(fields["max_hourly"])
+                # A renewal can lower the financial ceiling, never raise it.
+                offered = clamp_price(fields["max_hourly"])
+                lease.max_hourly = min(lease.max_hourly, offered) if lease.max_hourly else offered
+            if fields.get("session_budget") is not None:
+                lease.session_budget = clamp_budget(fields["session_budget"])
+            if fields.get("balance_usd") is not None:
+                lease.balance_usd = max(0.0, float(fields["balance_usd"] or 0))
             if fields.get("created_at"):
                 lease.created_at = str(fields["created_at"])[:40]
             # A renewal cancels a pending release request: the client is demonstrably still alive.
             lease.release_requested_at = 0.0
         return lease
+
+    # -- allocation intents ---------------------------------------------------------------
+
+    def add_intent(self, intent: Intent) -> Intent:
+        with self._lock:
+            existing = self._intents.get(intent.intent_id)
+            if existing is not None:
+                if existing.session_id != intent.session_id:
+                    raise ValueError("intent_conflict")
+                if existing.status != "pending":
+                    raise ValueError("intent_closed")
+                # Renewing a pending intent may not extend it past its hard-bounded ceiling from
+                # the original registration.
+                existing.expires_at = min(
+                    intent.expires_at,
+                    existing.registered_at + MAX_INTENT_WINDOW_SECONDS,
+                )
+                return existing
+            self._intents[intent.intent_id] = intent
+            return intent
+
+    def intent(self, intent_id: str) -> Intent | None:
+        with self._lock:
+            return self._intents.get(intent_id)
+
+    def intents(self) -> list[Intent]:
+        with self._lock:
+            return list(self._intents.values())
+
+    def claim_intent(self, intent_id: str, pod_id: str) -> None:
+        with self._lock:
+            intent = self._intents.get(intent_id)
+            if intent is not None:
+                intent.status = "claimed"
+                intent.pod_id = pod_id
+                intent.detail = f"claimed by {pod_id}"
+
+    def close_intent(self, intent_id: str, status: str, detail: str) -> None:
+        with self._lock:
+            intent = self._intents.get(intent_id)
+            if intent is not None:
+                intent.status = status
+                intent.detail = detail
 
     def request_release(self, pod_id: str, why: str = "released by client") -> bool:
         """Mark the client's *intent*. The guard still verifies the Pod before closing."""
@@ -323,6 +471,9 @@ class Registry:
             for pod_id, lease in list(self._leases.items()):
                 if lease.status not in {"live", "releasing"} and lease.last_seen_at < cutoff:
                     self._leases.pop(pod_id, None)
+            for intent_id, intent in list(self._intents.items()):
+                if intent.status != "pending" and intent.registered_at < cutoff:
+                    self._intents.pop(intent_id, None)
 
 
 # --------------------------------------------------------------------------- provider
@@ -370,6 +521,57 @@ def classify_read(status: int, raw: bytes) -> PodState:
 def read_pod(key: str, pod_id: str) -> PodState:
     status, raw = _request(f"{PROVIDER_API}/pods/{pod_id}", key)
     return classify_read(status, raw)
+
+
+@dataclass(frozen=True)
+class PodList:
+    """The typed answer to "what exists on the account", for intent reconciliation."""
+
+    ok: bool
+    pods: list[dict] = field(default_factory=list)
+    kind: str = TRANSIENT
+    detail: str = ""
+
+
+def list_pods(key: str) -> PodList:
+    status, raw = _request(f"{PROVIDER_API}/pods", key)
+    if status == 200:
+        try:
+            data = json.loads(raw or b"{}")
+        except ValueError:
+            return PodList(False, kind=INVALID, detail="body is not JSON")
+        pods = data.get("pods") if isinstance(data, dict) else None
+        if not isinstance(pods, list):
+            return PodList(False, kind=INVALID, detail="body has no pods list")
+        return PodList(True, pods=[pod for pod in pods if isinstance(pod, dict)], detail=f"{len(pods)} pod(s)")
+    if status in (401, 403):
+        return PodList(False, kind=AUTH_ERROR, detail=f"HTTP {status}")
+    if status == 429 or status >= 500 or status == 0:
+        return PodList(False, kind=TRANSIENT, detail=f"HTTP {status}")
+    return PodList(False, kind=INVALID, detail=f"unexpected HTTP {status}")
+
+
+def budget_violation(lease: "Lease", pod: dict, now: float) -> str | None:
+    """The spend the provider's own numbers imply, including the terminate grace.
+
+    The balance is the snapshot the client took before the create. Using it here is conservative:
+    a top-up can only raise the real balance, and a stale *lower* snapshot would stop earlier, never
+    later. Ledger lag is covered by the grace; the rule is worst-case, not best-case.
+    """
+    try:
+        rate = float(pod.get("cost") or 0)
+    except (TypeError, ValueError):
+        rate = 0.0
+    started = parse_timestamp(lease.created_at or provider_created_at(pod))
+    if rate <= 0 or started is None:
+        return None
+    seconds = max(0.0, now - started) + TERMINATE_GRACE_SECONDS
+    spent = seconds / 3600.0 * rate
+    if lease.session_budget and spent >= float(lease.session_budget):
+        return f"session_budget spent={spent:.3f} budget={float(lease.session_budget):.2f}"
+    if lease.balance_usd and spent >= float(lease.balance_usd):
+        return f"balance_exhausted spent={spent:.3f} balance={float(lease.balance_usd):.2f}"
+    return None
 
 
 @dataclass(frozen=True)
@@ -429,6 +631,8 @@ class TickResult:
     released: list[str] = field(default_factory=list)
     inconclusive: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    intents_abandoned: list[str] = field(default_factory=list)
+    intents_unverified: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -447,6 +651,7 @@ class Controller:
 
     def tick(self) -> TickResult:
         result = TickResult()
+        self._reconcile_intents(result)
         for lease in self.registry.all():
             if lease.status not in {"live", "releasing"}:
                 continue
@@ -464,10 +669,21 @@ class Controller:
                      "detail": state.detail}
                 )
                 continue
-            if state.present and not lease.created_at:
-                lease.created_at = provider_created_at(state.pod) or ""
+            if state.present:
+                if not lease.created_at:
+                    lease.created_at = provider_created_at(state.pod) or ""
+                try:
+                    lease.rate_observed = float(state.pod.get("cost") or 0)
+                except (TypeError, ValueError):
+                    lease.rate_observed = 0.0
             violation = price_violation(lease, state.pod) if state.present else None
-            wants_stop = expired(lease, now) or lease.release_requested_at > 0 or bool(violation)
+            budget = budget_violation(lease, state.pod, now) if state.present else None
+            wants_stop = (
+                expired(lease, now)
+                or lease.release_requested_at > 0
+                or bool(violation)
+                or bool(budget)
+            )
             if not wants_stop:
                 continue
             if state.inconclusive:
@@ -475,8 +691,103 @@ class Controller:
                 # obligation, and try again: an unreadable provider is not a terminated Pod.
                 self._mark_inconclusive(lease, state, result)
                 continue
-            reason = violation or ("released by client" if lease.release_requested_at else "lease_expired")
+            reason = violation or budget or (
+                "released by client" if lease.release_requested_at else "lease_expired"
+            )
             self._stop(lease, reason, result)
+        if result.errors:
+            self.audit({"event": "tick_errors", "errors": result.errors})
+        self.last_tick_at = self.clock()
+        self.last_tick_ok = not result.errors
+        self.registry.save()
+        return result
+
+    def _reconcile_intents(self, result: TickResult) -> None:
+        """Close the window between `POST /pods` and the lease registration.
+
+        A pending intent that outlives its window is a create whose client never registered the
+        resource: it crashed, the answer was lost, or the registration request never arrived. The
+        guard looks the Pod up **by the name the intent declared** and stops it; if no such Pod
+        exists, the intent is closed and nothing was created. A provider it cannot read is not
+        evidence of either outcome, so the intent stays pending and the risk is recorded.
+        """
+        now = self.clock()
+        due = [
+            intent
+            for intent in self.registry.intents()
+            if intent.status == "pending" and intent.expires_at <= now
+        ]
+        if not due:
+            return
+        listing = list_pods(self.api_key) if self.api_key else PodList(False, kind=AUTH_ERROR, detail="no key")
+        if not listing.ok:
+            for intent in due:
+                intent.attempts += 1
+                intent.last_attempt_at = now
+                intent.detail = f"cannot list pods: {listing.kind} {listing.detail}"
+                result.intents_unverified.append(intent.intent_id)
+                self.audit(
+                    {
+                        "event": "intent_unverified",
+                        "intent_id": intent.intent_id,
+                        "pod_name": intent.pod_name,
+                        "session_id": intent.session_id,
+                        "state": listing.kind,
+                        "detail": listing.detail,
+                        "attempt": intent.attempts,
+                    }
+                )
+            return
+        for intent in due:
+            match = next(
+                (
+                    pod
+                    for pod in listing.pods
+                    if str(pod.get("name") or "") == intent.pod_name
+                    and str(pod.get("status") or "").upper() not in NON_BILLING_STATUSES
+                ),
+                None,
+            )
+            if match is None:
+                self.registry.close_intent(intent.intent_id, "abandoned", "no Pod with the intent's name")
+                result.intents_abandoned.append(intent.intent_id)
+                self.audit(
+                    {
+                        "event": "intent_abandoned",
+                        "intent_id": intent.intent_id,
+                        "pod_name": intent.pod_name,
+                        "session_id": intent.session_id,
+                    }
+                )
+                continue
+            pod_id = str(match.get("id") or "")
+            # The intent proves the allocation; the lease is created expired so the normal stop path
+            # runs (terminate, verify, audit) on this same tick instead of after another TTL.
+            lease = self.registry.upsert(
+                pod_id,
+                now=intent.registered_at,
+                session_id=intent.session_id,
+                intent_id=intent.intent_id,
+                ttl_seconds=MIN_TTL_SECONDS,
+                gpu=intent.gpu,
+                max_hourly=intent.max_hourly,
+                session_budget=intent.session_budget,
+                balance_usd=intent.balance_usd,
+                created_at=provider_created_at(match) or intent.created_at,
+            )
+            lease.last_seen_at = 0.0
+            self.registry.claim_intent(intent.intent_id, pod_id)
+            self.audit(
+                {
+                    "event": "adopted_unregistered",
+                    "intent_id": intent.intent_id,
+                    "pod_name": intent.pod_name,
+                    "pod_id": pod_id,
+                    "session_id": intent.session_id,
+                    "status": str(match.get("status") or ""),
+                }
+            )
+            self._stop(lease, "unregistered_allocation", result)
         if result.errors:
             self.audit({"event": "tick_errors", "errors": result.errors})
         self.last_tick_at = self.clock()
@@ -623,6 +934,7 @@ def build_handler(registry: Registry, controller: Controller, token: str):
                     {
                         "pod_id": row.pod_id,
                         "session_id": row.session_id,
+                        "intent_id": row.intent_id,
                         "status": row.status,
                         "ttl_seconds": row.ttl_seconds,
                         "last_seen": row.last_seen_iso,
@@ -634,14 +946,28 @@ def build_handler(registry: Registry, controller: Controller, token: str):
                     }
                     for row in registry.all()
                 ]
-                return self._json(200, {"leases": rows})
+                intents = [
+                    {
+                        "intent_id": row.intent_id,
+                        "pod_name": row.pod_name,
+                        "session_id": row.session_id,
+                        "status": row.status,
+                        "pod_id": row.pod_id,
+                        "registered": row.registered_iso,
+                        "expires_at": iso(datetime.fromtimestamp(row.expires_at, timezone.utc)),
+                        "detail": row.detail,
+                    }
+                    for row in registry.intents()
+                ]
+                return self._json(200, {"leases": rows, "intents": intents})
             return self._json(404, {"error": "not_found"})
 
         def do_POST(self):  # noqa: N802
             if not self._authorized():
                 self._drain()
                 return self._json(401, {"error": "unauthorized"})
-            if self.path.rstrip("/") != "/lease":
+            route = self.path.rstrip("/")
+            if route not in {"/lease", "/lease/intent"}:
                 self._drain()
                 return self._json(404, {"error": "not_found"})
             try:
@@ -649,25 +975,137 @@ def build_handler(registry: Registry, controller: Controller, token: str):
                 body = json.loads(self.rfile.read(length) or b"{}")
             except (ValueError, OSError):
                 return self._json(400, {"error": "bad_json"})
+            if not isinstance(body, dict):
+                return self._json(400, {"error": "bad_json"})
+            session_id = str(body.get("session_id") or "")[:64]
+            if not session_id:
+                # A shared token is not an identity. Without the session the guard cannot tell two
+                # allocations apart, so it refuses instead of guarding the wrong resource.
+                return self._json(422, {"error": "session_required"})
+            if route == "/lease/intent":
+                return self._register_intent(body, session_id)
+            return self._register_lease(body, session_id)
+
+        def _register_intent(self, body: dict, session_id: str):
+            intent_id = body.get("intent_id")
+            if not valid_intent_id(intent_id):
+                return self._json(400, {"error": "bad_intent_id"})
+            pod_name = body.get("pod_name")
+            if not valid_pod_name(pod_name):
+                return self._json(400, {"error": "bad_pod_name"})
+            now = controller.clock()
+            intent = Intent(
+                intent_id=str(intent_id),
+                pod_name=str(pod_name),
+                session_id=session_id,
+                gpu=str(body.get("gpu") or "")[:80],
+                max_hourly=clamp_price(body.get("max_hourly")),
+                session_budget=clamp_budget(body.get("session_budget")),
+                balance_usd=max(0.0, float(body.get("balance_usd") or 0)),
+                created_at=str(body.get("created_at") or "")[:40],
+                registered_at=now,
+                expires_at=now + clamp_window(body.get("ttl_seconds")),
+            )
+            try:
+                saved = registry.add_intent(intent)
+            except ValueError as error:
+                return self._json(409, {"error": str(error), "intent_id": intent_id})
+            registry.save()
+            controller.audit(
+                {
+                    "event": "intent_registered",
+                    "intent_id": saved.intent_id,
+                    "pod_name": saved.pod_name,
+                    "session_id": saved.session_id,
+                    "max_hourly": saved.max_hourly,
+                    "expires_at": iso(datetime.fromtimestamp(saved.expires_at, timezone.utc)),
+                }
+            )
+            return self._json(
+                200,
+                {
+                    "intent_id": saved.intent_id,
+                    "pod_name": saved.pod_name,
+                    "expires_at": iso(datetime.fromtimestamp(saved.expires_at, timezone.utc)),
+                    "max_hourly": saved.max_hourly,
+                },
+            )
+
+        def _register_lease(self, body: dict, session_id: str):
             pod_id = body.get("pod_id")
             if not valid_pod_id(pod_id):
                 return self._json(400, {"error": "bad_pod_id"})
+            intent_id = str(body.get("intent_id") or "")[:64]
+            if not valid_intent_id(intent_id):
+                # Without an intent there is no proof this Pod is the one this session was allowed
+                # to create. Registration is where ownership is established, so it is mandatory.
+                return self._json(422, {"error": "intent_required"})
+            intent = registry.intent(intent_id)
+            if intent is None:
+                return self._json(409, {"error": "unknown_intent", "intent_id": intent_id})
+            if intent.session_id != session_id:
+                return self._json(409, {"error": "session_conflict", "pod_id": pod_id})
             existing = registry.get(pod_id)
-            session_id = str(body.get("session_id") or "")[:64]
-            if existing and existing.status in {"live", "releasing"} and existing.session_id:
-                if session_id and existing.session_id != session_id:
-                    # Two sessions must not fight over one Pod: whoever is not the owner cannot
-                    # extend, shorten or close the other session's protection.
-                    return self._json(409, {"error": "session_conflict", "pod_id": pod_id})
-            lease = registry.upsert(
-                pod_id,
-                session_id=session_id,
-                ttl_seconds=body.get("ttl_seconds"),
-                gpu=body.get("gpu"),
-                max_hourly=body.get("max_hourly"),
-                created_at=body.get("created_at"),
-            )
+            if existing and existing.session_id and existing.session_id != session_id:
+                # Two sessions must not fight over one Pod: whoever is not the owner cannot extend,
+                # shorten or close the other session's protection.
+                return self._json(409, {"error": "session_conflict", "pod_id": pod_id})
+            if existing is None or existing.status != "live":
+                if existing is not None and existing.status != "releasing":
+                    return self._json(409, {"error": "lease_closed", "pod_id": pod_id})
+                if intent.status == "abandoned":
+                    return self._json(409, {"error": "intent_closed", "pod_id": pod_id})
+                if intent.status == "claimed" and intent.pod_id not in {"", pod_id}:
+                    return self._json(409, {"error": "intent_claimed", "pod_id": pod_id})
+                # The provider is the authority on which Pod this id is. Verify the name the intent
+                # declared, so a client cannot register a resource it did not allocate.
+                state = read_pod(controller.api_key, pod_id)
+                if state.gone:
+                    return self._json(404, {"error": "pod_absent", "pod_id": pod_id})
+                if not state.present:
+                    return self._json(
+                        503,
+                        {"error": "provider_unavailable", "state": state.kind, "pod_id": pod_id},
+                    )
+                if str(state.pod.get("name") or "") != intent.pod_name:
+                    return self._json(
+                        409,
+                        {
+                            "error": "intent_mismatch",
+                            "pod_id": pod_id,
+                            "expected_name": intent.pod_name,
+                        },
+                    )
+            try:
+                lease = registry.upsert(
+                    pod_id,
+                    session_id=session_id,
+                    intent_id=intent_id,
+                    ttl_seconds=body.get("ttl_seconds"),
+                    gpu=body.get("gpu") or intent.gpu,
+                    max_hourly=body.get("max_hourly") or intent.max_hourly,
+                    # The financial ceiling is the intent's, clamped by the client's body, never a
+                    # fresh value that could raise what the guard is willing to spend.
+                    session_budget=min(clamp_budget(intent.session_budget), clamp_budget(body.get("session_budget")))
+                    if body.get("session_budget") is not None
+                    else intent.session_budget,
+                    balance_usd=intent.balance_usd,
+                    created_at=body.get("created_at") or intent.created_at,
+                )
+            except ValueError as error:
+                return self._json(409, {"error": str(error), "pod_id": pod_id})
+            registry.claim_intent(intent_id, pod_id)
             registry.save()
+            controller.audit(
+                {
+                    "event": "lease_registered",
+                    "pod_id": pod_id,
+                    "intent_id": intent_id,
+                    "session_id": session_id,
+                    "max_hourly": lease.max_hourly,
+                    "session_budget": lease.session_budget,
+                }
+            )
             return self._json(
                 200,
                 {
@@ -681,15 +1119,34 @@ def build_handler(registry: Registry, controller: Controller, token: str):
         def do_DELETE(self):  # noqa: N802
             if not self._authorized():
                 return self._json(401, {"error": "unauthorized"})
-            pod_id = self.path.rstrip("/").rsplit("/", 1)[-1]
+            parts = self.path.rstrip("/").rsplit("/", 2)
+            if len(parts) >= 3 and parts[-2] == "intent":
+                intent_id = parts[-1]
+                intent = registry.intent(intent_id)
+                if intent is None:
+                    return self._json(404, {"closed": False, "intent_id": intent_id})
+                offered = self.headers.get("X-Lease-Session") or ""
+                if not offered:
+                    return self._json(422, {"error": "session_required"})
+                if offered != intent.session_id:
+                    return self._json(409, {"error": "session_conflict", "intent_id": intent_id})
+                if intent.status == "pending":
+                    registry.close_intent(intent_id, "abandoned", "withdrawn by client")
+                    registry.save()
+                return self._json(200, {"closed": True, "intent_id": intent_id})
+            pod_id = parts[-1]
             if not valid_pod_id(pod_id):
                 return self._json(400, {"error": "bad_pod_id"})
             lease = registry.get(pod_id)
             if lease is None:
                 return self._json(404, {"released": False, "pod_id": pod_id})
             offered = self.headers.get("X-Lease-Session") or ""
-            if lease.session_id and offered and offered != lease.session_id:
+            if not offered:
+                return self._json(422, {"error": "session_required"})
+            if lease.session_id and offered != lease.session_id:
                 return self._json(409, {"error": "session_conflict", "pod_id": pod_id})
+            if lease.status not in {"live", "releasing"}:
+                return self._json(409, {"error": "lease_closed", "pod_id": pod_id})
             # Intent only. The guard verifies the Pod before it closes anything.
             registry.request_release(pod_id, "released by client")
             registry.save()
@@ -762,11 +1219,34 @@ def self_test() -> int:
     lease.max_hourly = 1.2
     assert price_violation(lease, {"cost": 2.19}) is not None
     assert price_violation(lease, {"cost": 1.2}) is None
+    assert valid_intent_id("4c1b0d9e-5f2a-4b7c-9e01-2a3b4c5d6e7f")
+    assert not valid_intent_id("short")
+    assert valid_pod_name("alex-llm-4c1b0d9e5f2a4b7c9e012a3b4c5d6e7f")
+    assert not valid_pod_name("another-product-12345678")
+    assert clamp_budget(5000) == MAX_SESSION_BUDGET_USD
+    assert clamp_budget(-1) == 3.0
+    assert clamp_window(5) == 60.0 and clamp_window(10**9) == float(MAX_INTENT_WINDOW_SECONDS)
+
+    # Spend is computed from the provider's own created-at and rate, with the terminate grace.
+    cost_lease = Lease(
+        pod_id="costpod12345",
+        max_hourly=2.19,
+        session_budget=0.3,
+        balance_usd=0.0,
+        created_at="2026-12-10T00:00:00+00:00",
+    )
+    cost_lease.created_at = "2026-12-10T00:00:00Z"
+    start = parse_timestamp(cost_lease.created_at)
+    assert start is not None
+    assert budget_violation(cost_lease, {"cost": 2.0}, start + 60) is None
+    assert budget_violation(cost_lease, {"cost": 2.0}, start + 600) is not None
+    cost_lease.balance_usd = 0.05
+    assert budget_violation(cost_lease, {"cost": 2.0}, start + 120) is not None
 
     # The controller against a fake provider: a live lease is untouched, an expired one is
     # terminated exactly once and verified, an unreadable one is *never* closed.
-    global read_pod, terminate_pod
-    real_read, real_terminate = read_pod, terminate_pod
+    global read_pod, terminate_pod, list_pods
+    real_read, real_terminate, real_list = read_pod, terminate_pod, list_pods
     clock = [1000.0]
     calls: list[str] = []
     pods: dict[str, dict] = {
@@ -775,6 +1255,7 @@ def self_test() -> int:
         "gonepod12345": {"id": "gonepod12345", "status": "TERMINATED", "cost": 1.09},
         "blindpod1234": {"id": "blindpod1234", "status": "RUNNING", "cost": 1.09},
     }
+    listing_ok = [True]
 
     def fake_read(key: str, pod_id: str) -> PodState:
         if pod_id == "blindpod1234":
@@ -790,7 +1271,12 @@ def self_test() -> int:
         pods.pop(pod_id, None)
         return TerminateAttempt("ACCEPTED", 200, "{{}}")
 
-    read_pod, terminate_pod = fake_read, fake_terminate
+    def fake_list(key: str) -> PodList:
+        if not listing_ok[0]:
+            return PodList(False, kind=TRANSIENT, detail="HTTP 503")
+        return PodList(True, pods=list(pods.values()), detail=f"{len(pods)} pod(s)")
+
+    read_pod, terminate_pod, list_pods = fake_read, fake_terminate, fake_list
     try:
         import tempfile
 
@@ -817,11 +1303,96 @@ def self_test() -> int:
             assert blind.status == "live", blind
             assert blind.risk == "billing_possible_unverified", blind
             assert "blindpod1234" not in calls
+
+            # A closed lease cannot be re-opened by an announcement, and a renewal cannot raise the
+            # price ceiling the intent declared.
+            try:
+                registry.upsert("expiredpod12", session_id="s1", max_hourly=2.19)
+                raise AssertionError("a closed lease was re-opened")
+            except ValueError as error:
+                assert str(error) == "lease_closed"
+            fresh = registry.upsert("freshpod1234", session_id="s1", max_hourly=1.09)
+            fresh = registry.upsert("freshpod1234", session_id="s1", max_hourly=2.19)
+            assert fresh.max_hourly == 1.09, fresh.max_hourly
+
+            # Allocation intents: no Pod -> abandoned; matching Pod -> terminated without any
+            # client registration; unreadable provider -> kept pending with a recorded attempt.
+            name = "alex-llm-4c1b0d9e5f2a4b7c9e012a3b4c5d6e7f"
+            intent = Intent(
+                intent_id="intent-aaaa-1111",
+                pod_name=name,
+                session_id="session-one",
+                max_hourly=1.09,
+                session_budget=3.0,
+                balance_usd=4.5,
+                registered_at=900.0,
+                expires_at=901.0,
+            )
+            registry.add_intent(intent)
+            result = controller.tick()
+            assert result.intents_abandoned == [intent.intent_id], result
+            assert registry.intent(intent.intent_id).status == "abandoned"
+            assert not calls or calls == ["expiredpod12"], calls
+
+            unregistered = Intent(
+                intent_id="intent-bbbb-2222",
+                pod_name="alex-llm-33333333-4444-5555-6666-777777777777",
+                session_id="session-two",
+                max_hourly=1.09,
+                session_budget=3.0,
+                balance_usd=4.5,
+                registered_at=900.0,
+                expires_at=901.0,
+            )
+            registry.add_intent(unregistered)
+            pods["orphanpod123"] = {
+                "id": "orphanpod123",
+                "name": unregistered.pod_name,
+                "status": "RUNNING",
+                "cost": 1.09,
+                "createdAt": "1970-01-01T00:15:00Z",
+            }
+            result = controller.tick()
+            assert "orphanpod123" in result.terminated, result
+            assert "orphanpod123" in calls, calls
+            assert registry.intent(unregistered.intent_id).status == "claimed"
+
+            blind_intent = Intent(
+                intent_id="intent-cccc-3333",
+                pod_name="alex-llm-88888888-9999-aaaa-bbbb-cccccccccccc",
+                session_id="session-three",
+                registered_at=900.0,
+                expires_at=901.0,
+            )
+            registry.add_intent(blind_intent)
+            listing_ok[0] = False
+            result = controller.tick()
+            assert result.intents_unverified == [blind_intent.intent_id], result
+            kept = registry.intent(blind_intent.intent_id)
+            assert kept.status == "pending" and kept.attempts == 1, kept
+            listing_ok[0] = True
+
+            # Persistence: the intent survives a controller restart, and a foreign session cannot
+            # renew or withdraw it.
+            registry.save()
+            reloaded = Registry(Path(folder) / "leases.json")
+            assert reloaded.intent(blind_intent.intent_id) is not None
+            try:
+                reloaded.add_intent(
+                    Intent(
+                        intent_id=blind_intent.intent_id,
+                        pod_name=blind_intent.pod_name,
+                        session_id="someone-else",
+                    )
+                )
+                raise AssertionError("a foreign session replaced an intent")
+            except ValueError as error:
+                assert str(error) == "intent_conflict"
     finally:
-        read_pod, terminate_pod = real_read, real_terminate
+        read_pod, terminate_pod, list_pods = real_read, real_terminate, real_list
 
     print("SELF-TEST PASS typed-read fail-closed ttl=clamped terminate=verified"
-          " blind=kept risk=flagged")
+          " blind=kept risk=flagged intent=precreate reconcile=by-name closed=terminal")
     return 0
 
 

@@ -351,6 +351,7 @@ def test_the_client_announces_releases_and_reports_confirmation(recorder):
         settings,
         "pod123456789",
         session_id="s1",
+        intent_id="intent-1",
         gpu="L40S",
         max_hourly=1.19,
         created_at="2026-01-01",
@@ -359,6 +360,7 @@ def test_the_client_announces_releases_and_reports_confirmation(recorder):
     assert result["confirmed"] is True and result["suppressed"] is False
     body = recorder.received[-1]["body"]
     assert body["session_id"] == "s1" and body["ttl_seconds"] == 180
+    assert body["intent_id"] == "intent-1"
     assert recorder.received[-1]["auth"] == "Bearer " + "t" * 40
 
     # A suppressed call inherits the *confirmed* state, and says that it was suppressed.
@@ -384,10 +386,12 @@ def test_a_failed_refresh_never_becomes_a_confirmed_heartbeat(monkeypatch):
 
     monkeypatch.setattr(lease_remote, "_call", failing)
     settings = _settings("http://127.0.0.1:1")
-    first = lease_remote.announce(settings, "pod123456789", force=True)
+    first = lease_remote.announce(
+        settings, "pod123456789", session_id="s1", intent_id="intent-1", force=True
+    )
     assert first["confirmed"] is False
     # Inside the suppression window a subsequent call must still report "not confirmed".
-    second = lease_remote.announce(settings, "pod123456789")
+    second = lease_remote.announce(settings, "pod123456789", session_id="s1", intent_id="intent-1")
     assert second["suppressed"] is True
     assert second["confirmed"] is False
     assert calls["n"] == 1
@@ -453,8 +457,24 @@ def test_the_http_surface_refuses_an_unauthenticated_lease(tmp_path):
         server.shutdown()
 
 
-def test_one_session_cannot_take_over_anothers_lease(tmp_path):
+def test_one_session_cannot_take_over_anothers_lease(tmp_path, monkeypatch):
     registry = lease.Registry(tmp_path / "leases.json")
+    registry.add_intent(
+        lease.Intent(
+            intent_id="intent-owner-1",
+            pod_name="alex-llm-owner-0001",
+            session_id="owner",
+        )
+    )
+    monkeypatch.setattr(
+        lease,
+        "read_pod",
+        lambda key, pod_id: lease.PodState(
+            lease.PRESENT,
+            pod={"id": pod_id, "name": "alex-llm-owner-0001", "status": "RUNNING"},
+            http_status=200,
+        ),
+    )
     controller = lease.Controller(registry, "provider-key", audit=lambda row: None)
     server = ThreadingHTTPServer(("127.0.0.1", 0), lease.build_handler(registry, controller, "s" * 40))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -469,30 +489,96 @@ def test_one_session_cannot_take_over_anothers_lease(tmp_path):
             with urllib.request.urlopen(request, timeout=5) as response:
                 return response.status
 
-        assert post({"pod_id": "abc123def456", "session_id": "owner"}) == 200
+        assert (
+            post(
+                {
+                    "pod_id": "abc123def456",
+                    "session_id": "owner",
+                    "intent_id": "intent-owner-1",
+                }
+            )
+            == 200
+        )
         with pytest.raises(urllib.error.HTTPError) as conflict:
-            post({"pod_id": "abc123def456", "session_id": "intruder"})
+            post({"pod_id": "abc123def456", "session_id": "intruder", "intent_id": "intent-owner-1"})
         assert conflict.value.code == 409
         assert registry.get("abc123def456").session_id == "owner"
+        # A renewal without an identity is never accepted: the shared token is not a session.
+        with pytest.raises(urllib.error.HTTPError) as no_session:
+            post({"pod_id": "abc123def456", "intent_id": "intent-owner-1"})
+        assert no_session.value.code == 422
+        # And a release from a foreign session cannot free this Pod.
+        delete = urllib.request.Request(
+            base + "/lease/abc123def456",
+            method="DELETE",
+            headers={**headers, "X-Lease-Session": "intruder"},
+        )
+        with pytest.raises(urllib.error.HTTPError) as foreign_release:
+            urllib.request.urlopen(delete, timeout=5)
+        assert foreign_release.value.code == 409
     finally:
         server.shutdown()
 
 
-def test_a_client_cannot_raise_the_ceiling_through_the_api(tmp_path):
+def test_a_lease_needs_a_registered_intent_and_the_intended_pod_name(tmp_path, monkeypatch):
+    """Registration is where ownership is proved: no intent, no lease; wrong name, no lease."""
     registry = lease.Registry(tmp_path / "leases.json")
+    registry.add_intent(
+        lease.Intent(
+            intent_id="intent-name-1",
+            pod_name="alex-llm-expected-0001",
+            session_id="session-name",
+            max_hourly=1.09,
+        )
+    )
+    monkeypatch.setattr(
+        lease,
+        "read_pod",
+        lambda key, pod_id: lease.PodState(
+            lease.PRESENT,
+            pod={"id": pod_id, "name": "alex-llm-some-other-pod", "status": "RUNNING"},
+            http_status=200,
+        ),
+    )
     controller = lease.Controller(registry, "provider-key", audit=lambda row: None)
     server = ThreadingHTTPServer(("127.0.0.1", 0), lease.build_handler(registry, controller, "s" * 40))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         base = f"http://127.0.0.1:{server.server_address[1]}"
-        request = urllib.request.Request(
-            base + "/lease",
-            data=json.dumps({"pod_id": "abc123def456", "max_hourly": 99.0}).encode(),
-            method="POST",
-            headers={"Authorization": "Bearer " + "s" * 40, "Content-Type": "application/json"},
+        headers = {"Authorization": "Bearer " + "s" * 40, "Content-Type": "application/json"}
+
+        def post(path, body):
+            request = urllib.request.Request(
+                base + path, data=json.dumps(body).encode(), method="POST", headers=headers
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=5) as response:
+                    return response.status, json.loads(response.read() or b"{}")
+            except urllib.error.HTTPError as error:
+                return error.code, json.loads(error.read() or b"{}")
+
+        status, body = post("/lease", {"pod_id": "abc123def456", "session_id": "s1"})
+        assert (status, body.get("error")) == (422, "intent_required")
+        status, body = post(
+            "/lease",
+            {"pod_id": "abc123def456", "session_id": "s1", "intent_id": "intent-unknown"},
         )
-        urllib.request.urlopen(request, timeout=5).read()
-        assert registry.get("abc123def456").max_hourly == lease.MAX_HOURLY_PRICE_USD
+        assert (status, body.get("error")) == (409, "unknown_intent")
+        status, body = post(
+            "/lease",
+            {"pod_id": "abc123def456", "session_id": "session-name", "intent_id": "intent-name-1"},
+        )
+        assert (status, body.get("error")) == (409, "intent_mismatch")
+        # The intent is registered before the create, and only for the declared name.
+        status, body = post(
+            "/lease/intent",
+            {
+                "intent_id": "intent-new-1",
+                "pod_name": "not-a-canalla-name",
+                "session_id": "session-name",
+            },
+        )
+        assert (status, body.get("error")) == (400, "bad_pod_name")
     finally:
         server.shutdown()
 
@@ -511,7 +597,12 @@ def test_concurrent_renew_and_close_keep_one_valid_record(tmp_path):
     def renew():
         try:
             for _ in range(200):
-                registry.upsert("pod123456789", session_id="s", ttl_seconds=60)
+                try:
+                    registry.upsert("pod123456789", session_id="s", ttl_seconds=60)
+                except ValueError as error:
+                    # A closed lease is terminal by design: the racing heartbeat may no longer
+                    # reopen it, and that is the rule this test now pins.
+                    assert str(error) == "lease_closed"
         except BaseException as error:  # noqa: BLE001 - the assertion reports it
             errors.append(error)
 
@@ -538,6 +629,49 @@ def test_concurrent_renew_and_close_keep_one_valid_record(tmp_path):
     assert [row["pod_id"] for row in saved["leases"]] == ["pod123456789"]
 
 
+def test_a_keeper_ends_with_the_pod_it_could_not_reach(monkeypatch):
+    """The session-events log showed heartbeats answering 404 long after the Pod was stopped.
+
+    A 404/410 from the Pod proxy means there is nothing left to keep alive. The keeper must end on
+    the first such answer instead of spending its whole failure budget on pointless requests.
+    """
+    from app.compute import lease as in_pod
+
+    calls: list[str] = []
+
+    def gone(url, *args, **kwargs):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 404, "not found", {}, None)
+
+    monkeypatch.setattr(in_pod.urllib.request, "urlopen", gone)
+    monkeypatch.setattr(in_pod, "HEARTBEAT_INTERVAL_SECONDS", 0.01)
+    in_pod._beat("https://pod123456789-9001.proxy.runpod.net/heartbeat", "token", threading.Event())
+    assert len(calls) == 1, calls
+
+
+def test_stop_all_ends_every_keeper():
+    from app.compute import lease as in_pod
+
+    stops = []
+    with in_pod._lock:
+        in_pod._workers.clear()
+        for name in ("one", "two"):
+            event = threading.Event()
+            thread = threading.Thread(target=lambda: None)
+            thread.start()
+            thread.join()
+            in_pod._workers[name] = (event, thread, "token")
+            stops.append(event)
+    try:
+        ended = in_pod.stop_all()
+        assert sorted(ended) == ["one", "two"]
+        assert all(event.is_set() for event in stops)
+        assert in_pod.active_heartbeats() == []
+    finally:
+        with in_pod._lock:
+            in_pod._workers.clear()
+
+
 def test_the_configured_route_is_never_doubled(recorder):
     """The public endpoint is `.../lease`; the client appends its own path exactly once.
 
@@ -551,8 +685,10 @@ def test_the_configured_route_is_never_doubled(recorder):
         lease_remote.reset()
         settings = _settings(configured)
         assert lease_remote._url(settings) == f"http://127.0.0.1:{port}"
-        result = lease_remote.announce(settings, "pod123456789", force=True)
+        result = lease_remote.announce(
+            settings, "pod123456789", session_id="s1", intent_id="intent-1", force=True
+        )
         assert result["confirmed"] is True
         assert recorder.received[-1]["path"] == "/lease"
-        assert lease_remote.release(settings, "pod123456789") is True
+        assert lease_remote.release(settings, "pod123456789", session_id="s1") is True
         assert recorder.received[-1]["path"] == "/lease/pod123456789"

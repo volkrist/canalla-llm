@@ -47,6 +47,8 @@ def pod() -> dict:
         "gpu": data.get("gpu") or "",
         "max_hourly": float(data.get("rate") or data.get("hourly_rate") or 0) or 2.19,
         "created_at": data.get("created_at") or "",
+        "intent_id": data.get("intent_id") or "live-acceptance-1-2-12",
+        "session_id": data.get("session_id") or "live-acceptance-1.2.12",
     }
 
 
@@ -54,7 +56,8 @@ def announce(session: dict, ttl: int = TTL) -> tuple[int, str]:
     body = json.dumps(
         {
             "pod_id": session["pod_id"],
-            "session_id": "live-acceptance-1.2.12",
+            "session_id": session["session_id"],
+            "intent_id": session["intent_id"],
             "ttl_seconds": int(ttl),
             "gpu": session["gpu"],
             "max_hourly": session["max_hourly"],

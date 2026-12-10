@@ -145,6 +145,7 @@ def main() -> int:
         payload={
             "pod_id": pod_id,
             "session_id": SESSION_ID,
+            "intent_id": session.get("intent_id") or "live-acceptance-1-2-12",
             "ttl_seconds": args.ttl,
             "gpu": session.get("gpu") or "",
             "max_hourly": float(session.get("rate") or 2.19),

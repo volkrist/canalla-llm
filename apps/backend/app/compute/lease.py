@@ -21,6 +21,9 @@ HEARTBEAT_INTERVAL_SECONDS = 30.0
 MAX_CONSECUTIVE_FAILURES = 10
 LIVE_STATUSES = frozenset({"RUNNING", "STARTING", "PROVISIONING"})
 AUTH_REJECTED = frozenset({401, 403})
+# The proxy answers 404 once the Pod is gone. Continuing to knock is a keeper outliving its
+# session, which is exactly the loop the session-events log showed after a stop.
+GONE = frozenset({404, 410})
 
 _lock = threading.Lock()
 # url -> (stop event, worker thread, token)
@@ -66,9 +69,10 @@ def _beat(url: str, token: str, stop: threading.Event) -> None:
                 else:
                     failures += 1
         except urllib.error.HTTPError as error:
-            # A rejected token will never become valid by retrying. Stop instead of hammering the
-            # Pod, and let the lease expire (the safe direction) rather than pretending it is live.
-            if error.code in AUTH_REJECTED:
+            # A rejected token will never become valid by retrying. A 404/410 means the Pod is gone:
+            # there is nothing left to keep alive, so the keeper ends with it instead of repeating a
+            # pointless request until the failure ceiling.
+            if error.code in AUTH_REJECTED or error.code in GONE:
                 break
             failures += 1
         except (urllib.error.URLError, OSError, TimeoutError):
@@ -115,6 +119,16 @@ def stop_heartbeat(pod_id: str, port: int) -> None:
 def active_heartbeats() -> list[str]:
     with _lock:
         return sorted(url for url, (_stop, thread, _token) in _workers.items() if thread.is_alive())
+
+
+def stop_all() -> list[str]:
+    """Stop every keeper. Used when no managed session is active any more."""
+    with _lock:
+        entries = list(_workers.items())
+        _workers.clear()
+    for _url, (stop, _thread, _token) in entries:
+        stop.set()
+    return [_url for _url, _entry in entries]
 
 
 def remaining_seconds(last_seen: float, now: float, timeout: float) -> float:
