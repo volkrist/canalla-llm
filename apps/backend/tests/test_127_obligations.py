@@ -96,34 +96,41 @@ def test_do_not_modify_forms_are_understood():
 
 def test_nothing_created_is_unmet(tmp_path):
     root = _workspace(tmp_path)
-    assert set(unmet(collect(LONG, root), root)) == {"index.md", "totals.json"}
+    obligations = collect(LONG, root)
+    assert set(unmet(obligations, root)) == {"index.md", "totals.json"}
 
 
 def test_one_of_two_files_is_still_unmet(tmp_path):
     root = _workspace(tmp_path)
+    # Obligations are collected before the work, as the product does at task open: a file written
+    # later is this task's result, a file that was already there is not.
+    obligations = collect(LONG, root)
     (root / "index.md").write_text("- Orion | note_01.txt | OR-1\n", encoding="utf-8")
-    assert unmet(collect(LONG, root), root) == ["totals.json"]
+    assert unmet(obligations, root) == ["totals.json"]
 
 
 def test_an_empty_file_is_not_a_deliverable(tmp_path):
     root = _workspace(tmp_path)
+    obligations = collect(LONG, root)
     (root / "index.md").write_text("", encoding="utf-8")
     (root / "totals.json").write_text("{}", encoding="utf-8")
-    assert unmet(collect(LONG, root), root) == ["index.md"]
+    assert unmet(obligations, root) == ["index.md"]
 
 
 def test_a_json_file_that_does_not_parse_is_reported(tmp_path):
     root = _workspace(tmp_path)
+    obligations = collect(LONG, root)
     (root / "index.md").write_text("x\n", encoding="utf-8")
     (root / "totals.json").write_text("{not json", encoding="utf-8")
-    assert unmet(collect(LONG, root), root) == ["invalid_json:totals.json"]
+    assert unmet(obligations, root) == ["invalid_json:totals.json"]
 
 
 def test_both_files_present_and_valid_is_met(tmp_path):
     root = _workspace(tmp_path)
+    obligations = collect(LONG, root)
     (root / "index.md").write_text("- Orion | note_01.txt | OR-1\n", encoding="utf-8")
     (root / "totals.json").write_text(json.dumps({"projects": {}, "total": 1}), encoding="utf-8")
-    assert unmet(collect(LONG, root), root) == []
+    assert unmet(obligations, root) == []
 
 
 def test_a_changed_input_is_reported(tmp_path):
@@ -189,12 +196,14 @@ def test_the_review_accepts_a_task_whose_files_exist(tmp_path):
     from app.tools.local.task import LocalTaskController
 
     root = _workspace(tmp_path)
+    # Collected before the work, exactly as the product does at task open.
+    obligations = collect(LONG, root)
     (root / "index.md").write_text("- Orion | note_01.txt | OR-1\n", encoding="utf-8")
     (root / "totals.json").write_text("{}", encoding="utf-8")
     row = SimpleNamespace(
         original_user_request=LONG,
         facts={"scope": {"primary_root": str(root)}, "file_hashes": {"a": "b"},
-               "obligations": collect(LONG, root)},
+               "obligations": obligations},
         verification={"tests": "passed"},
         tool_calls_used=4,
         checkpoint={"commands": [{"tool": "read_file"}], "changed_files": []},

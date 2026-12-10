@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 
 from .facts import bump_metric, store
 
@@ -33,54 +34,50 @@ def similar_count(facts: dict, name: str, arguments) -> int:
     )
 
 
-# Tools that can change a file on the user's machine without the product seeing a write. A read
-# cache is only valid while none of them ran after it: a Python script, a GUI save or an external
-# editor can rewrite a file with the same size and leave no FILE_WRITTEN fact behind.
-MUTATING_TOOLS = frozenset(
-    {
-        "write_file",
-        "patch_file",
-        "copy_file",
-        "move_file",
-        "delete_file",
-        "delete_directory",
-        "mass_delete",
-        "run_process",
-        "run_python",
-        "run_powershell",
-        "install_dependency",
-        "window_act",
-        "git_commit",
-        "git_checkout",
-    }
-)
+# A read cache is valid only while the file still hashes to what the read recorded. An external
+# editor, a script, a GUI save or a restored backup leaves no FILE_WRITTEN fact behind, so the
+# action history alone is not evidence of freshness.
 
 
-def _mutated_after_last_read(facts: dict) -> bool:
-    """Could any file have changed after the task last read one?
+def _read_identity(facts: dict, resolved: str):
+    """The recorded read that a repeat must match: same path, same parameters."""
+    from .facts import latest
 
-    True means "do not reuse the recorded content". The comparison is against the *last read
-    action*, not this call's digest: a re-read may legitimately carry a different purpose string,
-    and the question is whether something that can write ran in between. When the history no longer
-    holds a read, freshness cannot be proven and the read is allowed again.
+    return latest(facts, "FILE_READ", resolved or None) if resolved else None
+
+
+def _unchanged_on_disk(resolved: str, expected: str) -> bool:
+    """Is the file on disk still exactly what the previous read saw?
+
+    The product's own action history cannot see an editor, a script, a GUI save or a backup put
+    back by another process. The recorded digest is the only honest freshness proof, so a cached
+    read is reused only while the file still hashes to it. An unreadable or very large file is not
+    proven fresh, which allows the read (the safe direction) rather than serving stale content.
     """
-    history = list((facts or {}).get("action_signatures") or [])
-    index = next(
-        (position for position in range(len(history) - 1, -1, -1) if history[position].get("tool") == "read_file"),
-        None,
-    )
-    if index is None:
-        return True
-    return any(item.get("tool") in MUTATING_TOOLS for item in history[index + 1 :])
+    if not resolved or not expected:
+        return False
+    try:
+        path = Path(resolved)
+        if not path.is_file():
+            return False
+        if path.stat().st_size > 8 * 1024 * 1024:
+            return False
+        return hashlib.sha256(path.read_bytes()).hexdigest() == expected
+    except OSError:
+        return False
 
 
 def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | None:
     asked = prompt or ""
     args = arguments if isinstance(arguments, dict) else {}
     purpose = str(args.get("purpose") or "")
-    if name == "read_file" and re.search(
-        r"(?i)перечитай|re-?read|recheck|заново прочит", asked + " " + purpose
+    if name == "read_file" and (
+        re.search(r"(?i)перечитай|re-?read|заново прочит", asked + " " + purpose)
+        or re.search(r"(?i)проверь|подтверди|verify|check", purpose)
     ):
+        # A deliberate re-read or verification is the model's legitimate choice; the cache is a
+        # convenience, not a prohibition. The *purpose* is what marks it, not the task prompt:
+        # a task that says "check the result" must not disable the cache for every read in it.
         return None
     if name == "write_file":
         # A resumed task must not write the same bytes again just because the model lost the
@@ -116,8 +113,10 @@ def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | N
                 if resolved and _same_tool_path(hashed.get("path"), resolved):
                     return "duplicate_readonly"
         if name == "read_file":
-            read = latest(facts, "FILE_READ", resolved or None)
-            if read and not re.search(r"(?i)перечитай|re-?read|заново прочит", asked):
+            read = _read_identity(facts, resolved)
+            if read and not re.search(
+                r"(?i)перечитай|re-?read|заново прочит", asked
+            ):
                 # The same file was read and has not been written since: the recorded content is
                 # still the answer. This used to apply only to a *directory*, so a loop of 113
                 # read_file calls over 26 files re-read identical bytes and never reached the
@@ -128,9 +127,11 @@ def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | N
                 if wrote is None or str(wrote.get("timestamp") or "") <= str(
                     read.get("timestamp") or ""
                 ):
-                    # A process or a GUI action after the read can change the file without a
-                    # FILE_WRITTEN fact; such a read is not proven fresh and is allowed again.
-                    if not _mutated_after_last_read(facts):
+                    # The recorded digest is the only proof of freshness that survives an external
+                    # rewrite. When a read has no digest (a task from an older build) the cache
+                    # cannot be proven current, so the read is allowed.
+                    expected = str(read.get("sha256") or "")
+                    if expected and _unchanged_on_disk(resolved, expected):
                         return "duplicate_readonly"
     digest = signature(name, arguments)
     history = list((facts or {}).get("action_signatures") or [])

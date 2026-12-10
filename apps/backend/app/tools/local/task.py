@@ -1173,7 +1173,11 @@ class LocalTaskController:
             root = str((facts.get("scope") or {}).get("primary_root") or "")
             if not obligations or not root:
                 return []
-            return unmet_obligations(obligations, root)
+            return unmet_obligations(
+                obligations,
+                root,
+                request=str(row.original_user_request or getattr(context, "user_prompt", "") or ""),
+            )
 
     def workset(self, context, *, limit: int = 24, per_item: int = 240) -> list[dict]:
         """The inputs this task has already read, newest read per path.
@@ -1845,7 +1849,11 @@ class LocalTaskController:
         obligations = facts.get("obligations")
         if not obligations and obligation_root:
             obligations = collect_obligations(row.original_user_request or "", obligation_root)
-        outstanding = unmet_obligations(obligations or [], obligation_root)
+        outstanding = unmet_obligations(
+            obligations or [],
+            obligation_root,
+            request=str(row.original_user_request or ""),
+        )
         if outstanding:
             missing.append("artifact_missing:" + ",".join(outstanding))
         report = {

@@ -101,6 +101,12 @@ ONE_PER_FILE = re.compile(
     r"(?i)(?:one|1)\s+(?:line|row|entry|record)\s+(?:per|for each|for every)\s+"
     r"(?:file|item|record)s?\s+in\s+[`\"']?([A-Za-z0-9_./\\-]+)[`\"']?"
 )
+# A request that reads a directory and then asks for a file is asking for a *derived* artefact. Its
+# content must come from those inputs, not from the request text repeated back.
+READ_HINT = re.compile(
+    r"(?i)прочит|разбер|собер|из файл|данны|read|parse|collect|derive|analyse|analyze|summary|итог"
+)
+SOURCE_DIR = re.compile(r"[`\"']?([A-Za-z0-9_.][A-Za-z0-9_./\\-]{1,80})/[`\"']?")
 
 
 @dataclass
@@ -300,10 +306,46 @@ def collect(request: str, root: str | Path, *, read_specs: bool = True) -> list[
         for item in obligations:
             if item.kind == "constraint":
                 item.baseline = digest_path(base / item.target)
+            elif item.kind == "artifact" and item.target:
+                # A file that already existed is not automatically this task's result. Its digest is
+                # recorded before any work, so `unmet` can tell "produced now" from "was already
+                # there" and reject a pre-existing file that no content rule vouches for.
+                try:
+                    target_path = base / item.target
+                    if target_path.is_file():
+                        item.baseline = digest_path(target_path)
+                except OSError:
+                    pass
+    if base is not None and READ_HINT.search(request or "") and _source_dirs(request, base):
+        for item in obligations:
+            if item.kind != "artifact":
+                continue
+            try:
+                detail = json.loads(item.detail or "{}")
+            except (TypeError, ValueError):
+                detail = {}
+            if not isinstance(detail, dict):
+                detail = {}
+            detail["derived"] = True
+            item.detail = json.dumps(detail, ensure_ascii=True)
     return [item.as_dict() for item in obligations]
 
 
-def unmet(obligations: list[dict], root: str | Path) -> list[str]:
+def _source_dirs(request: str, base: Path) -> list[str]:
+    found: list[str] = []
+    for match in SOURCE_DIR.finditer(request or ""):
+        name = match.group(1).strip("./")
+        if not name or name.startswith("http"):
+            continue
+        try:
+            if (base / name).is_dir() and name not in found:
+                found.append(name)
+        except OSError:
+            continue
+    return found
+
+
+def unmet(obligations: list[dict], root: str | Path, *, request: str = "") -> list[str]:
     """Which obligations are demonstrably not satisfied, named for the model and the user."""
     base = Path(root).resolve() if root else None
     missing: list[str] = []
@@ -321,7 +363,13 @@ def unmet(obligations: list[dict], root: str | Path) -> list[str]:
             except (ValueError, TypeError):
                 missing.append(target)
                 continue
-            if not path.is_file() or path.stat().st_size == 0:
+            try:
+                size = path.stat().st_size if path.is_file() else 0
+            except OSError:
+                # A check that cannot read the file is a failed check, not a pass.
+                missing.append(target)
+                continue
+            if size == 0:
                 missing.append(target)
                 continue
             try:
@@ -330,6 +378,7 @@ def unmet(obligations: list[dict], root: str | Path) -> list[str]:
                 detail = {}
             if not isinstance(detail, dict):
                 detail = {}
+            semantic = bool(detail.get("required_keys") or detail.get("min_lines"))
             if path.suffix.lower() == ".json":
                 try:
                     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -357,11 +406,47 @@ def unmet(obligations: list[dict], root: str | Path) -> list[str]:
                     lines = []
                 if len(lines) < minimum:
                     missing.append(f"too_few_lines:{target}:{len(lines)}/{minimum}")
+            if detail.get("derived") and request:
+                try:
+                    content = path.read_text(encoding="utf-8")
+                except OSError:
+                    content = ""
+                if content and _restates(content, request):
+                    missing.append(f"restates_request:{target}")
+            baseline = str(item.get("baseline") or "")
+            if baseline and not semantic and not _counted(missing, target):
+                # No content rule proves this file is the requested result rather than a file that
+                # merely happens to be there. Then the only honest evidence is that it changed.
+                try:
+                    current = digest_path(path)
+                except OSError:
+                    current = ""
+                if current == baseline:
+                    missing.append(f"pre_existing:{target}")
         elif kind == "constraint":
-            current = digest_path(base / target) if base else ""
+            try:
+                current = digest_path(base / target) if base else ""
+            except OSError:
+                current = ""
             if item.get("baseline") and current != item["baseline"]:
                 missing.append(f"changed:{target}")
     return missing
+
+
+def _counted(missing: list[str], target: str) -> bool:
+    return any(entry == target or f":{target}:" in entry or entry.endswith(":" + target) for entry in missing)
+
+
+def _restates(content: str, request: str) -> bool:
+    """Is the artefact a paraphrase of the instruction instead of work on the inputs?"""
+    lines = [" ".join(line.split()) for line in content.splitlines() if len(line.strip()) >= 12]
+    if len(lines) < 3:
+        return False
+    haystack = " ".join(request.split()).casefold()
+    if not haystack:
+        return False
+    verbatim = sum(1 for line in lines if line.casefold() in haystack)
+    return verbatim >= max(3, int(len(lines) * 0.8))
 
 
 def unresolved(obligations: list[dict]) -> int:

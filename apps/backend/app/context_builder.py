@@ -130,19 +130,30 @@ def _supersedes(older: set[str], newer: set[str]) -> bool:
 
 
 def _drop_superseded(scored):
-    newest_first = sorted(scored, key=lambda pair: pair[0].updated_at, reverse=True)
-    kept, winners = [], []
-    for row, score in newest_first:
-        tokens = expand_tokens(words(row.content))
-        superseded = any(
-            _supersedes(tokens, expand_tokens(words(other.content))) and not other.is_pinned
-            for other, _score in winners
-        )
-        if superseded and not row.is_pinned:
-            continue
-        winners.append((row, score))
-        kept.append((row, score))
+    """Drop a row that a newer row in the *same scope* restates.
+
+    A global fact and a project fact are independent even when they use the same words: a project
+    that renamed its staging host does not un-name the global one, and vice versa. Supersession is
+    therefore computed per `project_id`, never across the boundary.
+    """
     order = {row.id: index for index, (row, _score) in enumerate(scored)}
+    by_scope: dict[str | None, list] = {}
+    for row, score in scored:
+        by_scope.setdefault(row.project_id, []).append((row, score))
+    kept = []
+    for items in by_scope.values():
+        newest_first = sorted(items, key=lambda pair: pair[0].updated_at, reverse=True)
+        winners = []
+        for row, score in newest_first:
+            tokens = expand_tokens(words(row.content))
+            superseded = any(
+                _supersedes(tokens, expand_tokens(words(other.content))) and not other.is_pinned
+                for other, _score in winners
+            )
+            if superseded and not row.is_pinned:
+                continue
+            winners.append((row, score))
+            kept.append((row, score))
     kept.sort(key=lambda pair: order.get(pair[0].id, 0))
     return kept
 
