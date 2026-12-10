@@ -774,8 +774,9 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "artifacts/acceptance-127/live/a28-staging-rollback.json",
-    "artifacts/acceptance-127/live/a28_staging_rollback.py"
+    "artifacts/acceptance-127/live/a28-cross-version-rollback.json",
+    "artifacts/acceptance-127/live/a28_cross_version_rollback.py",
+    "artifacts/acceptance-127/live/a28-staging-rollback.json"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",

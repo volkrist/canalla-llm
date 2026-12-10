@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-10T12:27:55+00:00",
+ "generated_at": "2026-12-10T12:33:28+00:00",
  "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "source_head": "361701e9298e312b8d937145589fd4a6fae8ef11",
+  "source_head": "b6c1c244d5ed39550aa3c8e1fa122fc6c81e4cbf",
   "installed": "1.2.12",
   "candidate": "1.2.12",
   "published": "v1.2.11"
@@ -166,7 +166,7 @@
    "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
    "blocking_reason": null,
    "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
-   "note": "evidence was measured on f216d89d5817, not on 361701e9298e"
+   "note": "evidence was measured on f216d89d5817, not on b6c1c244d5ed"
   },
   "A04": {
    "status": "PASS",
@@ -388,7 +388,7 @@
    "requirement": "A real task crosses the threshold, compacts, keeps the same task_id and continues usefully.",
    "blocking_reason": null,
    "next_execution_step": "The eight-file task completed on the real model: 37 tool calls, 88 model responses, 5 CONTEXT_COMPACTED events, 3 CHECK_INVALID verifications self-corrected, artifact 8/8 sentinels.",
-   "note": "evidence was measured on f216d89d5817, not on 361701e9298e"
+   "note": "evidence was measured on f216d89d5817, not on b6c1c244d5ed"
   },
   "A15": {
    "status": "PARTIAL",
@@ -561,7 +561,7 @@
    "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
    "blocking_reason": null,
    "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
-   "note": "evidence was measured on f216d89d5817, not on 361701e9298e"
+   "note": "evidence was measured on f216d89d5817, not on b6c1c244d5ed"
   },
   "A24": {
    "status": "PASS",
@@ -652,8 +652,9 @@
    "verification_status": "VERIFIED",
    "evidence_type": "NATIVE_HOST",
    "evidence": [
-    "artifacts/acceptance-127/live/a28-staging-rollback.json",
-    "artifacts/acceptance-127/live/a28_staging_rollback.py"
+    "artifacts/acceptance-127/live/a28-cross-version-rollback.json",
+    "artifacts/acceptance-127/live/a28_cross_version_rollback.py",
+    "artifacts/acceptance-127/live/a28-staging-rollback.json"
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
@@ -767,7 +768,7 @@
  "blocked": [
   {
    "id": "A03",
-   "reason": "evidence was measured on f216d89d5817, not on 361701e9298e"
+   "reason": "evidence was measured on f216d89d5817, not on b6c1c244d5ed"
   },
   {
    "id": "A06",
@@ -783,7 +784,7 @@
   },
   {
    "id": "A14",
-   "reason": "evidence was measured on f216d89d5817, not on 361701e9298e"
+   "reason": "evidence was measured on f216d89d5817, not on b6c1c244d5ed"
   },
   {
    "id": "A15",
@@ -803,7 +804,7 @@
   },
   {
    "id": "A23",
-   "reason": "evidence was measured on f216d89d5817, not on 361701e9298e"
+   "reason": "evidence was measured on f216d89d5817, not on b6c1c244d5ed"
   },
   {
    "id": "A25",

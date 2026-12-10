@@ -48,6 +48,13 @@ UPDATES = {
             "artifacts/acceptance-127/live/recover-pause-journal.py",
         ],
     },
+    "A28": {
+        "evidence": [
+            "artifacts/acceptance-127/live/a28-cross-version-rollback.json",
+            "artifacts/acceptance-127/live/a28_cross_version_rollback.py",
+            "artifacts/acceptance-127/live/a28-staging-rollback.json",
+        ],
+    },
     "A26": {
         "status": "TESTING",
         "evidence": [

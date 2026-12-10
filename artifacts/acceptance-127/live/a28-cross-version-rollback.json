@@ -1,0 +1,216 @@
+{
+ "at": "2026-12-10T12:32:33+00:00",
+ "method": "packaged payload extraction + the shipped sidecar executables; no installer is run, so the owner's installation and registry entries are untouched",
+ "base": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8",
+ "steps": [
+  {
+   "step": "start_1.2.11",
+   "started": true,
+   "seconds": 6.3,
+   "health_version": "1.2.11"
+  },
+  {
+   "step": "state_before",
+   "register": 201,
+   "project": 201,
+   "chat": 201,
+   "rows": {
+    "counts": {
+     "users": 1,
+     "chats": 1,
+     "projects": 1,
+     "messages": 0,
+     "memories": 0,
+     "local_tasks": 0
+    },
+    "emails": [
+     "a28-before@example.com"
+    ],
+    "integrity": "ok",
+    "foreign_key_violations": 0,
+    "alembic": "0019"
+   },
+   "marker": "CANALLA-A28-CROSS-VERSION-MARKER"
+  },
+  {
+   "step": "backup",
+   "create": 200,
+   "id": "20261210T123303Z-manual",
+   "verify": 200,
+   "verified": {
+    "id": "20261210T123303Z-manual",
+    "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8\\data-root\\backups\\20261210T123303Z-manual",
+    "verified": true,
+    "verified_at": "2026-12-10T12:33:03.312527+00:00",
+    "backup_format_version": 1,
+    "app_version": "1.2.11",
+    "schema_revision": "0019",
+    "created_at": "2026-12-10T12:33:03.209700+00:00",
+    "files": 3,
+    "bytes": 516375,
+    "documents": 1,
+    "kind": "manual",
+    "label": "a28-pre-upgrade"
+   }
+  },
+  {
+   "step": "stop_1.2.11",
+   "returncode": 1
+  },
+  {
+   "step": "upgrade_1.2.12",
+   "started": true,
+   "health_version": "1.2.12",
+   "build": {
+    "version": "1.2.12",
+    "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+    "backend_exe_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+    "source_files": 177
+   },
+   "rows": {
+    "counts": {
+     "users": 1,
+     "chats": 1,
+     "projects": 1,
+     "messages": 0,
+     "memories": 0,
+     "local_tasks": 0
+    },
+    "emails": [
+     "a28-before@example.com"
+    ],
+    "integrity": "ok",
+    "foreign_key_violations": 0,
+    "alembic": "0019"
+   }
+  },
+  {
+   "step": "mutated_after_upgrade",
+   "login": 200,
+   "project_visible": 1,
+   "chat_visible": 1,
+   "rows": {
+    "counts": {
+     "users": 2,
+     "chats": 1,
+     "projects": 1,
+     "messages": 0,
+     "memories": 0,
+     "local_tasks": 0
+    },
+    "emails": [
+     "a28-after@example.com",
+     "a28-before@example.com"
+    ],
+    "integrity": "ok",
+    "foreign_key_violations": 0,
+    "alembic": "0019"
+   },
+   "marker_exists": false
+  },
+  {
+   "step": "restore_with_1.2.11",
+   "returncode": 0,
+   "stdout": "",
+   "stderr": "",
+   "result": {
+    "at": "2026-12-10T12:33:12.207935+00:00",
+    "backup_id": "20261210T123303Z-manual",
+    "code": "",
+    "documents": 1,
+    "documents_on_disk": 1,
+    "from_revision": "0019",
+    "message": "",
+    "restored": true,
+    "rolled_back": false,
+    "safety_backup_id": "20261210T123312Z-pre_restore",
+    "to_revision": "0019"
+   }
+  },
+  {
+   "step": "rolled_back_1.2.11",
+   "started": true,
+   "health_version": "1.2.11",
+   "marker_restored": true,
+   "mutation_gone": true,
+   "rows": {
+    "counts": {
+     "users": 1,
+     "chats": 1,
+     "projects": 1,
+     "messages": 0,
+     "memories": 0,
+     "local_tasks": 0
+    },
+    "emails": [
+     "a28-before@example.com"
+    ],
+    "integrity": "ok",
+    "foreign_key_violations": 0,
+    "alembic": "0019"
+   },
+   "login": 200,
+   "project_visible": 1,
+   "chat_visible": 1
+  },
+  {
+   "step": "re_upgrade_1.2.12",
+   "started": true,
+   "health_version": "1.2.12",
+   "rows": {
+    "counts": {
+     "users": 1,
+     "chats": 1,
+     "projects": 1,
+     "messages": 0,
+     "memories": 0,
+     "local_tasks": 0
+    },
+    "emails": [
+     "a28-before@example.com"
+    ],
+    "integrity": "ok",
+    "foreign_key_violations": 0,
+    "alembic": "0019"
+   }
+  }
+ ],
+ "versions": {
+  "1.2.11": {
+   "installer": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\artifacts\\private\\download-1.2.11\\Canalla.LLM_1.2.11_x64-setup.exe",
+   "installer_bytes": 95069280,
+   "extracted": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8\\app-1.2.11",
+   "returncode": 0,
+   "sidecar": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8\\app-1.2.11\\sidecar\\alex-backend\\alex-backend.exe",
+   "sidecar_bytes": 23726213,
+   "desktop": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8\\app-1.2.11\\alex-llm.exe",
+   "desktop_bytes": 6054912
+  },
+  "1.2.12": {
+   "installer": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.12_x64-setup.exe",
+   "installer_bytes": 95630215,
+   "extracted": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8\\app-1.2.12",
+   "returncode": 0,
+   "sidecar": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8\\app-1.2.12\\sidecar\\alex-backend\\alex-backend.exe",
+   "sidecar_bytes": 24252135,
+   "desktop": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-cross-so_t2kq8\\app-1.2.12\\alex-llm.exe",
+   "desktop_bytes": 6075392
+  }
+ },
+ "checks": {
+  "upgrade_served_1_2_12": true,
+  "state_survived_upgrade": true,
+  "rollback_served_1_2_11": true,
+  "restore_returncode_zero": true,
+  "marker_restored": true,
+  "mutation_gone": true,
+  "rollback_state_equals_before": true,
+  "rollback_integrity_ok": true,
+  "rollback_foreign_keys_clean": true,
+  "reupgrade_served_1_2_12": true,
+  "state_after_reupgrade_equals_before": true,
+  "project_and_chat_visible_after_rollback": true
+ },
+ "finished_at": "2026-12-10T12:33:21+00:00",
+ "verdict": "PASS"
+}
