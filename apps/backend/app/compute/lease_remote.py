@@ -61,6 +61,23 @@ def required(settings) -> bool:
     return bool(getattr(settings, "lease_guard_required", True))
 
 
+def _url(settings) -> str:
+    """The controller origin, without the route.
+
+    The configured value is the *route* the public endpoint uses
+    (``https://gateway.12testers.store/lease``), and every call appends its own path. Appending
+    ``/lease`` to that produced ``/lease/lease``: the readiness probe (``/ready``) worked while
+    registration answered 404, and a real Pod was created and then terminated 40 seconds later by
+    the fail-closed path. One normalisation, used by every call.
+    """
+    url = str(getattr(settings, "lease_controller_url", "") or "").rstrip("/")
+    for suffix in ("/lease", "/leases"):
+        if url.endswith(suffix):
+            url = url[: -len(suffix)]
+            break
+    return url
+
+
 def _call(
     url: str, token: str, *, method: str, payload: dict | None = None, extra_headers: dict | None = None
 ) -> tuple[int, str]:
@@ -88,8 +105,8 @@ def ready(settings, *, timeout: float = TIMEOUT_SECONDS) -> tuple[bool, dict]:
     """
     if not configured(settings):
         return False, {"reason": "lease_controller_not_configured"}
-    base = str(settings.lease_controller_url).rstrip("/")
-    status, body = _call(base + "/ready", str(settings.lease_controller_token), method="GET")
+    base = _url(settings)
+    status, body = _call(base + "/lease/ready", str(settings.lease_controller_token), method="GET")
     try:
         detail = json.loads(body) if body else {}
     except ValueError:
@@ -133,7 +150,7 @@ def announce(
                 "last_confirmed": track.last_confirmed,
             }
         track.last_attempt = moment
-    base = str(settings.lease_controller_url).rstrip("/")
+    base = _url(settings)
     status, _body = _call(
         base + "/lease",
         str(settings.lease_controller_token),
@@ -171,7 +188,7 @@ def release(settings, pod_id: str, *, session_id: str = "") -> bool:
     """Tell the guard the session is over. The guard verifies before it closes the lease."""
     if not configured(settings) or not pod_id:
         return False
-    base = str(settings.lease_controller_url).rstrip("/")
+    base = _url(settings)
     status, _body = _call(
         f"{base}/lease/{pod_id}",
         str(settings.lease_controller_token),

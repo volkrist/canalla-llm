@@ -536,3 +536,23 @@ def test_concurrent_renew_and_close_keep_one_valid_record(tmp_path):
     registry.save()
     saved = json.loads((tmp_path / "leases.json").read_text(encoding="utf-8"))
     assert [row["pod_id"] for row in saved["leases"]] == ["pod123456789"]
+
+
+def test_the_configured_route_is_never_doubled(recorder):
+    """The public endpoint is `.../lease`; the client appends its own path exactly once.
+
+    Real failure: readiness (which appends `/ready`) worked while registration (which appended
+    `/lease`) answered 404, and a Pod created for a live window was terminated 40 seconds later.
+    """
+    from app.compute import lease_remote
+
+    port = recorder.server_address[1]
+    for configured in (f"http://127.0.0.1:{port}", f"http://127.0.0.1:{port}/lease"):
+        lease_remote.reset()
+        settings = _settings(configured)
+        assert lease_remote._url(settings) == f"http://127.0.0.1:{port}"
+        result = lease_remote.announce(settings, "pod123456789", force=True)
+        assert result["confirmed"] is True
+        assert recorder.received[-1]["path"] == "/lease"
+        assert lease_remote.release(settings, "pod123456789") is True
+        assert recorder.received[-1]["path"] == "/lease/pod123456789"
