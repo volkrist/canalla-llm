@@ -33,6 +33,47 @@ def similar_count(facts: dict, name: str, arguments) -> int:
     )
 
 
+# Tools that can change a file on the user's machine without the product seeing a write. A read
+# cache is only valid while none of them ran after it: a Python script, a GUI save or an external
+# editor can rewrite a file with the same size and leave no FILE_WRITTEN fact behind.
+MUTATING_TOOLS = frozenset(
+    {
+        "write_file",
+        "patch_file",
+        "copy_file",
+        "move_file",
+        "delete_file",
+        "delete_directory",
+        "mass_delete",
+        "run_process",
+        "run_python",
+        "run_powershell",
+        "install_dependency",
+        "window_act",
+        "git_commit",
+        "git_checkout",
+    }
+)
+
+
+def _mutated_after_last_read(facts: dict) -> bool:
+    """Could any file have changed after the task last read one?
+
+    True means "do not reuse the recorded content". The comparison is against the *last read
+    action*, not this call's digest: a re-read may legitimately carry a different purpose string,
+    and the question is whether something that can write ran in between. When the history no longer
+    holds a read, freshness cannot be proven and the read is allowed again.
+    """
+    history = list((facts or {}).get("action_signatures") or [])
+    index = next(
+        (position for position in range(len(history) - 1, -1, -1) if history[position].get("tool") == "read_file"),
+        None,
+    )
+    if index is None:
+        return True
+    return any(item.get("tool") in MUTATING_TOOLS for item in history[index + 1 :])
+
+
 def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | None:
     asked = prompt or ""
     args = arguments if isinstance(arguments, dict) else {}
@@ -87,7 +128,10 @@ def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | N
                 if wrote is None or str(wrote.get("timestamp") or "") <= str(
                     read.get("timestamp") or ""
                 ):
-                    return "duplicate_readonly"
+                    # A process or a GUI action after the read can change the file without a
+                    # FILE_WRITTEN fact; such a read is not proven fresh and is allowed again.
+                    if not _mutated_after_last_read(facts):
+                        return "duplicate_readonly"
     digest = signature(name, arguments)
     history = list((facts or {}).get("action_signatures") or [])
     same = [item for item in history if item.get("digest") == digest]

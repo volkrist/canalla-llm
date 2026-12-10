@@ -92,6 +92,16 @@ SPEC_HINT = re.compile(
 )
 MAX_SPEC_CHARS = 20000
 
+# A specification that shows a JSON shape is stating a contract, not an example. These are the
+# *structural* parts a deterministic check can verify without knowing the values: the required
+# top-level keys, and for a list artefact the number of records the source implies.
+JSON_OBJECT = re.compile(r"\{[^{}]{0,600}\}", re.S)
+KEY_NAME = re.compile(r"[\"'`]([A-Za-z_][A-Za-z0-9_-]{1,40})[\"'`]\s*:")
+ONE_PER_FILE = re.compile(
+    r"(?i)(?:one|1)\s+(?:line|row|entry|record)\s+(?:per|for each|for every)\s+"
+    r"(?:file|item|record)s?\s+in\s+[`\"']?([A-Za-z0-9_./\\-]+)[`\"']?"
+)
+
 
 @dataclass
 class Obligation:
@@ -117,7 +127,67 @@ def _clean(name: str) -> str:
     return value
 
 
-def artifacts_in(text: str, *, source: str = "prompt") -> list[Obligation]:
+def _json_block(window: str) -> str:
+    """The first balanced {...} in the text, bounded. Nested objects are part of the shape."""
+    start = window.find("{")
+    if start < 0:
+        return ""
+    depth = 0
+    for offset, character in enumerate(window[start : start + 900]):
+        if character == "{":
+            depth += 1
+        elif character == "}":
+            depth -= 1
+            if depth == 0:
+                return window[start : start + offset + 1]
+    return ""
+
+
+def _json_shape_near(text: str, name: str) -> list[str]:
+    """Top-level keys of a JSON object the text shows next to this artefact."""
+    position = text.casefold().find(name.casefold())
+    if position < 0:
+        return []
+    block = _json_block(text[position : position + 900])
+    if not block:
+        return []
+    keys: list[str] = []
+    depth = 0
+    for index, character in enumerate(block):
+        if character in "{[":
+            depth += 1
+            if depth == 1 and character == "{":
+                found = re.match(
+                    r"\s*[\"']([A-Za-z_][A-Za-z0-9_-]{1,40})[\"']\s*:", block[index + 1 :]
+                )
+                if found and found.group(1) not in keys:
+                    keys.append(found.group(1))
+        elif character in "}]":
+            depth -= 1
+        elif depth == 1 and character == ",":
+            found = re.match(
+                r"\s*[\"']([A-Za-z_][A-Za-z0-9_-]{1,40})[\"']\s*:", block[index + 1 :]
+            )
+            if found and found.group(1) not in keys:
+                keys.append(found.group(1))
+    return keys[:12]
+
+
+def _one_per_directory(text: str, base: Path | None) -> tuple[str, int] | None:
+    match = ONE_PER_FILE.search(text or "")
+    if not match or base is None:
+        return None
+    directory = base / match.group(1).strip("`'\"")
+    if not directory.is_dir():
+        return None
+    try:
+        files = [item for item in directory.iterdir() if item.is_file()]
+    except OSError:
+        return None
+    return match.group(1), len(files)
+
+
+def artifacts_in(text: str, *, source: str = "prompt", base: Path | None = None) -> list[Obligation]:
     """Files an explicit create-verb asks for, within one clause of the verb."""
     found: list[Obligation] = []
     seen: set[str] = set()
@@ -142,7 +212,23 @@ def artifacts_in(text: str, *, source: str = "prompt") -> list[Obligation]:
             if name.casefold() in seen:
                 continue
             seen.add(name.casefold())
-            found.append(Obligation(kind="artifact", target=name, source=source))
+            detail: dict = {}
+            if name.casefold().endswith(".json"):
+                keys = _json_shape_near(text, name)
+                if keys:
+                    detail["required_keys"] = keys
+            elif name.casefold().endswith((".md", ".txt", ".csv")):
+                rule = _one_per_directory(text, base)
+                if rule:
+                    detail["one_per_directory"], detail["min_lines"] = rule
+            found.append(
+                Obligation(
+                    kind="artifact",
+                    target=name,
+                    source=source,
+                    detail=json.dumps(detail, ensure_ascii=True) if detail else "",
+                )
+            )
     return found
 
 
@@ -166,9 +252,9 @@ def constraints_in(text: str, *, source: str = "prompt") -> list[Obligation]:
     return found
 
 
-def spec_obligations(text: str, *, source: str) -> list[Obligation]:
+def spec_obligations(text: str, *, source: str, base: Path | None = None) -> list[Obligation]:
     """Artifacts a specification asks for. The same rule, applied to the spec's own text."""
-    return artifacts_in(text, source=source)
+    return artifacts_in(text, source=source, base=base)
 
 
 def digest_path(path: Path) -> str:
@@ -189,7 +275,7 @@ def digest_path(path: Path) -> str:
 def collect(request: str, root: str | Path, *, read_specs: bool = True) -> list[dict]:
     """Every obligation this request implies, with a baseline for the constraints."""
     base = Path(root).resolve() if root else None
-    obligations = artifacts_in(request)
+    obligations = artifacts_in(request, base=base)
     obligations += constraints_in(request)
     if read_specs and base is not None:
         for match in SPEC_HINT.finditer(request or ""):
@@ -202,7 +288,7 @@ def collect(request: str, root: str | Path, *, read_specs: bool = True) -> list[
             except OSError:
                 continue
             known = {item.target.casefold() for item in obligations if item.kind == "artifact"}
-            for item in spec_obligations(text, source=f"spec:{name}"):
+            for item in spec_obligations(text, source=f"spec:{name}", base=base):
                 if item.target.casefold() not in known:
                     obligations.append(item)
             for item in constraints_in(text, source=f"spec:{name}"):
@@ -238,11 +324,39 @@ def unmet(obligations: list[dict], root: str | Path) -> list[str]:
             if not path.is_file() or path.stat().st_size == 0:
                 missing.append(target)
                 continue
+            try:
+                detail = json.loads(item.get("detail") or "{}")
+            except (TypeError, ValueError):
+                detail = {}
+            if not isinstance(detail, dict):
+                detail = {}
             if path.suffix.lower() == ".json":
                 try:
-                    json.loads(path.read_text(encoding="utf-8"))
+                    payload = json.loads(path.read_text(encoding="utf-8"))
                 except (OSError, ValueError):
                     missing.append(f"invalid_json:{target}")
+                else:
+                    required = [str(key) for key in detail.get("required_keys") or [] if key]
+                    if required and isinstance(payload, dict):
+                        # A key is present when it has a value of the stated kind. An empty list or
+                        # object is a legitimate value (no records found); null and "" are not.
+                        absent = [
+                            key
+                            for key in required
+                            if key not in payload or payload[key] in (None, "")
+                        ]
+                        if absent:
+                            missing.append(f"json_keys:{target}:{','.join(absent[:5])}")
+                    elif required:
+                        missing.append(f"json_keys:{target}")
+            minimum = int(detail.get("min_lines") or 0)
+            if minimum > 0:
+                try:
+                    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+                except OSError:
+                    lines = []
+                if len(lines) < minimum:
+                    missing.append(f"too_few_lines:{target}:{len(lines)}/{minimum}")
         elif kind == "constraint":
             current = digest_path(base / target) if base else ""
             if item.get("baseline") and current != item["baseline"]:
@@ -272,6 +386,77 @@ def reminder(items: list[str], *, russian: bool = True) -> str:
         f"System: the task's obligations are not met yet: {listing}. "
         "Continue with tools and verify the result; do not report completion until they exist."
     )
+
+
+def intervention(
+    items: list[str],
+    collected: list[dict],
+    *,
+    round: int = 1,
+    russian: bool = True,
+    max_total_chars: int = 6000,
+) -> str:
+    """The message that turns collected inputs into a deliverable.
+
+    A real run read all 26 inputs correctly, a compaction dropped them, and every later turn
+    re-read the same files until the window closed. A reminder that only names the missing files
+    cannot break that loop: the model no longer holds the *data*. This message is the product's
+    working memory — the model's own recorded results, consolidated and bounded — followed by the
+    explicit instruction to produce. It never contains a computed answer.
+    """
+    listing = ", ".join(items[:8])
+    lines: list[str] = []
+    if russian:
+        lines.append(
+            f"Система: данные уже собраны, но обязательства не выполнены: {listing}. "
+            "Ниже — ваши собственные результаты чтения (сокращённые). "
+            "Не читайте эти файлы снова; на их основе создайте результат."
+        )
+    else:
+        lines.append(
+            f"System: the inputs are collected but the obligations are unmet: {listing}. "
+            "Below are your own recorded read results (excerpts). "
+            "Do not read these files again; produce the result from them."
+        )
+    budget = max_total_chars
+    shown = 0
+    for entry in collected:
+        excerpt = str(entry.get("excerpt") or "").strip()
+        path = str(entry.get("path") or "")
+        sha = str(entry.get("sha256") or "")[:12]
+        if not path or not excerpt:
+            continue
+        block = f"- {path} (sha256={sha}): {excerpt}"
+        if len(block) > budget:
+            break
+        lines.append(block)
+        budget -= len(block)
+        shown += 1
+    if russian:
+        if round == 1:
+            lines.append(
+                "Сейчас создайте требуемые файлы: write_file с полным содержимым или один скрипт "
+                "run_python, который их запишет, а затем проверьте результат."
+            )
+        elif round == 2:
+            lines.append(
+                "Повторное чтение не добавляет информации. Составьте результат из данных выше и "
+                "запишите его (write_file или run_python). Затем проверьте созданные файлы."
+            )
+        else:
+            lines.append(
+                "Последняя попытка: немедленно запишите требуемые файлы из данных выше. Если это "
+                "невозможно, объясните конкретную причину, а не повторяйте чтение."
+            )
+    else:
+        lines.append(
+            "Create the required files now: write_file with the full content, or one run_python "
+            "script that writes them, then verify the result. Reading again adds nothing."
+            if round == 1
+            else "Writing is the next action; repeated reads cannot satisfy the obligation."
+        )
+    lines.append(f"(collected inputs shown: {shown})")
+    return "\n".join(lines)
 
 
 @dataclass

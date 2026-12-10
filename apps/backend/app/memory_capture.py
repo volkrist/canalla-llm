@@ -127,15 +127,26 @@ def _label(fact: str) -> str:
     return " ".join(words[:3])
 
 
-def _supersede(db, user_id: str, fact: str) -> int:
-    """Deactivate an older memory that restates the same subject with a different value.
+def _supersede(db, user_id: str, fact: str, project_id: str | None = None) -> int:
+    """Deactivate an older memory in the *same scope* that restates the subject with a new value.
 
-    «проект SIGMA-77» then «проект SIGMA-88» are one fact with two values, not two facts.
+    «проект SIGMA-77» then «проект SIGMA-88» are one fact with two values, not two facts — but only
+    inside one scope. A global fact and a project fact, or the facts of two different projects, are
+    independent even when they use the same words: retiring across that boundary deleted another
+    project's knowledge.
     """
     subject = _label(fact)
     if len(subject) < 4:
         return 0
-    rows = db.query(Memory).filter(Memory.user_id == user_id, Memory.is_active.is_(True)).all()
+    rows = (
+        db.query(Memory)
+        .filter(
+            Memory.user_id == user_id,
+            Memory.is_active.is_(True),
+            Memory.project_id.is_(None) if project_id is None else Memory.project_id == project_id,
+        )
+        .all()
+    )
     retired = 0
     for row in rows:
         if _label(row.content or "") == subject and (row.content or "").strip() != fact:
@@ -157,7 +168,15 @@ def capture(
     """Store one fact for an explicit instruction. Never raises for a user-level refusal."""
     target = forget_subject(text)
     if target is not None:
-        rows = db.query(Memory).filter(Memory.user_id == user_id, Memory.is_active.is_(True)).all()
+        rows = (
+            db.query(Memory)
+            .filter(
+                Memory.user_id == user_id,
+                Memory.is_active.is_(True),
+                Memory.project_id.is_(None) if project_id is None else Memory.project_id == project_id,
+            )
+            .all()
+        )
         removed = 0
         needle = target.casefold()
         words = [word for word in re.findall(r"[^\W_]{4,}", needle)]
@@ -181,14 +200,19 @@ def capture(
 
     existing = (
         db.query(Memory)
-        .filter(Memory.user_id == user_id, Memory.content == fact, Memory.is_active.is_(True))
+        .filter(
+            Memory.user_id == user_id,
+            Memory.content == fact,
+            Memory.is_active.is_(True),
+            Memory.project_id.is_(None) if project_id is None else Memory.project_id == project_id,
+        )
         .first()
     )
     if existing is not None:
         existing.updated_at = now()
         return CaptureResult(stored=True, memory_id=existing.id, reason="already_known")
 
-    _supersede(db, user_id, fact)
+    _supersede(db, user_id, fact, project_id)
     row = Memory(
         user_id=user_id,
         project_id=project_id,

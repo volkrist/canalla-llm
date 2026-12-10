@@ -271,6 +271,9 @@ class ExecutionContext:
     # How many times this turn has been shown its unfinished obligations. Bounded so an impossible
     # obligation ends as FAILED instead of a loop that spends money on the same reminder.
     promise_reminders: int = 0
+    # Consecutive turns that executed only reads whose content the task already had. Two of them
+    # mean the model is re-reading instead of producing, and the working set is sent again.
+    stall_rounds: int = 0
 
     async def progress(self, **values):
         # Providers pass only documented, allowlisted metadata, never raw responses.

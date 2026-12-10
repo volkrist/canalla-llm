@@ -699,32 +699,53 @@ class ToolOrchestrator:
                     await context.emit("task_status", {"state": "WAITING_LLM", "code": error.code})
                     break
                 except Exception:
+                    # Swallowing this silently made a broken planner look like an empty answer:
+                    # the task ended with `artifact_missing` and no trace of the real cause.
+                    logger.exception(
+                        "planning_failed task_id=%s chat_id=%s",
+                        getattr(context, "task_id", None),
+                        getattr(context, "chat_id", None),
+                    )
                     notes.append("No web results available for this step: planning failed.")
                     await context.emit("web_status", {"state": "failed", "code": "planning_failed"})
                     break
                 calls = decision.get("tool_calls", [])
                 if not calls:
                     # The model stopped with the promise unfinished. A task was marked COMPLETED
-                    # after three tool calls and a summary of TASK.md, and the new review would
-                    # only have turned that into a bare FAILED. The missing work is named and the
-                    # planner continues — bounded, so an impossible obligation still ends honestly.
-                    pending = LocalTaskController().pending_promises(context)
+                    # after three tool calls and a summary of TASK.md, and the review would only
+                    # have turned that into a bare FAILED. The missing work is named, with the
+                    # task's own collected data, and the planner continues — bounded, so an
+                    # impossible obligation still ends honestly.
+                    controller = LocalTaskController()
+                    pending = controller.pending_promises(context)
                     reminders = int(getattr(context, "promise_reminders", 0) or 0)
                     if pending and reminders < 3:
                         from .local.journal import append_event as append_promise_event
-                        from .local.obligations import reminder as promise_reminder
+                        from .local.obligations import intervention as promise_intervention
 
                         context.promise_reminders = reminders + 1
                         russian = bool(re.search(r"[\u0410-\u042f\u0430-\u044f\u0401\u0451]", prompt))
                         planning.append(
-                            {"role": "user", "content": promise_reminder(pending, russian=russian)}
+                            {
+                                "role": "user",
+                                "content": promise_intervention(
+                                    pending,
+                                    controller.workset(context),
+                                    round=reminders + 1,
+                                    russian=russian,
+                                ),
+                            }
                         )
                         with SessionLocal() as promise_db:
                             append_promise_event(
                                 promise_db,
                                 context.task_id,
                                 "PROMISE_PENDING",
-                                {"missing": pending[:8], "reminder": reminders + 1},
+                                {
+                                    "missing": pending[:8],
+                                    "reminder": reminders + 1,
+                                    "workset": len(controller.workset(context)),
+                                },
                                 getattr(context, "secrets", ()),
                             )
                             promise_db.commit()
@@ -811,12 +832,21 @@ class ToolOrchestrator:
                 assistant_calls = assistant_calls[:1]
                 dispatch_calls = dispatch_calls[:1]
                 planning.append({"role": "assistant", "content": None, "tool_calls": assistant_calls})
+                known_paths = LocalTaskController().workset_paths(context)
+                read_paths: list[str] = []
                 for call in dispatch_calls:
                     halt = LocalTaskController().blocked(context)
                     if halt:
                         notes.append("Task paused or stopped before the next tool.")
                         break
                     function = call["function"]
+                    if function.get("name") == "read_file":
+                        try:
+                            offered = json.loads(function.get("arguments") or "{}").get("path")
+                        except (TypeError, ValueError):
+                            offered = None
+                        if offered:
+                            read_paths.append(str(offered).casefold())
                     context.current_tool_call_id = str(call.get("id") or "")
                     # A refused call never reaches `create_run`; a stale ledger id must not be
                     # attached to its provenance record.
@@ -844,6 +874,59 @@ class ToolOrchestrator:
                     )
                     with SessionLocal() as transcript_db:
                         LocalTaskController().save_transcript(transcript_db, context, planning)
+                # A model that re-reads only what it already has is not making progress, however
+                # many turns it spends. A live run read all 26 inputs correctly and then spent the
+                # rest of the window re-reading them after a compaction: the loop never stopped
+                # because every turn *did* propose a tool call. Two consecutive turns with no new
+                # input trigger the same consolidated working-set message the silent-planner path
+                # uses, so the next turn has the data and an instruction to produce.
+                controller_after = LocalTaskController()
+                pending_after = controller_after.pending_promises(context)
+                if pending_after:
+                    fresh = [path for path in read_paths if path not in known_paths]
+                    if read_paths and not fresh:
+                        context.stall_rounds = int(getattr(context, "stall_rounds", 0)) + 1
+                    elif fresh:
+                        context.stall_rounds = 0
+                    reminders_used = int(getattr(context, "promise_reminders", 0) or 0)
+                    if context.stall_rounds >= 2 and reminders_used < 3:
+                        from .local.journal import append_event as append_stall_event
+                        from .local.obligations import intervention as stall_intervention
+
+                        context.promise_reminders = reminders_used + 1
+                        context.stall_rounds = 0
+                        russian = bool(re.search(r"[\u0410-\u042f\u0430-\u044f\u0401\u0451]", prompt))
+                        planning.append(
+                            {
+                                "role": "user",
+                                "content": stall_intervention(
+                                    pending_after,
+                                    controller_after.workset(context),
+                                    round=reminders_used + 1,
+                                    russian=russian,
+                                ),
+                            }
+                        )
+                        with SessionLocal() as stall_db:
+                            append_stall_event(
+                                stall_db,
+                                context.task_id,
+                                "STALL_INTERVENTION",
+                                {
+                                    "missing": pending_after[:8],
+                                    "round": reminders_used + 1,
+                                    "repeated_reads": len(read_paths),
+                                    "workset": len(controller_after.workset(context)),
+                                },
+                                getattr(context, "secrets", ()),
+                            )
+                            stall_db.commit()
+                        notes.append("Repeated reads with no new input; working set sent.")
+                        with SessionLocal() as transcript_db:
+                            LocalTaskController().save_transcript(transcript_db, context, planning)
+                        continue
+                else:
+                    context.stall_rounds = 0
                 from .local.compaction import content_chars
 
                 too_long = content_chars(planning[2:]) > context.limits.max_chars * 2

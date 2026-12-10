@@ -1175,6 +1175,37 @@ class LocalTaskController:
                 return []
             return unmet_obligations(obligations, root)
 
+    def workset(self, context, *, limit: int = 24, per_item: int = 240) -> list[dict]:
+        """The inputs this task has already read, newest read per path.
+
+        The model's own tool results are the working set. Compaction is allowed to forget the raw
+        transcript; it is not allowed to force a re-read of data the task already collected. This
+        is the durable form of that data (path, digest, bounded excerpt), read from `facts`.
+        """
+        task_id = getattr(context, "task_id", None)
+        if not task_id:
+            return []
+        from app.database import SessionLocal
+
+        with SessionLocal() as db:
+            row = db.get(LocalTask, task_id)
+            if not row:
+                return []
+            verified = list((row.facts or {}).get("verified") or [])
+        latest: dict[str, dict] = {}
+        for item in verified:
+            if item.get("kind") != "FILE_READ" or not item.get("path"):
+                continue
+            latest[str(item["path"]).casefold()] = {
+                "path": item.get("path"),
+                "sha256": item.get("sha256") or "",
+                "excerpt": str(item.get("content_excerpt") or "")[:per_item],
+            }
+        return list(latest.values())[-limit:]
+
+    def workset_paths(self, context) -> set[str]:
+        return {str(item["path"]).casefold() for item in self.workset(context, limit=200)}
+
     def next_forced_action(self, context):
         task_id = getattr(context, "task_id", None)
         if not task_id or not getattr(context, "autonomous", False):
