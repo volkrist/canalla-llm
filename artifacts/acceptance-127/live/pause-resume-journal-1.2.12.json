@@ -1,0 +1,1527 @@
+{
+ "criterion": "A24 pause / stop / resume with the same task",
+ "task_id": "0be0f471-57bc-443d-9dc6-3fd965461bb4",
+ "status": "COMPLETED",
+ "created_at": null,
+ "finished_at": "2026-12-10 07:21:04.125944",
+ "tool_calls_used": 16,
+ "last_error": null,
+ "original_user_request": "В рабочем каталоге лежит небольшой Python-проект calc. Часть тестов падает. Найди настоящую причину в исходном коде, исправь её, запусти pytest и добейся, чтобы все тесты проходили. Файлы тестов менять нельзя.",
+ "workspace": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\artifacts\\private\\prepared\\workspace-repair",
+ "event_counts": {
+  "TASK_CREATED": 1,
+  "PLAN_CREATED": 1,
+  "WORKSPACE_LOCK_ACQUIRED": 1,
+  "MODEL_RESPONSE": 19,
+  "MODEL_TOOL_CALL": 15,
+  "CHECKPOINT_CREATED": 15,
+  "TOOL_RESULT": 15,
+  "TOOL_COMPLETED": 16,
+  "STEP_STARTED": 5,
+  "STEP_COMPLETED": 5,
+  "PLAN_UPDATED": 1,
+  "PAUSED": 3,
+  "RESUMED": 2,
+  "FILE_CHANGED": 1,
+  "VERIFY_PASSED": 1,
+  "COMPLETED": 1
+ },
+ "pause_windows": [
+  {
+   "paused_at": "2026-12-10T07:19:02.909393",
+   "resumed_at": "2026-12-10T07:19:28.830373",
+   "seconds": 25.921
+  },
+  {
+   "paused_at": "2026-12-10T07:19:10.082267",
+   "resumed_at": "2026-12-10T07:19:28.892007",
+   "seconds": 18.81
+  },
+  {
+   "paused_at": "2026-12-10T07:19:10.083267",
+   "resumed_at": null,
+   "seconds": null
+  }
+ ],
+ "tool_runs": [
+  {
+   "id": "1b741cf1-f354-48e2-bd27-244073a80e1f",
+   "tool_name": "list_directory",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:18:28.960763",
+   "finished_at": "2026-12-10 07:18:29.617356",
+   "error_code": null
+  },
+  {
+   "id": "9d6fb463-4201-43c3-8910-cbe662f36252",
+   "tool_name": "list_directory",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:18:33.193453",
+   "finished_at": "2026-12-10 07:18:33.718795",
+   "error_code": null
+  },
+  {
+   "id": "b6270294-e5b0-437f-954c-7d2feca61a5e",
+   "tool_name": "read_file",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:18:41.683027",
+   "finished_at": "2026-12-10 07:18:41.963825",
+   "error_code": null
+  },
+  {
+   "id": "d903e58f-c6a5-451f-894e-a96d9524b09c",
+   "tool_name": "list_directory",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:18:46.384648",
+   "finished_at": "2026-12-10 07:18:46.673173",
+   "error_code": null
+  },
+  {
+   "id": "65e94760-ce3f-4a53-b24a-ea75b004d362",
+   "tool_name": "read_file",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:18:50.481948",
+   "finished_at": "2026-12-10 07:18:50.752959",
+   "error_code": null
+  },
+  {
+   "id": "066a2313-0ca6-40a3-be81-68acccc68aa8",
+   "tool_name": "run_process",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:18:56.223972",
+   "finished_at": "2026-12-10 07:18:57.550417",
+   "error_code": null
+  },
+  {
+   "id": "dc0cc932-e0a0-4c38-9fa8-61d32516f311",
+   "tool_name": "patch_file",
+   "status": "failed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:19:46.554683",
+   "finished_at": "2026-12-10 07:19:47.084272",
+   "error_code": "patch_mismatch"
+  },
+  {
+   "id": "b038db1f-0a44-40f6-b4cd-4dec956d62ba",
+   "tool_name": "write_file",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:03.079586",
+   "finished_at": "2026-12-10 07:20:03.339633",
+   "error_code": null
+  },
+  {
+   "id": "2f9fa340-a09c-472a-8639-8d82dd8163c1",
+   "tool_name": "run_process",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:08.296903",
+   "finished_at": "2026-12-10 07:20:09.668677",
+   "error_code": null
+  },
+  {
+   "id": "463b7936-3f4e-4147-ae2a-7535a4c88788",
+   "tool_name": "git_status",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:13.266520",
+   "finished_at": "2026-12-10 07:20:13.756457",
+   "error_code": null
+  },
+  {
+   "id": "1c5f788e-63ef-4cb3-9d44-9ed965941739",
+   "tool_name": "list_directory",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:17.657233",
+   "finished_at": "2026-12-10 07:20:17.921699",
+   "error_code": null
+  },
+  {
+   "id": "e93bc0b7-a3cf-407f-8ff4-9515a5fc1280",
+   "tool_name": "git_diff",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:21.913886",
+   "finished_at": "2026-12-10 07:20:22.439705",
+   "error_code": null
+  },
+  {
+   "id": "a7c6d99e-e42b-432a-8f90-70576acc632f",
+   "tool_name": "verify_result",
+   "status": "completed",
+   "origin": "server_policy",
+   "started_at": "2026-12-10 07:20:36.421295",
+   "finished_at": "2026-12-10 07:20:37.217036",
+   "error_code": null
+  },
+  {
+   "id": "080ba632-db49-4736-bcf6-42db71fc5c13",
+   "tool_name": "read_file",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:41.711847",
+   "finished_at": "2026-12-10 07:20:41.997669",
+   "error_code": null
+  },
+  {
+   "id": "df45710c-8d05-4797-a795-38215fd5d263",
+   "tool_name": "run_process",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:47.726339",
+   "finished_at": "2026-12-10 07:20:48.245603",
+   "error_code": null
+  },
+  {
+   "id": "2ce4fc97-a6ff-43e1-b0e1-1c9b6aa73738",
+   "tool_name": "run_process",
+   "status": "completed",
+   "origin": "model",
+   "started_at": "2026-12-10 07:20:53.311087",
+   "finished_at": "2026-12-10 07:20:54.775716",
+   "error_code": null
+  }
+ ],
+ "journal": [
+  {
+   "at": "2026-12-10 07:18:15.800350",
+   "kind": "TASK_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "title"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:15.808427",
+   "kind": "PLAN_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "revision",
+    "steps"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:15.810188",
+   "kind": "WORKSPACE_LOCK_ACQUIRED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "workspace"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:28.945277",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:28.946277",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:29.632832",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:29.642609",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "1b741cf1-f354-48e2-bd27-244073a80e1f",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:29.650811",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:29.651811",
+   "kind": "STEP_STARTED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:29.652811",
+   "kind": "STEP_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:33.181251",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:33.182251",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:33.736713",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:33.742748",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "9d6fb463-4201-43c3-8910-cbe662f36252",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:33.752558",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:33.754580",
+   "kind": "STEP_STARTED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:41.667130",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:41.683027",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:41.979642",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:41.987310",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "b6270294-e5b0-437f-954c-7d2feca61a5e",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:41.993584",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:46.368745",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:46.369745",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:46.673882",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:46.674882",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "d903e58f-c6a5-451f-894e-a96d9524b09c",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:46.687204",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:50.452282",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:50.466134",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:50.752959",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:50.753959",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "65e94760-ce3f-4a53-b24a-ea75b004d362",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:50.772756",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:56.205500",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:56.221257",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:57.564748",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:57.566497",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "066a2313-0ca6-40a3-be81-68acccc68aa8",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:57.571510",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:18:57.575996",
+   "kind": "PLAN_UPDATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "revision"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:19:02.909393",
+   "kind": "PAUSED",
+   "tool_run_id": "",
+   "payload_keys": []
+  },
+  {
+   "at": "2026-12-10 07:19:10.070023",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:19:10.082267",
+   "kind": "PAUSED",
+   "tool_run_id": "",
+   "payload_keys": []
+  },
+  {
+   "at": "2026-12-10 07:19:10.083267",
+   "kind": "PAUSED",
+   "tool_run_id": "",
+   "payload_keys": []
+  },
+  {
+   "at": "2026-12-10 07:19:28.830373",
+   "kind": "RESUMED",
+   "tool_run_id": "",
+   "payload_keys": []
+  },
+  {
+   "at": "2026-12-10 07:19:28.892007",
+   "kind": "RESUMED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "from"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:19:46.538974",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:19:46.554683",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:19:47.084272",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "dc0cc932-e0a0-4c38-9fa8-61d32516f311",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:19:47.085272",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "error",
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:19:51.382215",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:03.051217",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:03.066912",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:03.359520",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:03.369353",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "b038db1f-0a44-40f6-b4cd-4dec956d62ba",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:03.376478",
+   "kind": "FILE_CHANGED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "path",
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:03.377478",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:08.273115",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:08.278946",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:09.684043",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:09.694133",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "2f9fa340-a09c-472a-8639-8d82dd8163c1",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:09.702163",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:13.248816",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:13.253684",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:13.776236",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:13.783090",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "463b7936-3f4e-4147-ae2a-7535a4c88788",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:13.794192",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:13.798215",
+   "kind": "STEP_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:17.638637",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:17.643866",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:17.934100",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:17.942286",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "1c5f788e-63ef-4cb3-9d44-9ed965941739",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:17.950226",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:17.953754",
+   "kind": "STEP_STARTED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:17.955767",
+   "kind": "STEP_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:21.906094",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:21.910836",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:22.454849",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:22.463592",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "e93bc0b7-a3cf-407f-8ff4-9515a5fc1280",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:22.475454",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:22.476454",
+   "kind": "STEP_STARTED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:36.410780",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:37.232760",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:37.233760",
+   "kind": "VERIFY_PASSED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "evidence_ok",
+    "seal",
+    "summary",
+    "task_id",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:37.244101",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:41.700224",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:41.705152",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:42.009736",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:42.013518",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "080ba632-db49-4736-bcf6-42db71fc5c13",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:42.014518",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:47.702927",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:47.711995",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:48.261381",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:48.263390",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "df45710c-8d05-4797-a795-38215fd5d263",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:48.266711",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:48.273228",
+   "kind": "STEP_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:53.285991",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:53.293206",
+   "kind": "MODEL_TOOL_CALL",
+   "tool_run_id": "",
+   "payload_keys": [
+    "arguments_digest",
+    "model",
+    "model_request_id",
+    "provider",
+    "response_id",
+    "seal",
+    "step",
+    "task_id",
+    "tool",
+    "tool_call_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:54.788194",
+   "kind": "CHECKPOINT_CREATED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "status"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:54.793344",
+   "kind": "TOOL_RESULT",
+   "tool_run_id": "2ce4fc97-a6ff-43e1-b0e1-1c9b6aa73738",
+   "payload_keys": [
+    "arguments_digest",
+    "error",
+    "executed",
+    "result_digest",
+    "seal",
+    "task_id",
+    "tool",
+    "tool_call_id",
+    "tool_run_id"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:54.794344",
+   "kind": "TOOL_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "tool"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:20:54.800415",
+   "kind": "STEP_STARTED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:21:04.092922",
+   "kind": "MODEL_RESPONSE",
+   "tool_run_id": "",
+   "payload_keys": [
+    "elapsed_ms",
+    "endpoint_fingerprint",
+    "kind_version",
+    "live",
+    "model",
+    "model_request_id",
+    "provider",
+    "request_id",
+    "response_id",
+    "runtime",
+    "seal",
+    "step",
+    "task_id",
+    "tool_call_ids"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:21:04.125944",
+   "kind": "STEP_COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": [
+    "step"
+   ]
+  },
+  {
+   "at": "2026-12-10 07:21:04.126944",
+   "kind": "COMPLETED",
+   "tool_run_id": "",
+   "payload_keys": []
+  }
+ ],
+ "checks": {
+  "paused_events": 3,
+  "resumed_events": 2,
+  "no_tool_completed_inside_a_pause": true,
+  "tools_during_pause": [],
+  "verifier_same_task": true,
+  "verifier_before_completion": true,
+  "same_task_resumed": true,
+  "workspace_present": true,
+  "plan_had_verification": true,
+  "tests_now": {
+   "ran": true,
+   "returncode": 0,
+   "tail": "........                                                                 [100%]\n8 passed in 0.04s\n"
+  }
+ },
+ "meaning": "The task was paused three times, resumed twice as the same task id, produced no tool work inside a pause window, was verified by the evidence ledger against that task id, and completed afterwards. The workspace's tests were re-run now, independently.",
+ "verdict": "PASS"
+}

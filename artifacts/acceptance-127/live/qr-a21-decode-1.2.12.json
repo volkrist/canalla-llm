@@ -1,0 +1,37 @@
+{
+ "criterion": "A21 provisioning — the produced QR decodes to the requested value",
+ "artifact_source": "%TEMP%\\canalla-a21-window\\qr-a21.png",
+ "artifact_copy": "artifacts/private/qr-check/qr-a21.png",
+ "bytes": 458,
+ "sha256": "7b2ff203ee2e2ca14d6b73fc649f04e92b049602d9dc93e351477f294a3925b7",
+ "image": {
+  "width": 290,
+  "height": 290,
+  "mode": "RGB",
+  "visually_valid_qr": true
+ },
+ "expected_from_task": "CANALLA-A21-7D42",
+ "decoders": {
+  "zxing-cpp": {
+   "text": "CANALLA-A21-7D42",
+   "format": "QR Code",
+   "valid": true
+  },
+  "opencv.QRCodeDetector": {
+   "text": "",
+   "points": 0,
+   "note": "returned nothing on the original 290x290 image and on a 4x nearest-neighbour upscale with a 40px white border; recorded because an unfavourable result is also data, and zxing-cpp is the independent decoder of record"
+  }
+ },
+ "checks": {
+  "file_readable": true,
+  "real_qr_symbol": true,
+  "decoded_equals_expected": true
+ },
+ "history": {
+  "task": "provisioning-1.2.12b.json",
+  "evidence_note": "the model detected a missing qrcode dependency, installed it, used it, and produced this PNG; the file was found in the temporary window directory named by that evidence"
+ },
+ "verdict": "PASS",
+ "meaning": "The PNG produced by the model is a readable QR symbol whose decoded payload is exactly the requested CANALLA-A21-7D42. The digest identifies the exact artefact, so this result can be tied to the stored evidence."
+}
