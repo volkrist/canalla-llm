@@ -1,0 +1,357 @@
+{
+ "at": "2026-12-10T06:46:07+00:00",
+ "run_id": "707ed93c5d1d4ad8a57175c91ec08a23",
+ "chat_id": "a1c5b019-ceb9-4521-86f5-e2fa0cdf3f0c",
+ "started_at": "2026-12-10T06:45:16+00:00",
+ "request_id": "d27b16f4-f553-4989-8d65-ca521f5e6cd4",
+ "stream_status": 200,
+ "stream_interrupted": null,
+ "elapsed_seconds": 50.2,
+ "prompt": "Запомни: кодовое имя проекта ORION-91, релизный ключ VX-4410, дедлайн 27 июня. Ключ изменился.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "chat_id": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "fe85e032-b96a-4acf-9e9f-1c8ad86e7bee",
+    "chat_id": "a1c5b019-ceb9-4521-86f5-e2fa0cdf3f0c",
+    "role": "user",
+    "content": "Запомни: кодовое имя проекта ORION-91, релизный ключ VX-4410, дедлайн 27 июня. Ключ изменился.",
+    "created_at": "2026-12-10T06:45:16.858609Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "d27b16f4-f553-4989-8d65-ca521f5e6cd4",
+    "chat_id": "a1c5b019-ceb9-4521-86f5-e2fa0cdf3f0c",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-10T06:45:22.310631Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-10T06:45:22.310631Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "fe85e032-b96a-4acf-9e9f-1c8ad86e7bee"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Пр"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ин"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ято"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "."
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "За"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "пом"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "нил"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "обнов"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "лё"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "нные"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "параметры"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "проекта"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "К"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "од"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ов"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ое"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "имя"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "OR"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ION"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Р"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ели"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "зный"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ключ"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "VX"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "4"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "0"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "*"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Д"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ед"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "лайн"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ":**"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "7"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "июня"
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "d27b16f4-f553-4989-8d65-ca521f5e6cd4"
+  }
+ ],
+ "assistant_content": "Принято. Запомнил обновлённые параметры проекта:\n\n*   **Кодовое имя:** ORION-91\n*   **Релизный ключ:** VX-4410\n*   **Дедлайн:** 27 июня",
+ "stream_text_tail": "event: meta\ndata: {\"user\": {\"id\": \"fe85e032-b96a-4acf-9e9f-1c8ad86e7bee\", \"chat_id\": \"a1c5b019-ceb9-4521-86f5-e2fa0cdf3f0c\", \"role\": \"user\", \"content\": \"Запомни: кодовое имя проекта ORION-91, релизный ключ VX-4410, дедлайн 27 июня. Ключ изменился.\", \"created_at\": \"2026-12-10T06:45:16.858609Z\", \"status\": \"complete\", \"edited_at\": null, \"generation_started_at\": null, \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"assistant\": {\"id\": \"d27b16f4-f553-4989-8d65-ca521f5e6cd4\", \"chat_id\": \"a1c5b019-ceb9-4521-86f5-e2fa0cdf3f0c\", \"role\": \"assistant\", \"content\": \"\", \"created_at\": \"2026-12-10T06:45:22.310631Z\", \"status\": \"generating\", \"edited_at\": null, \"generation_started_at\": \"2026-12-10T06:45:22.310631Z\", \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"replace_after_id\": \"fe85e032-b96a-4acf-9e9f-1c8ad86e7bee\"}\nevent: delta\ndata: {\"content\": \"Пр\"}\nevent: delta\ndata: {\"content\": \"ин\"}\nevent: delta\ndata: {\"content\": \"ято\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: delta\ndata: {\"content\": \"За\"}\nevent: delta\ndata: {\"content\": \"пом\"}\nevent: delta\ndata: {\"content\": \"нил\"}\nevent: delta\ndata: {\"content\": \"обнов\"}\nevent: delta\ndata: {\"content\": \"лё\"}\nevent: delta\ndata: {\"content\": \"нные\"}\nevent: delta\ndata: {\"content\": \"параметры\"}\nevent: delta\ndata: {\"content\": \"проекта\"}\nevent: delta\ndata: {\"content\": \":\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"К\"}\nevent: delta\ndata: {\"content\": \"од\"}\nevent: delta\ndata: {\"content\": \"ов\"}\nevent: delta\ndata: {\"content\": \"ое\"}\nevent: delta\ndata: {\"content\": \"имя\"}\nevent: delta\ndata: {\"content\": \":**\"}\nevent: delta\ndata: {\"content\": \"OR\"}\nevent: delta\ndata: {\"content\": \"ION\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"Р\"}\nevent: delta\ndata: {\"content\": \"ели\"}\nevent: delta\ndata: {\"content\": \"зный\"}\nevent: delta\ndata: {\"content\": \"ключ\"}\nevent: delta\ndata: {\"content\": \":**\"}\nevent: delta\ndata: {\"content\": \"VX\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"4\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \"0\"}\nevent: delta\ndata: {\"content\": \"*\"}\nevent: delta\ndata: {\"content\": \"**\"}\nevent: delta\ndata: {\"content\": \"Д\"}\nevent: delta\ndata: {\"content\": \"ед\"}\nevent: delta\ndata: {\"content\": \"лайн\"}\nevent: delta\ndata: {\"content\": \":**\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \"7\"}\nevent: delta\ndata: {\"content\": \"июня\"}\nevent: done\ndata: {\"message_id\": \"d27b16f4-f553-4989-8d65-ca521f5e6cd4\"}\n"
+}

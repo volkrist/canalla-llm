@@ -1,5 +1,5 @@
 {
- "started_at": "2026-12-09T18:18:16+00:00",
+ "started_at": "2026-12-10T05:25:00+00:00",
  "method": "GET /catalog/gpus include=AVAILABILITY, one read per round; no Pod created",
  "filters": {
   "min_vram_gb": 48,
@@ -24,8 +24,8 @@
  "rounds": [
   {
    "index": 1,
-   "read_at": "2026-12-09T18:18:16+00:00",
-   "elapsed_seconds": 1.766,
+   "read_at": "2026-12-10T05:25:00+00:00",
+   "elapsed_seconds": 2.201,
    "provider_error": null,
    "offers": [
     {
@@ -121,7 +121,10 @@
      "secure": true,
      "community": true,
      "data_centers": {
+      "EUR-IS-1": "LOW",
+      "US-KS-2": "LOW",
       "US-MD-1": "LOW",
+      "US-MO-1": "LOW",
       "US-WA-1": "LOW"
      },
      "price": {
@@ -145,7 +148,7 @@
       },
       {
        "datacenter": "US-MO-1",
-       "availability": "MISSING",
+       "availability": "LOW",
        "secure": true,
        "community": true,
        "vram_gb": 80,
@@ -154,8 +157,8 @@
        "effective_price_per_hr": "2.19",
        "compatible": true,
        "within_price": true,
-       "selectable": false,
-       "exclusion": "no_stock"
+       "selectable": true,
+       "exclusion": null
       }
      ]
     },
@@ -167,7 +170,7 @@
      "community": false,
      "data_centers": {
       "CA-MTL-1": "LOW",
-      "EU-SE-1": "LOW"
+      "EU-SE-1": "HIGH"
      },
      "price": {
       "secure": "0.59",
@@ -211,9 +214,7 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "EU-RO-1": "LOW",
-      "US-NC-2": "LOW",
-      "US-NE-1": "LOW"
+      "EU-RO-1": "LOW"
      },
      "price": {
       "secure": "8.99",
@@ -258,7 +259,8 @@
      "community": true,
      "data_centers": {
       "EU-NL-1": "LOW",
-      "EUR-IS-1": "LOW"
+      "EUR-IS-1": "LOW",
+      "US-WA-2": "LOW"
      },
      "price": {
       "secure": "9.29",
@@ -682,7 +684,9 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "EU-RO-1": "LOW"
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW",
+      "US-IL-1": "LOW"
      },
      "price": {
       "secure": "0.89",
@@ -767,7 +771,10 @@
      "vram_gb": 32,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EUR-IS-1": "LOW",
+      "EUR-NO-1": "LOW"
+     },
      "price": {
       "secure": "1.39",
       "community": "0.69"
@@ -810,10 +817,12 @@
      "secure": true,
      "community": true,
      "data_centers": {
+      "AP-IN-1": "LOW",
       "AP-JP-1": "LOW",
       "CA-MTL-1": "LOW",
       "EU-FR-1": "LOW",
       "EUR-IS-1": "LOW",
+      "EUR-IS-3": "LOW",
       "EUR-NO-2": "LOW",
       "US-CA-2": "LOW",
       "US-GA-2": "LOW",
@@ -861,7 +870,10 @@
      "vram_gb": 94,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "US-GA-2": "LOW",
+      "US-KS-2": "LOW"
+     },
      "price": {
       "secure": "3.19",
       "community": "2.59"
@@ -903,7 +915,9 @@
      "vram_gb": 80,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "US-KS-2": "LOW"
+     },
      "price": {
       "secure": "2.89",
       "community": "1.99"
@@ -947,11 +961,15 @@
      "community": true,
      "data_centers": {
       "AP-JP-1": "LOW",
+      "CA-MTL-3": "LOW",
       "CA-MTL-4": "LOW",
       "EUR-IS-4": "LOW",
       "EUR-IS-5": "LOW",
+      "US-CA-2": "LOW",
+      "US-CO-1": "LOW",
       "US-GA-2": "LOW",
       "US-NC-1": "LOW",
+      "US-PA-1": "LOW",
       "US-TX-4": "LOW"
      },
      "price": {
@@ -1037,7 +1055,12 @@
      "vram_gb": 24,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "US-MO-2": "LOW"
+     },
      "price": {
       "secure": "0.69",
       "community": "0.44"
@@ -1121,7 +1144,15 @@
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-NL-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "OC-AU-1": "LOW",
+      "US-MO-1": "LOW",
+      "US-NC-1": "LOW",
+      "US-TX-3": "LOW",
+      "US-TX-4": "LOW"
+     },
      "price": {
       "secure": "1.09",
       "community": "0.79"
@@ -1129,7 +1160,7 @@
      "placements": [
       {
        "datacenter": "US-TX-3",
-       "availability": "MISSING",
+       "availability": "LOW",
        "secure": true,
        "community": true,
        "vram_gb": 48,
@@ -1138,12 +1169,12 @@
        "effective_price_per_hr": "1.09",
        "compatible": true,
        "within_price": true,
-       "selectable": false,
-       "exclusion": "no_stock"
+       "selectable": true,
+       "exclusion": null
       },
       {
        "datacenter": "US-MO-1",
-       "availability": "MISSING",
+       "availability": "LOW",
        "secure": true,
        "community": true,
        "vram_gb": 48,
@@ -1152,8 +1183,8 @@
        "effective_price_per_hr": "1.09",
        "compatible": true,
        "within_price": true,
-       "selectable": false,
-       "exclusion": "no_stock"
+       "selectable": true,
+       "exclusion": null
       }
      ]
     },
@@ -1164,6 +1195,7 @@
      "secure": true,
      "community": false,
      "data_centers": {
+      "EU-RO-1": "LOW",
       "EUR-IS-1": "LOW"
      },
      "price": {
@@ -1207,7 +1239,9 @@
      "vram_gb": 20,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EUR-IS-1": "LOW"
+     },
      "price": {
       "secure": "0.28",
       "community": "0.2"
@@ -1244,54 +1278,15 @@
      ]
     },
     {
-     "id": "NVIDIA RTX 5000 Ada Generation",
-     "name": "RTX 5000 Ada",
-     "vram_gb": 32,
-     "secure": false,
-     "community": true,
-     "data_centers": {},
-     "price": {
-      "secure": "0.83",
-      "community": "0.49"
-     },
-     "placements": [
-      {
-       "datacenter": "US-TX-3",
-       "availability": "MISSING",
-       "secure": false,
-       "community": true,
-       "vram_gb": 32,
-       "secure_price_per_hr": "0.83",
-       "community_price_per_hr": "0.49",
-       "effective_price_per_hr": "0.49",
-       "compatible": false,
-       "within_price": true,
-       "selectable": false,
-       "exclusion": "cloud_policy_community_disabled"
-      },
-      {
-       "datacenter": "US-MO-1",
-       "availability": "MISSING",
-       "secure": false,
-       "community": true,
-       "vram_gb": 32,
-       "secure_price_per_hr": "0.83",
-       "community_price_per_hr": "0.49",
-       "effective_price_per_hr": "0.49",
-       "compatible": false,
-       "within_price": true,
-       "selectable": false,
-       "exclusion": "cloud_policy_community_disabled"
-      }
-     ]
-    },
-    {
      "id": "NVIDIA RTX 6000 Ada Generation",
      "name": "RTX 6000 Ada",
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "US-IL-1": "LOW",
+      "US-WA-1": "LOW"
+     },
      "price": {
       "secure": "1.09",
       "community": "0.74"
@@ -1460,7 +1455,7 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "CA-MTL-1": "LOW"
+      "EU-SE-1": "LOW"
      },
      "price": {
       "secure": "0.27",
@@ -1503,7 +1498,9 @@
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-SE-1": "LOW"
+     },
      "price": {
       "secure": "0.69",
       "community": "0.33"
@@ -1545,7 +1542,9 @@
      "vram_gb": 24,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "MEDIUM"
+     },
      "price": {
       "secure": "0.57",
       "community": "0.5"
@@ -1587,7 +1586,11 @@
      "vram_gb": 32,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-CZ-1": "LOW",
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW"
+     },
      "price": {
       "secure": "0.72",
       "community": "0.34"
@@ -1629,7 +1632,9 @@
      "vram_gb": 32,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "US-KS-2": "LOW"
+     },
      "price": {
       "secure": "0.72",
       "community": "0.5"
@@ -1756,7 +1761,15 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "EUR-IS-1": "LOW"
+      "EU-CZ-1": "LOW",
+      "EU-NL-1": "LOW",
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "US-MO-2": "LOW",
+      "US-NC-2": "LOW",
+      "US-NC-3": "LOW",
+      "US-PA-1": "LOW"
      },
      "price": {
       "secure": "2.69",
@@ -1799,7 +1812,9 @@
      "vram_gb": 24,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EUR-IS-2": "LOW"
+     },
      "price": {
       "secure": "0.69",
       "community": "0.5"
@@ -1842,6 +1857,7 @@
      "secure": true,
      "community": false,
      "data_centers": {
+      "EUR-IS-2": "LOW",
       "US-PA-1": "LOW"
      },
      "price": {
@@ -1885,7 +1901,9 @@
      "vram_gb": 96,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-CZ-1": "LOW"
+     },
      "price": {
       "secure": "2.79",
       "community": "1.69"
@@ -1966,27 +1984,29 @@
    ],
    "summary": {
     "US-TX-3": {
-     "offers": 45,
+     "offers": 44,
      "compatible": 20,
-     "within_price": 35,
-     "in_stock": 0,
-     "selectable": 0,
+     "within_price": 34,
+     "in_stock": 1,
+     "selectable": 1,
      "reasons": {
-      "no_stock": 9,
-      "cloud_policy_community_disabled": 13,
+      "no_stock": 8,
+      "cloud_policy_community_disabled": 12,
       "price_limit": 10,
-      "insufficient_vram": 13
+      "insufficient_vram": 13,
+      "selectable": 1
      }
     },
     "US-MO-1": {
-     "offers": 45,
+     "offers": 44,
      "compatible": 20,
-     "within_price": 35,
-     "in_stock": 1,
-     "selectable": 0,
+     "within_price": 34,
+     "in_stock": 3,
+     "selectable": 2,
      "reasons": {
-      "no_stock": 9,
-      "cloud_policy_community_disabled": 13,
+      "no_stock": 7,
+      "cloud_policy_community_disabled": 12,
+      "selectable": 2,
       "price_limit": 10,
       "insufficient_vram": 13
      }
@@ -1995,8 +2015,8 @@
   },
   {
    "index": 2,
-   "read_at": "2026-12-09T18:18:48+00:00",
-   "elapsed_seconds": 1.22,
+   "read_at": "2026-12-10T05:25:32+00:00",
+   "elapsed_seconds": 1.366,
    "provider_error": null,
    "offers": [
     {
@@ -2006,7 +2026,9 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "CA-MTL-3": "LOW"
+      "CA-MTL-3": "LOW",
+      "US-KS-2": "LOW",
+      "US-MO-1": "LOW"
      },
      "price": {
       "secure": "2.09",
@@ -2029,7 +2051,7 @@
       },
       {
        "datacenter": "US-MO-1",
-       "availability": "MISSING",
+       "availability": "LOW",
        "secure": true,
        "community": true,
        "vram_gb": 80,
@@ -2038,8 +2060,8 @@
        "effective_price_per_hr": "2.09",
        "compatible": true,
        "within_price": true,
-       "selectable": false,
-       "exclusion": "no_stock"
+       "selectable": true,
+       "exclusion": null
       }
      ]
     },
@@ -2093,7 +2115,10 @@
      "community": true,
      "data_centers": {
       "EUR-IS-1": "LOW",
-      "US-MD-1": "LOW"
+      "US-KS-2": "LOW",
+      "US-MD-1": "LOW",
+      "US-MO-1": "LOW",
+      "US-WA-1": "LOW"
      },
      "price": {
       "secure": "2.19",
@@ -2116,7 +2141,7 @@
       },
       {
        "datacenter": "US-MO-1",
-       "availability": "MISSING",
+       "availability": "LOW",
        "secure": true,
        "community": true,
        "vram_gb": 80,
@@ -2125,8 +2150,8 @@
        "effective_price_per_hr": "2.19",
        "compatible": true,
        "within_price": true,
-       "selectable": false,
-       "exclusion": "no_stock"
+       "selectable": true,
+       "exclusion": null
       }
      ]
     },
@@ -2138,7 +2163,7 @@
      "community": false,
      "data_centers": {
       "CA-MTL-1": "LOW",
-      "EU-SE-1": "LOW"
+      "EU-SE-1": "HIGH"
      },
      "price": {
       "secure": "0.59",
@@ -2182,9 +2207,7 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "EU-RO-1": "LOW",
-      "US-NC-2": "LOW",
-      "US-NE-1": "LOW"
+      "EU-RO-1": "LOW"
      },
      "price": {
       "secure": "8.99",
@@ -2229,7 +2252,8 @@
      "community": true,
      "data_centers": {
       "EU-NL-1": "LOW",
-      "EUR-IS-1": "LOW"
+      "EUR-IS-1": "LOW",
+      "US-WA-2": "LOW"
      },
      "price": {
       "secure": "9.29",
@@ -2650,7 +2674,12 @@
      "vram_gb": 24,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "US-IL-1": "LOW"
+     },
      "price": {
       "secure": "0.89",
       "community": "0.34"
@@ -2735,7 +2764,7 @@
      "secure": true,
      "community": true,
      "data_centers": {
-      "EU-RO-1": "LOW"
+      "EUR-NO-1": "LOW"
      },
      "price": {
       "secure": "1.39",
@@ -2779,10 +2808,12 @@
      "secure": true,
      "community": true,
      "data_centers": {
+      "AP-IN-1": "LOW",
       "AP-JP-1": "LOW",
       "CA-MTL-1": "LOW",
       "EU-FR-1": "LOW",
       "EUR-IS-1": "LOW",
+      "EUR-IS-3": "LOW",
       "EUR-NO-2": "LOW",
       "US-CA-2": "LOW",
       "US-GA-2": "LOW",
@@ -2830,7 +2861,10 @@
      "vram_gb": 94,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "US-GA-2": "LOW",
+      "US-KS-2": "LOW"
+     },
      "price": {
       "secure": "3.19",
       "community": "2.59"
@@ -2872,7 +2906,9 @@
      "vram_gb": 80,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "US-KS-2": "LOW"
+     },
      "price": {
       "secure": "2.89",
       "community": "1.99"
@@ -2916,11 +2952,15 @@
      "community": true,
      "data_centers": {
       "AP-JP-1": "LOW",
+      "CA-MTL-3": "LOW",
       "CA-MTL-4": "LOW",
       "EUR-IS-4": "LOW",
       "EUR-IS-5": "LOW",
+      "US-CA-2": "LOW",
+      "US-CO-1": "LOW",
       "US-GA-2": "LOW",
       "US-NC-1": "LOW",
+      "US-PA-1": "LOW",
       "US-TX-4": "LOW"
      },
      "price": {
@@ -3006,7 +3046,12 @@
      "vram_gb": 24,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "US-MO-2": "LOW"
+     },
      "price": {
       "secure": "0.69",
       "community": "0.44"
@@ -3090,7 +3135,15 @@
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-NL-1": "LOW",
+      "EUR-IS-1": "LOW",
+      "EUR-IS-2": "LOW",
+      "OC-AU-1": "LOW",
+      "US-MO-1": "LOW",
+      "US-NC-1": "LOW",
+      "US-TX-4": "LOW"
+     },
      "price": {
       "secure": "1.09",
       "community": "0.79"
@@ -3112,7 +3165,7 @@
       },
       {
        "datacenter": "US-MO-1",
-       "availability": "MISSING",
+       "availability": "LOW",
        "secure": true,
        "community": true,
        "vram_gb": 48,
@@ -3121,8 +3174,8 @@
        "effective_price_per_hr": "1.09",
        "compatible": true,
        "within_price": true,
-       "selectable": false,
-       "exclusion": "no_stock"
+       "selectable": true,
+       "exclusion": null
       }
      ]
     },
@@ -3132,7 +3185,10 @@
      "vram_gb": 16,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "LOW",
+      "EUR-IS-1": "LOW"
+     },
      "price": {
       "secure": "0.24",
       "community": "0.5"
@@ -3174,7 +3230,9 @@
      "vram_gb": 20,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EUR-IS-1": "LOW"
+     },
      "price": {
       "secure": "0.28",
       "community": "0.2"
@@ -3211,54 +3269,15 @@
      ]
     },
     {
-     "id": "NVIDIA RTX 5000 Ada Generation",
-     "name": "RTX 5000 Ada",
-     "vram_gb": 32,
-     "secure": false,
-     "community": true,
-     "data_centers": {},
-     "price": {
-      "secure": "0.83",
-      "community": "0.49"
-     },
-     "placements": [
-      {
-       "datacenter": "US-TX-3",
-       "availability": "MISSING",
-       "secure": false,
-       "community": true,
-       "vram_gb": 32,
-       "secure_price_per_hr": "0.83",
-       "community_price_per_hr": "0.49",
-       "effective_price_per_hr": "0.49",
-       "compatible": false,
-       "within_price": true,
-       "selectable": false,
-       "exclusion": "cloud_policy_community_disabled"
-      },
-      {
-       "datacenter": "US-MO-1",
-       "availability": "MISSING",
-       "secure": false,
-       "community": true,
-       "vram_gb": 32,
-       "secure_price_per_hr": "0.83",
-       "community_price_per_hr": "0.49",
-       "effective_price_per_hr": "0.49",
-       "compatible": false,
-       "within_price": true,
-       "selectable": false,
-       "exclusion": "cloud_policy_community_disabled"
-      }
-     ]
-    },
-    {
      "id": "NVIDIA RTX 6000 Ada Generation",
      "name": "RTX 6000 Ada",
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "US-IL-1": "LOW",
+      "US-WA-1": "LOW"
+     },
      "price": {
       "secure": "1.09",
       "community": "0.74"
@@ -3342,7 +3361,9 @@
      "vram_gb": 16,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EUR-IS-1": "LOW"
+     },
      "price": {
       "secure": "0.25",
       "community": "0.17"
@@ -3426,7 +3447,9 @@
      "vram_gb": 24,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "US-IL-1": "LOW"
+     },
      "price": {
       "secure": "0.27",
       "community": "0.16"
@@ -3468,7 +3491,9 @@
      "vram_gb": 48,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-SE-1": "LOW"
+     },
      "price": {
       "secure": "0.69",
       "community": "0.33"
@@ -3510,7 +3535,9 @@
      "vram_gb": 24,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "EU-RO-1": "MEDIUM"
+     },
      "price": {
       "secure": "0.57",
       "community": "0.5"
@@ -3553,7 +3580,9 @@
      "secure": true,
      "community": false,
      "data_centers": {
-      "EU-RO-1": "LOW"
+      "EU-CZ-1": "LOW",
+      "EU-RO-1": "MEDIUM",
+      "EUR-IS-1": "LOW"
      },
      "price": {
       "secure": "0.72",
@@ -3596,7 +3625,9 @@
      "vram_gb": 32,
      "secure": true,
      "community": false,
-     "data_centers": {},
+     "data_centers": {
+      "US-KS-2": "LOW"
+     },
      "price": {
       "secure": "0.72",
       "community": "0.5"
@@ -3723,8 +3754,15 @@
      "secure": true,
      "community": true,
      "data_centers": {
+      "EU-CZ-1": "LOW",
+      "EU-NL-1": "LOW",
+      "EU-RO-1": "LOW",
       "EUR-IS-1": "LOW",
-      "US-NE-1": "LOW"
+      "EUR-IS-2": "LOW",
+      "US-MO-2": "LOW",
+      "US-NC-2": "LOW",
+      "US-NC-3": "LOW",
+      "US-PA-1": "LOW"
      },
      "price": {
       "secure": "2.69",
@@ -3812,6 +3850,7 @@
      "secure": true,
      "community": false,
      "data_centers": {
+      "EUR-IS-2": "LOW",
       "US-PA-1": "LOW"
      },
      "price": {
@@ -3855,7 +3894,9 @@
      "vram_gb": 96,
      "secure": true,
      "community": true,
-     "data_centers": {},
+     "data_centers": {
+      "EU-CZ-1": "LOW"
+     },
      "price": {
       "secure": "2.79",
       "community": "1.69"
@@ -3936,27 +3977,28 @@
    ],
    "summary": {
     "US-TX-3": {
-     "offers": 45,
+     "offers": 44,
      "compatible": 20,
-     "within_price": 35,
+     "within_price": 34,
      "in_stock": 0,
      "selectable": 0,
      "reasons": {
       "no_stock": 9,
-      "cloud_policy_community_disabled": 13,
+      "cloud_policy_community_disabled": 12,
       "price_limit": 10,
       "insufficient_vram": 13
      }
     },
     "US-MO-1": {
-     "offers": 45,
+     "offers": 44,
      "compatible": 20,
-     "within_price": 35,
-     "in_stock": 1,
-     "selectable": 0,
+     "within_price": 34,
+     "in_stock": 4,
+     "selectable": 3,
      "reasons": {
-      "no_stock": 9,
-      "cloud_policy_community_disabled": 13,
+      "selectable": 3,
+      "cloud_policy_community_disabled": 12,
+      "no_stock": 6,
       "price_limit": 10,
       "insufficient_vram": 13
      }
@@ -3966,5 +4008,5 @@
  ],
  "money_spent_usd": "0.00",
  "pod_created": false,
- "finished_at": "2026-12-09T18:18:49+00:00"
+ "finished_at": "2026-12-10T05:25:33+00:00"
 }

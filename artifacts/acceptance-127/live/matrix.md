@@ -1,15 +1,15 @@
 # Acceptance matrix
 
-Generated 2026-12-10T04:52:27+00:00 from `artifacts/execution-queue.json`.
-Source head `55c21e0e6f2f9cb80c41ae469a012f8746e03424`; installed 1.2.11, candidate 1.2.12, published v1.2.11.
+Generated 2026-12-10T06:56:16+00:00 from `artifacts/execution-queue.json`.
+Source head `27f4e1f136bd261252602ed263ccd63e697a5970`; installed 1.2.11, candidate 1.2.12, published v1.2.11.
 
 | | count |
 |---|---|
 | total | 33 |
-| pass | 14 |
-| partial | 11 |
+| pass | 16 |
+| partial | 10 |
 | blocked | 7 |
-| not_verified | 1 |
+| not_verified | 0 |
 | unknown | 0 |
 
 Highest stage: **ENGINEERING_READY**
@@ -24,11 +24,11 @@ Highest stage: **ENGINEERING_READY**
 | A06 | PARTIAL | REAL_NETWORK |  |
 | A07 | PASS | REAL_NETWORK |  |
 | A08 | BLOCKED | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
-| A09 | NOT_VERIFIED |  |  |
+| A09 | PARTIAL | NATIVE_HOST |  |
 | A10 | BLOCKED | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
 | A11 | BLOCKED | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
 | A12 | PARTIAL | OPERATOR |  |
-| A13 | PARTIAL | MODEL_DRIVEN |  |
+| A13 | PASS | MODEL_DRIVEN |  |
 | A14 | PASS |  |  |
 | A15 | PARTIAL | SCRIPTED |  |
 | A16 | PARTIAL | SCRIPTED |  |
@@ -41,7 +41,7 @@ Highest stage: **ENGINEERING_READY**
 | A23 | PASS |  |  |
 | A24 | PARTIAL | NATIVE_HOST |  |
 | A25 | BLOCKED | MODEL_DRIVEN | Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The ha |
-| A26 | PARTIAL | REAL_NETWORK |  |
+| A26 | PASS | REAL_NETWORK |  |
 | A27 | PASS | UNIT |  |
 | A28 | PARTIAL | NATIVE_HOST |  |
 | A29 | PASS | NATIVE_HOST |  |

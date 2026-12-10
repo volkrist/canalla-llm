@@ -248,24 +248,26 @@
    "requirement": "Launch an app, inspect UIA, find elements, click, type, use keyboard/mouse/clipboard, save, verify.",
    "engineering_goal": "A native-host scenario through Canalla tools; then the same task model-driven.",
    "dependencies": [],
-   "status": "IMPLEMENTED",
-   "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "TESTING",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "PARTIAL",
    "resources": [
     "NATIVE_HOST",
     "FREE"
    ],
    "blocking_reason": null,
    "evidence": [
-    "apps/backend/tests/test_127_windows_uia.py",
-    "artifacts/acceptance-127/live/native-gui.json"
+    "artifacts/acceptance-127/live/uia-probe.json",
+    "artifacts/acceptance-127/live/uia_probe.py",
+    "artifacts/acceptance-127/live/native-gui.json",
+    "apps/backend/tests/test_127_windows_uia.py"
    ],
-   "evidence_type": null,
+   "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
-   "historical_verdict": "NOT_TESTED",
-   "needs_regression": false,
-   "next_execution_step": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU.",
-   "updated_at": "2026-12-08T13:36:51+00:00"
+   "historical_verdict": "PARTIAL",
+   "needs_regression": true,
+   "next_execution_step": "The shipped bridge now passes the whole Notepad flow natively (09 Dec failure: modifiers dropped by .NET SendKeys on a Russian layout, ambiguous window matching, no Save-dialog primitive): element focus, Ctrl+S, menu Save As, save_dialog writes the exact path, the file content matches. The model-driven half still needs the live model.",
+   "updated_at": "2026-12-10T06:58:00+00:00"
   },
   {
    "id": "A10",
@@ -354,24 +356,29 @@
    "requirement": "The task keeps requirements and tool results outside the context window and can retrieve them.",
    "engineering_goal": "A model-driven task that retrieves an earlier stored result.",
    "dependencies": [],
-   "status": "TESTING",
-   "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
-    "artifacts/acceptance-127/live/capabilities-live.json"
+    "artifacts/acceptance-127/live/memory-live-1.2.12b.json",
+    "artifacts/acceptance-127/live/memory-write-turn.json",
+    "artifacts/acceptance-127/live/memory-recall-turn.json",
+    "artifacts/acceptance-127/live/memory-after-restart-turn.json",
+    "artifacts/acceptance-127/live/memory-update-turn.json",
+    "artifacts/acceptance-127/live/memory-after-update-2-turn.json",
+    "apps/backend/tests/test_127_memory_capture.py"
    ],
    "evidence_type": "MODEL_DRIVEN",
-   "build_scope": "STAGING_BUILD",
-   "historical_verdict": "NOT_TESTED",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed.",
-   "updated_at": "2026-12-09T06:26:12+00:00"
+   "next_execution_step": "Real model, new control data (ORION-91 / VX-7781): the write created exactly one row, a new chat recalled it, a backend restart still recalled it, and an update left one active row with VX-4410 while the old keys were deactivated and never repeated.",
+   "updated_at": "2026-12-10T06:58:00+00:00"
   },
   {
    "id": "A14",
@@ -697,31 +704,30 @@
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
    "engineering_goal": "Authenticated heartbeat, fail-closed lease, enforcement in every phase, provider-confirmed stop.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "NETWORK"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/a26-watchdog.json",
-    "artifacts/acceptance-127/live/watchdog-live.json",
-    "apps/backend/tests/test_127_lease_watchdog.py",
+    "artifacts/acceptance-127/live/a26-remote-controller.json",
     "artifacts/acceptance-127/live/a26-controller-free.json",
     "artifacts/acceptance-127/live/a26-watchdog.json",
     "artifacts/acceptance-127/live/capacity-probe.json",
     "artifacts/acceptance-127/live/lease-live.json",
-    "artifacts/finance-state.json",
-    "deploy/canalla-lease/canalla-lease-watchdog.py"
+    "apps/backend/tests/test_127_lease_controller.py",
+    "apps/backend/tests/test_127_lease_watchdog.py",
+    "scripts/canalla-lease-watchdog.py"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
-   "historical_verdict": "PARTIAL",
-   "needs_regression": true,
-   "next_execution_step": "An independent lease controller is implemented, deployed on the gateway host and proven end to end against the live provider API (lease expired -> terminate -> verified). The destructive LIVE half still needs a Pod.",
-   "updated_at": "2026-12-09T15:22:16+00:00"
+   "historical_verdict": "PASS",
+   "needs_regression": false,
+   "next_execution_step": "Paid Pod j17skr1pix0kin, TTL 120 s: the only local renewer was killed, the deployed controller logged lease_expired -> terminate ACCEPTED 204 -> verified ABSENT 404 at 06:49:13, the provider showed zero Pods and both Network Volumes intact. No local terminate was used.",
+   "updated_at": "2026-12-10T06:58:00+00:00"
   },
   {
    "id": "A27",

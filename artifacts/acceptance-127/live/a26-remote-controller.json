@@ -1,0 +1,42 @@
+{
+ "criterion": "A26 independent GPU lifecycle (remote controller, destructive)",
+ "verdict": "PASS",
+ "source": "deployed controller audit log + controller state + provider API read; the local driver that killed the renewer crashed on an unrelated volumes read before writing its file",
+ "controller": "https://gateway.12testers.store/lease",
+ "pod_id": "j17skr1pix0kin",
+ "gpu": "NVIDIA L40S",
+ "hourly_rate_usd": "1.09",
+ "datacenter": "US-MO-1",
+ "volume": "y92bt25ru8",
+ "pod_created_at": "2026-12-10T05:37:13+00:00",
+ "lease_registered_at": "2026-12-10T05:37:14+00:00",
+ "last_client_announce": "2026-12-10T06:47:08+00:00",
+ "ttl_seconds": 120,
+ "local_renewer": "lease_keepalive.py killed at 06:47:08; no local terminate was issued",
+ "controller_decision": {
+  "at": "2026-12-10T06:49:13+00:00",
+  "event": "terminated",
+  "reason": "lease_expired",
+  "provider": "ACCEPTED HTTP 204",
+  "verify": "ABSENT HTTP 404",
+  "attempt": 1
+ },
+ "controller_record": {
+  "status": "terminated",
+  "last_state": "ABSENT:HTTP 404",
+  "detail": "lease_expired; ACCEPTED ; verified ABSENT"
+ },
+ "provider_after": {
+  "pods": 0,
+  "http": 200
+ },
+ "volumes_after": [
+  "uwgeaie5b0",
+  "y92bt25ru8"
+ ],
+ "seconds_from_last_announce_to_terminate": 125,
+ "notes": [
+  "The in-Pod lease and the product backend were separate; neither was used to stop the Pod.",
+  "No second Pod was created and the Network Volumes were untouched."
+ ]
+}

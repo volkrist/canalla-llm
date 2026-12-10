@@ -1,18 +1,18 @@
 {
- "generated_at": "2026-12-10T04:52:27+00:00",
+ "generated_at": "2026-12-10T06:56:16+00:00",
  "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "source_head": "55c21e0e6f2f9cb80c41ae469a012f8746e03424",
+  "source_head": "27f4e1f136bd261252602ed263ccd63e697a5970",
   "installed": "1.2.11",
   "candidate": "1.2.12",
   "published": "v1.2.11"
  },
  "counts": {
   "total": 33,
-  "pass": 14,
-  "partial": 11,
+  "pass": 16,
+  "partial": 10,
   "blocked": 7,
-  "not_verified": 1,
+  "not_verified": 0,
   "unknown": 0
  },
  "highest_stage": "ENGINEERING_READY",
@@ -40,14 +40,12 @@
     "A10",
     "A11",
     "A12",
-    "A13",
     "A15",
     "A16",
     "A17",
     "A21",
     "A24",
-    "A25",
-    "A26"
+    "A25"
    ],
    "meaning": "every model-driven scenario was executed on the real model"
   },
@@ -61,7 +59,6 @@
     "A10",
     "A11",
     "A12",
-    "A13",
     "A15",
     "A16",
     "A17",
@@ -70,7 +67,6 @@
     "A21",
     "A24",
     "A25",
-    "A26",
     "A28"
    ],
    "meaning": "live and native are closed, rollback is proven"
@@ -217,19 +213,21 @@
    "note": ""
   },
   "A09": {
-   "status": "NOT_VERIFIED",
-   "queue_status": "IMPLEMENTED",
-   "verification_status": "NOT_VERIFIED",
-   "evidence_type": null,
+   "status": "PARTIAL",
+   "queue_status": "TESTING",
+   "verification_status": "PARTIAL",
+   "evidence_type": "NATIVE_HOST",
    "evidence": [
-    "apps/backend/tests/test_127_windows_uia.py",
-    "artifacts/acceptance-127/live/native-gui.json"
+    "artifacts/acceptance-127/live/uia-probe.json",
+    "artifacts/acceptance-127/live/uia_probe.py",
+    "artifacts/acceptance-127/live/native-gui.json",
+    "apps/backend/tests/test_127_windows_uia.py"
    ],
    "evidence_missing": [],
    "title": "Native Windows Computer Use",
    "requirement": "Launch an app, inspect UIA, find elements, click, type, use keyboard/mouse/clipboard, save, verify.",
    "blocking_reason": null,
-   "next_execution_step": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU.",
+   "next_execution_step": "The shipped bridge now passes the whole Notepad flow natively (09 Dec failure: modifiers dropped by .NET SendKeys on a Russian layout, ambiguous window matching, no Save-dialog primitive): element focus, Ctrl+S, menu Save As, save_dialog writes the exact path, the file content matches. The model-driven half still needs the live model.",
    "note": ""
   },
   "A10": {
@@ -280,19 +278,24 @@
    "note": ""
   },
   "A13": {
-   "status": "PARTIAL",
-   "queue_status": "TESTING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "PASS",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
    "evidence_type": "MODEL_DRIVEN",
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
-    "artifacts/acceptance-127/live/capabilities-live.json"
+    "artifacts/acceptance-127/live/memory-live-1.2.12b.json",
+    "artifacts/acceptance-127/live/memory-write-turn.json",
+    "artifacts/acceptance-127/live/memory-recall-turn.json",
+    "artifacts/acceptance-127/live/memory-after-restart-turn.json",
+    "artifacts/acceptance-127/live/memory-update-turn.json",
+    "artifacts/acceptance-127/live/memory-after-update-2-turn.json",
+    "apps/backend/tests/test_127_memory_capture.py"
    ],
    "evidence_missing": [],
    "title": "Memory",
    "requirement": "The task keeps requirements and tool results outside the context window and can retrieve them.",
    "blocking_reason": null,
-   "next_execution_step": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed.",
+   "next_execution_step": "Real model, new control data (ORION-91 / VX-7781): the write created exactly one row, a new chat recalled it, a backend restart still recalled it, and an update left one active row with VX-4410 while the old keys were deactivated and never repeated.",
    "note": ""
   },
   "A14": {
@@ -491,27 +494,25 @@
    "note": ""
   },
   "A26": {
-   "status": "PARTIAL",
-   "queue_status": "TESTING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "PASS",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
    "evidence_type": "REAL_NETWORK",
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/a26-watchdog.json",
-    "artifacts/acceptance-127/live/watchdog-live.json",
-    "apps/backend/tests/test_127_lease_watchdog.py",
+    "artifacts/acceptance-127/live/a26-remote-controller.json",
     "artifacts/acceptance-127/live/a26-controller-free.json",
     "artifacts/acceptance-127/live/a26-watchdog.json",
     "artifacts/acceptance-127/live/capacity-probe.json",
     "artifacts/acceptance-127/live/lease-live.json",
-    "artifacts/finance-state.json"
+    "apps/backend/tests/test_127_lease_controller.py",
+    "apps/backend/tests/test_127_lease_watchdog.py",
+    "scripts/canalla-lease-watchdog.py"
    ],
-   "evidence_missing": [
-    "deploy/canalla-lease/canalla-lease-watchdog.py"
-   ],
+   "evidence_missing": [],
    "title": "Независимый GPU lifecycle",
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
    "blocking_reason": null,
-   "next_execution_step": "An independent lease controller is implemented, deployed on the gateway host and proven end to end against the live provider API (lease expired -> terminate -> verified). The destructive LIVE half still needs a Pod.",
+   "next_execution_step": "Paid Pod j17skr1pix0kin, TTL 120 s: the only local renewer was killed, the deployed controller logged lease_expired -> terminate ACCEPTED 204 -> verified ABSENT 404 at 06:49:13, the provider showed zero Pods and both Network Volumes intact. No local terminate was used.",
    "note": ""
   },
   "A27": {
@@ -663,10 +664,6 @@
    "reason": ""
   },
   {
-   "id": "A13",
-   "reason": ""
-  },
-  {
    "id": "A15",
    "reason": ""
   },
@@ -697,10 +694,6 @@
   {
    "id": "A25",
    "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
-  },
-  {
-   "id": "A26",
-   "reason": ""
   },
   {
    "id": "A28",

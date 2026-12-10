@@ -98,20 +98,47 @@ def forget_subject(text: str) -> str | None:
     return body[:200] or "*"
 
 
+LEADING_SUBJECT = re.compile(
+    r"(?i)^(?:для\s+(?:этого\s+)?проекта|for\s+this\s+project|навсегда|на\s+долгую\s+память|"
+    r"for\s+(?:this|the)\s+project)\s*[:\uff1a,.\-\u2014]*\s*"
+)
+
+
+def _label(fact: str) -> str:
+    """The subject a fact is about, without its value.
+
+    `для этого проекта: кодовое имя проекта ORION-91, ключ VX-7781` and
+    `кодовое имя проекта ORION-91, ключ VX-9902` are the same subject with two values, and the
+    old version compared the raw prefix — so it kept both rows active and the model could see two
+    contradictory keys. A label is the first words before a separator, with identifiers removed:
+    identifiers are the value, not the subject. Hyphens are not separators (`ORION-91` is one
+    token).
+    """
+    value = LEADING_SUBJECT.sub("", (fact or "").strip())
+    head = re.split(r"[:\uff1a,;\u2014\u2013]", value, maxsplit=1)[0]
+    words: list[str] = []
+    for token in re.findall(r"[A-Za-z\u0410-\u042f\u0430-\u044f\u0401\u04510-9_-]+", head):
+        if any(character.isdigit() for character in token):
+            continue
+        letters = [character for character in token if character.isalpha()]
+        if letters and all(character.isupper() for character in letters):
+            continue
+        words.append(token.casefold())
+    return " ".join(words[:3])
+
+
 def _supersede(db, user_id: str, fact: str) -> int:
     """Deactivate an older memory that restates the same subject with a different value.
 
-    «проект SIGMA-77» then «проект SIGMA-88» are one fact with two values, not two facts. The
-    subject is the text before the first separator, which is as precise as this heuristic can be.
+    «проект SIGMA-77» then «проект SIGMA-88» are one fact with two values, not two facts.
     """
-    subject = re.split(r"[:=,;—–-]", fact, maxsplit=1)[0].strip().casefold()
+    subject = _label(fact)
     if len(subject) < 4:
         return 0
     rows = db.query(Memory).filter(Memory.user_id == user_id, Memory.is_active.is_(True)).all()
     retired = 0
     for row in rows:
-        other = re.split(r"[:=,;—–-]", row.content or "", maxsplit=1)[0].strip().casefold()
-        if other == subject and (row.content or "").strip() != fact:
+        if _label(row.content or "") == subject and (row.content or "").strip() != fact:
             row.is_active = False
             row.updated_at = now()
             retired += 1

@@ -169,7 +169,12 @@ class ToolOrchestrator:
         estimate = estimator(planning, tools) if callable(estimator) else current_chars // 3
         budget_tokens = int(window * 0.85) if window else 0
         over_window = bool(window) and estimate + 2048 >= budget_tokens
-        too_long = transcript_chars >= context.limits.max_chars * 2
+        # `max_chars` is the per-tool-output cap, not a transcript budget. Using it as one compacted
+        # this task at 40 000 characters while the served window held ~98 000: thirteen summaries
+        # in 55 tool calls, each dropping the file contents the model then had to read again. With
+        # a known window the window decides; the character rule is only for a provider that has no
+        # declared window.
+        too_long = not window and transcript_chars >= context.limits.max_chars * 2
         over = over_window or too_long or should_compact(planning, window=window)
         if not force and not (over and grown):
             return False
@@ -422,7 +427,15 @@ class ToolOrchestrator:
                     "Run the project's tests and build commands with run_python or run_process "
                     "(cwd at the workspace root). "
                     if coding_task
-                    else "Do not run project tests unless the user asked to fix a code project. "
+                    else (
+                        "Do not run project tests unless the user asked to fix a code project. "
+                        "When the task is to produce files from files already in the workspace: "
+                        "list the workspace ONCE, read each input ONCE, then write the deliverable "
+                        "with write_file. A result marked as reused is the same content you already "
+                        "have — do not read that path again. Do not create probe/helper files and "
+                        "do not re-run dir, ls or a directory listing to confirm what you were "
+                        "already told."
+                    )
                 )
             )
             if not context.host_online:
@@ -1373,6 +1386,15 @@ class ToolOrchestrator:
             # A plan that contains a verification step has not verified anything while the
             # controller still believes the workspace changed after the last check.
             facts = row.facts or {}
+            # A promise is part of the goal. Without this, the planner was skipped while
+            # `index.md` and `totals.json` did not exist: the three plan steps were "done", the
+            # model's next tool call was discarded, and the task then failed its own review.
+            from .local.obligations import unmet as unmet_obligations
+
+            obligations = facts.get("obligations") or []
+            obligation_root = str((facts.get("scope") or {}).get("primary_root") or "")
+            if obligations and obligation_root and unmet_obligations(obligations, obligation_root):
+                return False
             if facts.get("verification_stale") and facts.get("plan_has_verification"):
                 return False
             # A task that changed files is not finished before something checked them. Without

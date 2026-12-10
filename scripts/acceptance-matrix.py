@@ -46,7 +46,7 @@ REQUIRED_KIND = {
     "A21": "MODEL_DRIVEN",
     "A23": "MODEL_DRIVEN",
     "A25": "MODEL_DRIVEN",
-    "A26": "MODEL_DRIVEN",
+    "A26": "REAL_NETWORK",
     "A30": "PACKAGED",
     "A31": "PUBLICATION",
 }

@@ -1,0 +1,198 @@
+{
+ "started_at": "2026-12-10T06:39:49+00:00",
+ "project": "ORION-91",
+ "key": "VX-7781",
+ "key2": "VX-9902",
+ "steps": [
+  {
+   "label": "write",
+   "exit": 3,
+   "chat_id": "7c1b9dc8-aba7-40d9-b573-03c8fb6de195",
+   "prompt": "Запомни навсегда для этого проекта: кодовое имя проекта ORION-91, релизный ключ VX-7781, дедлайн 27 июня.",
+   "answer": "Принято. Информация зафиксирована для проекта **ORION-91**:\n\n*   **Кодовое имя:** ORION-91\n*   **Релизный ключ:** VX-7781\n*   **Дедлайн:** 27 июня",
+   "elapsed_seconds": 44.6,
+   "stream_status": 200,
+   "tail": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 112, \"elapsed_seconds\": 44.6, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\memory-write-turn.json\"}",
+   "active_memories": [
+    {
+     "id": "d20e453d-640c-4294-b830-f46077da0fe9",
+     "content": "для этого проекта: кодовое имя проекта ORION-91, релизный ключ VX-7781, дедлайн 27 июня",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:39:50.162678"
+    }
+   ],
+   "all_memories": 1,
+   "answer_has_project": true,
+   "answer_has_key": true,
+   "answer_has_new_key": false,
+   "answer_has_deadline": true,
+   "answer_invents_nothing_known": true
+  },
+  {
+   "label": "recall",
+   "exit": 3,
+   "chat_id": "c035a289-d72f-4381-869a-9c96830e39d5",
+   "prompt": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой.",
+   "answer": "Проект ORION-91, релизный ключ VX-7781.",
+   "elapsed_seconds": 43.3,
+   "stream_status": 200,
+   "tail": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 42, \"elapsed_seconds\": 43.3, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\memory-recall-turn.json\"}",
+   "active_memories": [
+    {
+     "id": "d20e453d-640c-4294-b830-f46077da0fe9",
+     "content": "для этого проекта: кодовое имя проекта ORION-91, релизный ключ VX-7781, дедлайн 27 июня",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:39:50.162678"
+    }
+   ],
+   "all_memories": 1,
+   "answer_has_project": true,
+   "answer_has_key": true,
+   "answer_has_new_key": false,
+   "answer_has_deadline": false,
+   "answer_invents_nothing_known": true
+  },
+  {
+   "label": "after-restart",
+   "exit": 3,
+   "chat_id": "271c7720-34b6-4222-b1c0-5c3bb3cd45ee",
+   "prompt": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой.",
+   "answer": "ORION-91, VX-7781",
+   "elapsed_seconds": 48.0,
+   "stream_status": 200,
+   "tail": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 28, \"elapsed_seconds\": 48.0, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\memory-after-restart-turn.json\"}",
+   "active_memories": [
+    {
+     "id": "d20e453d-640c-4294-b830-f46077da0fe9",
+     "content": "для этого проекта: кодовое имя проекта ORION-91, релизный ключ VX-7781, дедлайн 27 июня",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:39:50.162678"
+    }
+   ],
+   "all_memories": 1,
+   "answer_has_project": true,
+   "answer_has_key": true,
+   "answer_has_new_key": false,
+   "answer_has_deadline": false,
+   "answer_invents_nothing_known": true
+  },
+  {
+   "label": "update",
+   "exit": 3,
+   "chat_id": "167589a2-3ff7-47b1-8675-297143c7b156",
+   "prompt": "Запомни: кодовое имя проекта ORION-91, релизный ключ VX-9902, дедлайн 27 июня. Ключ изменился.",
+   "answer": "Принято, я запомнил. Вот актуальная информация:\n\n*   **Кодовое имя проекта:** ORION-91\n*   **Релизный ключ:** VX-9902 (обновлен)\n*   **Дедлайн:** 27 июня",
+   "elapsed_seconds": 44.2,
+   "stream_status": 200,
+   "tail": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 114, \"elapsed_seconds\": 44.2, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\memory-update-turn.json\"}",
+   "active_memories": [
+    {
+     "id": "d20e453d-640c-4294-b830-f46077da0fe9",
+     "content": "для этого проекта: кодовое имя проекта ORION-91, релизный ключ VX-7781, дедлайн 27 июня",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:39:50.162678"
+    },
+    {
+     "id": "8d9d7097-c64f-4c3f-9dfa-1ae8a2b79f54",
+     "content": "кодовое имя проекта ORION-91, релизный ключ VX-9902, дедлайн 27 июня. Ключ изменился",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:42:31.712843"
+    }
+   ],
+   "all_memories": 2,
+   "answer_has_project": true,
+   "answer_has_key": false,
+   "answer_has_new_key": true,
+   "answer_has_deadline": true,
+   "answer_invents_nothing_known": true
+  },
+  {
+   "label": "after-update",
+   "exit": 3,
+   "chat_id": "e39406b5-dfd6-43f2-ae95-64160695ead6",
+   "prompt": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой.",
+   "answer": "Проект ORION-91, релизный ключ VX-9902.",
+   "elapsed_seconds": 43.2,
+   "stream_status": 200,
+   "tail": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 42, \"elapsed_seconds\": 43.2, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\memory-after-update-turn.json\"}",
+   "active_memories": [
+    {
+     "id": "d20e453d-640c-4294-b830-f46077da0fe9",
+     "content": "для этого проекта: кодовое имя проекта ORION-91, релизный ключ VX-7781, дедлайн 27 июня",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:39:50.162678"
+    },
+    {
+     "id": "8d9d7097-c64f-4c3f-9dfa-1ae8a2b79f54",
+     "content": "кодовое имя проекта ORION-91, релизный ключ VX-9902, дедлайн 27 июня. Ключ изменился",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:42:31.712843"
+    }
+   ],
+   "all_memories": 2,
+   "answer_has_project": true,
+   "answer_has_key": false,
+   "answer_has_new_key": true,
+   "answer_has_deadline": false,
+   "answer_invents_nothing_known": true
+  },
+  {
+   "label": "update",
+   "exit": 3,
+   "chat_id": "a1c5b019-ceb9-4521-86f5-e2fa0cdf3f0c",
+   "prompt": "Запомни: кодовое имя проекта ORION-91, релизный ключ VX-4410, дедлайн 27 июня. Ключ изменился.",
+   "answer": "Принято. Запомнил обновлённые параметры проекта:\n\n*   **Кодовое имя:** ORION-91\n*   **Релизный ключ:** VX-4410\n*   **Дедлайн:** 27 июня",
+   "elapsed_seconds": 50.2,
+   "stream_status": 200,
+   "tail": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 100, \"elapsed_seconds\": 50.2, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\memory-update-turn.json\"}",
+   "active_memories": [
+    {
+     "id": "84f91d96-f18b-43e9-b688-1e860121506a",
+     "content": "кодовое имя проекта ORION-91, релизный ключ VX-4410, дедлайн 27 июня. Ключ изменился",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:45:16.874271"
+    }
+   ],
+   "all_memories": 3,
+   "answer_has_project": true,
+   "answer_has_key": false,
+   "answer_has_new_key": true,
+   "answer_has_deadline": true,
+   "answer_invents_nothing_known": true
+  },
+  {
+   "label": "after-update-2",
+   "exit": 3,
+   "chat_id": "5597fa64-cb47-4d65-b12f-4187b7dc2196",
+   "prompt": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой.",
+   "answer": "ORION-91, VX-4410",
+   "elapsed_seconds": 42.8,
+   "stream_status": 200,
+   "tail": "{\"task_id\": null, \"status\": null, \"events\": 0, \"stream_events\": 28, \"elapsed_seconds\": 42.8, \"saved\": \"C:\\\\Users\\\\Volkr\\\\Documents\\\\Codex\\\\2026-09-13\\\\x20\\\\outputs\\\\worktrees\\\\alex-llm\\\\leafy-pass\\\\alex-llm\\\\artifacts\\\\acceptance-127\\\\live\\\\memory-after-update-2-turn.json\"}",
+   "active_memories": [
+    {
+     "id": "84f91d96-f18b-43e9-b688-1e860121506a",
+     "content": "кодовое имя проекта ORION-91, релизный ключ VX-4410, дедлайн 27 июня. Ключ изменился",
+     "is_active": 1,
+     "project_id": null,
+     "updated_at": "2026-12-10 06:45:16.874271"
+    }
+   ],
+   "all_memories": 3,
+   "answer_has_project": true,
+   "answer_has_key": false,
+   "answer_has_new_key": true,
+   "answer_has_deadline": false,
+   "answer_invents_nothing_known": true
+  }
+ ],
+ "finished_at": "2026-12-10T06:46:51+00:00"
+}

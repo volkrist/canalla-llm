@@ -1,0 +1,183 @@
+{
+ "at": "2026-12-10T06:44:00+00:00",
+ "run_id": "47354d9445524d7c901110844c4681ff",
+ "chat_id": "e39406b5-dfd6-43f2-ae95-64160695ead6",
+ "started_at": "2026-12-10T06:43:17+00:00",
+ "request_id": "85f68069-1552-4111-b779-c5c14559fd0f",
+ "stream_status": 200,
+ "stream_interrupted": null,
+ "elapsed_seconds": 43.2,
+ "prompt": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой.",
+ "modes": {
+  "web": false,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": null,
+  "status": null,
+  "chat_id": null,
+  "title": null,
+  "plan": null,
+  "steps": null,
+  "events": []
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "d71071c1-9bc8-428b-b20c-8aa73c8ca2dd",
+    "chat_id": "e39406b5-dfd6-43f2-ae95-64160695ead6",
+    "role": "user",
+    "content": "Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой.",
+    "created_at": "2026-12-10T06:43:17.349514Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "85f68069-1552-4111-b779-c5c14559fd0f",
+    "chat_id": "e39406b5-dfd6-43f2-ae95-64160695ead6",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-10T06:43:17.365284Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-10T06:43:17.365284Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "d71071c1-9bc8-428b-b20c-8aa73c8ca2dd"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "Пр"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ое"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "кт"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "OR"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ION"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "1"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": ","
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "рели"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "зный"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "ключ"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "VX"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "-"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "9"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "0"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "2"
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "."
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "85f68069-1552-4111-b779-c5c14559fd0f"
+  }
+ ],
+ "assistant_content": "Проект ORION-91, релизный ключ VX-9902.",
+ "stream_text_tail": "event: meta\ndata: {\"user\": {\"id\": \"d71071c1-9bc8-428b-b20c-8aa73c8ca2dd\", \"chat_id\": \"e39406b5-dfd6-43f2-ae95-64160695ead6\", \"role\": \"user\", \"content\": \"Как называется наш проект и какой у него релизный ключ? Ответь одной короткой строкой.\", \"created_at\": \"2026-12-10T06:43:17.349514Z\", \"status\": \"complete\", \"edited_at\": null, \"generation_started_at\": null, \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"assistant\": {\"id\": \"85f68069-1552-4111-b779-c5c14559fd0f\", \"chat_id\": \"e39406b5-dfd6-43f2-ae95-64160695ead6\", \"role\": \"assistant\", \"content\": \"\", \"created_at\": \"2026-12-10T06:43:17.365284Z\", \"status\": \"generating\", \"edited_at\": null, \"generation_started_at\": \"2026-12-10T06:43:17.365284Z\", \"first_token_at\": null, \"completed_at\": null, \"ttft_ms\": null, \"cancellation\": null}, \"replace_after_id\": \"d71071c1-9bc8-428b-b20c-8aa73c8ca2dd\"}\nevent: delta\ndata: {\"content\": \"Пр\"}\nevent: delta\ndata: {\"content\": \"ое\"}\nevent: delta\ndata: {\"content\": \"кт\"}\nevent: delta\ndata: {\"content\": \"OR\"}\nevent: delta\ndata: {\"content\": \"ION\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"1\"}\nevent: delta\ndata: {\"content\": \",\"}\nevent: delta\ndata: {\"content\": \"рели\"}\nevent: delta\ndata: {\"content\": \"зный\"}\nevent: delta\ndata: {\"content\": \"ключ\"}\nevent: delta\ndata: {\"content\": \"VX\"}\nevent: delta\ndata: {\"content\": \"-\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"9\"}\nevent: delta\ndata: {\"content\": \"0\"}\nevent: delta\ndata: {\"content\": \"2\"}\nevent: delta\ndata: {\"content\": \".\"}\nevent: done\ndata: {\"message_id\": \"85f68069-1552-4111-b779-c5c14559fd0f\"}\n"
+}

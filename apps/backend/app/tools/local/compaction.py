@@ -97,22 +97,44 @@ def _steps(db, task_id: str) -> list[dict]:
 
 
 def _completed_tools(db, task_id: str) -> tuple[list[dict], int]:
-    """Every tool call the task already ran, with its digest — the replay guard's own history.
+    """Every tool call the task already ran, with its digest and a short result excerpt.
 
     The prompt gets the newest slice, but the total is reported: the full journal lives in the
     `tool_runs` table and the progress guard reads all of it, so replay detection is not limited
     to the excerpt the model happens to see.
+
+    The excerpt matters more than the digest. A live 26-file task compacted 13 times, and every
+    summary kept only `read_file [completed] digest=…` — so the model lost the file contents it
+    had already read and read them again, forever. Small inputs are the task's whole working set;
+    keeping them is what lets a 32k window finish the job.
     """
     from ..models import ToolRun
 
     rows = db.query(ToolRun).filter(ToolRun.task_id == task_id).order_by(ToolRun.started_at).all()
     seen: list[dict] = []
     for row in rows:
+        target = ""
+        excerpt = ""
+        try:
+            args = json.loads(row.input_summary or "{}")
+            target = str(args.get("path") or args.get("root") or args.get("query") or "")
+        except (TypeError, ValueError):
+            target = ""
+        try:
+            metadata = json.loads(row.result_metadata or "{}")
+            host = metadata.get("host_result") if isinstance(metadata.get("host_result"), dict) else {}
+            excerpt = str(
+                host.get("text") or host.get("stdout") or metadata.get("text") or ""
+            ).strip()
+        except (TypeError, ValueError):
+            excerpt = ""
         seen.append(
             {
                 "tool": row.tool_name,
                 "status": row.status,
                 "digest": (row.input_digest or "")[:16],
+                "target": target[-120:],
+                "excerpt": excerpt[:280].replace("\n", " | "),
             }
         )
     return seen[-ACTION_LOG_TAIL:], len(rows)
@@ -294,6 +316,19 @@ def summarise(
         )
 
     optional: list[list[str]] = []
+    # The tool results come first: they are the working set the model would otherwise have to
+    # re-read. Long command output is trimmed by the excerpt, not dropped.
+    optional.append(
+        section(
+            "TOOL RESULTS (newest first; full journal in tool_runs for this task)",
+            [
+                f"- {item['tool']} {item['target']} [{item['status']}] digest={item['digest']}"
+                + (f" -> {item['excerpt']}" if item["excerpt"] else "")
+                for item in reversed(tools)
+            ]
+            or ["- (none yet)"],
+        )
+    )
     if files:
         optional.append(section("FILES CHANGED", [f"- {path}" for path in files]))
     if tests:
@@ -309,13 +344,6 @@ def summarise(
         )
     if failures:
         optional.append(section("LAST FAILURES", [failures]))
-    optional.append(
-        section(
-            "COMPLETED TOOL CALLS (newest excerpt; the full journal is in the task's tool_runs)",
-            [f"- {item['tool']} [{item['status']}] digest={item['digest']}" for item in tools]
-            or ["- (none yet)"],
-        )
-    )
 
     closing = [
         "",

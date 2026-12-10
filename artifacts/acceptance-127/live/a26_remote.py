@@ -81,7 +81,12 @@ def volumes() -> list[str]:
     from runpod_api_tools import call as provider_call, key_or_exit
 
     status, body = provider_call("https://rest.runpod.io/v1/networkvolumes", key_or_exit())
-    rows = body if isinstance(body, list) else (body or {}).get("data") or []
+    if isinstance(body, list):
+        rows = body
+    elif isinstance(body, dict):
+        rows = body.get("data") or body.get("networkVolumes") or []
+    else:
+        return []
     return sorted(str(row.get("id")) for row in rows if isinstance(row, dict))
 
 
@@ -165,7 +170,11 @@ def main() -> int:
     provider_gone_at = None
     record = None
     while time.monotonic() - started < args.deadline:
-        status, record = call("/" + pod_id)
+        status, listing = call("/")
+        record = next(
+            (row for row in (listing or {}).get("leases") or [] if row.get("pod_id") == pod_id),
+            None,
+        )
         state = str((record or {}).get("status") or "")
         evidence["steps"].append({"at": now(), "http": status, "state": state,
                                   "detail": (record or {}).get("detail"),

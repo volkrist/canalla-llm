@@ -100,11 +100,20 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("step", choices=["write", "recall", "update"])
     parser.add_argument("--label", default="")
+    parser.add_argument("--key", default="")
     args = parser.parse_args()
+    global KEY2
+    if args.key:
+        KEY2 = args.key
 
     evidence = load()
     label = args.label or args.step
     prompt = {"write": WRITE, "recall": RECALL, "update": UPDATE}[args.step]
+    if args.step == "update" and args.key:
+        prompt = (
+            "Запомни: кодовое имя проекта "
+            f"{PROJECT}, релизный ключ {args.key}, дедлайн {DEADLINE}. Ключ изменился."
+        )
     row = turn(prompt, label)
     answer = row.get("answer") or ""
     row["active_memories"] = [m for m in memories() if m.get("is_active")]

@@ -36,7 +36,10 @@ def similar_count(facts: dict, name: str, arguments) -> int:
 def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | None:
     asked = prompt or ""
     args = arguments if isinstance(arguments, dict) else {}
-    if name == "read_file" and re.search(r"(?i)перечитай|re-?read|recheck|заново прочит", asked):
+    purpose = str(args.get("purpose") or "")
+    if name == "read_file" and re.search(
+        r"(?i)перечитай|re-?read|recheck|заново прочит", asked + " " + purpose
+    ):
         return None
     if name == "write_file":
         # A resumed task must not write the same bytes again just because the model lost the
@@ -74,7 +77,16 @@ def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | N
         if name == "read_file":
             read = latest(facts, "FILE_READ", resolved or None)
             if read and not re.search(r"(?i)перечитай|re-?read|заново прочит", asked):
-                if offered and is_directory_path(offered):
+                # The same file was read and has not been written since: the recorded content is
+                # still the answer. This used to apply only to a *directory*, so a loop of 113
+                # read_file calls over 26 files re-read identical bytes and never reached the
+                # write. A write after the read makes the read stale and is allowed again.
+                wrote = latest(facts, "FILE_WRITTEN", resolved or None) or latest(
+                    facts, "FILE_CREATED", resolved or None
+                )
+                if wrote is None or str(wrote.get("timestamp") or "") <= str(
+                    read.get("timestamp") or ""
+                ):
                     return "duplicate_readonly"
     digest = signature(name, arguments)
     history = list((facts or {}).get("action_signatures") or [])
