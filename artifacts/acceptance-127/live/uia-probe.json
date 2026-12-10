@@ -1,0 +1,84 @@
+{
+ "script": "apps\\desktop\\src-tauri\\src\\uia.ps1",
+ "target": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-uia-probe.txt",
+ "notepad": {
+  "handle": 67878,
+  "title": "Без имени — Блокнот"
+ },
+ "element_count": 39,
+ "focus_document": {
+  "ok": true,
+  "observed": "element focused",
+  "error": ""
+ },
+ "set_value_document": {
+  "ok": true,
+  "observed": "value 'CANALLA UIA PROBE' (value_pattern)",
+  "error": ""
+ },
+ "document_value": "CANALLA UIA PROBE",
+ "send_keys_ctrl_s": {
+  "ok": true,
+  "observed": "sent 1 keys",
+  "error": ""
+ },
+ "save_dialog_via_ctrl_s": true,
+ "menu_save_as": {
+  "ok": true,
+  "observed": "invoked (pattern)",
+  "error": ""
+ },
+ "dialog_elements": [
+  {
+   "name": ".gradle",
+   "automation_id": "1",
+   "control_type": "ListItem",
+   "class_name": "UIItem"
+  },
+  {
+   "name": ".handoff",
+   "automation_id": "2",
+   "control_type": "ListItem",
+   "class_name": "UIItem"
+  },
+  {
+   "name": "Имя файла:",
+   "automation_id": "FileNameControlHost",
+   "control_type": "Pane",
+   "class_name": "AppControlHost"
+  },
+  {
+   "name": "CANALLA UIA PROBE.txt",
+   "automation_id": "1001",
+   "control_type": "Pane",
+   "class_name": "Edit"
+  },
+  {
+   "name": "Сохранить",
+   "automation_id": "1",
+   "control_type": "Pane",
+   "class_name": "Button"
+  },
+  {
+   "name": "Отмена",
+   "automation_id": "2",
+   "control_type": "Pane",
+   "class_name": "Button"
+  },
+  {
+   "name": "Адрес: C:\\Users\\Volkr\\Desktop\\audioPlayer",
+   "automation_id": "1001",
+   "control_type": "Pane",
+   "class_name": "ToolbarWindow32"
+  }
+ ],
+ "save_dialog": {
+  "ok": true,
+  "observed": "saved C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-uia-probe.txt",
+  "error": "",
+  "saved_path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-uia-probe.txt"
+ },
+ "file_exists": true,
+ "file_content": "CANALLA UIA PROBE",
+ "content_matches": true
+}

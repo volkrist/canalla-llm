@@ -52,6 +52,11 @@ public static class CanallaNative {
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint uCode, uint uMapType);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern short VkKeyScan(char ch);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern short VkKeyScanEx(char ch, IntPtr dwhkl);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadKeyboardLayout(string pwszKLID, uint Flags);
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     public const uint WM_SETTEXT = 0x000C;
     public const uint WM_GETTEXT = 0x000D;
@@ -59,6 +64,8 @@ public static class CanallaNative {
     public const uint BM_CLICK = 0x00F5;
     public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const uint MOUSEEVENTF_LEFTUP = 0x0004;
+    public const uint KEYEVENTF_KEYUP = 0x0002;
+    public const uint KEYEVENTF_UNICODE = 0x0004;
 }
 "@
 [void][CanallaNative]::SetProcessDPIAware()
@@ -71,6 +78,23 @@ $action = $Action
 $argsJson = ''
 if (Test-Path -LiteralPath $ArgsFile) { $argsJson = Get-Content -LiteralPath $ArgsFile -Raw -Encoding UTF8 }
 $allowInput = ($AllowInput -eq 1)
+
+# Windows PowerShell 5.1 writes redirected stdout with the *OEM* code page whenever setting
+# `[Console]::OutputEncoding` silently fails (it does when the handles are pipes). The host decodes
+# as UTF-8, so every Cyrillic window title came back as replacement characters in those runs and a
+# model could no longer target the window it had just listed. Writing the UTF-8 bytes directly to
+# the standard output stream removes the console code page from the path entirely.
+function Write-Json($payload) {
+    $json = $payload | ConvertTo-Json -Compress -Depth 6
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+    try {
+        $stdout = [Console]::OpenStandardOutput()
+        $stdout.Write($bytes, 0, $bytes.Length)
+        $stdout.Flush()
+    } catch {
+        [Console]::Out.Write($json)
+    }
+}
 
 function Get-Param([string]$name, $default = $null) {
     if ([string]::IsNullOrWhiteSpace($argsJson)) { return $default }
@@ -177,12 +201,34 @@ function Focus-Window([IntPtr]$handle) {
     }
 }
 
-function Find-Window([string]$title) {
+function Find-Window([string]$title, [long]$handle = 0) {
+    # A handle is the only unambiguous identity a model can carry across calls: Windows 11 Notepad
+    # restores earlier windows on launch, so several live windows share the title "… — Блокнот"
+    # and a substring search silently returned the wrong one (a live run typed into a restored
+    # window and then reported the requested file as missing).
+    $all = Get-Windows
+    if ($handle -ne 0) {
+        foreach ($window in $all) { if ([long]$window.handle -eq $handle) { return $window } }
+        return $null
+    }
+    if ([string]::IsNullOrEmpty($title)) { return $null }
     $needle = $title.ToLower()
-    foreach ($window in (Get-Windows)) {
+    foreach ($window in $all) {
+        if ($window.title.ToLower() -eq $needle) { return $window }
+    }
+    foreach ($window in $all) {
         if ($window.title.ToLower().Contains($needle)) { return $window }
     }
     return $null
+}
+
+function Find-WindowMatches([string]$title, [long]$handle = 0) {
+    if ($handle -ne 0 -or [string]::IsNullOrEmpty($title)) { return @() }
+    $needle = $title.ToLower()
+    return @(Get-Windows | Where-Object {
+        $candidate = $_.title.ToLower()
+        $candidate -eq $needle -or $candidate.Contains($needle)
+    })
 }
 
 function Get-WindowElement($info) {
@@ -279,6 +325,227 @@ function Invoke-Element($element) {
     return $false
 }
 
+# `System.Windows.Forms.SendKeys` is unusable here: on this Windows build it delivered the base key
+# and silently dropped every modifier, so `^s` typed a literal "s" (a live acceptance typed "^s"
+# into Notepad and then reported the requested file as missing). `keybd_event` applies the
+# modifiers, so the documented SendKeys syntax is implemented here on top of it: `^` Ctrl, `+`
+# Shift, `%` Alt, `{ENTER}`/`{TAB}`/`{ESC}`/`{F1}`… names, `~` Enter, and literal text (sent as
+# Unicode so Cyrillic does not depend on the keyboard layout).
+# PowerShell 5.1 reads a BOM-less script file with the *system ANSI* code page, so a Cyrillic literal
+# in this file is bytes that the parser can mistake for a quote (it did: every action failed to
+# parse). The localized button names are therefore built from code points and this file stays ASCII.
+$script:SaveButtonNames = @(
+    (-join ([char[]](0x0421, 0x043E, 0x0445, 0x0440, 0x0430, 0x043D, 0x0438, 0x0442, 0x044C))),
+    ('&' + (-join ([char[]](0x0421, 0x043E, 0x0445, 0x0440, 0x0430, 0x043D, 0x0438, 0x0442, 0x044C)))),
+    'Save', '&Save'
+)
+$script:YesButtonNames = @(
+    (-join ([char[]](0x0414, 0x0430))),
+    ('&' + (-join ([char[]](0x0414, 0x0430)))),
+    'Yes', '&Yes'
+)
+
+$script:VirtualKeys = @{
+    'ENTER' = 0x0D; 'TAB' = 0x09; 'ESC' = 0x1B; 'ESCAPE' = 0x1B; 'BACKSPACE' = 0x08; 'BS' = 0x08
+    'DELETE' = 0x2E; 'DEL' = 0x2E; 'INSERT' = 0x2D; 'INS' = 0x2D
+    'HOME' = 0x24; 'END' = 0x23; 'UP' = 0x26; 'DOWN' = 0x28; 'LEFT' = 0x25; 'RIGHT' = 0x27
+    'SPACE' = 0x20; 'PAGEUP' = 0x21; 'PAGEDOWN' = 0x22; 'PRINTSCREEN' = 0x2C
+    'F1' = 0x70; 'F2' = 0x71; 'F3' = 0x72; 'F4' = 0x73; 'F5' = 0x74; 'F6' = 0x75
+    'F7' = 0x76; 'F8' = 0x77; 'F9' = 0x78; 'F10' = 0x79; 'F11' = 0x7A; 'F12' = 0x7B
+}
+
+function Press-VirtualKey([int]$vk, [int[]]$modifiers) {
+    # A scan code of 0 is accepted by keybd_event but WinUI's accelerator table ignores such a key,
+    # so Ctrl+S reached the app as nothing at all. Map the virtual key to its scan code.
+    $scan = [byte]([CanallaNative]::MapVirtualKey([uint32]$vk, 0) -band 0xFF)
+    foreach ($mod in $modifiers) {
+        $modScan = [byte]([CanallaNative]::MapVirtualKey([uint32]$mod, 0) -band 0xFF)
+        [CanallaNative]::keybd_event([byte]$mod, $modScan, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 20
+    }
+    [CanallaNative]::keybd_event([byte]$vk, $scan, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 25
+    [CanallaNative]::keybd_event([byte]$vk, $scan, [CanallaNative]::KEYEVENTF_KEYUP, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 20
+    for ($i = $modifiers.Count - 1; $i -ge 0; $i--) {
+        $modScan = [byte]([CanallaNative]::MapVirtualKey([uint32]$modifiers[$i], 0) -band 0xFF)
+        [CanallaNative]::keybd_event([byte]$modifiers[$i], $modScan, [CanallaNative]::KEYEVENTF_KEYUP, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 15
+    }
+}
+
+function Send-UnicodeText([string]$text) {
+    foreach ($ch in $text.ToCharArray()) {
+        $code = [int][char]$ch
+        [CanallaNative]::keybd_event(0, [byte]($code -band 0xFF), [CanallaNative]::KEYEVENTF_UNICODE, [UIntPtr]::Zero)
+        [CanallaNative]::keybd_event(0, [byte](($code -shr 8) -band 0xFF), [CanallaNative]::KEYEVENTF_UNICODE, [UIntPtr]::Zero)
+        [CanallaNative]::keybd_event(0, [byte]($code -band 0xFF), [CanallaNative]::KEYEVENTF_UNICODE -bor [CanallaNative]::KEYEVENTF_KEYUP, [UIntPtr]::Zero)
+        [CanallaNative]::keybd_event(0, [byte](($code -shr 8) -band 0xFF), [CanallaNative]::KEYEVENTF_UNICODE -bor [CanallaNative]::KEYEVENTF_KEYUP, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 8
+    }
+}
+
+function Send-KeySequence([string]$sequence) {
+    $modifiers = New-Object System.Collections.ArrayList
+    $sent = 0
+    $i = 0
+    while ($i -lt $sequence.Length) {
+        $ch = $sequence[$i]
+        if ($ch -eq '{') {
+            $end = $sequence.IndexOf('}', $i)
+            if ($end -lt 0) { throw "unterminated key token in '$sequence'" }
+            $token = $sequence.Substring($i + 1, $end - $i - 1).Trim().ToUpper()
+            $vk = $script:VirtualKeys[$token]
+            if ($null -eq $vk) { throw "unknown key name '$token'" }
+            Press-VirtualKey ([int]$vk) ([int[]]$modifiers)
+            $modifiers.Clear()
+            $i = $end + 1; $sent++
+            continue
+        }
+        if ($ch -eq '+' -or $ch -eq '^' -or $ch -eq '%') {
+            switch ($ch) { '+' { [void]$modifiers.Add(0x10) } '^' { [void]$modifiers.Add(0x11) } '%' { [void]$modifiers.Add(0x12) } }
+            $i++; continue
+        }
+        if ($ch -eq '~') { Press-VirtualKey 0x0D ([int[]]$modifiers); $modifiers.Clear(); $i++; $sent++; continue }
+        if ($ch -eq '(' -or $ch -eq ')') { $i++; continue }
+        if ($modifiers.Count -gt 0) {
+            # A modified character must be a virtual key for the app's accelerator table to see it.
+            # `VkKeyScan` uses the *active* layout: on a Russian layout it cannot produce a Latin
+            # letter at all, returned -1, and `^s` degenerated into a literal "s" (this is also why
+            # .NET SendKeys dropped every modifier here). Shortcuts are physical, so resolve them
+            # against the US layout and fall back to the ASCII virtual-key range.
+            if ($null -eq $script:UsLayout) {
+                $script:UsLayout = [CanallaNative]::LoadKeyboardLayout('00000409', 0)
+            }
+            $scan = [CanallaNative]::VkKeyScanEx($ch, $script:UsLayout)
+            if ($scan -eq -1 -and $ch -match '[A-Za-z0-9]') {
+                $scan = [int][char]([string]$ch).ToUpperInvariant()
+            }
+            $vk = $scan -band 0xFF
+            $needed = ($scan -shr 8) -band 0xFF
+            $all = @($modifiers)
+            if (($needed -band 1) -and -not ($all -contains 0x10)) { $all += 0x10 }
+            if (($needed -band 2) -and -not ($all -contains 0x11)) { $all += 0x11 }
+            if (($needed -band 4) -and -not ($all -contains 0x12)) { $all += 0x12 }
+            if ($vk -le 0) { throw "cannot map '$ch' to a key" }
+            Press-VirtualKey ([int]$vk) ([int[]]$all)
+            $modifiers.Clear()
+        } else {
+            Send-UnicodeText ([string]$ch)
+        }
+        $i++; $sent++
+    }
+    return $sent
+}
+
+function Send-KeySequenceSafe([string]$sequence) {
+    try {
+        return @{ ok = $true; sent = (Send-KeySequence $sequence); error = '' }
+    } catch {
+        return @{ ok = $false; sent = 0; error = $_.Exception.Message }
+    }
+}
+
+function Find-Descendant($root, [string]$automationId, [string]$controlType, [string]$className) {
+    if ($null -eq $root) { return $null }
+    $all = $root.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($candidate in $all) {
+        $match = $true
+        if (-not [string]::IsNullOrEmpty($automationId) -and $candidate.Current.AutomationId -ne $automationId) { $match = $false }
+        if ($match -and -not [string]::IsNullOrEmpty($controlType) -and $candidate.Current.ControlType.ProgrammaticName -ne "ControlType.$controlType") { $match = $false }
+        if ($match -and -not [string]::IsNullOrEmpty($className) -and $candidate.Current.ClassName -ne $className) { $match = $false }
+        if ($match) { return $candidate }
+    }
+    return $null
+}
+
+function Set-ElementValue($element, [string]$text, [bool]$allowKeys) {
+    # The standard Save dialog exposes its file-name box as a Pane wrapping an Edit that has no
+    # window text, so `GetWindowText` reports '' after a successful WM_SETTEXT. The element's own
+    # Value/Name is the only honest observation.
+    $pattern = Get-Pattern $element ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($null -ne $pattern) {
+        $pattern.SetValue($text)
+        Start-Sleep -Milliseconds 200
+        $now = Get-ElementInfo $element
+        if ([string]$now.value -eq $text) { return @{ ok = $true; how = 'value_pattern' } }
+    }
+    $handle = $element.Current.NativeWindowHandle
+    if ($handle -ne 0) {
+        [void](Set-NativeText $handle $text)
+        Start-Sleep -Milliseconds 200
+        $now = Get-ElementInfo $element
+        if ([string]$now.name -eq $text -or [string]$now.value -eq $text) { return @{ ok = $true; how = 'wm_settext' } }
+    }
+    if ($allowKeys) {
+        try { $element.SetFocus() } catch { }
+        Start-Sleep -Milliseconds 150
+        [void](Send-KeySequence '^a')
+        Send-UnicodeText $text
+        Start-Sleep -Milliseconds 250
+        $now = Get-ElementInfo $element
+        if ([string]$now.name -eq $text -or [string]$now.value -eq $text) { return @{ ok = $true; how = 'keys' } }
+    }
+    return @{ ok = $false; how = 'none' }
+}
+
+# Save the document in an open Save dialog. This is a general desktop capability, not a Notepad
+# special case: every Win32/Explorer-style dialog exposes its file name as AutomationId 1001 and its
+# default action as AutomationId 1, and the fallbacks below cover a XAML dialog that does not. The
+# result is proven by the file existing after the dialog closes, never by the click alone.
+function Invoke-SaveDialog($window, [string]$targetPath) {
+    $dialog = Find-Descendant $window '' '' '#32770'
+    $filename = $null
+    if ($null -ne $dialog) { $filename = Find-Descendant $dialog '1001' '' '' }
+    if ($null -eq $filename) {
+        $hostElement = Find-Descendant $window 'FileNameControlHost' '' ''
+        if ($null -ne $hostElement) { $dialog = $hostElement }
+        $filename = Find-Descendant $dialog '1001' '' ''
+        if ($null -eq $filename) { $filename = Find-Descendant $dialog '' 'Edit' '' }
+    }
+    if ($null -eq $dialog) { return @{ ok = $false; observed = 'no Save dialog is open'; error = 'dialog_not_found' } }
+    if ($null -eq $filename) { return @{ ok = $false; observed = 'the Save dialog has no file-name field'; error = 'filename_not_found' } }
+    $filled = Set-ElementValue $filename $targetPath $true
+    if (-not $filled.ok) { return @{ ok = $false; observed = "could not set the file name ($($filled.how))"; error = 'value_not_observed' } }
+    $save = $null
+    foreach ($candidate in $dialog.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+        $name = [string]$candidate.Current.Name
+        if ($candidate.Current.AutomationId -eq '1' -and $candidate.Current.ClassName -eq 'Button') { $save = $candidate; break }
+        if ([string]::IsNullOrEmpty($save) -and $candidate.Current.ControlType -eq $CT::Button -and
+            $name -in $script:SaveButtonNames) { $save = $candidate }
+    }
+    if ($null -eq $save) { return @{ ok = $false; observed = 'the Save dialog has no Save button'; error = 'save_button_not_found' } }
+    $clicked = Invoke-Element $save
+    if (-not $clicked) {
+        $handle = $save.Current.NativeWindowHandle
+        if ($handle -ne 0) { [void][CanallaNative]::PostMessage([IntPtr]$handle, [CanallaNative]::BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero); $clicked = $true }
+    }
+    if (-not $clicked) {
+        try { $save.SetFocus() } catch { }
+        [void](Send-KeySequence '{ENTER}')
+    }
+    $deadline = (Get-Date).AddSeconds(10)
+    $confirmed = $false
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 250
+        if (Test-Path -LiteralPath $targetPath) { $confirmed = $true; break }
+        # A save over an existing file asks for confirmation; answer it and keep waiting.
+        $prompt = $null
+        foreach ($candidate in $window.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            if ($candidate.Current.ControlType -eq $CT::Button -and [string]$candidate.Current.Name -in $script:YesButtonNames) { $prompt = $candidate; break }
+        }
+        if ($null -ne $prompt) { [void](Invoke-Element $prompt); continue }
+        if ($null -eq (Find-Descendant $window 'FileNameControlHost' '' '') -and
+            $null -eq (Find-Descendant $window '' '' '#32770')) { break }
+    }
+    if (-not $confirmed) { $confirmed = Test-Path -LiteralPath $targetPath }
+    return @{
+        ok = $confirmed
+        observed = $(if ($confirmed) { "saved $targetPath" } else { "the dialog accepted the save but $targetPath does not exist" })
+        error = $(if ($confirmed) { '' } else { 'save_not_confirmed' })
+        saved_path = $targetPath
+    }
+}
+
 function Save-Screenshot($handle, [string]$path) {
     if ([string]::IsNullOrEmpty($path)) { return $null }
     $rect = New-Object CanallaNative+RECT
@@ -306,12 +573,13 @@ function Finish($ok, [string]$observed, $elementInfo, $windowInfo, [string]$scre
         screenshot = $screenshot
         error = $errorText
     }
-    $payload | ConvertTo-Json -Compress -Depth 6
+    Write-Json $payload
     exit 0
 }
 
 try {
     $windowTitle = [string](Get-Param 'window' '')
+    $windowHandle = [long](Get-Param 'handle' 0)
     $elementName = [string](Get-Param 'name' '')
     $automationId = [string](Get-Param 'automation_id' '')
     $controlType = [string](Get-Param 'control_type' '')
@@ -324,14 +592,14 @@ try {
         'list_windows' {
             $windows = Get-Windows
             $payload = @{ ok = $true; action = $action; windows = $windows; observed = "$($windows.Count) windows" }
-            $payload | ConvertTo-Json -Compress -Depth 6
+            Write-Json $payload
             exit 0
         }
         'wait_window' {
             $deadline = (Get-Date).AddMilliseconds($timeoutMs)
             $found = $null
             while ((Get-Date) -lt $deadline) {
-                $found = Find-Window $windowTitle
+                $found = Find-Window $windowTitle $windowHandle
                 if ($null -ne $found) { break }
                 Start-Sleep -Milliseconds 200
             }
@@ -341,7 +609,7 @@ try {
             # The model is text-only: it needs a bounded, structured description of the control
             # tree, not a screenshot it cannot read. 500 is enough for an ordinary dialog and
             # keeps a pathological tree from flooding the context.
-            $info = Find-Window $windowTitle
+            $info = Find-Window $windowTitle $windowHandle
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
             $window = Get-WindowElement $info
             $all = $window.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
@@ -350,12 +618,13 @@ try {
                 if ($items.Count -ge 500) { break }
                 $items += Get-ElementInfo $candidate
             }
-            $payload = @{ ok = $true; action = $action; window = $info; elements = $items; observed = "$($items.Count) elements" }
-            $payload | ConvertTo-Json -Compress -Depth 6
+            $matches = Find-WindowMatches $windowTitle $windowHandle
+            $payload = @{ ok = $true; action = $action; window = $info; elements = $items; observed = "$($items.Count) elements"; matches = $matches.Count }
+            Write-Json $payload
             exit 0
         }
         'close_window' {
-            $info = Find-Window $windowTitle
+            $info = Find-Window $windowTitle $windowHandle
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
             $window = Get-WindowElement $info
             $pattern = Get-Pattern $window ([System.Windows.Automation.WindowPattern]::Pattern)
@@ -368,23 +637,39 @@ try {
             }
             Start-Sleep -Milliseconds 500
             $deadline = (Get-Date).AddMilliseconds(4000)
-            $still = Find-Window $windowTitle
+            $still = Find-Window $windowTitle $windowHandle
             while ($null -ne $still -and (Get-Date) -lt $deadline) {
                 Start-Sleep -Milliseconds 250
-                $still = Find-Window $windowTitle
+                $still = Find-Window $windowTitle $windowHandle
             }
             Finish ($null -eq $still) $(if ($null -eq $still) { 'window closed' } else { 'window still present' }) $null $info '' $(if ($null -eq $still) { '' } else { 'close_failed' })
         }
         default {
-            $info = Find-Window $windowTitle
+            $info = Find-Window $windowTitle $windowHandle
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
             $window = Get-WindowElement $info
 
-            if ($action -eq 'focus') {
+            if ($action -eq 'focus' -and [string]::IsNullOrEmpty($elementName) -and [string]::IsNullOrEmpty($automationId) -and [string]::IsNullOrEmpty($controlType) -and [string]::IsNullOrEmpty($className)) {
                 Focus-Window ([IntPtr]$info.handle)
                 Start-Sleep -Milliseconds 250
-                $after = Get-WindowInfo $window
+                $after = Get-WindowInfo (Get-WindowElement $info)
                 Finish $after.focused "focused: $($after.focused)" $null $after '' $(if ($after.focused) { '' } else { 'focus_failed' })
+            }
+            if ($action -eq 'save_dialog') {
+                if (-not $allowInput) { Finish $false 'input not permitted' $null $info '' 'input_not_permitted' }
+                $outcome = Invoke-SaveDialog $window $path
+                $payload = @{
+                    ok = [bool]$outcome.ok
+                    action = $action
+                    observed = $outcome.observed
+                    element = $null
+                    window = $info
+                    screenshot = ''
+                    error = $outcome.error
+                    saved_path = $outcome.saved_path
+                }
+                Write-Json $payload
+                exit 0
             }
             if ($action -eq 'screenshot') {
                 $shot = Save-Screenshot $info.handle $path
@@ -392,11 +677,13 @@ try {
             }
             if ($action -eq 'send_keys') {
                 if (-not $allowInput) { Finish $false 'input not permitted' $null $info '' 'input_not_permitted' }
-                Focus-Window ([IntPtr]$info.handle)
-                Start-Sleep -Milliseconds 200
-                [System.Windows.Forms.SendKeys]::SendWait($value)
+                if ([CanallaNative]::GetForegroundWindow() -ne [IntPtr]$info.handle) {
+                    Focus-Window ([IntPtr]$info.handle)
+                    Start-Sleep -Milliseconds 200
+                }
+                $outcome = Send-KeySequenceSafe $value
                 Start-Sleep -Milliseconds 300
-                Finish $true "sent $($value.Length) chars" $null $info '' ''
+                Finish $outcome.ok $(if ($outcome.ok) { "sent $($outcome.sent) keys" } else { "keys not sent: $($outcome.error)" }) $null $info '' $(if ($outcome.ok) { '' } else { 'keys_failed' })
             }
 
             $element = Find-Element $window $elementName $automationId $controlType $className
@@ -416,6 +703,20 @@ try {
 
             switch ($action) {
                 'find' { Finish $true 'element found' $before $info '' '' }
+                'focus' {
+                    # Focusing an *element* is what a text editor needs: the window-level focus above
+                    # only raises the frame, and a live run then typed into whichever control already
+                    # had the keyboard. UIA reports the result through HasKeyboardFocus.
+                    $focused = $false
+                    try { $element.SetFocus(); $focused = $true } catch { }
+                    if (-not $focused -and $allowInput) { $focused = Invoke-ByPoint $element }
+                    Start-Sleep -Milliseconds 200
+                    $after = $null
+                    try { $after = Get-ElementInfo $element } catch { }
+                    $hasFocus = $false
+                    try { $hasFocus = [bool]$element.Current.HasKeyboardFocus } catch { }
+                    Finish $hasFocus $(if ($hasFocus) { 'element focused' } else { 'element did not take the keyboard focus' }) $after $info '' $(if ($hasFocus) { '' } else { 'focus_failed' })
+                }
                 'get_text' {
                     $text = $before.name
                     $textPattern = Get-Pattern $element ([System.Windows.Automation.TextPattern]::Pattern)
@@ -453,22 +754,30 @@ try {
                     if ($null -ne $pattern) {
                         $pattern.SetValue($value)
                         Start-Sleep -Milliseconds 200
-                        $observed = (Get-ElementInfo $element).value
-                        $ok = ($observed -eq $value); $how = 'value_pattern'
+                        $how = 'value_pattern'
                     } elseif ($before.handle -ne 0) {
-                        $ok = Set-NativeText $before.handle $value
-                        $observed = Get-NativeText $before.handle
+                        [void](Set-NativeText $before.handle $value)
+                        Start-Sleep -Milliseconds 200
                         $how = 'wm_settext'
                     } elseif ($allowInput) {
                         $element.SetFocus()
-                        [System.Windows.Forms.SendKeys]::SendWait('^a')
-                        [System.Windows.Forms.SendKeys]::SendWait($value)
+                        Start-Sleep -Milliseconds 150
+                        [void](Send-KeySequence '^a')
+                        Send-UnicodeText $value
                         Start-Sleep -Milliseconds 200
-                        $observed = (Get-ElementInfo $element).value
-                        $ok = $true; $how = 'send_keys'
+                        $how = 'keys'
                     }
-                    $after = Get-ElementInfo $element
-                    Finish $ok $("value '$observed' ($how)") $after $info '' $(if ($ok) { '' } else { 'pattern_unavailable' })
+                    # Verify through the element, never through GetWindowText: the file-name control
+                    # of the standard Save dialog is a Pane wrapping an Edit whose NativeWindowHandle
+                    # has no window text, so `Get-NativeText` reported '' after a successful write and
+                    # the tool claimed failure. The element's Value/Name is the observation.
+                    $afterElement = $element
+                    try { $afterElement = Find-Element (Get-WindowElement $info) $elementName $automationId $controlType $className } catch { }
+                    $after = Get-ElementInfo $afterElement
+                    if ($null -ne $after -and -not [string]::IsNullOrEmpty($after.value)) { $observed = $after.value }
+                    elseif ($null -ne $after) { $observed = $after.name }
+                    $ok = ($null -ne $observed -and [string]$observed -eq $value)
+                    Finish $ok $("value '$observed' ($how)") $after $info '' $(if ($ok) { '' } else { 'value_not_observed' })
                 }
                 'select' {
                     $pattern = Get-Pattern $element ([System.Windows.Automation.SelectionItemPattern]::Pattern)

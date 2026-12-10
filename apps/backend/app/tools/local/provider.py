@@ -76,10 +76,11 @@ class WindowInspectArgs(BaseModel):
     """Read-only UI Automation: list windows, find elements, read text, take a screenshot."""
 
     model_config = ConfigDict(extra="forbid")
-    action: Literal[
-        "list_windows", "list_elements", "find", "get_text", "screenshot", "wait_window"
-    ] = "list_windows"
+    action: Literal["list_windows", "list_elements", "find", "get_text", "screenshot", "wait_window"] = (
+        "list_windows"
+    )
     window: str = Field(default="", max_length=300)
+    handle: int = Field(default=0, ge=0, description="Native window handle from list_windows")
     name: str = Field(default="", max_length=300)
     automation_id: str = Field(default="", max_length=300)
     control_type: str = Field(default="", max_length=60)
@@ -94,16 +95,32 @@ class WindowActArgs(BaseModel):
     """A UI Automation action. Every action re-observes the result before reporting ok."""
 
     model_config = ConfigDict(extra="forbid")
-    action: Literal["focus", "invoke", "set_value", "select", "expand", "scroll", "close_window", "send_keys"]
+    action: Literal[
+        "focus",
+        "invoke",
+        "set_value",
+        "select",
+        "expand",
+        "scroll",
+        "close_window",
+        "send_keys",
+        "save_dialog",
+    ]
     window: str = Field(default="", max_length=300)
+    handle: int = Field(default=0, ge=0, description="Native window handle from list_windows")
     name: str = Field(default="", max_length=300)
     automation_id: str = Field(default="", max_length=300)
     control_type: str = Field(default="", max_length=60)
     class_name: str = Field(default="", max_length=120)
     value: str = Field(default="", max_length=4000)
+    path: str = Field(default="", max_length=500, description="Destination path for save_dialog")
     direction: Literal["up", "down", "left", "right"] = "down"
     amount: Literal["small", "large", "no"] = "large"
-    allow_input: bool = False
+    # The tool policy has already decided whether this call may happen (READ/NORMAL_CHANGE/
+    # SENSITIVE plus computer_mode and the confirmation), so a model-supplied boolean is not a
+    # security boundary. Leaving it False by default only pushed the model onto `run_powershell`,
+    # which can synthesize the same keystrokes while bypassing every typed check.
+    allow_input: bool = True
     timeout_seconds: int = Field(default=60, ge=5, le=120)
     purpose: str | None = Field(default=None, max_length=500)
 
@@ -389,9 +406,9 @@ def register_local_tools(registry):
             WindowInspectArgs,
             "local_gui",
             RiskLevel.READ,
-            "Inspect Windows UI Automation: list open windows, find an element by name/AutomationId/"
-            "ControlType, read its text, wait for a window or take a screenshot. WHEN TO USE: "
-            "before and after acting on a desktop application. WHEN NOT: guessing coordinates.",
+            "Inspect Windows UI Automation: list open windows (each with a handle), find an element "
+            "by name/AutomationId/ControlType, read its text, wait for a window or take a screenshot. "
+            "Pass `handle` to target one specific window when several share a title.",
             gui,
         ),
         (
@@ -399,10 +416,17 @@ def register_local_tools(registry):
             WindowActArgs,
             "local_gui",
             RiskLevel.NORMAL_CHANGE,
-            "Act on a Windows application through UI Automation: focus, invoke a button/menu item, "
-            "set a value, select, expand, scroll or close a window. Every action re-observes the "
-            "result and reports ok only when the expected state is visible. send_keys is a "
-            "fallback for apps without patterns and needs allow_input=true.",
+            "Act on a Windows application through UI Automation: focus a window or an element, invoke "
+            "a button/menu item, set a value (an editor's document, a dialog's file-name field), "
+            "select, expand, scroll, close a window or send keys (^ Ctrl, % Alt, + Shift, {ENTER}, "
+            "{TAB}, {ESC}). `save_dialog` writes `path` into the open Save dialog and confirms the "
+            "file exists — use it instead of guessing the dialog's buttons. Always act on the "
+            "`handle` from list_windows when more than one window matches. Every action re-observes "
+            "the result and reports ok only when the expected state is visible. To open a Save "
+            "dialog: expand the File menu (automation_id 'File') and invoke 'Сохранить как'. For an "
+            "ordinary save: invoke 'Сохранить'. To inspect a dialog, list its elements and use their "
+            "automation_id (the file-name field is 1001 and the default button is 1 in the "
+            "Explorer-style dialog).",
             gui,
         ),
         (

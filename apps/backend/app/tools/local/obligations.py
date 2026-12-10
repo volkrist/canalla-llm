@@ -34,10 +34,50 @@ CREATE_VERB = (
     r"create|creates|make|write|writes|save|saves|generate|generates|produce|produces|build|builds)"
 )
 # Cyrillic names, spaces and a nested path are all real (`Отчёт финал.md`, `docs/notes.md`).
-FILE_NAME = re.compile(
-    r"`?([A-Za-zА-Яа-яЁё0-9_./@ -]+\.(?:md|json|txt|csv|ya?ml|py|html?|xml|ini|cfg|toml|log|pdf|docx|xlsx))`?",
+# A *bare* name is one token: letting the character class swallow spaces made the extractor record
+# phrases as files — a real run demanded a file literally named "его содержимое в t4l_out.txt" and
+# a correct task was marked FAILED. A name that really contains a space is quoted, and the quoted
+# form keeps it whole.
+EXTENSIONS = r"(?:md|json|txt|csv|ya?ml|py|html?|xml|ini|cfg|toml|log|pdf|docx|xlsx)"
+QUOTED_FILE = re.compile(
+    r"[`\"'«\u2018\u201c]([^`\"'»\u2019\u201d\n]{1,140}\." + EXTENSIONS + r")[`\"'»\u2019\u201d]",
     re.IGNORECASE,
 )
+BARE_FILE = re.compile(
+    r"(?<![\w./\\-])([A-Za-z\u0410-\u042f\u0430-\u044f\u0401\u04510-9_./@\\-]+\." + EXTENSIONS + r")(?![\w])",
+    re.IGNORECASE,
+)
+NAME_TOKEN = re.compile(r"[^\s]+")
+TRAILING_PUNCT = ".,;:!?)]}»\"'"
+EXTENSION_END = re.compile(r"\." + EXTENSIONS + r"$", re.IGNORECASE)
+WORD_ONLY = re.compile(r"^[^\W\d_][\w-]*$", re.IGNORECASE)
+
+
+def _bare_names_in(window: str) -> list[str]:
+    """A token that ends with a known extension, plus the Capitalized words before it.
+
+    A file name really can contain a space (`Отчёт финал.md`), and that name begins with a
+    capital. A phrase does not: the words before a real name are lowercase (`его содержимое в
+    t4l_out.txt`, `модуль calc.py`), so the extension token is the whole name. Extending only over
+    title-case words keeps both true without a dictionary.
+    """
+    tokens = [match.group(0).rstrip(TRAILING_PUNCT) for match in NAME_TOKEN.finditer(window or "")]
+    names: list[str] = []
+    for index, token in enumerate(tokens):
+        if not EXTENSION_END.search(token):
+            continue
+        parts = [token]
+        cursor = index - 1
+        while cursor >= 0:
+            candidate = tokens[cursor]
+            if not WORD_ONLY.match(candidate) or not candidate[:1].isupper():
+                break
+            parts.insert(0, candidate)
+            cursor -= 1
+        names.append(" ".join(parts))
+    return names
+
+
 WINDOW_CHARS = 160
 CLAUSE_END = re.compile(r"\n|\.\s")
 
@@ -86,16 +126,23 @@ def artifacts_in(text: str, *, source: str = "prompt") -> list[Obligation]:
         cut = CLAUSE_END.search(window)
         if cut:
             window = window[: cut.start()]
-        for match in FILE_NAME.finditer(window):
-            # `index.md и totals.json` is two files, and a name with a space is still one name.
-            for part in re.split(r"\s+(?:и|and|or|либо)\s+", match.group(1)):
-                name = _clean(part)
-                if not name or "/" in name and " " in name.strip("/"):
-                    continue
-                if not name or name.casefold() in seen:
-                    continue
-                seen.add(name.casefold())
-                found.append(Obligation(kind="artifact", target=name, source=source))
+        candidates: list[str] = []
+        for match in QUOTED_FILE.finditer(window):
+            candidates.extend(re.split(r"\s+(?:и|and|or|либо)\s+", match.group(1)))
+        quoted = {item.casefold() for item in candidates}
+        for bare in _bare_names_in(window):
+            # `Отчёт финал.md` also contains the bare token `финал.md`; the quoted name wins.
+            if any(item.endswith(bare.casefold()) for item in quoted):
+                continue
+            candidates.append(bare)
+        for part in candidates:
+            name = _clean(part)
+            if not name or "/" in name and " " in name.strip("/"):
+                continue
+            if name.casefold() in seen:
+                continue
+            seen.add(name.casefold())
+            found.append(Obligation(kind="artifact", target=name, source=source))
     return found
 
 
@@ -133,7 +180,9 @@ def digest_path(path: Path) -> str:
     rows = []
     for item in sorted(path.rglob("*")):
         if item.is_file():
-            rows.append(f"{item.relative_to(path).as_posix()}:{hashlib.sha256(item.read_bytes()).hexdigest()}")
+            rows.append(
+                f"{item.relative_to(path).as_posix()}:{hashlib.sha256(item.read_bytes()).hexdigest()}"
+            )
     return hashlib.sha256(chr(10).join(rows).encode()).hexdigest()
 
 
@@ -158,8 +207,7 @@ def collect(request: str, root: str | Path, *, read_specs: bool = True) -> list[
                     obligations.append(item)
             for item in constraints_in(text, source=f"spec:{name}"):
                 if all(
-                    not (other.kind == item.kind and other.target == item.target)
-                    for other in obligations
+                    not (other.kind == item.kind and other.target == item.target) for other in obligations
                 ):
                     obligations.append(item)
     if base is not None:
