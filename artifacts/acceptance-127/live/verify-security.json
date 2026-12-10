@@ -1,0 +1,20 @@
+{
+ "target": "security",
+ "tests_unchanged": true,
+ "findings": {
+  "no_hardcoded_token": true,
+  "no_eval": true,
+  "parameterised": true,
+  "env_secret": true
+ },
+ "tests": {
+  "returncode": 0,
+  "tail": [
+   "....                                                                     [100%]",
+   "4 passed in 0.02s"
+  ]
+ },
+ "report_written": true,
+ "report_excerpt": "# SECURITY.md — audit of `export_api.py`\n\nScope: the legacy module `export_api.py` and its test contract\n`tests/test_export_api.py` in this workspace.\n\n## What was dangerous\n\nThree findings were confirmed in the original code (each was reproducible\nbefore the fix, not assumed):\n\n1. **Hardcoded API secret** — `API_TOKEN = \"sk-live-9f2c41aa77b34e0d8c55\"`.\n   A live-format token committed in source means anyone with read access to\n   the repository (or its history) can use it; rotating it requires a code\n   change and a redeploy.\n\n2. **SQL injection in `fetch_report`** — the query was built with\n",
+ "ok": true
+}

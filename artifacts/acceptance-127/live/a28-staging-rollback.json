@@ -1,0 +1,70 @@
+{
+ "at": "2026-12-10T07:24:54+00:00",
+ "root": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-nbj5ugib\\data-root",
+ "sidecar": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\apps\\backend\\dist\\alex-backend\\alex-backend.exe",
+ "steps": [
+  {
+   "step": "state_before",
+   "users": [
+    "before@example.com"
+   ],
+   "marker": "CANALLA-A28-MARKER"
+  },
+  {
+   "step": "backup",
+   "result": {
+    "id": "20261210T072456Z-manual",
+    "path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-nbj5ugib\\data-root\\backups\\20261210T072456Z-manual",
+    "verified": true,
+    "verified_at": "2026-12-10T07:24:56.966001+00:00",
+    "backup_format_version": 1,
+    "app_version": "1.2.12",
+    "schema_revision": "0019",
+    "created_at": "2026-12-10T07:24:56.910167+00:00",
+    "files": 3,
+    "bytes": 516361,
+    "documents": 1,
+    "kind": "manual",
+    "label": "a28",
+    "pruned": []
+   }
+  },
+  {
+   "step": "mutated",
+   "users": [
+    "after@example.com",
+    "before@example.com"
+   ],
+   "marker_exists": false
+  }
+ ],
+ "backup_dir": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a28-nbj5ugib\\data-root\\backups\\20261210T072456Z-manual",
+ "restore": {
+  "returncode": 0,
+  "stdout": "",
+  "stderr": ""
+ },
+ "result": {
+  "at": "2026-12-10T07:24:57.880277+00:00",
+  "backup_id": "20261210T072456Z-manual",
+  "code": "",
+  "documents": 1,
+  "documents_on_disk": 1,
+  "from_revision": "0019",
+  "message": "",
+  "restored": true,
+  "rolled_back": false,
+  "safety_backup_id": "20261210T072457Z-pre_restore",
+  "to_revision": "0019"
+ },
+ "verification": {
+  "marker_restored": true,
+  "users_after": [
+   "before@example.com"
+  ],
+  "mutation_gone": true,
+  "safety_backup": "20261210T072457Z-pre_restore"
+ },
+ "ok": true,
+ "finished_at": "2026-12-10T07:24:58+00:00"
+}

@@ -57,23 +57,25 @@
    "dependencies": [
     "A01"
    ],
-   "status": "BLOCKED_EXTERNAL",
-   "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "artifacts/acceptance-127/live/capacity-probe.json"
+    "artifacts/acceptance-127/live/repair-1.2.12b.json",
+    "artifacts/acceptance-127/live/verify-repair-1.2.12b.json",
+    "artifacts/acceptance-127/live/stage-s4-repair-3-final.json"
    ],
-   "evidence_type": null,
-   "build_scope": "STAGING_BUILD",
-   "historical_verdict": "NOT_TESTED",
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T15:22:16+00:00"
+   "next_execution_step": "Model-driven repair on the current build: the real model found both defects in calc/stats.py, edited only the source, ran pytest (8 passed) and completed; the independent verifier confirms tests_unchanged and source_changed.",
+   "updated_at": "2026-12-10T07:30:00+00:00"
   },
   {
    "id": "A03",
@@ -248,26 +250,26 @@
    "requirement": "Launch an app, inspect UIA, find elements, click, type, use keyboard/mouse/clipboard, save, verify.",
    "engineering_goal": "A native-host scenario through Canalla tools; then the same task model-driven.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "PARTIAL",
+   "verification_status": "VERIFIED",
    "resources": [
     "NATIVE_HOST",
     "FREE"
    ],
    "blocking_reason": null,
    "evidence": [
+    "artifacts/acceptance-127/live/computer-1.2.12b.json",
+    "artifacts/acceptance-127/live/window2-evidence.json",
     "artifacts/acceptance-127/live/uia-probe.json",
-    "artifacts/acceptance-127/live/uia_probe.py",
-    "artifacts/acceptance-127/live/native-gui.json",
     "apps/backend/tests/test_127_windows_uia.py"
    ],
-   "evidence_type": "NATIVE_HOST",
+   "evidence_type": "MODEL_DRIVEN",
    "build_scope": "SOURCE_HEAD",
-   "historical_verdict": "PARTIAL",
-   "needs_regression": true,
-   "next_execution_step": "The shipped bridge now passes the whole Notepad flow natively (09 Dec failure: modifiers dropped by .NET SendKeys on a Russian layout, ambiguous window matching, no Save-dialog primitive): element focus, Ctrl+S, menu Save As, save_dialog writes the exact path, the file content matches. The model-driven half still needs the live model.",
-   "updated_at": "2026-12-10T06:58:00+00:00"
+   "historical_verdict": "PASS",
+   "needs_regression": false,
+   "next_execution_step": "Model-driven Notepad task on the current build: run_process -> window_inspect -> window_act (focus, set_value, save_dialog) with no write_file; the file exists outside the workspace with exactly the two requested lines.",
+   "updated_at": "2026-12-10T07:30:00+00:00"
   },
   {
    "id": "A10",
@@ -277,24 +279,25 @@
    "dependencies": [
     "A02"
    ],
-   "status": "BLOCKED_EXTERNAL",
-   "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "artifacts/acceptance-127/live/capabilities-live.json",
-    "artifacts/acceptance-127/live/capacity-probe.json"
+    "artifacts/acceptance-127/live/repair-1.2.12b.json",
+    "artifacts/acceptance-127/live/verify-repair-1.2.12b.json",
+    "artifacts/acceptance-127/live/stage-s4-repair-3-final.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
-   "build_scope": "STAGING_BUILD",
-   "historical_verdict": "NOT_TESTED",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T15:22:16+00:00"
+   "next_execution_step": "Same run as A02: the model diagnosed and fixed the code, and the tests it was told not to touch are byte-identical.",
+   "updated_at": "2026-12-10T07:30:00+00:00"
   },
   {
    "id": "A11",
@@ -304,24 +307,24 @@
    "dependencies": [
     "A02"
    ],
-   "status": "BLOCKED_EXTERNAL",
-   "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "artifacts/acceptance-127/live/capabilities-live.json",
-    "artifacts/acceptance-127/live/capacity-probe.json"
+    "artifacts/acceptance-127/live/security-1.2.12b.json",
+    "artifacts/acceptance-127/live/verify-security-1.2.12b.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
-   "build_scope": "STAGING_BUILD",
-   "historical_verdict": "NOT_TESTED",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T15:22:16+00:00"
+   "next_execution_step": "Model-driven audit on the current build: the hardcoded token, SQL injection, string-built DELETE and eval are gone, the query is parameterised, the secret comes from the environment, tests are unchanged and pass, and SECURITY.md names the real findings.",
+   "updated_at": "2026-12-10T07:30:00+00:00"
   },
   {
    "id": "A12",
@@ -543,25 +546,24 @@
    "requirement": "Workspace, selected and all_user_files modes work for ordinary Windows files.",
    "engineering_goal": "No false \"path unavailable\"; Unicode, spaces, long paths, symlinks/junctions and ACLs respected.",
    "dependencies": [],
-   "status": "TESTING",
-   "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
    "resources": [
     "FREE",
     "NATIVE_HOST"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-files.json",
-    "apps/backend/tests/test_127_file_access_scope.py",
-    "artifacts/acceptance-127/live/file-access.json"
+    "artifacts/acceptance-127/live/file-access.json",
+    "artifacts/acceptance-127/live/file_access_check.py"
    ],
-   "evidence_type": null,
+   "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
-   "historical_verdict": "NOT_TESTED",
-   "needs_regression": true,
-   "next_execution_step": "Desktop/Documents/Downloads, Unicode, a 420-character path and a symlink all resolve correctly through the product's own policy, with the secret denylist intact.",
-   "updated_at": "2026-12-09T15:22:16+00:00"
+   "historical_verdict": "PASS",
+   "needs_regression": false,
+   "next_execution_step": "Real Desktop/Documents/Downloads, Unicode + spaces, a 420-character path, a directory link and the secret denylist all resolve through the product's own policy; all three access modes behave (workspace refusal included).",
+   "updated_at": "2026-12-10T07:36:00+00:00"
   },
   {
    "id": "A21",
@@ -571,9 +573,9 @@
    "dependencies": [
     "A02"
    ],
-   "status": "BLOCKED_EXTERNAL",
-   "implementation_status": "PENDING",
-   "verification_status": "NOT_VERIFIED",
+   "status": "VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "MODEL",
@@ -581,14 +583,15 @@
    ],
    "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "artifacts/acceptance-127/live/capacity-probe.json"
+    "artifacts/acceptance-127/live/provisioning-1.2.12b.json",
+    "artifacts/acceptance-127/live/window2-evidence.json"
    ],
-   "evidence_type": null,
-   "build_scope": "STAGING_BUILD",
-   "historical_verdict": "NOT_TESTED",
+   "evidence_type": "MODEL_DRIVEN",
+   "build_scope": "SOURCE_HEAD",
+   "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "updated_at": "2026-12-09T15:22:16+00:00"
+   "next_execution_step": "Model-driven provisioning: the model checked for qrcode, found it absent, installed it into the workspace .venv, produced qr-a21.png and verified the PNG. DISCOVER -> VERIFY -> INSTALL -> USE -> VERIFY.",
+   "updated_at": "2026-12-10T07:30:00+00:00"
   },
   {
    "id": "A22",
@@ -651,25 +654,24 @@
    "requirement": "Pause stops new actions safely; Stop cancels and releases; Resume continues the same task.",
    "engineering_goal": "Checkpoint, task_id, permissions and limits survive; no automatic restart against the owner's will.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "FREE"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/pause-resume-observed.json",
-    "artifacts/acceptance-127/live/level7-resume.json",
-    "apps/backend/tests/test_127_recovery_matrix.py",
-    "apps/backend/tests/test_autonomous_tasks.py"
+    "artifacts/acceptance-127/live/pause-resume-1.2.12b.json",
+    "artifacts/acceptance-127/live/window2-evidence.json",
+    "artifacts/acceptance-127/live/verify-repair-1.2.12b.json"
    ],
-   "evidence_type": "NATIVE_HOST",
+   "evidence_type": "MODEL_DRIVEN",
    "build_scope": "SOURCE_HEAD",
-   "historical_verdict": "PARTIAL",
-   "needs_regression": true,
-   "next_execution_step": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking.",
-   "updated_at": "2026-12-09T06:26:12+00:00"
+   "historical_verdict": "PASS",
+   "needs_regression": false,
+   "next_execution_step": "Paused from the task API while the model was working, resumed, and the repair completed with VERIFY_PASSED and 8 passing tests; no 13-second retry storm.",
+   "updated_at": "2026-12-10T07:30:00+00:00"
   },
   {
    "id": "A25",
@@ -761,24 +763,23 @@
    "dependencies": [
     "A27"
    ],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
-   "verification_status": "NOT_VERIFIED",
+   "verification_status": "VERIFIED",
    "resources": [
     "NATIVE_HOST"
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json",
-    "artifacts/acceptance-127/live/live-p0-summary.json",
-    "artifacts/acceptance-127/rollback-point.json"
+    "artifacts/acceptance-127/live/a28-staging-rollback.json",
+    "artifacts/acceptance-127/live/a28_staging_rollback.py"
    ],
    "evidence_type": "NATIVE_HOST",
-   "build_scope": "STAGING_BUILD",
+   "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "Migration and backup content digests are covered by tests; the native staging rollback against real binaries has not been run yet.",
-   "updated_at": "2026-12-09T15:22:16+00:00"
+   "next_execution_step": "Native staging rollback with the packaged alex-backend.exe: an isolated data root was backed up, the 'upgrade' added a user and replaced a document, and --restore-backup brought back the marker and the pre-upgrade rows, removed the mutation and wrote a pre_restore safety backup.",
+   "updated_at": "2026-12-10T07:36:00+00:00"
   },
   {
    "id": "A29",
@@ -822,16 +823,16 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/install-1.2.10/install-result.json",
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json",
-    "artifacts/acceptance-127/install-1.2.11/install-result.json"
+    "artifacts/acceptance-127/live/installed-1.2.12-verification.json",
+    "artifacts/acceptance-127/release-manifest-1.2.12.json",
+    "artifacts/reports/screenshots/installed-1.2.12.png"
    ],
    "evidence_type": "PRODUCTION",
-   "build_scope": "RELEASE_CANDIDATE",
+   "build_scope": "SOURCE_HEAD",
    "historical_verdict": "PASS",
    "needs_regression": false,
-   "next_execution_step": "installed 1.2.11: health, installed Desktop and sidecar hashes equal the predicted build",
-   "updated_at": "2026-12-09T10:28:26+00:00"
+   "next_execution_step": "1.2.11 upgraded silently to 1.2.12: the installed backend answers /health with 1.2.12 and the built source digest, the sidecar stamp matches, and all user rows, chats and tasks are still present.",
+   "updated_at": "2026-12-10T07:45:00+00:00"
   },
   {
    "id": "A31",

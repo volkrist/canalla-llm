@@ -73,8 +73,16 @@ def evidence_exists(path: str) -> bool:
         return False
     candidate = Path(path)
     if candidate.is_absolute():
-        # An evidence path from another worktree is history, not proof for this tree.
-        return candidate.is_file() and str(REPO) in str(candidate)
+        # An evidence path from another worktree is history, not proof for this tree. Compare
+        # resolved paths: a recorded path uses forward slashes and `str(REPO)` uses backslashes on
+        # Windows, so a raw substring test called every absolute path in this very tree missing.
+        if not candidate.is_file():
+            return False
+        try:
+            resolved = str(candidate.resolve()).casefold()
+        except OSError:
+            return False
+        return str(REPO).casefold() in resolved
     return (REPO / candidate).is_file()
 
 

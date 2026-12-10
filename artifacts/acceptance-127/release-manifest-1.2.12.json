@@ -1,24 +1,33 @@
 {
- "version": "1.2.12",
- "product_commit": "188f01f42b61dae0541a5abb1806c66e7a940688",
- "source_digest": "d1bede9e9ba4b8f6493973479d7f0d5c0430cc74367e71b7bafb5fde2ea7f8de",
- "alembic_head": "0019",
- "installer": {
-  "sha256": "b6fc72058308db014c7b539b9e69e52ed39c5bfd162136c90f8bf7c2d738a585",
-  "bytes": 95597006,
-  "name": "Canalla LLM_1.2.12_x64-setup.exe"
+ "product": "alex-llm",
+ "product_version": "1.2.12",
+ "display_name": "Canalla LLM",
+ "state": "INSTALLED_NOT_PUBLISHED",
+ "updated_at": "2026-12-10T07:43:39+00:00",
+ "artifact": {
+  "name": "Canalla LLM_1.2.12_x64-setup.exe",
+  "size": 95630215,
+  "sha256": "8874c63d177ca9a32b5b47d93ac9848e23fef6b07b55e0aae00ebc4f53155fd1",
+  "signature": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.12_x64-setup.exe.sig",
+  "signature_key_id": "9B328EFF111D1FB2"
  },
- "signature": {
-  "sha256": "01f0f18b8f868bbddf375e7b98f3a782fb9eaef5e4ad7a9816165e656862bea2",
-  "key_id": "9B328EFF111D1FB2"
+ "source": {
+  "head": "b5e675a998f4db711570419f4fa2b5bd55135a06",
+  "sidecar_source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+  "sidecar_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+  "source_files": 177
  },
- "desktop": {
-  "sha256": "442a396ca21d5cb514a12044553282d7ee74f3b831acc875b7f329b5e9b6ca4d"
+ "release_gate": {
+  "mode": "verify-artifact",
+  "steps": 8,
+  "failed": 0,
+  "verdict": "PASS"
  },
- "sidecar": {
-  "sha256": "dc696116146aaa09f86684db1dcd4f0fb178a3783a555fd02013d5b4712a507c",
-  "source_digest": "d1bede9e9ba4b8f6493973479d7f0d5c0430cc74367e71b7bafb5fde2ea7f8de"
+ "installed": {
+  "version": "1.2.12",
+  "verified_at": "2026-12-10T07:43:40+00:00",
+  "evidence": "artifacts/acceptance-127/live/installed-1.2.12-verification.json"
  },
- "gateway_url": "https://gateway.12testers.store",
- "state": "BUILT_NOT_INSTALLED"
+ "published": null,
+ "publication_blocked_by": "PRE_ROLLOUT_READY is not reached: A06, A08, A12, A15, A16, A17 and A25 are open."
 }

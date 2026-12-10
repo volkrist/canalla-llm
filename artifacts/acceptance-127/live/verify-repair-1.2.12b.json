@@ -1,0 +1,13 @@
+{
+ "target": "repair",
+ "tests_unchanged": true,
+ "tests": {
+  "returncode": 0,
+  "tail": [
+   "........                                                                 [100%]",
+   "8 passed in 0.02s"
+  ]
+ },
+ "source_changed": true,
+ "ok": true
+}

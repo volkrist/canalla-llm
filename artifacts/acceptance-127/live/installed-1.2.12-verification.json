@@ -1,0 +1,35 @@
+{
+ "at": "2026-12-10T07:43:33+00:00",
+ "installer": {
+  "name": "Canalla LLM_1.2.12_x64-setup.exe",
+  "size": 95630215,
+  "sha256": "8874c63d177ca9a32b5b47d93ac9848e23fef6b07b55e0aae00ebc4f53155fd1",
+  "key_id": "9B328EFF111D1FB2"
+ },
+ "installed": {
+  "version": "1.2.12",
+  "sidecar_stamp_version": "1.2.12",
+  "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+  "sidecar_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+  "health": "ok",
+  "matches_build": true
+ },
+ "data_preserved": {
+  "root": "C:\\Users\\Volkr\\AppData\\Local\\Alex LLM",
+  "rows": {
+   "users": 2,
+   "chats": 56,
+   "messages": 135,
+   "local_tasks": 31,
+   "tool_runs": 506,
+   "memories": 2
+  },
+  "alembic": "0019"
+ },
+ "screenshot": "artifacts/reports/screenshots/installed-1.2.12.png",
+ "previous_install": {
+  "version": "1.2.11",
+  "sidecar_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81"
+ },
+ "note": "Silent upgrade from 1.2.11; the installed backend reports the same source digest as the built sidecar, and every user row, chat and task is still present."
+}

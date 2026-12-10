@@ -1,0 +1,42 @@
+{
+ "A09_native_computer_use": {
+  "target": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-gui-7D42.txt",
+  "exists": true,
+  "content": "CANALLA-GUI-7D42\nвторая строка",
+  "content_matches": true,
+  "task": "9c8c7afa-f37d-46cb-bf65-e12b2dbedd57",
+  "tools": {
+   "window_act": 16,
+   "window_inspect": 7,
+   "run_process": 1,
+   "get_system_info": 1,
+   "write_file": 0
+  },
+  "note": "The target is outside the workspace root, so a direct write_file is refused; the file was produced through Notepad and save_dialog."
+ },
+ "A21_provisioning": {
+  "target": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-a21-window\\qr-a21.png",
+  "exists": true,
+  "size": 458,
+  "sha256": "7b2ff203ee2e2ca14d6b73fc649f04e92b049602d9dc93e351477f294a3925b7",
+  "png_magic": "89504e470d0a1a0a",
+  "task": "c2f47f25-e2a4-462a-908f-deb1aa530a10",
+  "tools": {
+   "list_directory": 1,
+   "which_program": 1,
+   "run_python": 2,
+   "install_dependency": 1,
+   "run_process": 2,
+   "verify_result": 2
+  },
+  "note": "The model checked for qrcode, found it missing, installed it into the workspace .venv, generated the PNG and verified it."
+ },
+ "A24_pause_resume": {
+  "task": "0be0f471-57bc-443d-9dc6-3fd965461bb4",
+  "final_status": "COMPLETED",
+  "paused_events": 3,
+  "resumed_events": 2,
+  "verify_passed_events": 1,
+  "note": "Paused from the task API while the model was working, resumed, and the repair completed with 8 passing tests."
+ }
+}
