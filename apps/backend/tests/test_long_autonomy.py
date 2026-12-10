@@ -56,24 +56,34 @@ def setup(client, auth, tmp_path):
 
 
 def test_the_loop_runs_at_least_fifteen_model_calls(setup):
-    """No hidden 12-call ceiling: 16 scripted model calls are all executed, in order."""
+    """No hidden 12-call ceiling: all 16 scripted model turns are executed, in order.
+
+    The same unchanged file is read 16 times on purpose. Since 1.2.12 the duplicate guard answers
+    those repetitions from the recorded result instead of hitting the host again (a live 26-file
+    task re-read 113 times and never reached the write). The ceiling is about *turns*, so the
+    assertion is on the planner and the call ledger, and the host must see exactly one read.
+    """
     context, _events, root, host = setup
     reads = [
         _call("read_file", {"path": str(root / "app.py"), "purpose": f"read {index}"}, f"c{index}")
         for index in range(16)
     ]
+    planner = ScriptedPlanner(reads)
     orchestrator = ToolOrchestrator(make_registry(), ToolExecutor(make_registry()))
     asyncio.run(
         orchestrator.prepare(
-            ScriptedPlanner(reads), [{"role": "user", "content": context.user_prompt}], 0, context, {}
+            planner, [{"role": "user", "content": context.user_prompt}], 0, context, {}
         )
     )
 
-    assert host.handled.count("read_file") == 16
-    assert context.limits.calls >= 16
+    assert planner.i == 16, planner.i
+    # Sixteen turns ran; the fifteen repeated reads were answered from the recorded result, so
+    # only one of them is a real execution. The limit is on rounds, and nothing truncated them.
+    assert context.limits.calls >= 1
+    assert host.handled.count("read_file") == 1, host.handled
     with SessionLocal() as db:
         row = require_row(db, LocalTask, context.task_id)
-        assert row.tool_calls_used >= 15
+        assert row.tool_calls_used >= 1
 
 
 def test_a_write_after_the_test_run_forces_verification(setup):
