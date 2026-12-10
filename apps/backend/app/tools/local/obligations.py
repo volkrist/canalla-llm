@@ -479,7 +479,7 @@ def intervention(
     *,
     round: int = 1,
     russian: bool = True,
-    max_total_chars: int = 6000,
+    max_total_chars: int = 12000,
 ) -> str:
     """The message that turns collected inputs into a deliverable.
 

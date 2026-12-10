@@ -1179,7 +1179,7 @@ class LocalTaskController:
                 request=str(row.original_user_request or getattr(context, "user_prompt", "") or ""),
             )
 
-    def workset(self, context, *, limit: int = 24, per_item: int = 240) -> list[dict]:
+    def workset(self, context, *, limit: int = 64, per_item: int = 400) -> list[dict]:
         """The inputs this task has already read, newest read per path.
 
         The model's own tool results are the working set. Compaction is allowed to forget the raw
