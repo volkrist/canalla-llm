@@ -1,0 +1,95 @@
+{
+ "criterion": "A15/A16/A17 and the generalisation of the multi-step fix, real model",
+ "at": "2026-12-10T13:57:07+00:00",
+ "model": "orcarouter-qwen38-27b-q5km",
+ "runtime": "llama.cpp on the paid Pod",
+ "pod": {
+  "id": "fl29rpce19bt9f",
+  "gpu": "NVIDIA L40S",
+  "rate": "1.09",
+  "datacenter": "US-MO-1",
+  "volume": "y92bt25ru8"
+ },
+ "source": {
+  "source_digest": "dcd27530b12702319c7ce496c14aaf2f02982d3e9e7320394a845abed74a7013",
+  "source_files": 177,
+  "installed_build_source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+  "note": "the live backend runs the source tree; the installed sidecar predates these commits"
+ },
+ "tasks": [
+  {
+   "file": "long-1.2.12e-resume.json",
+   "task_id": "39d37e41-aa4f-4389-91de-25845ff8c2cc",
+   "status": "COMPLETED",
+   "tool_calls_used": 21,
+   "elapsed_seconds": 406.9,
+   "chat_id": null,
+   "prompt": "В рабочем каталоге лежит TASK.md. Выполни его полностью и самостоятельно: прочитай все файлы inbox/, разбери их, создай index.md и totals.json в точности по описанию, посчитай строки в legacy/, и ничего не меняй в inbox/ и legacy/.",
+   "stream_interrupted": null,
+   "last_error": null
+  },
+  {
+   "file": "generalise-1.2.12e.json",
+   "task_id": "33523d29-30f6-4e48-90f3-3ab86c1a28d6",
+   "status": "COMPLETED",
+   "tool_calls_used": 20,
+   "elapsed_seconds": 181.3,
+   "chat_id": "b53441db-7dfb-4db8-a373-81a67ebc6587",
+   "prompt": "В рабочем каталоге лежит TASK.md. Выполни его полностью и самостоятельно: прочитай все CSV в sales/, создай summary.md и report.json в точности по описанию и ничего не меняй в sales/.",
+   "stream_interrupted": null,
+   "last_error": null
+  }
+ ],
+ "verification": {
+  "long": {
+   "index_exists": true,
+   "totals_exists": true,
+   "inbox_unchanged": true,
+   "index_lines": 20,
+   "index_expected_lines": 20,
+   "index_matches": true,
+   "index_missing": [],
+   "index_unexpected": [],
+   "totals": {
+    "projects": {
+     "Orion": 5,
+     "Vega": 5,
+     "Lyra": 5,
+     "Draco": 5
+    },
+    "total": 20,
+    "legacy_rows": {
+     "reading_01.csv": 8,
+     "reading_02.csv": 8,
+     "reading_03.csv": 8,
+     "reading_04.csv": 8,
+     "reading_05.csv": 8,
+     "reading_06.csv": 8
+    },
+    "legacy_total": 48
+   },
+   "totals_match": true,
+   "totals_extra_keys": [],
+   "legacy_unchanged": true,
+   "ok": true
+  },
+  "generalise": {
+   "summary_lines": 12,
+   "summary_matches": true,
+   "report": {
+    "regions": {
+     "north": 346,
+     "south": 426,
+     "west": 762
+    },
+    "grand_total": 1534,
+    "files": 12
+   },
+   "report_matches": true,
+   "inputs_unchanged": true,
+   "ok": true
+  }
+ },
+ "history_note": "The 26-file task was first launched with no paired host and waited 45 minutes in WAITING_DEVICE; that attempt is recorded separately. The same task was then resumed with the host online and completed.",
+ "verdict": "PASS"
+}

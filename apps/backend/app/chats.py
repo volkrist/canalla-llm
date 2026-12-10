@@ -55,7 +55,11 @@ def list_chats(
 
 @router.post("", response_model=ChatOut, status_code=201)
 def create_chat(body: ChatCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    chat = Chat(title=body.title, user_id=user.id)
+    if body.project_id:
+        from .personal import validate_project
+
+        validate_project(db, body.project_id, user.id)
+    chat = Chat(title=body.title, user_id=user.id, project_id=body.project_id)
     db.add(chat)
     db.commit()
     return chat

@@ -51,6 +51,17 @@ def _review(root, obligations, *, verification=None, request="Выполни ш�
     return LocalTaskController().final_review(row)
 
 
+def test_spec_rules_merge_into_a_target_the_prompt_named(tmp_path):
+    """The prompt names the files; TASK.md carries the content rules. Both must survive."""
+    root = _workspace(tmp_path)
+    obligations = collect("Создай index.md и totals.json по инструкции из TASK.md.", root)
+    by_target = {item["target"]: item for item in obligations if item["kind"] == "artifact"}
+    index = json.loads(by_target["index.md"]["detail"] or "{}")
+    totals = json.loads(by_target["totals.json"]["detail"] or "{}")
+    assert index.get("min_lines") == 2, index
+    assert totals.get("required_keys") == ["files", "tokens"], totals
+
+
 def test_a_preexisting_file_is_not_the_result(tmp_path):
     """The user asked to create it; a file that was already there is not proof of work."""
     root = _workspace(tmp_path)
@@ -59,8 +70,12 @@ def test_a_preexisting_file_is_not_the_result(tmp_path):
     )
     (root / "totals.json").write_text(json.dumps({"files": 2, "tokens": 4}), encoding="utf-8")
     obligations = collect(ROOT_PROMPT, root)  # recorded *after* the files existed
-    assert "pre_existing:index.md" in unmet(obligations, root, request=ROOT_PROMPT)
-    assert "pre_existing:totals.json" in unmet(obligations, root, request=ROOT_PROMPT)
+    # `totals.json` has no content rule here, so an unchanged file cannot be told apart from a
+    # result; `index.md` carries the one-line-per-inbox-file rule and its two lines do conform, so
+    # the existing file is legitimately accepted without a pointless rewrite.
+    outstanding = unmet(obligations, root, request=ROOT_PROMPT)
+    assert "pre_existing:totals.json" in outstanding
+    assert not any(entry.endswith(":index.md") for entry in outstanding)
 
 
 def test_a_preexisting_file_whose_content_conforms_is_accepted(tmp_path):
@@ -152,6 +167,82 @@ def test_one_line_per_file_is_a_content_rule_not_a_guess(tmp_path):
     (root / "index.md").write_text("- only one\n", encoding="utf-8")
     (root / "totals.json").write_text(json.dumps({"files": 3, "tokens": 3}), encoding="utf-8")
     assert "too_few_lines:index.md:1/3" in unmet(obligations, root)
+
+
+def test_a_json_map_must_cover_every_file_in_the_directory_it_names(tmp_path):
+    root = _workspace(tmp_path)
+    legacy = root / "legacy"
+    legacy.mkdir()
+    for index in range(3):
+        (legacy / f"reading_{index:02d}.csv").write_text("id,value\n1,2\n", encoding="utf-8")
+    spec = (
+        "Read every file in `inbox/`. For each file in `legacy/`, count its data rows. "
+        'Create `totals.json` with {"files": 0, "legacy_rows": {"<file name>": 0}}. '
+        "Do not modify `inbox/` or `legacy/`."
+    )
+    (root / "TASK.md").write_text(spec, encoding="utf-8")
+    obligations = collect("Выполни шаги из TASK.md.", root)
+    (root / "totals.json").write_text(
+        json.dumps(
+            {
+                "files": 2,
+                "legacy_rows": {"reading_00.csv": 1, "reading_01.csv": 1},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert "json_coverage:totals.json:legacy_rows" in unmet(obligations, root)
+    # All files present but the counts are wrong: the arithmetic is recomputed from the inputs.
+    (root / "totals.json").write_text(
+        json.dumps(
+            {
+                "files": 2,
+                "legacy_rows": {
+                    "reading_00.csv": 9,
+                    "reading_01.csv": 9,
+                    "reading_02.csv": 9,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert "json_values:totals.json:legacy_rows" in " ".join(unmet(obligations, root))
+    (root / "totals.json").write_text(
+        json.dumps(
+            {
+                "files": 2,
+                "legacy_rows": {
+                    "reading_00.csv": 1,
+                    "reading_01.csv": 1,
+                    "reading_02.csv": 1,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert "json_coverage:totals.json:legacy_rows" not in unmet(obligations, root)
+
+
+def test_one_line_per_inbox_file_also_sets_the_count(tmp_path):
+    """The measured partial result: the model saw 20 names and wrote 12 lines."""
+    root = _workspace(tmp_path, files=("a.txt", "b.txt", "c.txt", "d.txt"))
+    obligations = collect(
+        "Создай index.md: одна строка на каждый файл в `inbox/`, и totals.json.", root
+    )
+    (root / "index.md").write_text("- one\n- two\n", encoding="utf-8")
+    (root / "totals.json").write_text("{}", encoding="utf-8")
+    assert "too_few_lines:index.md:2/4" in unmet(obligations, root)
+
+
+def test_the_english_per_directory_phrases_are_understood(tmp_path):
+    root = _workspace(tmp_path, files=("a.txt", "b.txt", "c.txt"))
+    for phrase in (
+        "Create index.md with one line per inbox file.",
+        "Create index.md with one line for each file in `inbox/`.",
+    ):
+        obligations = collect(phrase, root)
+        (root / "index.md").write_text("- one\n", encoding="utf-8")
+        assert "too_few_lines:index.md:1/3" in unmet(obligations, root), phrase
 
 
 def test_requirements_from_a_spec_are_extracted_even_when_the_prompt_is_short(tmp_path):

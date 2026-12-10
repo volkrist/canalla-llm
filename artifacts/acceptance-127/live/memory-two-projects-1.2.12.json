@@ -1,0 +1,26 @@
+{
+ "criterion": "A13 project-scoped memory, live model",
+ "at": "2026-12-10T13:56:34+00:00",
+ "project_a": "2f453306-9b0e-4c0b-b13c-628dac11099d",
+ "project_b": "1657bde8-3057-4b74-a80d-c44fb4df7cc6",
+ "memories": [
+  {
+   "project_id": "1657bde8-3057-4b74-a80d-c44fb4df7cc6",
+   "content": "для этого проекта: кодовое имя проекта SIGMA-202",
+   "active": true
+  },
+  {
+   "project_id": "2f453306-9b0e-4c0b-b13c-628dac11099d",
+   "content": "для этого проекта: кодовое имя проекта SIGMA-201",
+   "active": true
+  }
+ ],
+ "recall_answer": "Кодовое имя проекта — SIGMA-201",
+ "checks": {
+  "two_active_memories": true,
+  "different_projects": true,
+  "recall_has_a": true,
+  "recall_lacks_b": true
+ },
+ "verdict": "PASS"
+}

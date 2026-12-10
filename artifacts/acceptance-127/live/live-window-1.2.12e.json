@@ -1,0 +1,61 @@
+{
+ "criterion": "One paid window for 1.2.12 multistep acceptance",
+ "at": "2026-12-10T14:50:00+00:00",
+ "pod": {
+  "id": "fl29rpce19bt9f",
+  "name": "alex-llm-live-session",
+  "gpu": "NVIDIA L40S",
+  "rate_usd_per_hour": "1.09",
+  "datacenter": "US-MO-1",
+  "network_volume": "y92bt25ru8",
+  "started_at": "2026-12-10T12:42:02+00:00",
+  "terminated_at": "2026-12-10T14:49:18+00:00",
+  "duration_seconds": 7636,
+  "duration_hours": "2.1211"
+ },
+ "allocation_intent": {
+  "registered_at": "2026-12-10T12:42:00+00:00",
+  "intent_id": "live-acceptance-1-2-12",
+  "pod_name": "alex-llm-live-session",
+  "pod_created_at": "2026-12-10T12:42:02+00:00",
+  "lease_registered_at": "2026-12-10T12:42:03+00:00",
+  "confirmed": true,
+  "meaning": "the guard knew the exact Pod name before the provider create; this is the live half of the allocation-gap fix"
+ },
+ "cleanup": {
+  "operator_terminate_at": "2026-12-10T14:49:18+00:00",
+  "provider_pods_after": 0,
+  "guard_lease_status": "terminated",
+  "guard_provider_state": "ABSENT:HTTP 404",
+  "host_loop_running": false,
+  "acceptance_backend_running": false,
+  "keeper_process_running": false,
+  "network_volumes": [
+   {"id": "y92bt25ru8", "datacenter": "US-MO-1", "untouched": true},
+   {"id": "uwgeaie5b0", "datacenter": "US-TX-3", "untouched": true}
+  ]
+ },
+ "money": {
+  "balance_before_usd": "4.5042725897",
+  "balance_after_usd": "2.1832296674",
+  "balance_delta_usd": "2.3210429223",
+  "calculated_gpu_usd": "2.3121",
+  "calculated_storage_usd": "0.0265",
+  "provider_ledger_gpu_usd": "1.2787362207",
+  "provider_ledger_note": "read after the stop; the RunPod ledger lags and is not the balance delta",
+  "reconciled": false,
+  "unreconciled_usd": "approx -0.018 (delta is 0.018 lower than the wall-clock estimate; billing granularity/storage rounding)",
+  "diagnostic_waste": {
+   "cause": "the first 26-file task was launched with no paired host and waited 45 minutes in WAITING_DEVICE",
+   "window": "2026-12-10T12:52:40+00:00 -> 2026-12-10T13:39:20+00:00",
+   "estimated_usd": "0.82"
+  }
+ },
+ "scenarios_run": [
+  {"scenario": "26-file multi-step task", "task_id": "39d37e41-aa4f-4389-91de-25845ff8c2cc", "verdict": "PASS", "evidence": "live-multistep-1.2.12e.json"},
+  {"scenario": "generalisation (CSV per-file/per-region totals)", "task_id": "33523d29-30f6-4e48-90f3-3ab86c1a28d6", "verdict": "PASS", "evidence": "live-multistep-1.2.12e.json"},
+  {"scenario": "project-scoped memory, two projects", "verdict": "PASS", "evidence": "memory-two-projects-1.2.12.json"},
+  {"scenario": "LEVEL 7 backend restart and resume", "verdict": "PARTIAL", "evidence": "level7-restart-1.2.12e.json"}
+ ],
+ "note": "One Pod at a time, $1.09/hour (below the $2.19 ceiling), Network Volumes untouched, and 0 Pods confirmed through the provider API after the window."
+}

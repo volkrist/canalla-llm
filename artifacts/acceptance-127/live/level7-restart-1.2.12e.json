@@ -1,0 +1,61 @@
+{
+ "criterion": "A25 LEVEL 7 — backend restart with the same task",
+ "at": "2026-12-10T14:51:22+00:00",
+ "meaning": "A real 1.2.12 backend was killed after the task had started, a new process was started, and the same task id was resumed. New model responses and tool calls followed, with the checkpoint and obligations present. The final artefact is judged by the independent verifier; it did not pass, so the criterion is not closed.",
+ "tasks": [
+  {
+   "task_id": "0c635152-327a-44f5-9980-bcba973797ca",
+   "status": "COMPLETED",
+   "tool_calls_used": 36,
+   "restart": {
+    "before_pid": 19628,
+    "before_launcher_pid": 26676,
+    "after_pid": 25048,
+    "after_launcher_pid": 4352,
+    "restart_at": "2026-12-10T14:26:55+00:00"
+   },
+   "same_task_resumed": true,
+   "resumed_events": 2,
+   "model_responses_total": 37,
+   "new_tool_calls_after_restart": 32,
+   "checkpoint_restored": true,
+   "checkpoint_commands": 34,
+   "obligations_restored": 4,
+   "workset_reads": 25,
+   "last_error": null,
+   "verdict": {
+    "status": "COMPLETED",
+    "verifier_ok": false,
+    "verifier_note": "index.md matched all 20 lines; legacy_rows had every file but the wrong row counts"
+   }
+  },
+  {
+   "task_id": "66968792-3404-433a-a0ef-301b0861ec72",
+   "status": "STOPPED",
+   "tool_calls_used": 75,
+   "restart": {
+    "before_pid": 21044,
+    "before_launcher_pid": 25596,
+    "after_pid": 25048,
+    "after_launcher_pid": 26716,
+    "restart_at": "2026-12-10T14:34:13+00:00"
+   },
+   "same_task_resumed": true,
+   "resumed_events": 2,
+   "model_responses_total": 95,
+   "new_tool_calls_after_restart": 67,
+   "checkpoint_restored": true,
+   "checkpoint_commands": 70,
+   "obligations_restored": 4,
+   "workset_reads": 14,
+   "last_error": null,
+   "verdict": {
+    "status": "STOPPED",
+    "verifier_ok": false,
+    "verifier_note": "after 74+ calls the model still counted 10 rows in a file with 8; the run was stopped to end billing"
+   }
+  }
+ ],
+ "verdict": "PARTIAL",
+ "open_defect": "After a restart the model can lose track of which inputs it already read and can produce incomplete or mis-counted totals; the deterministic coverage and row-count checks now refuse such a result, but the real model did not complete the corrected run within the budget."
+}

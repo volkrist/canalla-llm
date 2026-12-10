@@ -98,8 +98,22 @@ MAX_SPEC_CHARS = 20000
 JSON_OBJECT = re.compile(r"\{[^{}]{0,600}\}", re.S)
 KEY_NAME = re.compile(r"[\"'`]([A-Za-z_][A-Za-z0-9_-]{1,40})[\"'`]\s*:")
 ONE_PER_FILE = re.compile(
-    r"(?i)(?:one|1)\s+(?:line|row|entry|record)\s+(?:per|for each|for every)\s+"
-    r"(?:file|item|record)s?\s+in\s+[`\"']?([A-Za-z0-9_./\\-]+)[`\"']?"
+    r"(?i)(?:(?:one|1)\s+(?:line|row|entry|record)\s+(?:per|for each|for every)\s+"
+    r"(?:(?P<dir1>[A-Za-z0-9_./\\-]+)\s+)?(?:file|item|record)s?"
+    r"(?:\s+in\s+[`\"']?(?P<dir2>[A-Za-z0-9_./\\-]+)[`\"']?)?"
+    r"|(?:одна|один|1)\s+(?:строка|строку|запись)\s+(?:на|для)\s+(?:каждый|каждого|каждые)\s+"
+    r"(?:(?P<dir3>[A-Za-z0-9_./\\-]+)\s+)?(?:файл|файла|файлов)"
+    r"(?:\s+в\s+[`\"']?(?P<dir4>[A-Za-z0-9_./\\-]+)[`\"']?)?)"
+)
+DEFAULT_INPUT_DIRS = ("inbox", "input", "inputs", "data", "src", "files", "docs")
+# "For each file in `legacy/`, count its rows" is a *coverage* rule for the JSON map that follows.
+FOR_EACH_FILE = re.compile(
+    r"(?i)(?:for|for each|for every)\s+file\s+in\s+[`\"']?([A-Za-z0-9_./\\-]+)[`\"']?"
+    r"|(?:для|по)\s+каждого\s+файла\s+в\s+[`\"']?([A-Za-z0-9_./\\-]+)[`\"']?"
+)
+# "count its data rows" is an arithmetic rule the product can recompute from the inputs.
+COUNT_ROWS = re.compile(
+    r"(?i)count\s+(?:its\s+|the\s+)?(?:data\s+)?rows|посчита\w*\s+(?:в\s+н[её]м\s+)?строк"
 )
 # A request that reads a directory and then asks for a file is asking for a *derived* artefact. Its
 # content must come from those inputs, not from the request text repeated back.
@@ -180,17 +194,65 @@ def _json_shape_near(text: str, name: str) -> list[str]:
 
 
 def _one_per_directory(text: str, base: Path | None) -> tuple[str, int] | None:
+    """The directory a "one line per file" rule is about, and how many files it holds.
+
+    Both word orders occur in real requests and specifications: "one line per inbox file",
+    "one line per file in `inbox/`", «одна строка на каждый файл в `inbox/`». When the rule names
+    no directory, the conventional input directory that actually exists is used; a rule that cannot
+    be attached to a real directory is not a check and is ignored.
+    """
     match = ONE_PER_FILE.search(text or "")
     if not match or base is None:
         return None
-    directory = base / match.group(1).strip("`'\"")
-    if not directory.is_dir():
+    groups = match.groupdict()
+    directory = next(
+        (groups.get(key) for key in ("dir1", "dir2", "dir3", "dir4") if groups.get(key)),
+        None,
+    )
+    candidates = [directory] if directory else list(DEFAULT_INPUT_DIRS)
+    for candidate in candidates:
+        name = str(candidate).strip("`'\"").strip("./")
+        if not name:
+            continue
+        try:
+            path = base / name
+            if not path.is_dir():
+                continue
+            files = [item for item in path.iterdir() if item.is_file()]
+        except OSError:
+            continue
+        return name, len(files)
+    return None
+
+
+def _coverage_key(
+    text: str, name: str, keys: list[str], base: Path | None
+) -> tuple[str, str] | None:
+    """The JSON map that must have one entry per file in a directory the text names.
+
+    A specification says "For each file in `legacy/`, count its data rows" and then shows a shape
+    with `legacy_rows: {<file name>: <rows>}`. The key that names the directory is the map under
+    test; its entries must cover every real file. This is a coverage rule, not a value guess.
+    """
+    if base is None or not keys:
         return None
+    match = FOR_EACH_FILE.search(text or "")
+    if not match:
+        return None
+    directory = next((group for group in match.groups() if group), None)
+    if not directory:
+        return None
+    name_only = str(directory).strip("`'\"").strip("./")
     try:
-        files = [item for item in directory.iterdir() if item.is_file()]
+        if not (base / name_only).is_dir():
+            return None
     except OSError:
         return None
-    return match.group(1), len(files)
+    stem = name_only.casefold().rstrip("s")
+    key = next((candidate for candidate in keys if stem in candidate.casefold()), None)
+    if not key:
+        return None
+    return key, name_only
 
 
 def artifacts_in(text: str, *, source: str = "prompt", base: Path | None = None) -> list[Obligation]:
@@ -223,6 +285,11 @@ def artifacts_in(text: str, *, source: str = "prompt", base: Path | None = None)
                 keys = _json_shape_near(text, name)
                 if keys:
                     detail["required_keys"] = keys
+                coverage = _coverage_key(text, name, keys, base)
+                if coverage:
+                    detail["per_file_key"], detail["per_file_dir"] = coverage
+                    if COUNT_ROWS.search(text or ""):
+                        detail["per_file_value"] = "row_count"
             elif name.casefold().endswith((".md", ".txt", ".csv")):
                 rule = _one_per_directory(text, base)
                 if rule:
@@ -293,10 +360,30 @@ def collect(request: str, root: str | Path, *, read_specs: bool = True) -> list[
                 text = path.read_text(encoding="utf-8", errors="replace")[:MAX_SPEC_CHARS]
             except OSError:
                 continue
-            known = {item.target.casefold() for item in obligations if item.kind == "artifact"}
+            known = {item.target.casefold(): item for item in obligations if item.kind == "artifact"}
             for item in spec_obligations(text, source=f"spec:{name}", base=base):
-                if item.target.casefold() not in known:
+                existing = known.get(item.target.casefold())
+                if existing is None:
                     obligations.append(item)
+                    known[item.target.casefold()] = item
+                    continue
+                # The prompt often names the file while the specification carries the *rules*
+                # ("one line per inbox file", the JSON shape, "for each file in legacy/"). The
+                # first version dropped the specification for a target the prompt already named,
+                # so a partial result had no content check to fail. Merge the rules instead.
+                try:
+                    merged = json.loads(existing.detail or "{}")
+                except (TypeError, ValueError):
+                    merged = {}
+                if not isinstance(merged, dict):
+                    merged = {}
+                try:
+                    extra = json.loads(item.detail or "{}")
+                except (TypeError, ValueError):
+                    extra = {}
+                if isinstance(extra, dict):
+                    merged.update(extra)
+                existing.detail = json.dumps(merged, ensure_ascii=True) if merged else ""
             for item in constraints_in(text, source=f"spec:{name}"):
                 if all(
                     not (other.kind == item.kind and other.target == item.target) for other in obligations
@@ -398,6 +485,50 @@ def unmet(obligations: list[dict], root: str | Path, *, request: str = "") -> li
                             missing.append(f"json_keys:{target}:{','.join(absent[:5])}")
                     elif required:
                         missing.append(f"json_keys:{target}")
+                    coverage_key = str(detail.get("per_file_key") or "")
+                    coverage_dir = str(detail.get("per_file_dir") or "")
+                    if coverage_key and coverage_dir and base is not None:
+                        try:
+                            wanted = {
+                                item.name
+                                for item in (base / coverage_dir).iterdir()
+                                if item.is_file()
+                            }
+                        except OSError:
+                            wanted = set()
+                        value = payload.get(coverage_key) if isinstance(payload, dict) else None
+                        if not isinstance(value, dict):
+                            missing.append(f"json_coverage:{target}:{coverage_key}")
+                        else:
+                            absent = sorted(wanted - set(value))
+                            if absent or (wanted and len(value) != len(wanted)):
+                                missing.append(f"json_coverage:{target}:{coverage_key}")
+                            elif detail.get("per_file_value") == "row_count":
+                                wrong = []
+                                for filename in sorted(wanted):
+                                    try:
+                                        body = (base / coverage_dir / filename).read_text(
+                                            encoding="utf-8", errors="replace"
+                                        )
+                                    except OSError:
+                                        wrong.append(filename)
+                                        continue
+                                    data_lines = [
+                                        line
+                                        for line in body.splitlines()
+                                        if line.strip()
+                                    ][1:]
+                                    try:
+                                        stated = int(value.get(filename))
+                                    except (TypeError, ValueError):
+                                        wrong.append(filename)
+                                        continue
+                                    if stated != len(data_lines):
+                                        wrong.append(filename)
+                                if wrong:
+                                    missing.append(
+                                        f"json_values:{target}:{coverage_key}:{','.join(wrong[:5])}"
+                                    )
             minimum = int(detail.get("min_lines") or 0)
             if minimum > 0:
                 try:

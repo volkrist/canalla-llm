@@ -53,6 +53,9 @@ class AuthStateOut(BaseModel):
 
 class ChatCreate(BaseModel):
     title: str = Field(default="New chat", min_length=1, max_length=120)
+    # A chat created inside a project must record it. Accepting this field and silently dropping it
+    # put every memory in the global scope, so a second project's fact retired the first one.
+    project_id: str | None = None
 
 
 class ChatOut(ChatCreate):
