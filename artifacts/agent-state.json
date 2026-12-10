@@ -1,9 +1,9 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-10T12:37:31+00:00",
+ "updated_at": "2026-12-10T12:40:19+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "ad0dfa4c6de06e72afe505f93539316d99095c18",
+ "current_repository_head": "5bdc0c3ed68a3d0d0241bf212fc1454fd405855a",
  "current_product_commit": "b5e675a998f4db711570419f4fa2b5bd55135a06",
  "installed_version": "1.2.12",
  "installed_build_identity": {
@@ -37,7 +37,7 @@
    "verified_at": "2026-12-10T07:43:33+00:00"
   },
   "SOURCE_HEAD": {
-   "commit": "ad0dfa4c6de06e72afe505f93539316d99095c18",
+   "commit": "5bdc0c3ed68a3d0d0241bf212fc1454fd405855a",
    "source_digest": "fd3e0e64ef438a24ffb48cf88afab5c2208065c7b79d6e48b1c7fcc9f50923d9",
    "source_files": 177,
    "packaged": false

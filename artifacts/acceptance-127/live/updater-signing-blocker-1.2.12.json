@@ -1,0 +1,49 @@
+{
+ "criterion": "A31 updater publication of the 1.2.12 candidate",
+ "at": "2026-12-10T14:57:00+00:00",
+ "candidate": {
+  "commit": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+  "installer": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe",
+  "installer_bytes": 95631921,
+  "installer_sha256": "701595d2b6fb0db83952ab6aad47059e9d196ac66a5de02615191f53e19267d7",
+  "desktop_sha256": "2a8d0a447725e6b6ef74841b119e3cc34202cf5591255dcb55de31ff4688ebbf",
+  "sidecar_sha256": "425f19836983c090b7cac2247f73e2a8c06d24712ee2557f89c881d1d869e4de",
+  "source_digest": "e7cd437c6f0934dfa7be2c68e18c3978b69cc32ccea21e0a18363891c2a1640c",
+  "source_files": 177
+ },
+ "release_gate": {
+  "mode": "verify-artifact",
+  "steps": 8,
+  "failed": 2,
+  "verdict": "FAIL",
+  "failures": [
+   "artifact.key_identity — signature key id B79FF90B52D00F24 != production 9B328EFF111D1FB2",
+   "artifact.signature_verifies — signature does not verify against the compiled-in public key"
+  ]
+ },
+ "cause": {
+  "kind": "MISSING_SECRET",
+  "detail": (
+   "The build script fell back to the operator's test key because the production key path was not "
+   "passed into the PowerShell child. Signing again with the production key failed with 'Wrong "
+   "password for that key': the production key is password-protected and the password is not "
+   "present in this session's environment or in any repository/private file."
+  ),
+  "production_key_id": "9B328EFF111D1FB2",
+  "test_key_id": "B79FF90B52D00F24"
+ },
+ "what_was_verified": {
+  "gateway_health": "200 (product alex-llm-gateway 1.2.3, database ok)",
+  "updates_latest": "204 with no manifest published",
+  "ssh_deployment_access": "works (host distance, systemctl and sudo -n available)",
+  "manifest_dry_run": "validated by the Gateway parser with the previous candidate",
+  "note": "the feed and the deployment path are reachable; only the updater signing password is missing"
+ },
+ "actions_not_taken": [
+  "No manifest was published: a test-key signature would be rejected by every installed client.",
+  "The updater signature check was not disabled.",
+  "The candidate was not installed over the owner's data because PRE_ROLLOUT_READY is not reached."
+ ],
+ "verdict": "BLOCKED",
+ "next_step": "Provide the production updater key password (or a key without a password) to sign this installer, re-run release-gate.py verify-artifact, then publish and verify the feed."
+}

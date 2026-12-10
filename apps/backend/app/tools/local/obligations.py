@@ -345,7 +345,9 @@ def digest_path(path: Path) -> str:
     return hashlib.sha256(chr(10).join(rows).encode()).hexdigest()
 
 
-def collect(request: str, root: str | Path, *, read_specs: bool = True) -> list[dict]:
+def collect(
+    request: str, root: str | Path, *, read_specs: bool = True, record_baseline: bool = True
+) -> list[dict]:
     """Every obligation this request implies, with a baseline for the constraints."""
     base = Path(root).resolve() if root else None
     obligations = artifacts_in(request, base=base)
@@ -393,10 +395,12 @@ def collect(request: str, root: str | Path, *, read_specs: bool = True) -> list[
         for item in obligations:
             if item.kind == "constraint":
                 item.baseline = digest_path(base / item.target)
-            elif item.kind == "artifact" and item.target:
+            elif item.kind == "artifact" and item.target and record_baseline:
                 # A file that already existed is not automatically this task's result. Its digest is
                 # recorded before any work, so `unmet` can tell "produced now" from "was already
-                # there" and reject a pre-existing file that no content rule vouches for.
+                # there" and reject a pre-existing file that no content rule vouches for. The
+                # review fallback for a task opened before obligations existed has no "before", so
+                # it passes `record_baseline=False` and is judged by content only.
                 try:
                     target_path = base / item.target
                     if target_path.is_file():

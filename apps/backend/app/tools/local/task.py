@@ -1848,7 +1848,9 @@ class LocalTaskController:
         # check: the request is the same source the task was opened from.
         obligations = facts.get("obligations")
         if not obligations and obligation_root:
-            obligations = collect_obligations(row.original_user_request or "", obligation_root)
+            obligations = collect_obligations(
+                row.original_user_request or "", obligation_root, record_baseline=False
+            )
         outstanding = unmet_obligations(
             obligations or [],
             obligation_root,

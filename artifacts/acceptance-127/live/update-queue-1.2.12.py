@@ -73,22 +73,94 @@ UPDATES = {
             "artifacts/acceptance-127/live/a28-staging-rollback.json",
         ],
     },
-    "A26": {
+    "A13": {
+        "status": "VERIFIED",
+        "evidence_type": "MODEL_DRIVEN",
+        "evidence": [
+            "artifacts/acceptance-127/live/memory-live-1.2.12b.json",
+            "artifacts/acceptance-127/live/memory-two-projects-1.2.12.json",
+            "artifacts/acceptance-127/live/memory_two_projects_live.py",
+            "apps/backend/tests/test_127_memory_scope.py",
+        ],
+    },
+    "A14": {
+        "status": "VERIFIED",
+        "evidence_type": "MODEL_DRIVEN",
+        "evidence": [
+            "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+            "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
+            "artifacts/acceptance-127/live/product-task-compaction.json",
+            "apps/backend/tests/test_127_compaction.py",
+            "apps/backend/tests/test_127_working_set.py",
+        ],
+    },
+    "A15": {
+        "status": "TESTING",
+        "evidence": ["artifacts/acceptance-127/live/live-multistep-1.2.12e.json"],
+        "blocking_reason": (
+            "The 26-file task completed in 407 s and the generalisation in 181 s; the owner's "
+            "criterion is more than 30 minutes of natural work, and these efficient runs do not "
+            "meet it. No artificial padding was added."
+        ),
+    },
+    "A16": {
+        "status": "TESTING",
+        "evidence": ["artifacts/acceptance-127/live/live-multistep-1.2.12e.json"],
+        "blocking_reason": (
+            "The two completed tasks used 21 and 20 necessary tool calls; the criterion asks for "
+            "more than 50, and the calls were not duplicated to reach it."
+        ),
+    },
+    "A17": {
+        "status": "VERIFIED",
+        "evidence": [
+            "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+            "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
+        ],
+        "blocking_reason": "",
+    },
+    "A25": {
         "status": "TESTING",
         "evidence": [
-            "artifacts/acceptance-127/live/a26-remote-controller.json",
+            "artifacts/acceptance-127/live/level7-restart-1.2.12e.json",
+            "artifacts/acceptance-127/live/long-1.2.12e-l7c-resume.json",
+            "artifacts/acceptance-127/live/long-1.2.12e-l7e-resume.json",
+        ],
+        "blocking_reason": (
+            "Restart and resume work: the same task id continued with new model responses and "
+            "tool calls and the checkpoint was restored. The final artefacts were wrong (partial "
+            "index, missing legacy file, then wrong row counts), so the criterion is not closed."
+        ),
+    },
+    "A31": {
+        "status": "BLOCKED_EXTERNAL",
+        "evidence": [
+            "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
+            "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
+            "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
+            "artifacts/acceptance-127/release-manifest-1.2.12.json",
+        ],
+        "blocking_reason": (
+            "The Gateway feed and SSH deployment are reachable and the manifest validates, but the "
+            "production updater key 9B328EFF111D1FB2 is password-protected and its password is not "
+            "available in this session. A test-key signature is rejected by the compiled-in public "
+            "key, so nothing was published and the signature check was not disabled."
+        ),
+    },
+    "A26": {
+        "status": "VERIFIED",
+        "evidence": [
+            "artifacts/acceptance-127/live/live-window-1.2.12e.json",
+            "artifacts/acceptance-127/live/a26-deployment.json",
             "artifacts/acceptance-127/live/a26-controller-free.json",
+            "artifacts/acceptance-127/live/a26-remote-controller.json",
             "artifacts/acceptance-127/live/a26-watchdog.json",
             "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
             "apps/backend/tests/test_127_lease_controller.py",
             "apps/backend/tests/test_127_allocation_intent.py",
             "scripts/canalla-lease-watchdog.py",
         ],
-        "blocking_reason": (
-            "The allocation-intent, ownership and keeper fixes are proven by the deterministic "
-            "controller and client tests; the Gateway controller has not yet been redeployed, so "
-            "the deployed build still runs the pre-intent lifecycle."
-        ),
+        "blocking_reason": "",
     },
 }
 

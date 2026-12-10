@@ -1,43 +1,35 @@
 {
- "read_at": "2026-12-10T04:42:39+00:00",
+ "read_at": "2026-12-10T12:38:29+00:00",
  "controller": "https://gateway.12testers.store/lease",
- "pod_id": "notarealpod99",
  "steps": [
   {
-   "register": 200,
+   "lease_without_intent": 422,
    "response": {
-    "pod_id": "notarealpod99",
-    "ttl_seconds": 60,
-    "max_hourly": 2.19,
-    "renewed_at": "2026-12-10T04:42:39+00:00"
+    "error": "intent_required"
+   }
+  },
+  {
+   "intent_registered": 200,
+   "response": {
+    "intent_id": "a26-free-proof-0001",
+    "pod_name": "alex-llm-a26-free-proof-0001",
+    "expires_at": "2026-12-10T12:39:31+00:00",
+    "max_hourly": 2.19
    }
   }
  ],
- "after_register": {
-  "pod_id": "notarealpod99",
-  "session_id": "free-proof",
-  "status": "live",
-  "ttl_seconds": 60,
-  "last_seen": "2026-12-10T04:42:39+00:00",
-  "gpu": "none",
-  "created_at": "",
-  "last_state": "",
-  "risk": "",
-  "detail": ""
+ "intent_after_window": {
+  "intent_id": "a26-free-proof-0001",
+  "pod_name": "alex-llm-a26-free-proof-0001",
+  "session_id": "a26-free-proof",
+  "status": "abandoned",
+  "pod_id": "",
+  "registered": "2026-12-10T12:38:31+00:00",
+  "expires_at": "2026-12-10T12:39:31+00:00",
+  "detail": "no Pod with the intent's name"
  },
- "after_expiry": {
-  "pod_id": "notarealpod99",
-  "session_id": "free-proof",
-  "status": "terminated",
-  "ttl_seconds": 60,
-  "last_seen": "2026-12-10T04:42:39+00:00",
-  "gpu": "none",
-  "created_at": "",
-  "last_state": "ABSENT:HTTP 404",
-  "risk": "",
-  "detail": "provider: HTTP 404"
- },
- "elapsed_seconds": 10.8,
+ "elapsed_seconds": 73.8,
+ "leases_for_intent": [],
  "verdict": "PASS",
- "meaning": "A lease nobody refreshed was closed as terminated by the controller through the provider API. The Pod id does not exist, so this proves the control path and the bookkeeping, not the termination of a billing Pod — that is the LIVE half of A26."
+ "meaning": "A lease without a registered allocation intent was refused, and an intent whose Pod never appeared was closed as abandoned by the controller after its bounded window. No lease was created and nothing was terminated; this proves the ownership and reconciliation rules, not the termination of a billing Pod."
 }

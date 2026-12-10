@@ -1,30 +1,29 @@
 {
- "generated_at": "2026-12-10T12:37:24+00:00",
+ "generated_at": "2026-12-10T15:10:43+00:00",
  "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "source_head": "ad0dfa4c6de06e72afe505f93539316d99095c18",
+  "source_head": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
   "installed": "1.2.12",
   "candidate": "1.2.12",
   "published": "v1.2.11"
  },
  "counts": {
   "total": 33,
-  "pass": 21,
-  "partial": 9,
-  "blocked": 3,
+  "pass": 23,
+  "partial": 8,
+  "blocked": 2,
   "not_verified": 0,
   "unknown": 0
  },
- "highest_stage": "NATIVE_READY",
+ "highest_stage": "NONE",
  "stages": {
   "ENGINEERING_READY": {
-   "reached": true,
+   "reached": false,
    "open": [],
    "suite": {
-    "ok": true,
-    "file": "artifacts\\full-suite-b809fa3.log",
-    "passed": 1677,
-    "failed": 0
+    "ok": false,
+    "file": "artifacts\\full-suite-final.log",
+    "reason": "no summary line"
    },
    "meaning": "every unit/simulator row passes and the full backend suite is green"
   },
@@ -40,13 +39,11 @@
     "A06",
     "A08",
     "A12",
-    "A14",
     "A15",
     "A16",
     "A17",
     "A23",
-    "A25",
-    "A26"
+    "A25"
    ],
    "meaning": "every model-driven scenario was executed on the real model"
   },
@@ -57,13 +54,11 @@
     "A06",
     "A08",
     "A12",
-    "A14",
     "A15",
     "A16",
     "A17",
     "A23",
-    "A25",
-    "A26"
+    "A25"
    ],
    "meaning": "live and native are closed, rollback is proven"
   },
@@ -82,13 +77,11 @@
     "A06",
     "A08",
     "A12",
-    "A14",
     "A15",
     "A16",
     "A17",
     "A23",
     "A25",
-    "A26",
     "A31"
    ],
    "meaning": "every one of the 33 criteria is PASS"
@@ -100,10 +93,9 @@
   "A27"
  ],
  "suite": {
-  "ok": true,
-  "file": "artifacts\\full-suite-b809fa3.log",
-  "passed": 1677,
-  "failed": 0
+  "ok": false,
+  "file": "artifacts\\full-suite-final.log",
+  "reason": "no summary line"
  },
  "criteria": {
   "A01": {
@@ -162,7 +154,7 @@
    "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
    "blocking_reason": null,
    "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
-   "note": "evidence was measured on f216d89d5817, not on ad0dfa4c6de0"
+   "note": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
   },
   "A04": {
    "status": "PASS",
@@ -348,12 +340,9 @@
    "evidence_type": "MODEL_DRIVEN",
    "evidence": [
     "artifacts/acceptance-127/live/memory-live-1.2.12b.json",
-    "artifacts/acceptance-127/live/memory-write-turn.json",
-    "artifacts/acceptance-127/live/memory-recall-turn.json",
-    "artifacts/acceptance-127/live/memory-after-restart-turn.json",
-    "artifacts/acceptance-127/live/memory-update-turn.json",
-    "artifacts/acceptance-127/live/memory-after-update-2-turn.json",
-    "apps/backend/tests/test_127_memory_capture.py"
+    "artifacts/acceptance-127/live/memory-two-projects-1.2.12.json",
+    "artifacts/acceptance-127/live/memory_two_projects_live.py",
+    "apps/backend/tests/test_127_memory_scope.py"
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
@@ -366,25 +355,26 @@
    "note": ""
   },
   "A14": {
-   "status": "PARTIAL",
+   "status": "PASS",
    "queue_status": "VERIFIED",
    "verification_status": "VERIFIED",
    "evidence_type": "MODEL_DRIVEN",
    "evidence": [
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
     "artifacts/acceptance-127/live/product-task-compaction.json",
-    "artifacts/acceptance-127/live/compaction-completed-1.2.12.json",
     "apps/backend/tests/test_127_compaction.py",
     "apps/backend/tests/test_127_working_set.py"
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
-   "evidence_build": "f216d89d5817d086cb5f2b37be8d0cfbe97e65b7",
-   "build_match": "HISTORICAL",
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "LIVE context compaction",
    "requirement": "A real task crosses the threshold, compacts, keeps the same task_id and continues usefully.",
    "blocking_reason": null,
    "next_execution_step": "The eight-file task completed on the real model: 37 tool calls, 88 model responses, 5 CONTEXT_COMPACTED events, 3 CHECK_INVALID verifications self-corrected, artifact 8/8 sentinels.",
-   "note": "evidence was measured on f216d89d5817, not on ad0dfa4c6de0"
+   "note": ""
   },
   "A15": {
    "status": "PARTIAL",
@@ -392,7 +382,7 @@
    "verification_status": "NOT_VERIFIED",
    "evidence_type": "SCRIPTED",
    "evidence": [
-    "artifacts/acceptance-127/live/long-task-e2e.json"
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
@@ -400,7 +390,7 @@
    "build_match": "UNKNOWN",
    "title": "Завершённая длительная задача",
    "requirement": "A useful task runs longer than 30 minutes and finishes COMPLETED.",
-   "blocking_reason": null,
+   "blocking_reason": "The 26-file task completed in 407 s and the generalisation in 181 s; the owner's criterion is more than 30 minutes of natural work, and these efficient runs do not meet it. No artificial padding was added.",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
    "note": ""
   },
@@ -410,7 +400,7 @@
    "verification_status": "NOT_VERIFIED",
    "evidence_type": "SCRIPTED",
    "evidence": [
-    "artifacts/acceptance-127/live/long-task-e2e.json"
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
@@ -418,17 +408,18 @@
    "build_match": "UNKNOWN",
    "title": "Более 50 необходимых действий",
    "requirement": "More than 50 necessary tool actions in the same task, each doing useful work.",
-   "blocking_reason": null,
+   "blocking_reason": "The two completed tasks used 21 and 20 necessary tool calls; the criterion asks for more than 50, and the calls were not duplicated to reach it.",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
    "note": ""
   },
   "A17": {
    "status": "PARTIAL",
-   "queue_status": "TESTING",
+   "queue_status": "VERIFIED",
    "verification_status": "NOT_VERIFIED",
    "evidence_type": "SCRIPTED",
    "evidence": [
-    "artifacts/acceptance-127/live/long-task-e2e.json"
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-resume.json"
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
@@ -436,9 +427,9 @@
    "build_match": "UNKNOWN",
    "title": "Работа более чем с 20 файлами",
    "requirement": "More than 20 necessary files touched in the same task.",
-   "blocking_reason": null,
+   "blocking_reason": "",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "note": ""
+   "note": "evidence is SCRIPTED, this criterion needs MODEL_DRIVEN"
   },
   "A18": {
    "status": "PASS",
@@ -556,7 +547,7 @@
    "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
    "blocking_reason": null,
    "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
-   "note": "evidence was measured on f216d89d5817, not on ad0dfa4c6de0"
+   "note": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
   },
   "A24": {
    "status": "PASS",
@@ -580,32 +571,38 @@
    "note": ""
   },
   "A25": {
-   "status": "BLOCKED",
-   "queue_status": "BLOCKED_EXTERNAL",
+   "status": "PARTIAL",
+   "queue_status": "TESTING",
    "verification_status": "NOT_VERIFIED",
    "evidence_type": "MODEL_DRIVEN",
    "evidence": [
-    "artifacts/acceptance-127/live/level7-live.json",
-    "artifacts/acceptance-127/live/capacity-probe.json"
+    "artifacts/acceptance-127/live/level7-restart-1.2.12e.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-l7c-resume.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-l7e-resume.json"
    ],
    "evidence_missing": [],
-   "evidence_rejected": [],
-   "evidence_build": "a3c00aab7f772a85211036da84c4f4331119b349",
-   "build_match": "HISTORICAL",
+   "evidence_rejected": [
+    "artifacts/acceptance-127/live/level7-restart-1.2.12e.json: task 66968792-3404-433a-a0ef-301b0861ec72 is STOPPED",
+    "artifacts/acceptance-127/live/long-1.2.12e-l7e-resume.json: status=STOPPED"
+   ],
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "LEVEL 7",
    "requirement": "A live task survives a real backend restart and continues with new model output.",
-   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "blocking_reason": "Restart and resume work: the same task id continued with new model responses and tool calls and the checkpoint was restored. The final artefacts were wrong (partial index, missing legacy file, then wrong row counts), so the criterion is not closed.",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
    "note": ""
   },
   "A26": {
-   "status": "PARTIAL",
-   "queue_status": "TESTING",
+   "status": "PASS",
+   "queue_status": "VERIFIED",
    "verification_status": "VERIFIED",
    "evidence_type": "REAL_NETWORK",
    "evidence": [
-    "artifacts/acceptance-127/live/a26-remote-controller.json",
+    "artifacts/acceptance-127/live/live-window-1.2.12e.json",
+    "artifacts/acceptance-127/live/a26-deployment.json",
     "artifacts/acceptance-127/live/a26-controller-free.json",
+    "artifacts/acceptance-127/live/a26-remote-controller.json",
     "artifacts/acceptance-127/live/a26-watchdog.json",
     "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
     "apps/backend/tests/test_127_lease_controller.py",
@@ -618,7 +615,7 @@
    "build_match": "UNKNOWN",
    "title": "Независимый GPU lifecycle",
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
-   "blocking_reason": "The allocation-intent, ownership and keeper fixes are proven by the deterministic controller and client tests; the Gateway controller has not yet been redeployed, so the deployed build still runs the pre-intent lifecycle.",
+   "blocking_reason": "",
    "next_execution_step": "Paid Pod j17skr1pix0kin, TTL 120 s: the only local renewer was killed, the deployed controller logged lease_expired -> terminate ACCEPTED 204 -> verified ABSENT 404 at 06:49:13, the provider showed zero Pods and both Network Volumes intact. No local terminate was used.",
    "note": ""
   },
@@ -693,8 +690,8 @@
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
-   "evidence_build": "b5e675a998f4db711570419f4fa2b5bd55135a06",
-   "build_match": "HISTORICAL",
+   "evidence_build": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+   "build_match": "MATCH",
    "title": "Установленный проверенный продукт",
    "requirement": "The installed build is the verified build, with data preserved and a restart proven.",
    "blocking_reason": null,
@@ -707,21 +704,21 @@
    "verification_status": "NOT_VERIFIED",
    "evidence_type": "PUBLICATION",
    "evidence": [
-    "artifacts/acceptance-127/live/publication.json",
-    "artifacts/acceptance-127/live/updater-feed.json",
+    "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
+    "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
     "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
-    "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json"
+    "artifacts/acceptance-127/release-manifest-1.2.12.json"
    ],
-   "evidence_missing": [
-    "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
-    "artifacts/acceptance-127/live/updater-feed-1.2.9.json"
+   "evidence_missing": [],
+   "evidence_rejected": [
+    "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json: invalid JSON",
+    "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt: invalid JSON"
    ],
-   "evidence_rejected": [],
-   "evidence_build": null,
-   "build_match": "UNKNOWN",
+   "evidence_build": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+   "build_match": "MATCH",
    "title": "Публикация и автоматические обновления",
    "requirement": "A published release with signed assets and a working updater chain.",
-   "blocking_reason": "Publication is deliberately held until PRE_ROLLOUT_READY. The 1.2.12 updater manifest is built and validated by the deployed Gateway's own parser; the feed still serves v1.2.11.",
+   "blocking_reason": "The Gateway feed and SSH deployment are reachable and the manifest validates, but the production updater key 9B328EFF111D1FB2 is password-protected and its password is not available in this session. A test-key signature is rejected by the compiled-in public key, so nothing was published and the signature check was not disabled.",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
    "note": ""
   },
@@ -765,7 +762,7 @@
  "blocked": [
   {
    "id": "A03",
-   "reason": "evidence was measured on f216d89d5817, not on ad0dfa4c6de0"
+   "reason": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
   },
   {
    "id": "A06",
@@ -780,36 +777,28 @@
    "reason": ""
   },
   {
-   "id": "A14",
-   "reason": "evidence was measured on f216d89d5817, not on ad0dfa4c6de0"
-  },
-  {
    "id": "A15",
-   "reason": ""
+   "reason": "The 26-file task completed in 407 s and the generalisation in 181 s; the owner's criterion is more than 30 minutes of natural work, and these efficient runs do not meet it. No artificial padding was added."
   },
   {
    "id": "A16",
-   "reason": ""
+   "reason": "The two completed tasks used 21 and 20 necessary tool calls; the criterion asks for more than 50, and the calls were not duplicated to reach it."
   },
   {
    "id": "A17",
-   "reason": ""
+   "reason": "evidence is SCRIPTED, this criterion needs MODEL_DRIVEN"
   },
   {
    "id": "A23",
-   "reason": "evidence was measured on f216d89d5817, not on ad0dfa4c6de0"
+   "reason": "evidence was measured on f216d89d5817, not on 95c550ce35ab"
   },
   {
    "id": "A25",
-   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
-  },
-  {
-   "id": "A26",
-   "reason": "The allocation-intent, ownership and keeper fixes are proven by the deterministic controller and client tests; the Gateway controller has not yet been redeployed, so the deployed build still runs the pre-intent lifecycle."
+   "reason": "Restart and resume work: the same task id continued with new model responses and tool calls and the checkpoint was restored. The final artefacts were wrong (partial index, missing legacy file, then wrong row counts), so the criterion is not closed."
   },
   {
    "id": "A31",
-   "reason": "Publication is deliberately held until PRE_ROLLOUT_READY. The 1.2.12 updater manifest is built and validated by the deployed Gateway's own parser; the feed still serves v1.2.11."
+   "reason": "The Gateway feed and SSH deployment are reachable and the manifest validates, but the production updater key 9B328EFF111D1FB2 is password-protected and its password is not available in this session. A test-key signature is rejected by the compiled-in public key, so nothing was published and the signature check was not disabled."
   }
  ]
 }

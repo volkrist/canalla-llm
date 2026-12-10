@@ -1,0 +1,39 @@
+{
+ "criterion": "A26 deployment of the allocation-intent controller",
+ "at": "2026-12-10T12:38:19+00:00",
+ "host": "gateway.12testers.store (distance)",
+ "service": "canalla-lease-watchdog.service",
+ "artifact": {
+  "path": "/opt/canalla-lease/canalla-lease-watchdog.py",
+  "sha256": "efb08db174c141b8aa74a7f155718c76a5c163dabb51f980fc95dc4aacfe6beb",
+  "repository_sha256": "efb08db174c141b8aa74a7f155718c76a5c163dabb51f980fc95dc4aacfe6beb",
+  "previous": "/opt/canalla-lease/canalla-lease-watchdog.py.bak-20261210",
+  "matches_repository": true
+ },
+ "deploy_steps": [
+  "scp scripts/canalla-lease-watchdog.py",
+  "backup the previous file",
+  "install 0755 root:root",
+  "run --self-test on the server",
+  "systemctl restart canalla-lease-watchdog",
+  "systemctl is-active -> active"
+ ],
+ "server_self_test": "SELF-TEST PASS typed-read fail-closed ttl=clamped terminate=verified blind=kept risk=flagged intent=precreate reconcile=by-name closed=terminal",
+ "readiness": {
+  "http": 200,
+  "body": {
+   "ready": true,
+   "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"},
+   "tick": {"ok": true, "seconds_ago": 1.6},
+   "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}
+  }
+ },
+ "free_control": {
+  "evidence": "artifacts/acceptance-127/live/a26-controller-free.json",
+  "verdict": "PASS",
+  "lease_without_intent": 422,
+  "intent_abandoned_after_seconds": 73.8,
+  "leases_created": 0
+ },
+ "meaning": "The deployed guard now refuses a lease with no registered allocation intent and reconciles an expired intent by Pod name. The deployed bytes are identical to the repository file."
+}

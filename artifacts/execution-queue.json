@@ -2,10 +2,10 @@
  "schema": 1,
  "project": "Canalla LLM",
  "branch": "feature/canalla-1.2.7-overnight",
- "source_head": "361701e9298e312b8d937145589fd4a6fae8ef11",
+ "source_head": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
  "build_identity": {
   "INSTALLED_BUILD": "1.2.12",
-  "SOURCE_HEAD": "361701e9298e312b8d937145589fd4a6fae8ef11",
+  "SOURCE_HEAD": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": "1.2.12",
   "PUBLISHED_RELEASE": "v1.2.11",
@@ -369,12 +369,9 @@
    "blocking_reason": null,
    "evidence": [
     "artifacts/acceptance-127/live/memory-live-1.2.12b.json",
-    "artifacts/acceptance-127/live/memory-write-turn.json",
-    "artifacts/acceptance-127/live/memory-recall-turn.json",
-    "artifacts/acceptance-127/live/memory-after-restart-turn.json",
-    "artifacts/acceptance-127/live/memory-update-turn.json",
-    "artifacts/acceptance-127/live/memory-after-update-2-turn.json",
-    "apps/backend/tests/test_127_memory_capture.py"
+    "artifacts/acceptance-127/live/memory-two-projects-1.2.12.json",
+    "artifacts/acceptance-127/live/memory_two_projects_live.py",
+    "apps/backend/tests/test_127_memory_scope.py"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "SOURCE_HEAD",
@@ -400,8 +397,9 @@
    ],
    "blocking_reason": null,
    "evidence": [
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
     "artifacts/acceptance-127/live/product-task-compaction.json",
-    "artifacts/acceptance-127/live/compaction-completed-1.2.12.json",
     "apps/backend/tests/test_127_compaction.py",
     "apps/backend/tests/test_127_working_set.py"
    ],
@@ -429,9 +427,9 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "The 26-file task completed in 407 s and the generalisation in 181 s; the owner's criterion is more than 30 minutes of natural work, and these efficient runs do not meet it. No artificial padding was added.",
    "evidence": [
-    "artifacts/acceptance-127/live/long-task-e2e.json"
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
    ],
    "evidence_type": "SCRIPTED",
    "build_scope": "STAGING_BUILD",
@@ -455,9 +453,9 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "The two completed tasks used 21 and 20 necessary tool calls; the criterion asks for more than 50, and the calls were not duplicated to reach it.",
    "evidence": [
-    "artifacts/acceptance-127/live/long-task-e2e.json"
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
    ],
    "evidence_type": "SCRIPTED",
    "build_scope": "STAGING_BUILD",
@@ -474,16 +472,17 @@
    "dependencies": [
     "A15"
    ],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": null,
+   "blocking_reason": "",
    "evidence": [
-    "artifacts/acceptance-127/live/long-task-e2e.json"
+    "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-resume.json"
    ],
    "evidence_type": "SCRIPTED",
    "build_scope": "STAGING_BUILD",
@@ -684,17 +683,18 @@
    "dependencies": [
     "A24"
    ],
-   "status": "BLOCKED_EXTERNAL",
+   "status": "TESTING",
    "implementation_status": "PENDING",
    "verification_status": "NOT_VERIFIED",
    "resources": [
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "blocking_reason": "Restart and resume work: the same task id continued with new model responses and tool calls and the checkpoint was restored. The final artefacts were wrong (partial index, missing legacy file, then wrong row counts), so the criterion is not closed.",
    "evidence": [
-    "artifacts/acceptance-127/live/level7-live.json",
-    "artifacts/acceptance-127/live/capacity-probe.json"
+    "artifacts/acceptance-127/live/level7-restart-1.2.12e.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-l7c-resume.json",
+    "artifacts/acceptance-127/live/long-1.2.12e-l7e-resume.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
@@ -709,17 +709,19 @@
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
    "engineering_goal": "Authenticated heartbeat, fail-closed lease, enforcement in every phase, provider-confirmed stop.",
    "dependencies": [],
-   "status": "TESTING",
+   "status": "VERIFIED",
    "implementation_status": "IMPLEMENTED",
    "verification_status": "VERIFIED",
    "resources": [
     "GPU",
     "NETWORK"
    ],
-   "blocking_reason": "The allocation-intent, ownership and keeper fixes are proven by the deterministic controller and client tests; the Gateway controller has not yet been redeployed, so the deployed build still runs the pre-intent lifecycle.",
+   "blocking_reason": "",
    "evidence": [
-    "artifacts/acceptance-127/live/a26-remote-controller.json",
+    "artifacts/acceptance-127/live/live-window-1.2.12e.json",
+    "artifacts/acceptance-127/live/a26-deployment.json",
     "artifacts/acceptance-127/live/a26-controller-free.json",
+    "artifacts/acceptance-127/live/a26-remote-controller.json",
     "artifacts/acceptance-127/live/a26-watchdog.json",
     "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
     "apps/backend/tests/test_127_lease_controller.py",
@@ -853,14 +855,12 @@
    "resources": [
     "NETWORK"
    ],
-   "blocking_reason": "Publication is deliberately held until PRE_ROLLOUT_READY. The 1.2.12 updater manifest is built and validated by the deployed Gateway's own parser; the feed still serves v1.2.11.",
+   "blocking_reason": "The Gateway feed and SSH deployment are reachable and the manifest validates, but the production updater key 9B328EFF111D1FB2 is password-protected and its password is not available in this session. A test-key signature is rejected by the compiled-in public key, so nothing was published and the signature check was not disabled.",
    "evidence": [
-    "artifacts/acceptance-127/live/publication.json",
-    "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
-    "artifacts/acceptance-127/live/updater-feed-1.2.9.json",
-    "artifacts/acceptance-127/live/updater-feed.json",
+    "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
+    "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
     "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
-    "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json"
+    "artifacts/acceptance-127/release-manifest-1.2.12.json"
    ],
    "evidence_type": "PUBLICATION",
    "build_scope": "PUBLISHED_RELEASE",
@@ -916,14 +916,14 @@
    "updated_at": "2026-12-08T13:13:21+00:00"
   }
  ],
- "updated_at": "2026-12-10T12:26:46+00:00",
+ "updated_at": "2026-12-10T15:10:41+00:00",
  "resource_status": {
   "GPU": {
    "state": "NO_SELECTABLE_OFFER",
-   "balance_usd": "4.5417725897",
-   "balance_read_at": "2026-12-10T09:50:13+00:00",
+   "balance_usd": "2.1832296674",
+   "balance_read_at": "2026-12-10T14:50:00+00:00",
    "pods_active": 0,
-   "read_at": "2026-12-10T09:50:13+00:00",
+   "read_at": "2026-12-10T14:50:00+00:00",
    "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
    "finance_evidence": "artifacts/finance-state.json",
    "summary": {
