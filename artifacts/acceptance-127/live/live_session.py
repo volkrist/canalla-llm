@@ -25,6 +25,7 @@ import asyncio
 import json
 import os
 import secrets
+import subprocess
 import sys
 import time
 import urllib.error
@@ -46,6 +47,35 @@ EVENTS = HERE / "session-events.jsonl"
 PLACEMENTS = (("US-TX-3", "uwgeaie5b0"), ("US-MO-1", "y92bt25ru8"))
 NAME = "alex-llm-live-session"
 LEASE_SECONDS = 1800
+# One session id for the whole live session: the controller binds a lease to the first session that
+# announced it and refuses a different one, so the harness and its keeper must agree.
+LEASE_SESSION = "live-acceptance-1.2.12"
+LEASE_ENV = PRIVATE / "lease-controller.env"
+
+
+def remote_guard_env() -> bool:
+    """Configure the independent guard from the private file before settings are read.
+
+    A26: a Pod must not exist without a guard that can terminate it. `product_backend.py` reads
+    the same file; the create path here did not, so a Pod could be rented and announced minutes
+    later, leaving exactly the unprotected window the directive forbids.
+    """
+    if os.environ.get("LEASE_CONTROLLER_TOKEN"):
+        return True
+    if not LEASE_ENV.is_file():
+        return False
+    token = ""
+    for line in LEASE_ENV.read_text(encoding="utf-8").splitlines():
+        if line.startswith("CANALLA_LEASE_TOKEN="):
+            token = line.split("=", 1)[1].strip()
+    if len(token) < 32:
+        return False
+    os.environ.setdefault("LEASE_CONTROLLER_URL", "https://gateway.12testers.store/lease")
+    os.environ["LEASE_CONTROLLER_TOKEN"] = token
+    os.environ.setdefault("LEASE_CONTROLLER_TTL_SECONDS", "300")
+    os.environ.setdefault("LEASE_GUARD_REQUIRED", "true")
+    return True
+
 def lease_seconds_from(args):
     return int(getattr(args, "lease_seconds", 0) or LEASE_SECONDS)
 
@@ -147,18 +177,27 @@ async def start(args) -> int:
     os.environ.setdefault("JWT_SECRET", "live-session-0123456789abcdef0123456789")
     os.environ.setdefault("LLM_PROVIDER", "llamacpp")
     os.environ["RUNPOD_API_KEY"] = key_or_exit()
+    remote_guard_env()
     lease_seconds = lease_seconds_from(args)
     os.environ["RUNPOD_LEASE_TIMEOUT"] = str(lease_seconds)
     key = os.environ.get("LLM_API_KEY") or secrets.token_hex(24)
     os.environ["LLM_API_KEY"] = key
 
-    from app.compute import lease
+    from app.compute import lease, lease_remote
     from app.compute.runpod_api import RunPodAPI
     from app.compute.schemas import ComputePreferences
     from app.config import get_settings
 
     settings = get_settings()
     settings.runpod_lease_timeout = lease_seconds
+    # Fail closed: no Pod is created unless the controller reports a live tick, a provider it can
+    # reach and an intact registry. This is the same precondition the product's own compute path
+    # uses, applied to the harness that stands in for it.
+    guard_ok, guard_detail = lease_remote.ready(settings)
+    event("lease_guard_preflight", ready=guard_ok, detail=guard_detail)
+    if not guard_ok:
+        event("lease_guard_refused_create")
+        return 4
     api = RunPodAPI(settings)
     prefs = ComputePreferences(
         max_hourly_price=Decimal("2.19"),
@@ -254,6 +293,33 @@ async def start(args) -> int:
         },
     }
     save_session(data)
+    # Register the exact Pod before it starts loading a model. An unregistered Pod is terminated,
+    # never left to bill in the hope that a later heartbeat fixes it.
+    registered = lease_remote.announce(
+        settings,
+        pod.id,
+        session_id=LEASE_SESSION,
+        gpu=gpu.id,
+        max_hourly=float(gpu.hourly_rate),
+        created_at=data["created_at"],
+        force=True,
+    )
+    event("lease_registered", confirmed=registered.get("confirmed"), status=registered.get("status"))
+    if not registered.get("confirmed"):
+        await api.terminate_pod(pod.id)
+        event("terminated_after_failed_registration", pod_id=pod.id)
+        return 5
+    # The in-Pod lease keeps the model honest; this keeper keeps the *billing* guard alive when
+    # this process is gone. It exits by itself when the session file or the lease disappears.
+    keeper = subprocess.Popen(
+        [sys.executable, "lease_keepalive.py", "--minutes", str(max(30, int(args.lease_seconds or LEASE_SECONDS) // 60 + 30))],
+        cwd=str(HERE),
+        stdout=open(HERE / "lease-keepalive.log", "ab"),
+        stderr=subprocess.STDOUT,
+        creationflags=0x00000008 | 0x00000200,
+        close_fds=True,
+    )
+    event("lease_keeper_armed", pid=keeper.pid)
     token = data["lease_token"]
     deadline = time.time() + 3600
     ready = False

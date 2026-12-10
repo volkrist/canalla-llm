@@ -50,12 +50,12 @@ def pod() -> dict:
     }
 
 
-def announce(session: dict) -> tuple[int, str]:
+def announce(session: dict, ttl: int = TTL) -> tuple[int, str]:
     body = json.dumps(
         {
             "pod_id": session["pod_id"],
             "session_id": "live-acceptance-1.2.12",
-            "ttl_seconds": TTL,
+            "ttl_seconds": int(ttl),
             "gpu": session["gpu"],
             "max_hourly": session["max_hourly"],
             "created_at": session["created_at"],
@@ -99,14 +99,16 @@ def lease_status() -> str | None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--minutes", type=float, default=240)
+    parser.add_argument("--ttl", type=int, default=TTL, help="lease TTL in seconds")
+    parser.add_argument("--once", action="store_true", help="announce once and exit (A26 test)")
     args = parser.parse_args()
     session = pod()
     CURRENT["pod_id"] = session["pod_id"]
-    evidence = {"started_at": now(), "pod_id": session["pod_id"], "ttl_seconds": TTL,
+    evidence = {"started_at": now(), "pod_id": session["pod_id"], "ttl_seconds": args.ttl,
                 "interval_seconds": INTERVAL, "refreshes": []}
     deadline = time.monotonic() + args.minutes * 60
     while time.monotonic() < deadline:
-        status, body = announce(session)
+        status, body = announce(session, args.ttl)
         evidence["refreshes"].append({"at": now(), "status": status, "body": body[:200]})
         evidence["refreshes"] = evidence["refreshes"][-480:]
         OUT.write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -127,6 +129,9 @@ def main() -> int:
             break
         if current["pod_id"] != CURRENT["pod_id"]:
             evidence["stopped"] = "session_changed"
+            break
+        if args.once:
+            evidence["stopped"] = "once"
             break
         time.sleep(INTERVAL)
     evidence["finished_at"] = now()

@@ -495,3 +495,44 @@ def test_a_client_cannot_raise_the_ceiling_through_the_api(tmp_path):
         assert registry.get("abc123def456").max_hourly == lease.MAX_HOURLY_PRICE_USD
     finally:
         server.shutdown()
+
+
+def test_concurrent_renew_and_close_keep_one_valid_record(tmp_path):
+    """A renewal and a termination arrive from two threads; the registry must stay consistent.
+
+    Nothing may be lost or duplicated: the file is rewritten atomically, every write is serialized
+    by the registry lock, and a record that a terminate closed is never turned into a *new* lease
+    with an unbounded TTL by a racing heartbeat.
+    """
+    registry = lease.Registry(tmp_path / "leases.json")
+    registry.upsert("pod123456789", session_id="s", ttl_seconds=60)
+    errors: list[BaseException] = []
+
+    def renew():
+        try:
+            for _ in range(200):
+                registry.upsert("pod123456789", session_id="s", ttl_seconds=60)
+        except BaseException as error:  # noqa: BLE001 - the assertion reports it
+            errors.append(error)
+
+    def close():
+        try:
+            for _ in range(200):
+                registry.close("pod123456789", "terminated", "terminate accepted")
+        except BaseException as error:  # noqa: BLE001
+            errors.append(error)
+
+    threads = [threading.Thread(target=renew), threading.Thread(target=close)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert errors == []
+    record = registry.get("pod123456789")
+    assert record is not None
+    assert record.ttl_seconds == 60
+    assert record.status in {"live", "terminated"}
+    registry.save()
+    saved = json.loads((tmp_path / "leases.json").read_text(encoding="utf-8"))
+    assert [row["pod_id"] for row in saved["leases"]] == ["pod123456789"]

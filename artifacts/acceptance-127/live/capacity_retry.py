@@ -48,17 +48,10 @@ def main() -> int:
         OUT.write_text(json.dumps({"attempts": attempts}, ensure_ascii=False, indent=1), encoding="utf-8")
         print(json.dumps(row, ensure_ascii=False), flush=True)
         if completed.returncode == 0:
-            # From this moment the Pod exists and nothing else refreshes its lease: the keeper in
-            # `start` exits when readiness is reached. Arm the independent controller at once.
-            guard = subprocess.Popen(
-                [PY, "lease_keepalive.py", "--minutes", "240"],
-                cwd=str(HERE),
-                stdout=open(HERE / "lease-keepalive.log", "ab"),
-                stderr=subprocess.STDOUT,
-                creationflags=0x00000008 | 0x00000200,
-                close_fds=True,
-            )
-            print(json.dumps({"armed": True, "lease_keepalive": guard.pid}), flush=True)
+            # `live_session.start` registers the Pod with the independent controller immediately
+            # after the create and arms its own keeper, so a second keeper here would only be a
+            # duplicate heartbeat. The event log records the one it armed.
+            print(json.dumps({"armed": True, "owner": "live_session.start"}), flush=True)
             return 0
         if completed.returncode != 2:
             # A Pod may exist now. Never retry into a second one.
