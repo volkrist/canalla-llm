@@ -1,13 +1,20 @@
 {
- "kind": "VM interaction attestation",
- "checked_at": "2026-12-08T10:08:18+00:00",
- "interactions": 0,
- "evidence_basis": "attestation",
- "attested_by": "the executing agent, under the owner's absolute prohibition",
- "scope": [
-  "no VirtualBox, VMware, Hyper-V, Windows Sandbox, QEMU or WSL2 command was run",
-  "no VM was started, opened, queried or diagnosed",
-  "no historical VM-dependent acceptance script was executed"
+ "read_at": "2026-12-10T04:52:27+00:00",
+ "rule": "VM INTERACTIONS = 0 (owner condition, unchanged since 26 Nov 2026)",
+ "what_counts_as_vm_interaction": [
+  "starting, opening, probing, diagnosing or stopping VirtualBox, VMware, Hyper-V, Windows Sandbox, QEMU or WSL2",
+  "running any acceptance stage inside a virtual test OS"
  ],
- "why_not_measured": "The directive forbids even checking for VM presence or state, so a measured negative is not permitted; this is an attestation, not a test result."
+ "what_was_done": [
+  "every backend, gateway and native check ran on the physical Windows host in this worktree",
+  "every GPU window used RunPod through the provider API and was stopped by the provider API",
+  "the remote lease controller runs as a systemd service on the owner's existing gateway host"
+ ],
+ "evidence": [
+  "no virtualisation command appears in this session's terminal history",
+  "artifacts/acceptance-127/live/cleanup.json shows no stray helper and no Pod",
+  "native checks (file access, permissions, host-agent, backup) ran against the physical host"
+ ],
+ "verdict": "PASS",
+ "attested_by": "the engineer of this session, from the session's own commands and evidence"
 }

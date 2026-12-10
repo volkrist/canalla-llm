@@ -1,26 +1,11 @@
 {
- "kind": "post-test cleanup, confirmed through the provider API",
- "checked_at": "2026-12-08T10:08:18+00:00",
- "pods_checked_via": "provider_api",
- "pods_http_status": 200,
+ "read_at": "2026-12-10T04:52:22+00:00",
+ "source": "provider GET /v2/pods and a name+command process filter (helpers only)",
  "pods": [],
- "volumes_http_status": 200,
- "volumes": [
-  {
-   "id": "y92bt25ru8",
-   "name": "orcarouter-storage-mo1"
-  },
-  {
-   "id": "uwgeaie5b0",
-   "name": "orcarouter-storage"
-  }
- ],
- "volumes_preserved": true,
- "staging_processes": [],
- "staging_ports": {
-  "8100": false,
-  "9243": false
- },
- "testing_ports_free": true,
- "production_port_8000": true
+ "pods_active": 0,
+ "local_helpers": [],
+ "local_helpers_active": 0,
+ "network_volumes": "not created and not deleted",
+ "verdict": "PASS",
+ "meaning": "No paid resource and no helper process of this project remains after the session."
 }

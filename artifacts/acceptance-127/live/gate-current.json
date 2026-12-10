@@ -1,801 +1,714 @@
 {
- "verdict": "NOT_READY",
- "target": "PRE_ROLLOUT_READY",
- "highest_stage": "ENGINEERING_READY",
+ "generated_at": "2026-12-10T04:52:27+00:00",
+ "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e",
-  "installer_sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc",
-  "desktop_sha256": "0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533",
-  "sidecar_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
-  "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
-  "installer_name": "Canalla LLM_1.2.11_x64-setup.exe",
-  "installer_exists": true,
-  "version": "1.2.11",
-  "captured_at": "2026-12-09T10:29:38+00:00",
-  "repository_head": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e"
+  "source_head": "55c21e0e6f2f9cb80c41ae469a012f8746e03424",
+  "installed": "1.2.11",
+  "candidate": "1.2.12",
+  "published": "v1.2.11"
  },
- "build_checks": [
-  {
-   "name": "build.complete",
-   "ok": true,
-   "detail": {
-    "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.11_x64-setup.exe",
-    "bytes": 95069280,
-    "sha256": "8d7514750adc553f43860406ad2f0420dbdee79d2c1794927b6808c09083afcc"
-   }
+ "counts": {
+  "total": 33,
+  "pass": 14,
+  "partial": 11,
+  "blocked": 7,
+  "not_verified": 1,
+  "unknown": 0
+ },
+ "highest_stage": "ENGINEERING_READY",
+ "stages": {
+  "ENGINEERING_READY": {
+   "reached": true,
+   "meaning": "the free engineering rows pass and the suites are green"
   },
-  {
-   "name": "signature.verified",
-   "ok": true,
-   "detail": {
-    "path": "apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Canalla LLM_1.2.11_x64-setup.exe.sig",
-    "sha256": "830d5f0ae03793f119dcff92ed610e2a655b126dfeef72f8efd69dd93cb5a359",
-    "key_id": "9B328EFF111D1FB2",
-    "signed_name": "Canalla LLM_1.2.11_x64-setup.exe"
-   }
+  "NATIVE_READY": {
+   "reached": false,
+   "open": [
+    "A19",
+    "A20",
+    "A28"
+   ],
+   "meaning": "every native capability has its own evidence"
   },
-  {
-   "name": "release_gate",
-   "ok": true,
-   "detail": {
-    "result": "PASS",
-    "steps": 8,
-    "fail": 0,
-    "blocked": 0
-   }
+  "LIVE_READY": {
+   "reached": false,
+   "open": [
+    "A02",
+    "A06",
+    "A08",
+    "A09",
+    "A10",
+    "A11",
+    "A12",
+    "A13",
+    "A15",
+    "A16",
+    "A17",
+    "A21",
+    "A24",
+    "A25",
+    "A26"
+   ],
+   "meaning": "every model-driven scenario was executed on the real model"
   },
-  {
-   "name": "installed.identity",
-   "ok": true,
-   "detail": {
-    "version": "1.2.11",
-    "root": "C:\\Users\\Volkr\\AppData\\Local\\Programs\\Canalla LLM",
-    "desktop_exe_sha256": "0c805ae2aefce0f661f865fea4204d9f80856bcec760de22924955fe8e31c533",
-    "desktop_exe_matches_prediction": true,
-    "sidecar_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
-    "sidecar_matches_build": true,
-    "sidecar_stamp_version": "1.2.11",
-    "health": {
-     "version": "1.2.11",
-     "backend_exe_sha256": "b051ef285e01d177bef719b5a73261c31a3d39549212553534b20b63b0c08b81",
-     "source_digest": "d3e9c2c11f42b688692c13474ba2eea84b34ada7a1406a4c27e2c7bd4f42acbc",
-     "provider": "llamacpp",
-     "llm_ready": false
-    }
-   }
+  "PRE_ROLLOUT_READY": {
+   "reached": false,
+   "open": [
+    "A02",
+    "A06",
+    "A08",
+    "A09",
+    "A10",
+    "A11",
+    "A12",
+    "A13",
+    "A15",
+    "A16",
+    "A17",
+    "A19",
+    "A20",
+    "A21",
+    "A24",
+    "A25",
+    "A26",
+    "A28"
+   ],
+   "meaning": "live and native are closed, rollback is proven"
   },
-  {
-   "name": "data.preserved",
-   "ok": true,
-   "detail": {
-    "before_device_id": "6413489d-6cae-4183-8446-a3b2339137dc",
-    "after_device_id": "6413489d-6cae-4183-8446-a3b2339137dc",
-    "tables": 32,
-    "user_rows_kept": true,
-    "ephemeral_rows_expired": {
-     "presence_tickets": "5 -> 3"
-    },
-    "pruned_by_documented_retention": [
-     "20261109T222154Z-manual"
-    ],
-    "result": "PASS",
-    "evidence": "PRESERVATION PASS"
-   }
+  "PRODUCTION_READY": {
+   "reached": false,
+   "meaning": "the package is installed and verified *and* nothing before it is open"
+  },
+  "PUBLICATION_READY": {
+   "reached": false,
+   "meaning": "a signed release is published, downloadable and installed"
   }
- ],
+ },
  "criteria": {
   "A01": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\gate-selftest.json",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
    "evidence_type": "UNIT",
-   "detail": {
-    "title": "Строгая достоверная приёмка",
-    "queue_status": "VERIFIED",
-    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
-   }
+   "evidence": [
+    "artifacts/acceptance-127/live/gate-selftest.json"
+   ],
+   "evidence_missing": [],
+   "title": "Строгая достоверная приёмка",
+   "requirement": "Acceptance must not mix builds, must not upgrade untested rows to PASS, and must keep real failures.",
+   "blocking_reason": null,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "note": ""
   },
   "A02": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Автономное программирование",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "BLOCKED",
+   "queue_status": "BLOCKED_EXTERNAL",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": null,
+   "evidence": [
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
+   "evidence_missing": [],
+   "title": "Автономное программирование",
+   "requirement": "Canalla studies a project, finds a root cause, edits code, chooses tests, runs them and verifies the result.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A03": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Deep Research",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "PASS",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "MODEL_DRIVEN",
+   "evidence": [
+    "artifacts/acceptance-127/live/capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json",
+    "artifacts/acceptance-127/live/research-live-1.2.12.json"
+   ],
+   "evidence_missing": [],
+   "title": "Deep Research",
+   "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
+   "blocking_reason": null,
+   "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
+   "note": ""
   },
   "A04": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json",
-   "evidence_type": "NETWORK",
-   "detail": {
-    "title": "Актуальный Web Search",
-    "queue_status": "VERIFIED",
-    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
-   }
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "REAL_NETWORK",
+   "evidence": [
+    "artifacts/acceptance-127/live/search-live.json"
+   ],
+   "evidence_missing": [],
+   "title": "Актуальный Web Search",
+   "requirement": "Search works for arbitrary projects and questions, not four hardcoded acceptance queries.",
+   "blocking_reason": null,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "note": ""
   },
   "A05": {
    "status": "PASS",
-   "evidence": "artifacts/acceptance-127/live/tor-free-check.json",
-   "evidence_type": "NETWORK",
-   "detail": {
-    "title": "Tor Connection",
-    "queue_status": "VERIFIED",
-    "note": "Managed bundled Tor 0.4.9.16, verified SOCKS5h circuit, IsTor=true, HTTPS control page 200, ATYP 3, no local DNS. Real network; no GPU."
-   }
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "REAL_NETWORK",
+   "evidence": [
+    "artifacts/acceptance-127/live/tor-live.json",
+    "artifacts/acceptance-127/live/tor-free-check.json"
+   ],
+   "evidence_missing": [],
+   "title": "Tor Connection",
+   "requirement": "A persisted SOCKS5h circuit proof, fail-closed to Tor, no clearnet fallback.",
+   "blocking_reason": null,
+   "next_execution_step": "Managed bundled Tor 0.4.9.16, verified SOCKS5h circuit, IsTor=true, HTTPS control page 200, ATYP 3, no local DNS. Real network; no GPU.",
+   "note": ""
   },
   "A06": {
    "status": "PARTIAL",
-   "evidence": "artifacts/acceptance-127/live/tor-model-driven.json",
-   "evidence_type": "NETWORK",
-   "detail": {
-    "title": "Tor Search через продукт",
-    "queue_status": "TESTING",
-    "note": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced"
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "REAL_NETWORK",
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/tor-model-driven.json",
+    "artifacts/acceptance-127/live/tor-live.json",
+    "artifacts/acceptance-127/live/tor-free-check.json",
+    "artifacts/acceptance-127/live/tor-model-driven.json",
+    "artifacts/acceptance-127/live/tor-search-1.2.12.json"
+   ],
+   "evidence_missing": [],
+   "title": "Tor Search через продукт",
+   "requirement": "A search executed through the product's tool registration, authorization and executor.",
+   "blocking_reason": null,
+   "next_execution_step": "The model did choose tor_search on its own and reached the official onion index, but the content goal 404'd and it refused to invent an answer. Search initiation is proven; the content goal is not.",
+   "note": ""
   },
   "A07": {
    "status": "PASS",
-   "evidence": "artifacts/acceptance-127/live/tor-browser.png",
-   "evidence_type": "NATIVE",
-   "detail": {
-    "title": "Tor Browser",
-    "queue_status": "VERIFIED",
-    "note": "tor_browser executed by the model over the managed Tor runtime (Tor Browser 15.0.22 daemon)."
-   }
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "REAL_NETWORK",
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-tor.json",
+    "artifacts/acceptance-127/live/tor-live.json",
+    "artifacts/acceptance-127/live/tor-browser.json",
+    "artifacts/acceptance-127/live/tor-browser.png"
+   ],
+   "evidence_missing": [],
+   "title": "Tor Browser",
+   "requirement": "Real browser navigation through Tor: load, content, navigate, screenshot, close, reopen.",
+   "blocking_reason": null,
+   "next_execution_step": "tor_browser executed by the model over the managed Tor runtime (Tor Browser 15.0.22 daemon).",
+   "note": ""
   },
   "A08": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Browser Computer Use",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "BLOCKED",
+   "queue_status": "BLOCKED_EXTERNAL",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "MODEL_DRIVEN",
+   "evidence": [
+    "artifacts/acceptance-127/live/capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
+   "evidence_missing": [],
+   "title": "Browser Computer Use",
+   "requirement": "The agent operates a real browser through tools, not by writing files.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A09": {
-   "status": "PARTIAL",
-   "evidence": "artifacts/acceptance-127/live/native-gui.json",
-   "evidence_type": "NATIVE",
-   "detail": {
-    "title": "Native Windows Computer Use",
-    "queue_status": "IMPLEMENTED",
-    "note": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
-   }
+   "status": "NOT_VERIFIED",
+   "queue_status": "IMPLEMENTED",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": null,
+   "evidence": [
+    "apps/backend/tests/test_127_windows_uia.py",
+    "artifacts/acceptance-127/live/native-gui.json"
+   ],
+   "evidence_missing": [],
+   "title": "Native Windows Computer Use",
+   "requirement": "Launch an app, inspect UIA, find elements, click, type, use keyboard/mouse/clipboard, save, verify.",
+   "blocking_reason": null,
+   "next_execution_step": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU.",
+   "note": ""
   },
   "A10": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Autonomous Repair",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "BLOCKED",
+   "queue_status": "BLOCKED_EXTERNAL",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "MODEL_DRIVEN",
+   "evidence": [
+    "artifacts/acceptance-127/live/capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
+   "evidence_missing": [],
+   "title": "Autonomous Repair",
+   "requirement": "The model diagnoses a failing project, repairs it and proves the repair with tests.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A11": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Security",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "BLOCKED",
+   "queue_status": "BLOCKED_EXTERNAL",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "MODEL_DRIVEN",
+   "evidence": [
+    "artifacts/acceptance-127/live/capabilities-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
+   "evidence_missing": [],
+   "title": "Security",
+   "requirement": "An authorized local security assessment with applicable findings and fixes.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A12": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Самостоятельный аудит 12testers.store",
-    "queue_status": "TESTING",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "OPERATOR",
+   "evidence": [
+    "artifacts/acceptance-127/live/audit-source.json"
+   ],
+   "evidence_missing": [],
+   "title": "Самостоятельный аудит 12testers.store",
+   "requirement": "Canalla audits its own authorized local copy; production checks are non-destructive.",
+   "blocking_reason": null,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A13": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Memory",
-    "queue_status": "TESTING",
-    "note": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "MODEL_DRIVEN",
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
+    "artifacts/acceptance-127/live/capabilities-live.json"
+   ],
+   "evidence_missing": [],
+   "title": "Memory",
+   "requirement": "The task keeps requirements and tool results outside the context window and can retrieve them.",
+   "blocking_reason": null,
+   "next_execution_step": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed.",
+   "note": ""
   },
   "A14": {
-   "status": "PARTIAL",
-   "evidence": "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "LIVE context compaction",
-    "queue_status": "TESTING",
-    "note": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
-   }
+   "status": "PASS",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": null,
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
+    "artifacts/acceptance-127/live/compaction-completed-1.2.12.json"
+   ],
+   "evidence_missing": [],
+   "title": "LIVE context compaction",
+   "requirement": "A real task crosses the threshold, compacts, keeps the same task_id and continues usefully.",
+   "blocking_reason": null,
+   "next_execution_step": "The eight-file task completed on the real model: 37 tool calls, 88 model responses, 5 CONTEXT_COMPACTED events, 3 CHECK_INVALID verifications self-corrected, artifact 8/8 sentinels.",
+   "note": ""
   },
   "A15": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Завершённая длительная задача",
-    "queue_status": "TESTING",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "SCRIPTED",
+   "evidence": [
+    "artifacts/acceptance-127/live/long-task-e2e.json"
+   ],
+   "evidence_missing": [],
+   "title": "Завершённая длительная задача",
+   "requirement": "A useful task runs longer than 30 minutes and finishes COMPLETED.",
+   "blocking_reason": null,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A16": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Более 50 необходимых действий",
-    "queue_status": "TESTING",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "SCRIPTED",
+   "evidence": [
+    "artifacts/acceptance-127/live/long-task-e2e.json"
+   ],
+   "evidence_missing": [],
+   "title": "Более 50 необходимых действий",
+   "requirement": "More than 50 necessary tool actions in the same task, each doing useful work.",
+   "blocking_reason": null,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A17": {
    "status": "PARTIAL",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Работа более чем с 20 файлами",
-    "queue_status": "TESTING",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "SCRIPTED",
+   "evidence": [
+    "artifacts/acceptance-127/live/long-task-e2e.json"
+   ],
+   "evidence_missing": [],
+   "title": "Работа более чем с 20 файлами",
+   "requirement": "More than 20 necessary files touched in the same task.",
+   "blocking_reason": null,
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A18": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\effective-limits-evidence.json",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
    "evidence_type": "UNIT",
-   "detail": {
-    "title": "Unlimited и effective limits",
-    "queue_status": "VERIFIED",
-    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
-   }
+   "evidence": [
+    "artifacts/acceptance-127/live/effective-limits-evidence.json"
+   ],
+   "evidence_missing": [],
+   "title": "Unlimited и effective limits",
+   "requirement": "No fixed 40 calls / 20 files / 30 minutes return on create, resume, restart or compaction.",
+   "blocking_reason": null,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "note": ""
   },
   "A19": {
    "status": "PARTIAL",
-   "evidence": "artifacts/acceptance-127/live/permissions-task-e2e.json",
-   "evidence_type": "UNIT",
-   "detail": {
-    "title": "Постоянные разрешения",
-    "queue_status": "TESTING",
-    "note": "install category and stable workspace key fixed; restart and Resume persistence proof is pending"
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "NATIVE_HOST",
+   "evidence": [
+    "artifacts/acceptance-127/live/permissions-task-e2e.json",
+    "apps/backend/tests/test_127_permissions.py",
+    "apps/backend/tests/test_127_unlimited_limits.py",
+    "artifacts/acceptance-127/live/permissions-task-e2e.json",
+    "artifacts/acceptance-127/live/preflight-permissions.json"
+   ],
+   "evidence_missing": [],
+   "title": "Постоянные разрешения",
+   "requirement": "After an explicit category grant, ordinary actions in that area do not ask again.",
+   "blocking_reason": null,
+   "next_execution_step": "A saved permanent permission survives a real backend restart (listed and honoured by the resolver). Category-by-category coverage and revoke still need the live pass.",
+   "note": ""
   },
   "A20": {
    "status": "PARTIAL",
-   "evidence": "artifacts/acceptance-127/live/file-access.json",
-   "evidence_type": "NATIVE",
-   "detail": {
-    "title": "Файловый доступ",
-    "queue_status": "TESTING",
-    "note": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": null,
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-files.json",
+    "apps/backend/tests/test_127_file_access_scope.py",
+    "artifacts/acceptance-127/live/file-access.json"
+   ],
+   "evidence_missing": [],
+   "title": "Файловый доступ",
+   "requirement": "Workspace, selected and all_user_files modes work for ordinary Windows files.",
+   "blocking_reason": null,
+   "next_execution_step": "Desktop/Documents/Downloads, Unicode, a 420-character path and a symlink all resolve correctly through the product's own policy, with the secret denylist intact.",
+   "note": ""
   },
   "A21": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Самостоятельная установка инструментов",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "BLOCKED",
+   "queue_status": "BLOCKED_EXTERNAL",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": null,
+   "evidence": [
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
+   "evidence_missing": [],
+   "title": "Самостоятельная установка инструментов",
+   "requirement": "DISCOVER -> SELECT -> VERIFY -> INSTALL -> TEST -> USE -> CONTINUE.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A22": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\attach-probe.json",
-   "evidence_type": "NATIVE",
-   "detail": {
-    "title": "Скрепка и attachment lifecycle",
-    "queue_status": "VERIFIED",
-    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
-   }
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "NATIVE_HOST",
+   "evidence": [
+    "artifacts/acceptance-127/live/attachment-live.json",
+    "artifacts/acceptance-127/live/attachments-completed-1.2.12.json"
+   ],
+   "evidence_missing": [],
+   "title": "Скрепка и attachment lifecycle",
+   "requirement": "The attach dialog opens, closes, honours Escape, keeps focus and never blocks the UI.",
+   "blocking_reason": null,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "note": ""
   },
   "A23": {
-   "status": "PARTIAL",
-   "evidence": "artifacts/acceptance-127/live/attachment-live.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Чтение вложений настоящей моделью",
-    "queue_status": "TESTING",
-    "note": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
-   }
+   "status": "PASS",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": null,
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/attachment-live.json",
+    "artifacts/acceptance-127/live/attachment-live.json",
+    "artifacts/acceptance-127/live/attachments-completed-1.2.12.json",
+    "artifacts/acceptance-127/live/attachments-live-1.2.12.json"
+   ],
+   "evidence_missing": [],
+   "title": "Чтение вложений настоящей моделью",
+   "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
+   "blocking_reason": null,
+   "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
+   "note": ""
   },
   "A24": {
    "status": "PARTIAL",
-   "evidence": "apps/backend/tests/test_autonomous_tasks.py",
-   "evidence_type": "UNIT",
-   "detail": {
-    "title": "Pause / Stop / Resume",
-    "queue_status": "TESTING",
-    "note": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking."
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "NATIVE_HOST",
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/pause-resume-observed.json",
+    "artifacts/acceptance-127/live/level7-resume.json",
+    "apps/backend/tests/test_127_recovery_matrix.py",
+    "apps/backend/tests/test_autonomous_tasks.py"
+   ],
+   "evidence_missing": [],
+   "title": "Pause / Stop / Resume",
+   "requirement": "Pause stops new actions safely; Stop cancels and releases; Resume continues the same task.",
+   "blocking_reason": null,
+   "next_execution_step": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking.",
+   "note": ""
   },
   "A25": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/capacity-probe.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "LEVEL 7",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "BLOCKED",
+   "queue_status": "BLOCKED_EXTERNAL",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "MODEL_DRIVEN",
+   "evidence": [
+    "artifacts/acceptance-127/live/level7-live.json",
+    "artifacts/acceptance-127/live/capacity-probe.json"
+   ],
+   "evidence_missing": [],
+   "title": "LEVEL 7",
+   "requirement": "A live task survives a real backend restart and continues with new model output.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A26": {
    "status": "PARTIAL",
-   "evidence": "artifacts/finance-state.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Независимый GPU lifecycle",
-    "queue_status": "TESTING",
-    "note": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "REAL_NETWORK",
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/a26-watchdog.json",
+    "artifacts/acceptance-127/live/watchdog-live.json",
+    "apps/backend/tests/test_127_lease_watchdog.py",
+    "artifacts/acceptance-127/live/a26-controller-free.json",
+    "artifacts/acceptance-127/live/a26-watchdog.json",
+    "artifacts/acceptance-127/live/capacity-probe.json",
+    "artifacts/acceptance-127/live/lease-live.json",
+    "artifacts/finance-state.json"
+   ],
+   "evidence_missing": [
+    "deploy/canalla-lease/canalla-lease-watchdog.py"
+   ],
+   "title": "Независимый GPU lifecycle",
+   "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
+   "blocking_reason": null,
+   "next_execution_step": "An independent lease controller is implemented, deployed on the gateway host and proven end to end against the live provider API (lease expired -> terminate -> verified). The destructive LIVE half still needs a Pod.",
+   "note": ""
   },
   "A27": {
    "status": "PASS",
-   "evidence": "artifacts/acceptance-127/install-1.2.11/install-result.json",
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
    "evidence_type": "UNIT",
-   "detail": {
-    "title": "Backup и migration",
-    "queue_status": "VERIFIED",
-    "note": "pre-upgrade backup verified; user rows and device id preserved across the 1.2.11 install"
-   }
+   "evidence": [
+    "artifacts/acceptance-127/live/backup-migration-evidence.json",
+    "artifacts/acceptance-127/install-1.2.11/install-result.json"
+   ],
+   "evidence_missing": [],
+   "title": "Backup и migration",
+   "requirement": "No migration without a verified pre-upgrade backup; secrets and machine identity stay out.",
+   "blocking_reason": null,
+   "next_execution_step": "pre-upgrade backup verified; user rows and device id preserved across the 1.2.11 install",
+   "note": ""
   },
   "A28": {
    "status": "PARTIAL",
-   "evidence": "artifacts/acceptance-127/rollback-point.json",
-   "evidence_type": "NATIVE",
-   "detail": {
-    "title": "Rollback",
-    "queue_status": "TESTING",
-    "note": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
-   }
+   "queue_status": "TESTING",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "NATIVE_HOST",
+   "evidence": [
+    "artifacts/acceptance-127/live/live-p0-summary.json"
+   ],
+   "evidence_missing": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\rollback-rehearsal.json",
+    "artifacts/acceptance-127/rollback-point.json"
+   ],
+   "title": "Rollback",
+   "requirement": "A critical failure rolls back to a verified point without corrupting production.",
+   "blocking_reason": null,
+   "next_execution_step": "Migration and backup content digests are covered by tests; the native staging rollback against real binaries has not been run yet.",
+   "note": ""
   },
   "A29": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\scroll-1000.json",
-   "evidence_type": "NATIVE",
-   "detail": {
-    "title": "Интерфейс и длинная история",
-    "queue_status": "VERIFIED",
-    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
-   }
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "NATIVE_HOST",
+   "evidence": [
+    "artifacts/acceptance-127/live/scroll-1000.json"
+   ],
+   "evidence_missing": [],
+   "title": "Интерфейс и длинная история",
+   "requirement": "The Desktop shows real state and survives more than 1000 events with independent scrolling.",
+   "blocking_reason": null,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "note": ""
   },
   "A30": {
    "status": "PASS",
-   "evidence": "artifacts/acceptance-127/install-1.2.11/install-result.json",
-   "evidence_type": "LIVE",
-   "detail": {
-    "title": "Установленный проверенный продукт",
-    "queue_status": "VERIFIED",
-    "note": "installed 1.2.11: health, installed Desktop and sidecar hashes equal the predicted build"
-   }
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "PRODUCTION",
+   "evidence": [
+    "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/install-1.2.10/install-result.json",
+    "artifacts/acceptance-127/install-1.2.11/install-result.json"
+   ],
+   "evidence_missing": [
+    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\rollout-apply.json"
+   ],
+   "title": "Установленный проверенный продукт",
+   "requirement": "The installed build is the verified build, with data preserved and a restart proven.",
+   "blocking_reason": null,
+   "next_execution_step": "installed 1.2.11: health, installed Desktop and sidecar hashes equal the predicted build",
+   "note": ""
   },
   "A31": {
-   "status": "BLOCKED_EXTERNAL",
-   "evidence": "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json",
-   "evidence_type": "NETWORK",
-   "detail": {
-    "title": "Публикация и автоматические обновления",
-    "queue_status": "BLOCKED_EXTERNAL",
-    "note": "Inspect the implementation, then run the free verification for this build scope."
-   }
+   "status": "BLOCKED",
+   "queue_status": "BLOCKED_EXTERNAL",
+   "verification_status": "NOT_VERIFIED",
+   "evidence_type": "PUBLICATION",
+   "evidence": [
+    "artifacts/acceptance-127/live/publication.json",
+    "artifacts/acceptance-127/live/updater-feed.json",
+    "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
+    "artifacts/acceptance-127/live/updates-manifest-1.2.9-gateway.json"
+   ],
+   "evidence_missing": [
+    "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
+    "artifacts/acceptance-127/live/updater-feed-1.2.9.json"
+   ],
+   "title": "Публикация и автоматические обновления",
+   "requirement": "A published release with signed assets and a working updater chain.",
+   "blocking_reason": "Publication is deliberately held until PRE_ROLLOUT_READY. The 1.2.12 updater manifest is built and validated by the deployed Gateway's own parser; the feed still serves v1.2.11.",
+   "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
+   "note": ""
   },
   "A32": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\cleanup.json",
-   "evidence_type": "NETWORK",
-   "detail": {
-    "title": "Cleanup",
-    "queue_status": "VERIFIED",
-    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
-   }
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "REAL_NETWORK",
+   "evidence": [
+    "artifacts/acceptance-127/live/cleanup.json"
+   ],
+   "evidence_missing": [],
+   "title": "Cleanup",
+   "requirement": "Test Pods, staging processes and ports are released; Network Volumes are untouched.",
+   "blocking_reason": null,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "note": ""
   },
   "A33": {
    "status": "PASS",
-   "evidence": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\vm-attestation.json",
-   "evidence_type": "UNIT",
-   "detail": {
-    "title": "VM INTERACTIONS = 0",
-    "queue_status": "VERIFIED",
-    "note": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build."
-   }
-  }
- },
- "stages": {
-  "ENGINEERING_READY": {
-   "verdict": "PASS",
-   "required": 10,
-   "failed": [],
-   "criteria": [
-    "A01",
-    "A04",
-    "A05",
-    "A07",
-    "A18",
-    "A22",
-    "A27",
-    "A29",
-    "A32",
-    "A33"
+   "queue_status": "VERIFIED",
+   "verification_status": "VERIFIED",
+   "evidence_type": "ATTESTATION",
+   "evidence": [
+    "artifacts/acceptance-127/live/vm-attestation.json"
    ],
-   "definition": "every criterion that is PASS and needs no paid GPU"
-  },
-  "NATIVE_READY": {
-   "verdict": "NOT_READY",
-   "required": 22,
-   "failed": [
-    {
-     "id": "A02",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A03",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A08",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A09",
-     "status": "PARTIAL",
-     "detail": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
-    },
-    {
-     "id": "A10",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A11",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A12",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A13",
-     "status": "PARTIAL",
-     "detail": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
-    },
-    {
-     "id": "A14",
-     "status": "PARTIAL",
-     "detail": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
-    },
-    {
-     "id": "A15",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A16",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A17",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A20",
-     "status": "PARTIAL",
-     "detail": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
-    },
-    {
-     "id": "A21",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A23",
-     "status": "PARTIAL",
-     "detail": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
-    },
-    {
-     "id": "A25",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A26",
-     "status": "PARTIAL",
-     "detail": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
-    },
-    {
-     "id": "A28",
-     "status": "PARTIAL",
-     "detail": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
-    }
-   ]
-  },
-  "LIVE_READY": {
-   "verdict": "NOT_READY",
-   "required": 33,
-   "failed": [
-    {
-     "id": "A02",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A03",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A06",
-     "status": "PARTIAL",
-     "detail": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced"
-    },
-    {
-     "id": "A08",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A09",
-     "status": "PARTIAL",
-     "detail": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
-    },
-    {
-     "id": "A10",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A11",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A12",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A13",
-     "status": "PARTIAL",
-     "detail": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
-    },
-    {
-     "id": "A14",
-     "status": "PARTIAL",
-     "detail": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
-    },
-    {
-     "id": "A15",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A16",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A17",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A19",
-     "status": "PARTIAL",
-     "detail": "install category and stable workspace key fixed; restart and Resume persistence proof is pending"
-    },
-    {
-     "id": "A20",
-     "status": "PARTIAL",
-     "detail": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
-    },
-    {
-     "id": "A21",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A23",
-     "status": "PARTIAL",
-     "detail": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
-    },
-    {
-     "id": "A24",
-     "status": "PARTIAL",
-     "detail": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking."
-    },
-    {
-     "id": "A25",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A26",
-     "status": "PARTIAL",
-     "detail": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
-    },
-    {
-     "id": "A28",
-     "status": "PARTIAL",
-     "detail": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
-    },
-    {
-     "id": "A31",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    }
-   ]
-  },
-  "PRE_ROLLOUT_READY": {
-   "verdict": "NOT_READY",
-   "required": 33,
-   "failed": [
-    {
-     "id": "A02",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A03",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A06",
-     "status": "PARTIAL",
-     "detail": "tor_fetch and tor_browser are proven; a model-initiated tor_search has not been produced"
-    },
-    {
-     "id": "A08",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A09",
-     "status": "PARTIAL",
-     "detail": "Native-host half verified on real Notepad: window discovery, UIA editor, set_value, get_text, File>Save, close, exact file content, reopen persistence. Product uia.ps1 now reads args as UTF-8, attaches to the foreground thread, and exposes list_elements. Model-driven half awaits GPU."
-    },
-    {
-     "id": "A10",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A11",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A12",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A13",
-     "status": "PARTIAL",
-     "detail": "A real CONTEXT_COMPACTED occurred (47,702 -> 22,069 chars, 35 tools kept) but the task then failed verification and later overflowed, so the criterion is not closed."
-    },
-    {
-     "id": "A14",
-     "status": "PARTIAL",
-     "detail": "Compaction now runs before the planner request; observed live once, completion after compaction not achieved."
-    },
-    {
-     "id": "A15",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A16",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A17",
-     "status": "PARTIAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A19",
-     "status": "PARTIAL",
-     "detail": "install category and stable workspace key fixed; restart and Resume persistence proof is pending"
-    },
-    {
-     "id": "A20",
-     "status": "PARTIAL",
-     "detail": "Model-driven read and write verified inside the workspace, with independent verification. selected and all_user_files modes were not re-run on this build."
-    },
-    {
-     "id": "A21",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A23",
-     "status": "PARTIAL",
-     "detail": "PDF/DOCX/TXT/MD extraction proven on 1.2.10; a real-model attached-document proof on 1.2.11 is pending"
-    },
-    {
-     "id": "A24",
-     "status": "PARTIAL",
-     "detail": "PAUSED and RESUMED events on a real task, but the driver was cut off by its own 30-minute cap and a second defect was found: after the host went offline the task retried the same failing call every 13 s for eight minutes instead of parking."
-    },
-    {
-     "id": "A25",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    },
-    {
-     "id": "A26",
-     "status": "PARTIAL",
-     "detail": "detached local watchdog and exact Pod binding are proven; independence from Windows is not (no provider TTL, no off-Windows controller)"
-    },
-    {
-     "id": "A28",
-     "status": "PARTIAL",
-     "detail": "a rollback point exists; a restore rehearsal on 1.2.11 has not run"
-    },
-    {
-     "id": "A31",
-     "status": "BLOCKED_EXTERNAL",
-     "detail": "Inspect the implementation, then run the free verification for this build scope."
-    }
-   ]
+   "evidence_missing": [],
+   "title": "VM INTERACTIONS = 0",
+   "requirement": "No VirtualBox/VMware/Hyper-V/QEMU/Sandbox/WSL2 interaction at all.",
+   "blocking_reason": null,
+   "next_execution_step": "Historical PASS kept as history. Re-run the free regression before claiming this verdict on a new build.",
+   "note": ""
   }
  },
  "blocked": [
   {
    "id": "A02",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
   },
   {
-   "id": "A03",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "id": "A06",
+   "reason": ""
   },
   {
    "id": "A08",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
+  },
+  {
+   "id": "A09",
+   "reason": ""
   },
   {
    "id": "A10",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
   },
   {
    "id": "A11",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
+  },
+  {
+   "id": "A12",
+   "reason": ""
+  },
+  {
+   "id": "A13",
+   "reason": ""
+  },
+  {
+   "id": "A15",
+   "reason": ""
+  },
+  {
+   "id": "A16",
+   "reason": ""
+  },
+  {
+   "id": "A17",
+   "reason": ""
+  },
+  {
+   "id": "A19",
+   "reason": ""
+  },
+  {
+   "id": "A20",
+   "reason": ""
   },
   {
    "id": "A21",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
+  },
+  {
+   "id": "A24",
+   "reason": ""
   },
   {
    "id": "A25",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
+  },
+  {
+   "id": "A26",
+   "reason": ""
+  },
+  {
+   "id": "A28",
+   "reason": ""
   },
   {
    "id": "A31",
-   "reason": "Inspect the implementation, then run the free verification for this build scope."
+   "reason": "Publication is deliberately held until PRE_ROLLOUT_READY. The 1.2.12 updater manifest is built and validated by the deployed Gateway's own parser; the feed still serves v1.2.11."
   }
- ],
- "evidence_commit": "b6823138a6e26bb0829a4296ccc81d814bc3ef7e"
+ ]
 }

@@ -40,7 +40,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\gate-selftest.json"
+    "artifacts/acceptance-127/live/gate-selftest.json"
    ],
    "evidence_type": "UNIT",
    "build_scope": "SOURCE_HEAD",
@@ -64,7 +64,7 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
@@ -93,7 +93,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capabilities-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json",
     "artifacts/acceptance-127/live/research-live-1.2.12.json"
    ],
@@ -119,7 +119,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\search-live.json"
+    "artifacts/acceptance-127/live/search-live.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
@@ -143,7 +143,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "artifacts/acceptance-127/live/tor-live.json",
     "artifacts/acceptance-127/live/tor-free-check.json"
    ],
    "evidence_type": "REAL_NETWORK",
@@ -171,7 +171,7 @@
    "blocking_reason": null,
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/tor-model-driven.json",
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "artifacts/acceptance-127/live/tor-live.json",
     "artifacts/acceptance-127/live/tor-free-check.json",
     "artifacts/acceptance-127/live/tor-model-driven.json",
     "artifacts/acceptance-127/live/tor-search-1.2.12.json"
@@ -203,7 +203,7 @@
    "blocking_reason": null,
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-tor.json",
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\tor-live.json",
+    "artifacts/acceptance-127/live/tor-live.json",
     "artifacts/acceptance-127/live/tor-browser.json",
     "artifacts/acceptance-127/live/tor-browser.png"
    ],
@@ -230,9 +230,9 @@
     "MODEL",
     "NATIVE_HOST"
    ],
-   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capabilities-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
@@ -282,9 +282,9 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capabilities-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
@@ -309,9 +309,9 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json",
+    "artifacts/acceptance-127/live/capabilities-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
@@ -339,7 +339,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\audit-source.json"
+    "artifacts/acceptance-127/live/audit-source.json"
    ],
    "evidence_type": "OPERATOR",
    "build_scope": "STAGING_BUILD",
@@ -364,7 +364,7 @@
    "blocking_reason": null,
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-compaction.json",
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\capabilities-live.json"
+    "artifacts/acceptance-127/live/capabilities-live.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
    "build_scope": "STAGING_BUILD",
@@ -419,7 +419,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json"
+    "artifacts/acceptance-127/live/long-task-e2e.json"
    ],
    "evidence_type": "SCRIPTED",
    "build_scope": "STAGING_BUILD",
@@ -445,7 +445,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json"
+    "artifacts/acceptance-127/live/long-task-e2e.json"
    ],
    "evidence_type": "SCRIPTED",
    "build_scope": "STAGING_BUILD",
@@ -471,7 +471,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\long-task-e2e.json"
+    "artifacts/acceptance-127/live/long-task-e2e.json"
    ],
    "evidence_type": "SCRIPTED",
    "build_scope": "STAGING_BUILD",
@@ -494,7 +494,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\effective-limits-evidence.json"
+    "artifacts/acceptance-127/live/effective-limits-evidence.json"
    ],
    "evidence_type": "UNIT",
    "build_scope": "SOURCE_HEAD",
@@ -517,7 +517,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\permissions-task-e2e.json",
+    "artifacts/acceptance-127/live/permissions-task-e2e.json",
     "apps/backend/tests/test_127_permissions.py",
     "apps/backend/tests/test_127_unlimited_limits.py",
     "artifacts/acceptance-127/live/permissions-task-e2e.json",
@@ -572,7 +572,7 @@
     "MODEL",
     "NETWORK"
    ],
-   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
@@ -598,7 +598,8 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\..\\staging\\attach-probe.json"
+    "artifacts/acceptance-127/live/attachment-live.json",
+    "artifacts/acceptance-127/live/attachments-completed-1.2.12.json"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
@@ -652,7 +653,7 @@
    "blocking_reason": null,
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/pause-resume-observed.json",
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-resume.json",
+    "artifacts/acceptance-127/live/level7-resume.json",
     "apps/backend/tests/test_127_recovery_matrix.py",
     "apps/backend/tests/test_autonomous_tasks.py"
    ],
@@ -678,9 +679,9 @@
     "GPU",
     "MODEL"
    ],
-   "blocking_reason": "Not yet executed. Capacity in both placements is currently above the authorised $2.19/hour ceiling (only an H100 at $4.39/4.39 secure is in stock), so the MODEL_DRIVEN sub-task is blocked while the implementation and harness are ready.",
+   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\level7-live.json",
+    "artifacts/acceptance-127/live/level7-live.json",
     "artifacts/acceptance-127/live/capacity-probe.json"
    ],
    "evidence_type": "MODEL_DRIVEN",
@@ -706,7 +707,7 @@
    "blocking_reason": null,
    "evidence": [
     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/a26-watchdog.json",
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\watchdog-live.json",
+    "artifacts/acceptance-127/live/watchdog-live.json",
     "apps/backend/tests/test_127_lease_watchdog.py",
     "artifacts/acceptance-127/live/a26-controller-free.json",
     "artifacts/acceptance-127/live/a26-watchdog.json",
@@ -736,7 +737,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\backup-migration-evidence.json",
+    "artifacts/acceptance-127/live/backup-migration-evidence.json",
     "artifacts/acceptance-127/install-1.2.11/install-result.json"
    ],
    "evidence_type": "UNIT",
@@ -788,7 +789,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\scroll-1000.json"
+    "artifacts/acceptance-127/live/scroll-1000.json"
    ],
    "evidence_type": "NATIVE_HOST",
    "build_scope": "SOURCE_HEAD",
@@ -840,9 +841,9 @@
    "resources": [
     "NETWORK"
    ],
-   "blocking_reason": "Gateway /updates/latest returns 204 and /downloads/ 403 (probe 2026-12-09T10:29Z); no deploy authorization for a feed",
+   "blocking_reason": "Publication is deliberately held until PRE_ROLLOUT_READY. The 1.2.12 updater manifest is built and validated by the deployed Gateway's own parser; the feed still serves v1.2.11.",
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\publication.json",
+    "artifacts/acceptance-127/live/publication.json",
     "artifacts/acceptance-127/live/updater-feed-1.2.8.json",
     "artifacts/acceptance-127/live/updater-feed-1.2.9.json",
     "artifacts/acceptance-127/live/updater-feed.json",
@@ -870,7 +871,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\cleanup.json"
+    "artifacts/acceptance-127/live/cleanup.json"
    ],
    "evidence_type": "REAL_NETWORK",
    "build_scope": "SOURCE_HEAD",
@@ -893,7 +894,7 @@
    ],
    "blocking_reason": null,
    "evidence": [
-    "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\ozone-daisy\\alex-llm\\artifacts\\acceptance-127\\live\\vm-attestation.json"
+    "artifacts/acceptance-127/live/vm-attestation.json"
    ],
    "evidence_type": "ATTESTATION",
    "build_scope": "SOURCE_HEAD",
