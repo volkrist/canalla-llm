@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     lease_controller_url: str = ""
     lease_controller_token: str = ""
     lease_controller_ttl_seconds: int = Field(default=300, ge=60, le=3600)
+    # Fail-closed by default: a paid Pod is not created unless the controller proves it can stop it.
+    # A developer who intentionally runs without the guard must say so, so the choice is visible.
+    lease_guard_required: bool = True
     presence_heartbeat_seconds: int = Field(default=20, ge=10, le=30)
     presence_idle_seconds: int = Field(default=300, ge=30, le=3600)
     presence_offline_seconds: int = Field(default=75, ge=40, le=180)

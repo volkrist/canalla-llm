@@ -23,6 +23,7 @@ REPO = HERE.parents[2]
 SESSION = REPO / "artifacts" / "private" / "session.json"
 LEASE_ENV = REPO / "artifacts" / "private" / "lease-controller.env"
 OUT = HERE / "a26-lease-keepalive.json"
+CURRENT: dict = {"pod_id": ""}
 URL = "https://gateway.12testers.store/lease"
 TTL = 300
 INTERVAL = 60.0
@@ -79,11 +80,28 @@ def announce(session: dict) -> tuple[int, str]:
         return 0, f"{type(error).__name__}: {error}"
 
 
+def lease_status() -> str | None:
+    """The controller's own view of this lease. None when it cannot be read."""
+    request = urllib.request.Request(
+        URL, headers={"Authorization": "Bearer " + token(), "User-Agent": "canalla-llm/lease-keepalive"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read())
+    except Exception:  # noqa: BLE001 - an unreadable status is not an exit reason
+        return None
+    for row in payload.get("leases") or []:
+        if row.get("pod_id") == CURRENT["pod_id"]:
+            return str(row.get("status"))
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--minutes", type=float, default=240)
     args = parser.parse_args()
     session = pod()
+    CURRENT["pod_id"] = session["pod_id"]
     evidence = {"started_at": now(), "pod_id": session["pod_id"], "ttl_seconds": TTL,
                 "interval_seconds": INTERVAL, "refreshes": []}
     deadline = time.monotonic() + args.minutes * 60
@@ -94,6 +112,21 @@ def main() -> int:
         OUT.write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
         if status in {401, 403}:
             evidence["stopped"] = "token_rejected"
+            break
+        # The helper must not outlive the session it serves. The Pod gone, the lease closed, or a
+        # changed session file all end it: a keepalive that renews a terminated Pod is exactly what
+        # kept a dead resource "protected" for 59 minutes after it had stopped.
+        state = lease_status()
+        if state in {"terminated", "released", "failed"}:
+            evidence["stopped"] = f"lease_{state}"
+            break
+        try:
+            current = pod()
+        except Exception:  # noqa: BLE001 - a vanished session file ends the helper
+            evidence["stopped"] = "session_file_unreadable"
+            break
+        if current["pod_id"] != CURRENT["pod_id"]:
+            evidence["stopped"] = "session_changed"
             break
         time.sleep(INTERVAL)
     evidence["finished_at"] = now()

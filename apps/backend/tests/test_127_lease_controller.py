@@ -1,15 +1,18 @@
-"""A26 — the independent lease controller and its client, both without network or money.
+"""A26 — the guard must fail closed, and an unreadable provider is never a stopped Pod.
 
-The controller is the only mechanism that still stops a billing Pod when this computer is gone, so
-its rules are tested as rules: a live lease inside its TTL is never touched, an expired one is
-terminated exactly once and verified, a released lease is closed without a terminate, the TTL is
-clamped server-side, and a Pod is never adopted by name.
+The first version of the controller collapsed "the provider did not answer" into "the Pod is gone":
+a 401, a 429 or a timeout closed the lease, the Pod kept billing, and nothing retried. These are the
+rules that make that impossible, plus the registration, heartbeat, release and ownership cases the
+directive lists.
+
+Nothing here needs a network, a Pod or money: the provider is a typed fake.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import threading
 import time
 import urllib.error
@@ -23,13 +26,10 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def _load():
-    import sys
-
     spec = importlib.util.spec_from_file_location(
         "canalla_lease_watchdog", ROOT / "scripts" / "canalla-lease-watchdog.py"
     )
     module = importlib.util.module_from_spec(spec)
-    # A dataclass resolves its own annotations through sys.modules; register before executing.
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
@@ -37,179 +37,260 @@ def _load():
 
 lease = _load()
 
-
-# --------------------------------------------------------------------------- rules
-
-
-def test_ttl_is_bounded_on_the_server_not_by_the_client():
-    assert lease.clamp_ttl(300) == 300
-    assert lease.clamp_ttl(1) == lease.MIN_TTL_SECONDS
-    assert lease.clamp_ttl(10**9) == lease.MAX_TTL_SECONDS
-    assert lease.clamp_ttl("nonsense") == lease.DEFAULT_TTL_SECONDS
-    assert lease.clamp_ttl(None) == lease.DEFAULT_TTL_SECONDS
+RUNNING = {"id": "pod123456789", "status": "RUNNING", "cost": 1.09}
 
 
-def test_only_well_formed_pod_ids_are_accepted():
-    assert lease.valid_pod_id("cgkzyzs37qf979")
-    assert not lease.valid_pod_id("cgkzyzs-37qf")
-    assert not lease.valid_pod_id("*")
-    assert not lease.valid_pod_id("")
+# --------------------------------------------------------------------------- typed provider state
 
 
-def test_expiry_is_a_boundary_not_a_guess():
-    row = lease.Lease(pod_id="abc123def456", ttl_seconds=60, announced_at=0.0, last_seen_at=0.0)
-    assert not lease.expired(row, 59.9)
-    assert lease.expired(row, 60.0)
+@pytest.mark.parametrize(
+    "status,body,expected",
+    [
+        (200, json.dumps(RUNNING).encode(), lease.PRESENT),
+        (200, json.dumps({"id": "p", "status": "TERMINATED"}).encode(), lease.NON_BILLING),
+        (200, json.dumps({"id": "p", "status": "EXITED"}).encode(), lease.NON_BILLING),
+        (404, b"", lease.ABSENT),
+        (401, b"", lease.AUTH_ERROR),
+        (403, b"", lease.AUTH_ERROR),
+        (429, b"", lease.TRANSIENT),
+        (500, b"", lease.TRANSIENT),
+        (502, b"", lease.TRANSIENT),
+        (503, b"", lease.TRANSIENT),
+        (0, b"timeout", lease.TRANSIENT),
+        (200, b"<html>not json", lease.INVALID),
+        (200, b'{"status": "RUNNING"}', lease.INVALID),
+        (418, b"", lease.INVALID),
+    ],
+)
+def test_every_answer_maps_to_a_typed_state(status, body, expected):
+    assert lease.classify_read(status, body).kind == expected
 
 
-def test_a_pricier_pod_than_announced_is_a_violation():
-    row = lease.Lease(pod_id="abc123def456", max_hourly=1.09)
-    assert lease.price_violation(row, {"cost": 1.09}) is None
-    assert lease.price_violation(row, {"cost": 2.19}) is not None
-    assert lease.price_violation(row, {"cost": "unreadable"}) is None
-    unguarded = lease.Lease(pod_id="abc123def456", max_hourly=0.0)
-    assert lease.price_violation(unguarded, {"cost": 9.99}) is None
+@pytest.mark.parametrize("status", [401, 403, 429, 500, 503, 0, 418])
+def test_no_error_answer_is_ever_treated_as_a_stopped_pod(status):
+    assert lease.classify_read(status, b"").gone is False
 
 
-# --------------------------------------------------------------------------- controller
+def test_a_bad_body_is_not_a_stopped_pod():
+    assert lease.classify_read(200, b"<html>").gone is False
+
+
+def test_a_confirmed_404_is_absent_and_a_stopped_pod():
+    assert lease.classify_read(404, b"").gone is True
+
+
+# --------------------------------------------------------------------------- the money rule
+
+
+class FakeProvider:
+    def __init__(self) -> None:
+        self.pods = {"pod123456789": dict(RUNNING)}
+        self.read_kind = None  # force a typed answer regardless of the pod map
+        self.terminate_kind = "ACCEPTED"
+        self.reads = 0
+        self.terminates: list[str] = []
+
+    def read(self, key, pod_id):
+        self.reads += 1
+        if self.read_kind:
+            return lease.PodState(self.read_kind, http_status=500, detail="forced")
+        pod = self.pods.get(pod_id)
+        if pod is None:
+            return lease.PodState(lease.ABSENT, http_status=404, detail="HTTP 404")
+        return lease.classify_read(200, json.dumps(pod).encode())
+
+    def terminate(self, key, pod_id):
+        self.terminates.append(pod_id)
+        if self.terminate_kind == "ACCEPTED":
+            self.pods.pop(pod_id, None)
+        return lease.TerminateAttempt(self.terminate_kind, 200, "{}")
 
 
 @pytest.fixture
-def fake_provider(monkeypatch):
-    """A provider stand-in: pods by id, a terminate that removes one, and a call log."""
-    pods: dict[str, dict] = {}
-    calls: list[tuple] = []
-
-    def read_pod(key, pod_id):
-        pod = pods.get(pod_id)
-        return (pod, "HTTP 200") if pod else (None, "HTTP 404")
-
-    def terminate_pod(key, pod_id):
-        calls.append(("terminate", pod_id))
-        pods.pop(pod_id, None)
-        return "terminate HTTP 200"
-
-    monkeypatch.setattr(lease, "read_pod", read_pod)
-    monkeypatch.setattr(lease, "terminate_pod", terminate_pod)
-    return pods, calls
+def provider(monkeypatch):
+    fake = FakeProvider()
+    monkeypatch.setattr(lease, "read_pod", fake.read)
+    monkeypatch.setattr(lease, "terminate_pod", fake.terminate)
+    return fake
 
 
-def _controller(tmp_path, pods, clock):
+def _controller(tmp_path, clock):
     registry = lease.Registry(tmp_path / "leases.json")
-    return lease.Controller(registry, "provider-key", clock=clock), registry
+    return lease.Controller(registry, "provider-key", clock=lambda: clock[0]), registry
 
 
-def test_a_healthy_lease_is_never_terminated(tmp_path, fake_provider):
-    pods, calls = fake_provider
+def test_an_expired_lease_is_terminated_once_and_verified(tmp_path, provider):
     clock = [1000.0]
-    controller, registry = _controller(tmp_path, pods, lambda: clock[0])
-    pods["livepod1234"] = {"id": "livepod1234", "status": "RUNNING", "cost": 1.09}
-    registry.upsert("livepod1234", now=clock[0], ttl_seconds=300, max_hourly=1.19, gpu="L40S")
-
-    result = controller.tick()
-    assert result.terminated == [] and calls == []
-    clock[0] += 299
-    assert controller.tick().terminated == []
-    assert calls == []
-
-
-def test_an_expired_lease_is_terminated_once_and_verified(tmp_path, fake_provider):
-    pods, calls = fake_provider
-    clock = [1000.0]
-    controller, registry = _controller(tmp_path, pods, lambda: clock[0])
-    pods["deadpod12345"] = {"id": "deadpod12345", "status": "RUNNING", "cost": 1.09}
-    registry.upsert("deadpod12345", now=clock[0], ttl_seconds=60, max_hourly=1.19)
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=60)
     clock[0] += 61
-
-    first = controller.tick()
-    assert first.terminated == ["deadpod12345"]
-    assert calls == [("terminate", "deadpod12345")]
-    assert registry.get("deadpod12345").status == "terminated"
-
+    result = controller.tick()
+    assert result.terminated == ["pod123456789"]
+    assert provider.terminates == ["pod123456789"]
+    assert registry.get("pod123456789").status == "terminated"
     clock[0] += 600
     assert controller.tick().terminated == []
-    assert calls == [("terminate", "deadpod12345")]
+    assert provider.terminates == ["pod123456789"]
 
 
-def test_a_released_lease_is_closed_without_a_terminate(tmp_path, fake_provider):
-    pods, calls = fake_provider
-    controller, registry = _controller(tmp_path, pods, lambda: 1000.0)
-    pods["gone12345678"] = {"id": "gone12345678", "status": "RUNNING", "cost": 1.09}
-    registry.upsert("gone12345678", ttl_seconds=60)
-    assert registry.release("gone12345678")
-    assert controller.tick().terminated == []
-    assert calls == []
-
-
-def test_a_pod_that_is_already_gone_is_closed_not_terminated(tmp_path, fake_provider):
-    pods, calls = fake_provider
+@pytest.mark.parametrize(
+    "kind,ticks",
+    [("AUTH_ERROR", 1), ("TRANSIENT", 3), ("INVALID", 3)],
+)
+def test_an_unreadable_provider_never_closes_the_lease(tmp_path, provider, kind, ticks):
+    """A rejected credential is a risk on the first observation; a transient one has to persist."""
     clock = [1000.0]
-    controller, registry = _controller(tmp_path, pods, lambda: clock[0])
-    pods["deaddeadd1234"] = {"id": "deaddeadd1234", "status": "TERMINATED", "cost": 1.09}
-    registry.upsert("deaddeadd1234", ttl_seconds=60)
-    clock[0] += 3600
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=60)
+    provider.read_kind = kind
+    clock[0] += 600
+    for _ in range(ticks):
+        result = controller.tick()
+        assert result.terminated == []
+        assert provider.terminates == []
+        clock[0] += 1
+    row = registry.get("pod123456789")
+    assert row.status == "live"
+    assert row.risk == "billing_possible_unverified"
+
+
+def test_a_refused_terminate_keeps_the_lease_and_the_risk(tmp_path, provider):
+    clock = [1000.0]
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=60)
+    provider.terminate_kind = "REFUSED"
+    clock[0] += 61
+    for _ in range(3):
+        clock[0] += 11
+        controller.tick()
+    row = registry.get("pod123456789")
+    assert row.status == "live", row
+    assert row.risk == "billing_possible_unverified"
+    assert len(provider.terminates) >= 2
+
+
+def test_a_transient_terminate_is_retried_with_backoff(tmp_path, provider):
+    clock = [1000.0]
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=60)
+    provider.terminate_kind = "TRANSIENT"
+    clock[0] += 61
+    controller.tick()
+    first = len(provider.terminates)
+    clock[0] += 1
+    controller.tick()  # inside the backoff window: no second call
+    assert len(provider.terminates) == first
+    provider.terminate_kind = "ACCEPTED"
+    clock[0] += 20
+    controller.tick()
+    assert registry.get("pod123456789").status == "terminated"
+
+
+def test_a_healthy_lease_inside_its_ttl_is_untouched(tmp_path, provider):
+    clock = [1000.0]
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=300)
+    clock[0] += 299
+    assert controller.tick().terminated == []
+    assert provider.terminates == []
+
+
+def test_a_pod_the_provider_already_stopped_is_closed_without_a_terminate(tmp_path, provider):
+    clock = [1000.0]
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=60)
+    provider.pods["pod123456789"]["status"] = "TERMINATED"
+    clock[0] += 61
     result = controller.tick()
     assert result.terminated == []
-    assert result.released == ["deaddeadd1234"]
-    assert calls == []
+    assert result.released == ["pod123456789"]
+    assert provider.terminates == []
 
 
-def test_a_substituted_gpu_above_the_ceiling_is_stopped_immediately(tmp_path, fake_provider):
-    pods, calls = fake_provider
-    controller, registry = _controller(tmp_path, pods, lambda: 1000.0)
-    pods["dearpod12345"] = {"id": "dearpod12345", "status": "RUNNING", "cost": 2.19}
-    registry.upsert("dearpod12345", ttl_seconds=300, max_hourly=1.19)
-    result = controller.tick()
-    assert result.terminated == ["dearpod12345"]
-    assert calls == [("terminate", "dearpod12345")]
+# --------------------------------------------------------------------------- release
 
 
-def test_an_unreadable_provider_never_terminates_on_a_guess(tmp_path, monkeypatch):
-    calls: list[tuple] = []
-
-    def unreadable(key, pod_id):
-        return None, "HTTP 503"
-
-    monkeypatch.setattr(lease, "read_pod", unreadable)
-    monkeypatch.setattr(lease, "terminate_pod", lambda key, pod_id: calls.append(pod_id) or "")
-    controller, registry = _controller(tmp_path, {}, lambda: 1000.0)
-    registry.upsert("unreadable12", ttl_seconds=300)
-    result = controller.tick()
-    assert result.terminated == [] and calls == []
-    assert registry.get("unreadable12").status == "live"
-    assert "unreadable" in registry.get("unreadable12").detail
-
-
-def test_a_rejected_token_never_terminates(tmp_path, monkeypatch):
-    hits: list[str] = []
-    monkeypatch.setattr(lease, "read_pod", lambda key, pod_id: ({"status": "RUNNING"}, "HTTP 200"))
-    monkeypatch.setattr(lease, "terminate_pod", lambda key, pod_id: hits.append(pod_id) or "")
-    controller, registry = _controller(tmp_path, {}, lambda: 1000.0)
-    controller.api_key = ""
-    registry.upsert("notoken12345", ttl_seconds=60)
-    registry.upsert  # noqa: B018 - the lease is real; only the credential is missing
-    registry._leases["notoken12345"].last_seen_at = 0.0
-    controller.tick()
-    assert hits == []
-
-
-def test_the_registry_survives_a_controller_restart(tmp_path, fake_provider):
+def test_release_is_an_intent_the_guard_verifies(tmp_path, provider):
     clock = [1000.0]
-    controller, registry = _controller(tmp_path, fake_provider[0], lambda: clock[0])
-    registry.upsert("persisted123", now=clock[0], ttl_seconds=60, max_hourly=1.19)
-    registry.save()
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=300)
+    assert registry.request_release("pod123456789")
+    row = registry.get("pod123456789")
+    assert row.status == "releasing", "release must not close the record by itself"
+    # The Pod is still running, so the guard must terminate it, not trust the client.
+    clock[0] += 1
+    result = controller.tick()
+    assert result.terminated == ["pod123456789"]
+    assert provider.terminates == ["pod123456789"]
 
+
+def test_release_of_a_pod_that_is_already_gone_closes_the_record(tmp_path, provider):
+    clock = [1000.0]
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=300)
+    registry.request_release("pod123456789")
+    provider.pods.clear()
+    controller.tick()
+    assert registry.get("pod123456789").status == "released"
+
+
+def test_error_status_is_not_billing_proof():
+    """`ERROR` is a provider *state*, not a billing verdict; only a read may conclude."""
+    assert lease.classify_read(200, json.dumps({"id": "p", "status": "ERROR"}).encode()).gone is False
+
+
+# --------------------------------------------------------------------------- registry durability
+
+
+def test_the_registry_survives_a_restart(tmp_path, provider):
+    clock = [1000.0]
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=60)
+    registry.save()
     born_again = lease.Registry(tmp_path / "leases.json")
-    assert born_again.get("persisted123") is not None
     clock[0] += 61
     restarted = lease.Controller(born_again, "provider-key", clock=lambda: clock[0])
-    assert restarted.tick().terminated == ["persisted123"]
+    assert restarted.tick().terminated == ["pod123456789"]
+
+
+def test_a_corrupt_registry_is_reported_not_silently_ignored(tmp_path):
+    path = tmp_path / "leases.json"
+    path.write_text("{not json", encoding="utf-8")
+    registry = lease.Registry(path)
+    assert registry.corrupt is True
+
+
+def test_readiness_is_false_without_a_provider_answer(tmp_path, monkeypatch):
+    monkeypatch.setattr(lease, "provider_reachable", lambda key: (False, "401"))
+    registry = lease.Registry(tmp_path / "leases.json")
+    controller = lease.Controller(registry, "key")
+    controller.last_tick_at = time.time()
+    assert controller.ready()["ready"] is False
+
+
+# --------------------------------------------------------------------------- ownership and price
+
+
+def test_the_announced_ceiling_cannot_be_raised_above_the_authorisation():
+    assert lease.clamp_price(99) == lease.MAX_HOURLY_PRICE_USD
+    assert lease.clamp_price(0) == lease.MAX_HOURLY_PRICE_USD
+    assert lease.clamp_price(1.09) == 1.09
+
+
+def test_a_dearer_pod_than_announced_is_stopped(tmp_path, provider):
+    clock = [1000.0]
+    controller, registry = _controller(tmp_path, clock)
+    registry.upsert("pod123456789", now=clock[0], ttl_seconds=300, max_hourly=1.19)
+    provider.pods["pod123456789"]["cost"] = 2.19
+    assert controller.tick().terminated == ["pod123456789"]
 
 
 # --------------------------------------------------------------------------- HTTP surface
 
 
 class _Recorder(BaseHTTPRequestHandler):
+    received: list = []
+
     def log_message(self, *args):
         return
 
@@ -234,85 +315,130 @@ class _Recorder(BaseHTTPRequestHandler):
                 "auth": self.headers.get("Authorization"),
             }
         )
-        self._reply(200, {"ok": True})
+        self._reply(200, {"pod_id": "pod123456789"})
 
     def do_DELETE(self):  # noqa: N802
         self.server.received.append({"method": "DELETE", "path": self.path})
-        self._reply(200, {"ok": True})
+        self._reply(202, {"released": False, "verifying": True})
 
 
 @pytest.fixture
 def recorder():
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Recorder)
     server.received = []
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     yield server
     server.shutdown()
 
 
-def _settings(url: str):
+def _settings(url: str, token: str = "t" * 40):
     from app.config import Settings
 
     return Settings(
-        lease_controller_url=url, lease_controller_token="t" * 40, lease_controller_ttl_seconds=180
+        lease_controller_url=url,
+        lease_controller_token=token,
+        lease_controller_ttl_seconds=180,
+        lease_guard_required=True,
     )
 
 
-def test_the_client_announces_one_pod_and_releases_it(recorder):
+def test_the_client_announces_releases_and_reports_confirmation(recorder):
     from app.compute import lease_remote
 
+    lease_remote.reset()
     settings = _settings(f"http://127.0.0.1:{recorder.server_address[1]}")
-    lease_remote.forget("announce1234")
-    assert lease_remote.announce(
+    result = lease_remote.announce(
         settings,
-        "announce1234",
+        "pod123456789",
         session_id="s1",
         gpu="L40S",
         max_hourly=1.19,
         created_at="2026-01-01",
         force=True,
     )
-    row = recorder.received[-1]
-    assert row["method"] == "POST" and row["path"] == "/lease"
-    assert row["body"]["pod_id"] == "announce1234"
-    assert row["body"]["ttl_seconds"] == 180
-    assert row["body"]["max_hourly"] == 1.19
-    assert row["auth"] == "Bearer " + "t" * 40
+    assert result["confirmed"] is True and result["suppressed"] is False
+    body = recorder.received[-1]["body"]
+    assert body["session_id"] == "s1" and body["ttl_seconds"] == 180
+    assert recorder.received[-1]["auth"] == "Bearer " + "t" * 40
 
-    # The refresh is rate limited in the client, so a 15 s compute tick is not a POST per tick.
-    assert lease_remote.announce(settings, "announce1234", now=time.monotonic())
+    # A suppressed call inherits the *confirmed* state, and says that it was suppressed.
+    again = lease_remote.announce(settings, "pod123456789", session_id="s1")
+    assert again["suppressed"] is True
+    assert again["confirmed"] is True
     assert len([r for r in recorder.received if r["method"] == "POST"]) == 1
 
-    assert lease_remote.release(settings, "announce1234")
+    assert lease_remote.release(settings, "pod123456789", session_id="s1")
     assert recorder.received[-1]["method"] == "DELETE"
-    assert recorder.received[-1]["path"] == "/lease/announce1234"
 
 
-def test_an_unconfigured_client_does_nothing(recorder):
+def test_a_failed_refresh_never_becomes_a_confirmed_heartbeat(monkeypatch):
+    from app.compute import lease_remote
+
+    lease_remote.reset()
+
+    calls = {"n": 0}
+
+    def failing(url, token, *, method, payload=None, extra_headers=None):
+        calls["n"] += 1
+        return 0, "connection refused"
+
+    monkeypatch.setattr(lease_remote, "_call", failing)
+    settings = _settings("http://127.0.0.1:1")
+    first = lease_remote.announce(settings, "pod123456789", force=True)
+    assert first["confirmed"] is False
+    # Inside the suppression window a subsequent call must still report "not confirmed".
+    second = lease_remote.announce(settings, "pod123456789")
+    assert second["suppressed"] is True
+    assert second["confirmed"] is False
+    assert calls["n"] == 1
+
+
+def test_the_client_refuses_to_treat_a_missing_guard_as_ready():
     from app.compute import lease_remote
     from app.config import Settings
 
     plain = Settings(lease_controller_url="", lease_controller_token="")
-    assert not lease_remote.configured(plain)
-    assert not lease_remote.announce(plain, "announce1234", force=True)
-    assert recorder.received == []
+    ok, detail = lease_remote.ready(plain)
+    assert ok is False and detail["reason"] == "lease_controller_not_configured"
 
 
-def test_a_dead_controller_never_breaks_compute():
+def test_a_guard_that_has_not_confirmed_for_most_of_its_ttl_is_compromised(monkeypatch):
     from app.compute import lease_remote
 
-    # Port 1 on loopback refuses immediately; a guard rail that is down must not raise.
+    lease_remote.reset()
     settings = _settings("http://127.0.0.1:1")
-    assert lease_remote.announce(settings, "offline12345", force=True) is False
-    assert lease_remote.release(settings, "offline12345") is False
+    # Nothing was ever confirmed: that is already a compromised state.
+    assert lease_remote.compromised(settings, "pod123456789", now=100.0) is True
+
+
+def test_the_ready_endpoint_must_actually_say_ready():
+    class _Ready(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            return
+
+        def do_GET(self):  # noqa: N802
+            body = json.dumps({"ready": False, "provider": {"ok": False}}).encode()
+            self.send_response(503)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Ready)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        from app.compute import lease_remote
+
+        ok, detail = lease_remote.ready(_settings(f"http://127.0.0.1:{server.server_address[1]}"))
+        assert ok is False
+        assert detail["provider"]["ok"] is False
+    finally:
+        server.shutdown()
 
 
 def test_the_http_surface_refuses_an_unauthenticated_lease(tmp_path):
     registry = lease.Registry(tmp_path / "leases.json")
     controller = lease.Controller(registry, "provider-key", audit=lambda row: None)
-    handler = lease.build_handler(registry, controller, "s" * 40)
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), lease.build_handler(registry, controller, "s" * 40))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         base = f"http://127.0.0.1:{server.server_address[1]}"
@@ -323,16 +449,49 @@ def test_the_http_surface_refuses_an_unauthenticated_lease(tmp_path):
             urllib.request.urlopen(request, timeout=5)
         assert refusal.value.code == 401
         assert registry.all() == []
+    finally:
+        server.shutdown()
 
-        good = urllib.request.Request(
+
+def test_one_session_cannot_take_over_anothers_lease(tmp_path):
+    registry = lease.Registry(tmp_path / "leases.json")
+    controller = lease.Controller(registry, "provider-key", audit=lambda row: None)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), lease.build_handler(registry, controller, "s" * 40))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        headers = {"Authorization": "Bearer " + "s" * 40, "Content-Type": "application/json"}
+
+        def post(body):
+            request = urllib.request.Request(
+                base + "/lease", data=json.dumps(body).encode(), method="POST", headers=headers
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return response.status
+
+        assert post({"pod_id": "abc123def456", "session_id": "owner"}) == 200
+        with pytest.raises(urllib.error.HTTPError) as conflict:
+            post({"pod_id": "abc123def456", "session_id": "intruder"})
+        assert conflict.value.code == 409
+        assert registry.get("abc123def456").session_id == "owner"
+    finally:
+        server.shutdown()
+
+
+def test_a_client_cannot_raise_the_ceiling_through_the_api(tmp_path):
+    registry = lease.Registry(tmp_path / "leases.json")
+    controller = lease.Controller(registry, "provider-key", audit=lambda row: None)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), lease.build_handler(registry, controller, "s" * 40))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        request = urllib.request.Request(
             base + "/lease",
-            data=json.dumps({"pod_id": "abc123def456", "ttl_seconds": 60}).encode(),
+            data=json.dumps({"pod_id": "abc123def456", "max_hourly": 99.0}).encode(),
             method="POST",
-            headers={"Authorization": "Bearer " + "s" * 40},
+            headers={"Authorization": "Bearer " + "s" * 40, "Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(good, timeout=5) as response:
-            assert response.status == 200
-        assert registry.get("abc123def456") is not None
-        assert registry.get("abc123def456").ttl_seconds == 60
+        urllib.request.urlopen(request, timeout=5).read()
+        assert registry.get("abc123def456").max_hourly == lease.MAX_HOURLY_PRICE_USD
     finally:
         server.shutdown()

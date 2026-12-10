@@ -47,9 +47,10 @@ def lease_guard() -> dict:
     if len(token) < 32:
         return {}
     return {
-        "ALEX_LEASE_CONTROLLER_URL": "https://gateway.12testers.store/lease",
-        "ALEX_LEASE_CONTROLLER_TOKEN": token,
-        "ALEX_LEASE_CONTROLLER_TTL_SECONDS": "300",
+        "LEASE_CONTROLLER_URL": "https://gateway.12testers.store/lease",
+        "LEASE_CONTROLLER_TOKEN": token,
+        "LEASE_CONTROLLER_TTL_SECONDS": "300",
+        "LEASE_GUARD_REQUIRED": "true",
     }
 
 

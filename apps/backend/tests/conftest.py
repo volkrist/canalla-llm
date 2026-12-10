@@ -17,6 +17,8 @@ os.environ["COMPUTE_BACKGROUND_ENABLED"] = "false"
 os.environ["TOR_BROWSER_AUTOMATION_ENABLED"] = "false"
 os.environ["ADMIN_EMAILS"] = "[]"
 os.environ["ALLOW_USER_COMPUTE_START"] = "false"
+# The unit suite never rents a Pod, so the fail-closed guard would only refuse everywhere.
+os.environ["LEASE_GUARD_REQUIRED"] = "false"
 os.environ["DOCUMENT_STORAGE_DIR"] = _tmp.name + "/documents"
 os.environ["ALEX_LLM_DATA_DIR"] = _tmp.name + "/app-data"
 

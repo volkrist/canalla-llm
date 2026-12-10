@@ -775,6 +775,18 @@ class RunPodController:
                 raise RunPodError("price_changed", 409)
             self.resume_search(user.id, prefs)
             return self.get_compute_status(user)
+        # Fail closed: a paid Pod is never created unless the independent guard has proved, with its
+        # own provider credential and a live tick, that it can stop it. This is the check that the
+        # directive's A26 section requires; a missing URL is not "probably fine".
+        if lease_remote.required(self.settings):
+            guard_ok, guard_detail = lease_remote.ready(self.settings)
+            if not guard_ok:
+                with self.sessions() as db:
+                    self.event(db, "lease_guard_refused", None, user.id)
+                    control_row(db).error_code = "lease_guard_unavailable"
+                    control_row(db).search_state = "offline"
+                    db.commit()
+                raise RunPodError("lease_guard_unavailable", 503)
         session = self.new_session(user, request, candidates[0][0], prefs)
         session.max_hourly_price = min(prefs.max_hourly_price, approved.hourly_rate)
         with self.sessions() as db:
@@ -923,10 +935,18 @@ class RunPodController:
                     max_hourly=float(row.max_hourly_price or 0),
                     created_at=str(row.created_at or ""),
                 )
+                if lease_remote.compromised(self.settings, pod.id):
+                    # The guard has not confirmed this Pod for most of its TTL. Nothing would stop
+                    # it if this process died, so the safe direction is to stop it now. `ERROR` is
+                    # not proof either way: only the guard's confirmation counts.
+                    row.pending_stop = True
+                    row.stop_reason = "lease_guard_lost"
+                    row.error_code = "lease_guard_lost"
         elif pod.status in {"EXITED", "TERMINATED", "ERROR"}:
             lease.stop_heartbeat(pod.id, self.settings.runpod_heartbeat_port)
             if lease_remote.configured(self.settings):
-                lease_remote.release(self.settings, pod.id)
+                # Intent, not proof: the guard verifies the Pod before it closes its record.
+                lease_remote.release(self.settings, pod.id, session_id=str(row.id))
 
     def finish_stopped(self, db, row, reason):
         row.status, row.stopped_at, row.stop_reason = "stopped", self.clock(), reason
