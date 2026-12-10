@@ -1,0 +1,14 @@
+{
+ "at": "2026-12-10T07:16:00+00:00",
+ "command": "apps/backend/.venv/Scripts/python.exe -u -m pytest -q --tb=short",
+ "cwd": "apps/backend",
+ "head": "a330159",
+ "result": {
+  "passed": 1678,
+  "skipped": 4,
+  "failed": 0,
+  "warnings": 12,
+  "seconds": 830.39
+ },
+ "note": "Full backend suite after the obligation, compaction, dedupe, memory and lease fixes; the sidecar stamp test is green because the staged sidecar was rebuilt at b5e675a."
+}
