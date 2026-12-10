@@ -76,7 +76,20 @@ MAX_HOURLY_PRICE_USD = 2.19
 TERMINATE_BACKOFF_SECONDS = 10.0
 # After this many unconfirmed terminate attempts the lease is flagged as an active financial risk.
 RISK_AFTER_ATTEMPTS = 3
-STATE_DIR = Path(os.environ.get("CANALLA_LEASE_STATE", "/var/lib/canalla-lease"))
+def _state_dir() -> Path:
+    """``CANALLA_LEASE_STATE`` may name a directory or the JSON file itself.
+
+    Reading it as a directory unconditionally produced ``…/leases.json/leases.json``: the service
+    started, answered, and wrote its registry to a path nobody would look at.
+    """
+    raw = os.environ.get("CANALLA_LEASE_STATE", "").strip()
+    if not raw:
+        return Path("/var/lib/canalla-lease")
+    path = Path(raw)
+    return path.parent if path.suffix == ".json" else path
+
+
+STATE_DIR = _state_dir()
 
 # --------------------------------------------------------------------------- typed provider state
 
