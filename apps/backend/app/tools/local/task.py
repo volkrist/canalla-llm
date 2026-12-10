@@ -1150,6 +1150,31 @@ class LocalTaskController:
             current.finished_at = now()
             append_event(db, row.id, "STEP_COMPLETED", {"step": current.title})
 
+    def pending_promises(self, context) -> list[str]:
+        """Obligations the task promised and has not produced yet.
+
+        Read by the planner loop when the model stops calling tools: the work continues with a
+        reminder that names the missing files, instead of failing a task that is one write away.
+        Empty when the task has no promise, no root, or does not use the computer.
+        """
+        task_id = getattr(context, "task_id", None)
+        if not task_id:
+            return []
+        from app.database import SessionLocal
+
+        from .obligations import unmet as unmet_obligations
+
+        with SessionLocal() as db:
+            row = db.get(LocalTask, task_id)
+            if not row or row.status in machine.TERMINAL:
+                return []
+            facts = row.facts or {}
+            obligations = facts.get("obligations") or []
+            root = str((facts.get("scope") or {}).get("primary_root") or "")
+            if not obligations or not root:
+                return []
+            return unmet_obligations(obligations, root)
+
     def next_forced_action(self, context):
         task_id = getattr(context, "task_id", None)
         if not task_id or not getattr(context, "autonomous", False):

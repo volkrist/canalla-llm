@@ -254,6 +254,26 @@ def unresolved(obligations: list[dict]) -> int:
     return sum(1 for item in obligations or [] if item.get("met") is not True)
 
 
+def reminder(items: list[str], *, russian: bool = True) -> str:
+    """What the model is told when it stops with an obligation still open.
+
+    This names the *work*, never the answer: a reminder that supplied the expected content would
+    turn a check into a hint. The loop may send it a bounded number of times and then let the
+    honest FAILED verdict stand.
+    """
+    listing = ", ".join(items[:8])
+    if russian:
+        return (
+            f"Система: обязательства задачи ещё не выполнены: {listing}. "
+            "Продолжайте работу инструментами и проверьте результат. Не сообщайте о завершении, "
+            "пока этого нет."
+        )
+    return (
+        f"System: the task's obligations are not met yet: {listing}. "
+        "Continue with tools and verify the result; do not report completion until they exist."
+    )
+
+
 @dataclass
 class ObligationSet:
     """The task's promise as a value that can be carried through compaction."""

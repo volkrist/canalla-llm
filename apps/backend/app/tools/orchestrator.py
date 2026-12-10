@@ -691,6 +691,32 @@ class ToolOrchestrator:
                     break
                 calls = decision.get("tool_calls", [])
                 if not calls:
+                    # The model stopped with the promise unfinished. A task was marked COMPLETED
+                    # after three tool calls and a summary of TASK.md, and the new review would
+                    # only have turned that into a bare FAILED. The missing work is named and the
+                    # planner continues — bounded, so an impossible obligation still ends honestly.
+                    pending = LocalTaskController().pending_promises(context)
+                    reminders = int(getattr(context, "promise_reminders", 0) or 0)
+                    if pending and reminders < 3:
+                        from .local.journal import append_event as append_promise_event
+                        from .local.obligations import reminder as promise_reminder
+
+                        context.promise_reminders = reminders + 1
+                        russian = bool(re.search(r"[\u0410-\u042f\u0430-\u044f\u0401\u0451]", prompt))
+                        planning.append(
+                            {"role": "user", "content": promise_reminder(pending, russian=russian)}
+                        )
+                        with SessionLocal() as promise_db:
+                            append_promise_event(
+                                promise_db,
+                                context.task_id,
+                                "PROMISE_PENDING",
+                                {"missing": pending[:8], "reminder": reminders + 1},
+                                getattr(context, "secrets", ()),
+                            )
+                            promise_db.commit()
+                        notes.append("Unfinished obligations: " + ", ".join(pending[:6]))
+                        continue
                     empty_rounds += 1
                     forced = LocalTaskController().next_forced_action(context)
                     if forced and empty_rounds <= 4:

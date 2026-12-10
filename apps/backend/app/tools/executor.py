@@ -268,6 +268,9 @@ class ExecutionContext:
     model_provenance: dict = field(default_factory=dict)
     current_tool_call_id: str = ""
     provenance_step: int = 0
+    # How many times this turn has been shown its unfinished obligations. Bounded so an impossible
+    # obligation ends as FAILED instead of a loop that spends money on the same reminder.
+    promise_reminders: int = 0
 
     async def progress(self, **values):
         # Providers pass only documented, allowlisted metadata, never raw responses.
