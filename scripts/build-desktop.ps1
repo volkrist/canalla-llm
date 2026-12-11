@@ -34,18 +34,26 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 # `-TestBuild` skips this whole block: no key is read and no signature is produced.
 $bundlerSigns = $false
 if (-not $TestBuild) {
+  # A release build never guesses a key. The production-looking path is the only default, and the
+  # password is read from the Credential Manager by production-signing.ps1 (never from an env var
+  # that a caller might have forgotten). The previous version silently fell back to the test key;
+  # that produced a valid .sig from the wrong identity and a release gate failure.
   if (-not $env:TAURI_SIGNING_PRIVATE_KEY -and -not $env:TAURI_SIGNING_PRIVATE_KEY_PATH) {
-    $candidate = Join-Path $env:USERPROFILE '.canalla-updater\canalla-updater-test.key'
-    if (Test-Path $candidate) { $env:TAURI_SIGNING_PRIVATE_KEY_PATH = $candidate }
+    $production = Join-Path $env:USERPROFILE '.canalla-updater\production\canalla-updater-production.key'
+    if (Test-Path $production) { $env:TAURI_SIGNING_PRIVATE_KEY_PATH = $production }
   }
   if (-not $env:TAURI_SIGNING_PRIVATE_KEY -and -not $env:TAURI_SIGNING_PRIVATE_KEY_PATH) {
-    throw 'UPDATER_SIGNING_KEY_MISSING: set TAURI_SIGNING_PRIVATE_KEY_PATH before a release build'
+    throw 'UPDATER_SIGNING_KEY_MISSING: production key not found and no key was supplied; refusing to build a release artifact'
   }
   if ($env:TAURI_SIGNING_PRIVATE_KEY_PATH) {
     $resolved = Resolve-Path $env:TAURI_SIGNING_PRIVATE_KEY_PATH -ErrorAction SilentlyContinue
-    if ($resolved) { $env:TAURI_SIGNING_PRIVATE_KEY_PATH = $resolved.Path }
+    if (-not $resolved) { throw ('UPDATER_SIGNING_KEY_MISSING: ' + $env:TAURI_SIGNING_PRIVATE_KEY_PATH) }
+    $env:TAURI_SIGNING_PRIVATE_KEY_PATH = $resolved.Path
   }
-  $bundlerSigns = [bool]($env:TAURI_SIGNING_PRIVATE_KEY -and $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD)
+  # The password stays in the Credential Manager. The bundler is not allowed to sign, because it
+  # would either prompt (and hang) or read an empty password; the installer is signed explicitly
+  # through production-signing.ps1 after the bundle step.
+  $bundlerSigns = $false
 }
 $srcTauri = Join-Path $repo 'apps\desktop\src-tauri'
 Push-Location $srcTauri
@@ -81,15 +89,26 @@ try {
     $buildCode = $LASTEXITCODE
     $ErrorActionPreference = $previousPreference
     if ($buildCode -ne 0) { exit $buildCode }
-    if ($LASTEXITCODE -eq 0 -and -not $TestBuild) {
+    if (-not $TestBuild) {
       $built = Get-ChildItem (Join-Path $srcTauri 'target\release\bundle\nsis') -Filter '*setup.exe' -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
       if (-not $built) { throw 'INSTALLER_MISSING: the bundle step produced no setup.exe' }
-      # cmd preserves the empty password argument; PowerShell 5.1 drops it, and a missing -p would
-      # make the CLI prompt and hang the build.
-      cmd /c ('npx tauri signer sign -f "{0}" -p "" "{1}"' -f $env:TAURI_SIGNING_PRIVATE_KEY_PATH, $built.FullName)
-      if ($LASTEXITCODE -ne 0) { throw 'UPDATER_SIGNING_FAILED: the installer was not signed' }
-      Write-Host ('SIGNED ' + $built.FullName + '.sig')
+      # The production signing script owns the Credential Manager password. Calling it here keeps
+      # the secret out of this process, out of the environment and out of the command line.
+      $sign = Join-Path $PSScriptRoot 'production-signing.ps1'
+      if (-not $env:TAURI_SIGNING_PRIVATE_KEY_PATH) {
+        throw 'UPDATER_SIGNING_KEY_MISSING: TAURI_SIGNING_PRIVATE_KEY_PATH is empty'
+      }
+      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $sign -Action Sign -KeyPath $env:TAURI_SIGNING_PRIVATE_KEY_PATH -File $built.FullName
+      if ($LASTEXITCODE -ne 0) { throw 'UPDATER_SIGNING_FAILED: the installer was not signed with the production identity' }
+      $sig = "$($built.FullName).sig"
+      if (-not (Test-Path $sig)) { throw 'UPDATER_SIGNING_FAILED: no .sig next to the installer' }
+      Write-Host ('SIGNED ' + $built.FullName + ' -> ' + $sig)
+      # Fail closed: a test-key signature must never leave a release build as if it were releasable.
+      $gate = Join-Path $PSScriptRoot 'release-gate.py'
+      $python = Join-Path $repo 'apps\backend\.venv\Scripts\python.exe'
+      & $python $gate verify-artifact --installer $built.FullName
+      if ($LASTEXITCODE -ne 0) { throw 'ARTIFACT_GATE_FAILED: the signed installer did not verify against the production public key' }
     }
     if ($TestBuild) { Write-Host 'TEST BUILD: no updater signing key was read and no signature was produced' }
   }
