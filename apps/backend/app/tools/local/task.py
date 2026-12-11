@@ -1511,6 +1511,9 @@ class LocalTaskController:
         # claim work that never restarted — the second click of a double-pressed button, or a
         # stale window re-sending the request.
         if changed:
+            facts = dict(task.facts or {})
+            facts.pop("waiting_device_since", None)
+            task.facts = facts
             append_event(db, task.id, "RESUMED", {})
         task.updated_at = now()
         db.commit()
@@ -1618,6 +1621,11 @@ class LocalTaskController:
             return
         moved = self._observe_transition(db, row, machine.WAITING_DEVICE, reason="host_offline")
         row.last_error = "host_offline"
+        facts = dict(row.facts or {})
+        # The clock starts at the first observation, not at every retry: a stuck executor calls
+        # this repeatedly and must not be able to postpone the bounded paid wait forever.
+        facts.setdefault("waiting_device_since", now().isoformat())
+        row.facts = facts
         # The wait is recorded in every case, with the state the task actually kept. A paused task
         # stays paused; that is still a true "nothing can run until the host returns".
         append_event(db, row.id, "WAITING_DEVICE", {"from": row.status, "moved": moved})

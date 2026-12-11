@@ -1,7 +1,7 @@
 """Promote WAITING_WORKSPACE → READY → execute without a new user message."""
 
 import logging
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 from sqlalchemy import select
@@ -28,6 +28,10 @@ logger = logging.getLogger(__name__)
 # live turn can never be mistaken for a stall. The verdict is INTERRUPTED — recoverable, honest
 # and resumable — never a silent "working" that can last forever.
 STALL_SECONDS = 360
+# A task that has already started (or requested) paid compute may not sit in WAITING_DEVICE while
+# the Pod bills. The host had its chance at the start; after this bounded recovery window the task
+# is stopped, not revived, so a missing host cannot repeat the 47-minute paid wait.
+WAITING_DEVICE_COMPUTE_LIMIT_SECONDS = 60
 DRIVEN_PHASES = {
     machine.PLANNING,
     machine.INSPECTING,
@@ -287,6 +291,19 @@ async def finish_resumed_task(task_id: str, provider, history, context) -> str |
     return text
 
 
+def _paid_compute_active(db):
+    """The billable managed session, or None when nothing paid is running."""
+    from ...compute.models import ComputeControl, ComputeSession
+
+    control = db.get(ComputeControl, 1)
+    if control is None or not control.active_session_id:
+        return None
+    session = db.get(ComputeSession, control.active_session_id)
+    if session is None or not session.pod_id or session.stopped_at is not None:
+        return None
+    return session
+
+
 def revive_waiting_device(db) -> list[str]:
     """A host that is back means the wait is over; resume the same task, never a stopped one.
 
@@ -318,6 +335,34 @@ def revive_waiting_device(db) -> list[str]:
             if device is not None:
                 row.device_id = device.id
         if device is None:
+            facts = dict(row.facts or {})
+            since = facts.get("waiting_device_since")
+            session = _paid_compute_active(db)
+            if since and session is not None:
+                try:
+                    waited = (now() - datetime.fromisoformat(str(since))).total_seconds()
+                except (TypeError, ValueError):
+                    waited = 0.0
+                if waited >= WAITING_DEVICE_COMPUTE_LIMIT_SECONDS:
+                    facts.pop("waiting_device_since", None)
+                    facts["auto_continue"] = False
+                    row.facts = facts
+                    # Stop the Pod as well as the task: parking alone keeps billing, and the
+                    # controller tick honours `pending_stop` immediately.
+                    session.pending_stop = True
+                    session.stop_reason = "waiting_device_timeout"
+                    session.error_code = "waiting_device_timeout"
+                    append_event(
+                        db,
+                        row.id,
+                        "WAITING_DEVICE_EXPIRED",
+                        {
+                            "seconds": round(waited, 1),
+                            "reason": "paid_compute_without_host",
+                            "limit": WAITING_DEVICE_COMPUTE_LIMIT_SECONDS,
+                        },
+                    )
+                    LocalTaskController().stop(db, task=row)
             continue
         try:
             machine.transition(row, machine.RECOVERING)
@@ -328,6 +373,7 @@ def revive_waiting_device(db) -> list[str]:
         facts["auto_continue"] = True
         facts["task_continuation"] = True
         facts["resumed_by"] = "host_reconnected"
+        facts.pop("waiting_device_since", None)
         facts["resumed_device_id"] = device.id
         row.facts = facts
         row.last_error = None

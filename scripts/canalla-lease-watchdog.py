@@ -78,6 +78,10 @@ MAX_SESSION_BUDGET_USD = 1000.0
 # forgotten Pod is terminated while it is still worth stopping.
 INTENT_WINDOW_SECONDS = 120
 MAX_INTENT_WINDOW_SECONDS = 600
+# How long an expired allocation intent is reconciled by pod name before it may be abandoned.
+RECONCILE_GRACE_SECONDS = 900
+# An `alex-llm-` Pod must be at least this old before an unregistered one is treated as an orphan.
+ORPHAN_GRACE_SECONDS = 300
 # A terminate returns before billing stops; the worst-case spend always includes this grace.
 TERMINATE_GRACE_SECONDS = 90.0
 # A terminate is re-sent at most this often while the provider refuses to confirm it.
@@ -85,6 +89,10 @@ TERMINATE_BACKOFF_SECONDS = 10.0
 # After this many unconfirmed terminate attempts the lease is flagged as an active financial risk.
 RISK_AFTER_ATTEMPTS = 3
 POD_NAME = re.compile(r"^alex-llm-[a-zA-Z0-9-]{8,48}$")
+# A create whose answer was lost can still be materialising at the provider after the intent's
+# short window. The intent therefore does not become "abandoned" on the first empty listing; it
+# enters a reconciliation grace period, is looked up by name on every tick, and only closes after
+# the grace period AND at least two successful empty listings. A single empty answer is not proof.
 INTENT_ID = re.compile(r"^[a-zA-Z0-9-]{8,64}$")
 def _state_dir() -> Path:
     """``CANALLA_LEASE_STATE`` may name a directory or the JSON file itself.
@@ -286,12 +294,16 @@ class Intent:
     created_at: str = ""
     registered_at: float = field(default_factory=time.time)
     expires_at: float = field(default_factory=lambda: time.time() + INTENT_WINDOW_SECONDS)
-    # pending | claimed | abandoned
+    # pending | reconciling | claimed | abandoned
     status: str = "pending"
     pod_id: str = ""
     detail: str = ""
     attempts: int = 0
     last_attempt_at: float = 0.0
+    # Set when the window expires without a match. The intent is kept alive until this instant
+    # even if the provider currently lists nothing, so a late Pod is still adopted and stopped.
+    reconcile_until: float = 0.0
+    empty_listings: int = 0
 
     @property
     def registered_iso(self) -> str:
@@ -633,6 +645,8 @@ class TickResult:
     errors: list[str] = field(default_factory=list)
     intents_abandoned: list[str] = field(default_factory=list)
     intents_unverified: list[str] = field(default_factory=list)
+    intents_reconciling: list[str] = field(default_factory=list)
+    orphans_stopped: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -652,6 +666,7 @@ class Controller:
     def tick(self) -> TickResult:
         result = TickResult()
         self._reconcile_intents(result)
+        self._reconcile_orphans(result)
         for lease in self.registry.all():
             if lease.status not in {"live", "releasing"}:
                 continue
@@ -707,15 +722,20 @@ class Controller:
 
         A pending intent that outlives its window is a create whose client never registered the
         resource: it crashed, the answer was lost, or the registration request never arrived. The
-        guard looks the Pod up **by the name the intent declared** and stops it; if no such Pod
-        exists, the intent is closed and nothing was created. A provider it cannot read is not
-        evidence of either outcome, so the intent stays pending and the risk is recorded.
+        guard looks the Pod up **by the name the intent declared** and stops it.
+
+        A missing Pod on the first expired tick is NOT proof that nothing was created: provider
+        creates are not instantaneous and a lost response can be followed by a Pod a little later.
+        The intent therefore moves to ``reconciling`` for a grace period and is re-checked on every
+        tick. It is marked ``abandoned`` only after the grace period and at least two successful
+        empty listings; an unreadable provider never closes it.
         """
         now = self.clock()
         due = [
             intent
             for intent in self.registry.intents()
-            if intent.status == "pending" and intent.expires_at <= now
+            if (intent.status == "pending" and intent.expires_at <= now)
+            or intent.status == "reconciling"
         ]
         if not due:
             return
@@ -749,16 +769,56 @@ class Controller:
                 None,
             )
             if match is None:
-                self.registry.close_intent(intent.intent_id, "abandoned", "no Pod with the intent's name")
-                result.intents_abandoned.append(intent.intent_id)
-                self.audit(
-                    {
-                        "event": "intent_abandoned",
-                        "intent_id": intent.intent_id,
-                        "pod_name": intent.pod_name,
-                        "session_id": intent.session_id,
-                    }
-                )
+                intent.attempts += 1
+                intent.last_attempt_at = now
+                intent.empty_listings += 1
+                if intent.status == "pending":
+                    intent.status = "reconciling"
+                    intent.reconcile_until = now + RECONCILE_GRACE_SECONDS
+                    intent.detail = "window expired; reconciling by pod name before closing"
+                    result.intents_reconciling.append(intent.intent_id)
+                    self.audit(
+                        {
+                            "event": "intent_reconciling",
+                            "intent_id": intent.intent_id,
+                            "pod_name": intent.pod_name,
+                            "session_id": intent.session_id,
+                            "grace_until": intent.reconcile_until,
+                        }
+                    )
+                    continue
+                # Two independent, successful listings after the grace period are required. The
+                # first expired tick already counted one, so a provider that never returns the Pod
+                # still closes the intent eventually instead of keeping it forever.
+                if now >= intent.reconcile_until and intent.empty_listings >= 2:
+                    self.registry.close_intent(
+                        intent.intent_id,
+                        "abandoned",
+                        "no Pod with the intent's name after the reconciliation grace period",
+                    )
+                    result.intents_abandoned.append(intent.intent_id)
+                    self.audit(
+                        {
+                            "event": "intent_abandoned",
+                            "intent_id": intent.intent_id,
+                            "pod_name": intent.pod_name,
+                            "session_id": intent.session_id,
+                            "empty_listings": intent.empty_listings,
+                        }
+                    )
+                else:
+                    result.intents_unverified.append(intent.intent_id)
+                    self.audit(
+                        {
+                            "event": "intent_still_unverified",
+                            "intent_id": intent.intent_id,
+                            "pod_name": intent.pod_name,
+                            "session_id": intent.session_id,
+                            "attempt": intent.attempts,
+                            "empty_listings": intent.empty_listings,
+                            "grace_until": intent.reconcile_until,
+                        }
+                    )
                 continue
             pod_id = str(match.get("id") or "")
             # The intent proves the allocation; the lease is created expired so the normal stop path
@@ -793,7 +853,62 @@ class Controller:
         self.last_tick_at = self.clock()
         self.last_tick_ok = not result.errors
         self.registry.save()
-        return result
+
+    def _reconcile_orphans(self, result: TickResult) -> None:
+        """Stop an `alex-llm-` Pod that no live lease or intent accounts for.
+
+        The name prefix is the ownership marker the product itself uses (``created_by_alex``). An
+        orphan can appear when a create raced a client crash and the intent was already closed, or
+        when a previous guard lost its registry. Only non-terminal, older-than-grace Pods are
+        touched, so a create that is still being announced is never terminated twice.
+        """
+        now = self.clock()
+        listing = list_pods(self.api_key) if self.api_key else PodList(False, kind=AUTH_ERROR, detail="no key")
+        if not listing.ok:
+            result.errors.append(f"orphan_list:{listing.kind}")
+            return
+        known = {row.pod_id for row in self.registry.all()}
+        known.update(intent.pod_id for intent in self.registry.intents() if intent.pod_id)
+        for pod in listing.pods:
+            name = str(pod.get("name") or "")
+            pod_id = str(pod.get("id") or "")
+            status = str(pod.get("status") or "").upper()
+            if not pod_id or not name or not POD_NAME.match(name):
+                continue
+            if status in NON_BILLING_STATUSES or pod_id in known:
+                continue
+            created = provider_created_at(pod)
+            if not created:
+                continue
+            try:
+                age = now - datetime.fromisoformat(created.replace("Z", "+00:00")).timestamp()
+            except (ValueError, TypeError):
+                continue
+            if age < ORPHAN_GRACE_SECONDS:
+                continue
+            self.audit(
+                {
+                    "event": "orphan_detected",
+                    "pod_id": pod_id,
+                    "pod_name": name,
+                    "status": status,
+                    "age_seconds": round(age, 1),
+                }
+            )
+            attempt = terminate_pod(self.api_key, pod_id)
+            if attempt.kind in {"ACCEPTED", "ABSENT"}:
+                result.orphans_stopped.append(pod_id)
+                self.audit({"event": "orphan_terminate", "pod_id": pod_id, "pod_name": name})
+            else:
+                result.inconclusive.append(pod_id)
+                self.audit(
+                    {
+                        "event": "orphan_terminate_refused",
+                        "pod_id": pod_id,
+                        "pod_name": name,
+                        "state": attempt.kind,
+                    }
+                )
 
     def _mark_inconclusive(self, lease: Lease, state: PodState, result: TickResult) -> None:
         lease.terminate_attempts += 1
@@ -1329,6 +1444,12 @@ def self_test() -> int:
                 expires_at=901.0,
             )
             registry.add_intent(intent)
+            result = controller.tick()
+            # A single empty listing is not proof that nothing was created: the intent enters the
+            # reconciliation grace period instead of being closed immediately.
+            assert result.intents_reconciling == [intent.intent_id], result
+            assert registry.intent(intent.intent_id).status == "reconciling"
+            intent.reconcile_until = 0.0
             result = controller.tick()
             assert result.intents_abandoned == [intent.intent_id], result
             assert registry.intent(intent.intent_id).status == "abandoned"
