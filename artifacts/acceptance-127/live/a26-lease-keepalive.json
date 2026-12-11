@@ -183,6 +183,11 @@
    "at": "2026-12-11T12:49:32+00:00",
    "status": 200,
    "body": "{\"pod_id\": \"eu0f0ge00i8arn\", \"ttl_seconds\": 300, \"max_hourly\": 2.19, \"renewed_at\": \"2026-12-11T12:49:32+00:00\"}"
+  },
+  {
+   "at": "2026-12-11T12:50:33+00:00",
+   "status": 409,
+   "body": "{\"error\": \"lease_closed\", \"pod_id\": \"eu0f0ge00i8arn\"}"
   }
  ]
 }

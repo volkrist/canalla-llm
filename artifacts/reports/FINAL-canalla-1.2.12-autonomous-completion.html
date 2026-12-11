@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM 1.2.12 — FINAL AUTONOMOUS PRODUCT COMPLETION AND VERIFIED RELEASE</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM 1.2.12 — FINAL AUTONOMOUS PRODUCT COMPLETION AND VERIFIED RELEASE</h1>
+<h2>1. Итоговый вердикт</h2>
+<p>Продукт <strong>не является полностью готовым к публикации</strong>. Достигнутая стадия — <strong>ENGINEERING_READY</strong>. Матрица: <strong>20 PASS / 12 PARTIAL / 1 BLOCKED</strong>; <code>FULL_ACCEPTANCE_VERIFIED</code> не достигнут.</p>
+<p>Главный продуктовый результат этой сессии: устранены архитектурные причины, из-за которых проверка объявляла успешной незавершённую работу. Реальный платный прогон 11 Dec 2026 показал, что <code>verify_result</code> возвращал 10/10 при <code>index.md</code> 12/20 и отсутствующих <code>totals.json</code>/<code>REPORT.md</code>. Исправлены три независимые причины: проверка обязательств, ложное изменение <code>tests/</code> из-за <code>__pycache__</code>, и перенос правила «одна строка на файл» на <code>REPORT.md</code>. Все три закрыты тестами.</p>
+<p>Production updater signing восстановлен: installer подписан ключом <code>9B328EFF111D1FB2</code>, <code>release-gate.py verify-artifact</code> — <strong>8/8 PASS</strong>. Кандидат собран, но не установлен и не опубликован: PRE_ROLLOUT_READY не достигнут.</p>
+<h2>2. Начальное и финальное состояние</h2>
+<table><thead><tr>
+<th>Параметр</th>
+<th>Начало</th>
+<th>Финал</th>
+</tr></thead><tbody>
+<tr><td>HEAD</td><td><code>b581eb1</code></td><td><code>8f495c0</code> + коммит отчёта</td></tr>
+<tr><td>Установленная сборка</td><td>1.2.12, digest <code>8ee102b4</code></td><td>та же, не заменялась</td></tr>
+<tr><td>Кандидат</td><td>1.2.12, installer <code>70db041e</code>, тестовая подпись</td><td>1.2.12, installer <code>f6d03219</code>, production-подпись</td></tr>
+<tr><td>Artifact gate</td><td>6 PASS / 2 FAIL</td><td><strong>8/8 PASS</strong></td></tr>
+<tr><td>Матрица</td><td>23 PASS / 8 PARTIAL / 2 BLOCKED</td><td><strong>20 PASS / 12 PARTIAL / 1 BLOCKED</strong></td></tr>
+<tr><td>Баланс RunPod</td><td><code>$1.8869887174</code></td><td><code>$0.6378973897</code></td></tr>
+<tr><td>Pod</td><td>0</td><td>0</td></tr>
+<tr><td>Тома</td><td>2</td><td>2 (<code>uwgeaie5b0</code>, <code>y92bt25ru8</code>)</td></tr>
+</tbody></table>
+<p>Матрица стала строже, а не зеленее: A26, A28, A30, A31 переведены в PARTIAL, потому что их прежние доказательства не покрывали заявленное требование.</p>
+<h2>3. Архитектурные исправления</h2>
+<h3>3.1. Проверка результата больше не зелёная при незакрытых обязательствах</h3>
+<p><code>apps/backend/app/tools/agent_tools.py</code>: <code>verify_result</code> теперь читает <code>facts["obligations"]</code> той же задачи и вызывает <code>unmet()</code>. Любой незакрытый пункт делает проверку <code>ok=false</code> и возвращает <code>obligations_missing</code> с конкретным списком. Модель больше не получает 10/10 за проверку пяти удобных ей файлов, пока <code>totals.json</code> и <code>REPORT.md</code> не существуют.</p>
+<h3>3.2. CSV считается настоящим парсером</h3>
+<p><code>apps/backend/app/tools/local/obligations.py</code>: вместо подсчёта непустых физических строк — <code>csv.reader</code> с <code>utf-8-sig</code> и <code>newline=""</code>. Кавычки, перевод строки внутри поля, BOM и CRLF больше не искажают количество записей. Некорректный файл даёт <code>None</code> и явную ошибку.</p>
+<h3>3.3. Рабочий набор и правила спецификации</h3>
+<ul>
+<li><code>digest_path</code> игнорирует <code>__pycache__</code>, <code>.pytest_cache</code>, <code>*.pyc</code>: собственный тестовый прогон задачи больше не выглядит изменением защищённого <code>tests/</code>.</li>
+<li>Правило «одна строка на файл в <code>inbox/</code>» привязано к строке, где назван конкретный артефакт. <code>REPORT.md</code> больше не требует 20 строк.</li>
+<li>Правило покрытия <code>legacy_rows</code> использует отдельное окно, потому что оно стоит на строку выше JSON-формы.</li>
+</ul>
+<h3>3.4. Финансовая защита</h3>
+<ul>
+<li>Просроченный allocation intent переходит в <code>reconciling</code> на 900 секунд и закрывается только после двух успешных пустых ответов провайдера. Один пустой ответ не считается доказательством.</li>
+<li>Старый <code>alex-llm-</code> Pod без lease/intent старше 300 секунд останавливается как orphan.</li>
+<li><code>WAITING_DEVICE</code> при активном оплачиваемом Pod ограничен 60 секундами: задача останавливается, сессия получает <code>pending_stop</code> и <code>waiting_device_timeout</code>.</li>
+<li>Исправленный контроллер развёрнут на Gateway: sha256 <code>cd40e1f2…</code> совпадает с репозиторием, self-test PASS, <code>/lease/ready</code> — 200.</li>
+</ul>
+<h3>3.5. Production signing</h3>
+<p><code>scripts/build-desktop.ps1</code> больше не откатывается на тестовый ключ. Релизная сборка:</p>
+<ul>
+<li>по умолчанию берёт только production-ключ;</li>
+<li>подписывает installer через <code>production-signing.ps1</code> (пароль из Credential Manager <code>CanallaLLM/UpdaterSigning/Production</code>, никогда не печатается);</li>
+<li>падает при отсутствии ключа или подписи;</li>
+<li>запускает artifact gate до завершения сборки.</li>
+</ul>
+<p>Корневая причина: скрипт вообще не читал пароль из Credential Manager и молча использовал <code>canalla-updater-test.key</code>.</p>
+<h2>4. Исправленные продуктовые дефекты</h2>
+<ol>
+<li><code>verify_result</code> подтверждал только собственные проверки модели — теперь и обязательства.</li>
+<li>Физический подсчёт строк CSV — заменён CSV-парсером.</li>
+<li><code>__pycache__</code> менял digest защищённого каталога <code>tests/</code>.</li>
+<li>Правило <code>index.md</code> применялось к <code>REPORT.md</code>.</li>
+<li><code>WAITING_DEVICE</code> мог ждать хост десятки минут при работающем Pod.</li>
+<li>Поздний Pod после <code>abandoned</code> intent оставался без надзора.</li>
+<li>Сборка молча подписывалась тестовым ключом.</li>
+<li>Задача внутри родительского git-checkout требовала <code>git_diff</code> для не-git поручения (обнаружено, воспроизведено; решение — изолированный workspace вне репозитория).</li>
+<li><code>agent_state</code> не видел installer в манифесте 1.2.12 (схема <code>artifact</code> вместо <code>installer</code>).</li>
+</ol>
+<h2>5. Тесты</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend suite</td><td><strong>1745 passed, 4 skipped, 0 failed</strong> (917.33 s)</td></tr>
+<tr><td>Gateway suite</td><td><strong>262 passed</strong></td></tr>
+<tr><td>Ruff</td><td>All checks passed</td></tr>
+<tr><td>Новые тесты обязательств/CSV/digest/scope</td><td>24 passed</td></tr>
+<tr><td>Lease controller + reconciliation</td><td>55 passed</td></tr>
+<tr><td><code>test_sidecar_stamp</code></td><td>passed в составе suite</td></tr>
+</tbody></table>
+<p>Честно: первый полный прогон дал 1 FAIL в <code>test_live_web_smoke</code> (arXiv, внешняя сеть); тест прошёл сразу при отдельном запуске, затем полный suite прошёл чисто. Оба лога сохранены.</p>
+<h2>6. LIVE-окно 11 Dec 2026</h2>
+<p>Один Pod <code>eu0f0ge00i8arn</code>, A100-SXM4-80GB, <strong>$2.19/ч</strong>, US-MO-1, volume <code>y92bt25ru8</code>. Pod создан 12:13:47, модель готова ~12:17, остановлен 12:49:43. Аренда <code>terminated</code>, провайдер подтвердил отсутствие, 0 Pod.</p>
+<table><thead><tr>
+<th>Задача</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><code>9e29c27a…</code></td><td>контролируемый restart backend (listener 20912 → 26212), 41 вызов; workspace внутри git-checkout, финализация потребовала <code>git_diff</code>, FAILED</td></tr>
+<tr><td><code>5a01ad18…</code></td><td>restart 29460 → 28244, 48 вызовов; <code>index.md</code> 20/20 и <code>totals.json</code> полностью верны; обнаружены три дефекта проверки; REPORT.md не создан</td></tr>
+<tr><td><code>59b064c3…</code></td><td>restart 20284 → 23068, 25 вызовов после restart; остановлена из-за отсутствия прогресса</td></tr>
+</tbody></table>
+<p><strong>A25 остаётся PARTIAL</strong>: restart/resume и новые модельные ответы реальны, но ни один прогон не создал все требуемые артефакты. <strong>A17 PARTIAL</strong>: 26 файлов обработаны в прогоне, source которого предшествует последним исправлениям. <strong>A15/A16 PARTIAL</strong>: 48 необходимых вызовов — максимум одной задачи; 36 минут Pod включают startup, диагностику и ремонт harness.</p>
+<h2>7. Финансовый отчёт</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Баланс до</td><td><code>$1.8869887174</code></td></tr>
+<tr><td>Баланс после</td><td><code>$0.6378973897</code></td></tr>
+<tr><td>Фактическая дельта</td><td><strong><code>$1.2490913277</code></strong></td></tr>
+<tr><td>GPU расчёт (<code>2.19 × 35.93 мин</code>)</td><td><code>$1.3116</code></td></tr>
+<tr><td>Хранение (2 тома, ~0.0125 $/ч)</td><td><code>$0.0270</code></td></tr>
+<tr><td>Несведённая разница</td><td>~<code>$0.09</code> (округление провайдера и задержка ledger)</td></tr>
+<tr><td>Pod</td><td>1, <code>eu0f0ge00i8arn</code></td></tr>
+<tr><td>Полезная работа</td><td>3 задачи, 114 tool calls суммарно</td></tr>
+<tr><td>Простой/диагностика</td><td>~14 минут (startup, три перезапуска backend, две паузы на исправления)</td></tr>
+<tr><td>Финал</td><td>0 Pod, аренда terminated, оба тома целы</td></tr>
+</tbody></table>
+<p>Платный запуск не повторялся после остановки: при остатке <code>$0.64</code> новый Pod не создавался.</p>
+<h2>8. Production signing, installer и updater</h2>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.12_x64-setup.exe</code></td><td>95 619 707</td><td><code>f6d0321926b2184e17528fa3621f15ebf8f1cf732a5390998ff0cf7baf8109a4</code></td></tr>
+<tr><td><code>…setup.exe.sig</code></td><td>—</td><td><code>1ea19d7ef3ce043f85562ed83de28a551baf97a5fffbb27d778a4b86ca5f2502</code></td></tr>
+<tr><td><code>alex-llm.exe</code></td><td>6 075 392</td><td><code>28d3c994dbf70afb79115210d1d3cfd9ab7057eef4ef3916fd0ec6ccef18533f</code></td></tr>
+<tr><td><code>alex-backend.exe</code></td><td>24 272 368</td><td><code>5762685a4945bd15175264d9daadf2a882105473d3747b8ad68b14d5fab3d8fc</code></td></tr>
+<tr><td>source digest</td><td>177 файлов</td><td><code>e9c07a68d2a78f0d6ed4a25bb73761e67fcfcbccecf025545b1d33b646db4037</code></td></tr>
+</tbody></table>
+<ul>
+<li>Production key: <code>9B328EFF111D1FB2</code>; <code>TestRecovery</code> подписал пробный файл успешно.</li>
+<li><code>release-gate.py verify-artifact</code>: <strong>8/8 PASS</strong>.</li>
+<li>Staging manifest: 13/13 проверок Gateway, 1.2.11 → 200, 1.2.12 → 204, 1.2.13 → 204.</li>
+<li><strong>Не опубликовано</strong>: feed не изменялся, реальный клиент 1.2.11 не провёл download → signature → install. A31 остаётся PARTIAL.</li>
+</ul>
+<h2>9. Installer lifecycle и сохранность данных</h2>
+<ul>
+<li>A28 остаётся PARTIAL: реальные payload 1.2.11/1.2.12, backup, restore и повторный upgrade пройдены, но Windows installers не исполнялись. Это честно отражено в матрице.</li>
+<li>A27 PASS: содержимое таблиц, <code>integrity_check=ok</code>, <code>foreign_key_check=0</code>; количество строк не подменяет сравнение содержимого.</li>
+<li>A30 PARTIAL: установленная сборка <code>8ee102b4</code> проверена, но новый кандидат <code>8f495c0</code> не установлен.</li>
+<li>Кандидат поверх пользовательских данных не устанавливался, потому что PRE_ROLLOUT_READY не достигнут.</li>
+</ul>
+<h2>10. Полная матрица A01–A33</h2>
+<table><thead><tr>
+<th>ID</th>
+<th>Статус</th>
+<th>Тип</th>
+<th>Причина/доказательство</th>
+</tr></thead><tbody>
+<tr><td>A01</td><td>PASS</td><td>UNIT</td><td>строгая матрица и state</td></tr>
+<tr><td>A02</td><td>PASS</td><td>MODEL_DRIVEN</td><td>автономный ремонт</td></tr>
+<tr><td>A03</td><td>PARTIAL</td><td>MODEL_DRIVEN</td><td>evidence на <code>f216d89</code>, не на текущем source</td></tr>
+<tr><td>A04</td><td>PASS</td><td>REAL_NETWORK</td><td>web search</td></tr>
+<tr><td>A05</td><td>PASS</td><td>REAL_NETWORK</td><td>Tor-маршрутизация</td></tr>
+<tr><td>A06</td><td>PARTIAL</td><td>REAL_NETWORK</td><td>модельный Tor-поиск не завершён</td></tr>
+<tr><td>A07</td><td>PASS</td><td>REAL_NETWORK</td><td>Tor Browser</td></tr>
+<tr><td>A08</td><td>BLOCKED</td><td>MODEL_DRIVEN</td><td>Browser CU не выполнен на этом source</td></tr>
+<tr><td>A09</td><td>PASS</td><td>MODEL_DRIVEN</td><td>Windows GUI</td></tr>
+<tr><td>A10</td><td>PASS</td><td>MODEL_DRIVEN</td><td>autonomous repair</td></tr>
+<tr><td>A11</td><td>PASS</td><td>MODEL_DRIVEN</td><td>security audit</td></tr>
+<tr><td>A12</td><td>PARTIAL</td><td>OPERATOR</td><td>полный модельный аудит 12testers.store не выполнен</td></tr>
+<tr><td>A13</td><td>PASS</td><td>MODEL_DRIVEN</td><td>память и проектная изоляция</td></tr>
+<tr><td>A14</td><td>PASS</td><td>MODEL_DRIVEN</td><td>compaction</td></tr>
+<tr><td>A15</td><td>PARTIAL</td><td>SCRIPTED</td><td>нет 30 минут чистой полезной работы</td></tr>
+<tr><td>A16</td><td>PARTIAL</td><td>SCRIPTED</td><td>максимум 48 необходимых вызовов</td></tr>
+<tr><td>A17</td><td>PARTIAL</td><td>MODEL_DRIVEN</td><td>26 файлов, но source предшествует фиксам</td></tr>
+<tr><td>A18</td><td>PASS</td><td>UNIT</td><td>отсутствие произвольных лимитов</td></tr>
+<tr><td>A19</td><td>PASS</td><td>NATIVE_HOST</td><td>постоянные разрешения</td></tr>
+<tr><td>A20</td><td>PASS</td><td>NATIVE_HOST</td><td>файловый доступ</td></tr>
+<tr><td>A21</td><td>PASS</td><td>MODEL_DRIVEN</td><td>QR <code>CANALLA-A21-7D42</code></td></tr>
+<tr><td>A22</td><td>PASS</td><td>NATIVE_HOST</td><td>скрепка</td></tr>
+<tr><td>A23</td><td>PARTIAL</td><td>MODEL_DRIVEN</td><td>evidence на другом source</td></tr>
+<tr><td>A24</td><td>PASS</td><td>MODEL_DRIVEN</td><td>Pause/Stop/Resume</td></tr>
+<tr><td>A25</td><td>PARTIAL</td><td>MODEL_DRIVEN</td><td>restart/resume есть, корректный финал — нет</td></tr>
+<tr><td>A26</td><td>PARTIAL</td><td>REAL_NETWORK</td><td>intent/ownership live; 60-секундный guard — только free-тесты</td></tr>
+<tr><td>A27</td><td>PASS</td><td>UNIT</td><td>данные по содержанию</td></tr>
+<tr><td>A28</td><td>PARTIAL</td><td>NATIVE_HOST</td><td>binary rollback, не installer lifecycle</td></tr>
+<tr><td>A29</td><td>PASS</td><td>NATIVE_HOST</td><td>UI и &gt;1000 событий</td></tr>
+<tr><td>A30</td><td>PARTIAL</td><td>PRODUCTION</td><td>кандидат не установлен</td></tr>
+<tr><td>A31</td><td>PARTIAL</td><td>PUBLICATION</td><td>подпись и manifest PASS, публикация не выполнена</td></tr>
+<tr><td>A32</td><td>PASS</td><td>REAL_NETWORK</td><td>cleanup</td></tr>
+<tr><td>A33</td><td>PASS</td><td>ATTESTATION</td><td>VM INTERACTIONS = 0</td></tr>
+</tbody></table>
+<h2>11. Git</h2>
+<p>Коммиты сессии:</p>
+<pre><code>8f495c0 Stop verification from passing what the task did not do
+f7ad030 Sign release builds with the production identity
+3158add Count CSV rows with a real parser
+9880c7c Keep paying only while work can actually continue
+e36b658 Record the recovered signing identity and the honest gate</code></pre>
+<p>Remote: <code>feature/canalla-1.2.7-overnight</code>; force-push, reset и удаление пользовательских данных не выполнялись.</p>
+<h2>12. Что осталось и почему</h2>
+<table><thead><tr>
+<th>Пункт</th>
+<th>Причина</th>
+</tr></thead><tbody>
+<tr><td>A08 Browser CU</td><td>платное окно исчерпано; браузерный runtime есть, сценарий не исполнен</td></tr>
+<tr><td>A12 аудит 12testers.store</td><td>требуется отдельный длительный модельный прогон</td></tr>
+<tr><td>A15/A16/A17/A25</td><td>нужен один длинный корректный прогон; бюджет <code>$0.64</code>, новый Pod не создавался</td></tr>
+<tr><td>A28</td><td>требуется реальный installer lifecycle в изолированной области</td></tr>
+<tr><td>A30</td><td>PRE_ROLLOUT_READY не достигнут</td></tr>
+<tr><td>A31</td><td>feed не развёрнут и реальный updater-клиент не проверен</td></tr>
+</tbody></table>
+<h2>13. Воспроизведение</h2>
+<pre><code>cd apps/backend
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m ruff check app tests
+
+cd ..\..
+python scripts\canalla-lease-watchdog.py --self-test
+python artifacts\acceptance-127\live\capacity_probe.py --rounds 1 --interval 1
+python scripts\release-gate.py verify-artifact --installer &quot;apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.12_x64-setup.exe&quot;
+python scripts\updates-manifest.py check --manifest artifacts\acceptance-127\live\updates-manifest-1.2.12-staging.json --previous 1.2.11 --next-version 1.2.13
+python scripts\sync-state.py
+python scripts\acceptance-matrix.py
+python scripts\agent_state.py --write --validate</code></pre>
+<h2>14. Индекс доказательств</h2>
+<ul>
+<li><code>artifacts/acceptance-127/live/live-window-1.2.12f.json</code> — окно, деньги, задачи, дефекты.</li>
+<li><code>artifacts/acceptance-127/live/long-project-1.2.12-resume*.json</code> — реальные журналы.</li>
+<li><code>artifacts/acceptance-127/live/long-project-1.2.12-partial-verdict.json</code> — независимый verifier.</li>
+<li><code>artifacts/acceptance-127/live/a26-deployment.json</code> — развёрнутый guard <code>cd40e1f2…</code>.</li>
+<li><code>artifacts/build-1.2.12-production-final.log</code> — сборка и artifact gate.</li>
+<li><code>artifacts/full-suite-1.2.12-final3.log</code> — 1745 passed.</li>
+<li><code>artifacts/acceptance-127/release-manifest-1.2.12.json</code> — финальные хэши.</li>
+<li><code>artifacts/acceptance-127/live/gate-current.json</code>, <code>matrix.md</code>, <code>artifacts/agent-state.json</code>.</li>
+</ul>
+<h2>15. Правило отчётности</h2>
+<p>Только наблюдаемые данные. <code>BLOCKED</code>, <code>PARTIAL</code> и <code>NOT_TESTED</code> не повышены до <code>PASS</code>. Неудачные прогоны, лишние перезапуски, задержка <code>WAITING_DEVICE</code> и незавершённые артефакты сохранены и названы. Новых скриншотов актуальной сборки нет; старый скриншот установленной <code>8ee102b4</code> не используется как доказательство нового кандидата.</p>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[PASS] windows-x86_64 current='1.2.11' -> 200 (an older client gets the new release)
+[PASS] windows-x86_64 current='1.2.12' -> 204 (the current release gets nothing)
+[PASS] windows-x86_64 current='1.2.13' -> 204 (a newer client is never downgraded)
+[PASS] windows-x86_64 current='0.9.3' -> 200 (a much older client upgrades)
+[PASS] windows-x86_64 current=None -> 200 (an unknown version is answered, not crashed)
+[PASS] windows-x86_64 current='not-a-version' -> 200 (a malformed version is answered)
+[PASS] linux-x86_64 current='1.2.11' -> 204 (no Linux artifact is advertised)
+[PASS] darwin-aarch64 current='1.2.11' -> 204 (an unsupported platform gets nothing)
+[PASS] <none> current='1.2.11' -> 204 (a platform-less client gets nothing)
+[PASS] windows-x86_64 current='1.2.11' -> 200 (a repeated request is deterministic)
+[PASS] served signature is the .sig content
+[PASS] served sha256 is the installer digest
+[PASS] pub_date 2026-12-11T13:15:00Z is RFC 3339
+--- 13 checks, 0 FAIL ---

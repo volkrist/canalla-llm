@@ -1,0 +1,518 @@
+{
+ "schema": 2,
+ "project": "Canalla LLM Desktop",
+ "updated_at": "2026-12-11T13:33:47+00:00",
+ "branch": "feature/canalla-1.2.7-overnight",
+ "current_repository_head": "8f495c088cfcf015075ae28b2a8129604300cdde",
+ "current_product_commit": "8f495c088cfcf015075ae28b2a8129604300cdde",
+ "installed_version": "1.2.12",
+ "installed_build_identity": {
+  "version": "1.2.12",
+  "desktop_sha256": "982cd98932ec711b962f987b0a6ef722e1c9220b2582be3dcaa8c9069ebcf6fa",
+  "sidecar_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+  "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+  "rollout_verdict": "UPGRADED",
+  "verified_at": "2026-12-10T07:43:33+00:00"
+ },
+ "candidate_version": "1.2.12",
+ "candidate_build_identity": {
+  "version": "1.2.12",
+  "product_commit": "8f495c088cfcf015075ae28b2a8129604300cdde",
+  "installer_sha256": "f6d0321926b2184e17528fa3621f15ebf8f1cf732a5390998ff0cf7baf8109a4",
+  "installer_bytes": 95619707,
+  "compiled_desktop_sha256": "28d3c994dbf70afb79115210d1d3cfd9ab7057eef4ef3916fd0ec6ccef18533f",
+  "expected_installed_desktop_sha256": null,
+  "packaged_sidecar_sha256": "5762685a4945bd15175264d9daadf2a882105473d3747b8ad68b14d5fab3d8fc",
+  "bundler_substitutions": [],
+  "alembic_head": "0019",
+  "tag": "v1.2.12"
+ },
+ "build_identities": {
+  "INSTALLED_BUILD": {
+   "version": "1.2.12",
+   "desktop_sha256": "982cd98932ec711b962f987b0a6ef722e1c9220b2582be3dcaa8c9069ebcf6fa",
+   "sidecar_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+   "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+   "source": "artifacts\\acceptance-127\\rollout-apply-1.2.12.json",
+   "verified_at": "2026-12-10T07:43:33+00:00"
+  },
+  "SOURCE_HEAD": {
+   "commit": "8f495c088cfcf015075ae28b2a8129604300cdde",
+   "source_digest": "e9c07a68d2a78f0d6ed4a25bb73761e67fcfcbccecf025545b1d33b646db4037",
+   "source_files": 177,
+   "packaged": false
+  },
+  "STAGING_BUILD": null,
+  "RELEASE_CANDIDATE": {
+   "version": "1.2.12",
+   "product_commit": "8f495c088cfcf015075ae28b2a8129604300cdde",
+   "installer_sha256": "f6d0321926b2184e17528fa3621f15ebf8f1cf732a5390998ff0cf7baf8109a4",
+   "tag": "v1.2.12"
+  },
+  "PUBLISHED_RELEASE": {
+   "tag": null,
+   "assets_complete": false,
+   "source": null
+  }
+ },
+ "historical_release": {
+  "v1.2.7": {
+   "tag": "v1.2.7",
+   "status": "RELEASED",
+   "note": "kept with its original evidence; never retagged"
+  },
+  "v1.2.8": {
+   "tag": "v1.2.8",
+   "product_commit": "a3c00aab7f772a85211036da84c4f4331119b349",
+   "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+   "note": "GitHub Release with installer and signature; the updater feed never carried it"
+  },
+  "v1.2.9": {
+   "tag": "v1.2.9",
+   "product_commit": "760c15720df536cc8e1e4caac5fd817f358c6ba3",
+   "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+   "note": "ships the evidence-ledger fix; installed with a fresh rollback point"
+  },
+  "v1.2.10": {
+   "tag": "v1.2.10",
+   "product_commit": "1f361fb8d52746939e7a5e2dfa2228d3394895c9",
+   "state": "PUBLISHED_WITH_VERIFIED_ASSETS",
+   "note": "stages the GGUF locally, parks a lease-less Pod; updater feed still 204"
+  },
+  "previous_balance_usd": "5.1816487123",
+  "previous_balance_note": "historical measurement; never current money"
+ },
+ "current_acceptance_matrix": {
+  "source": "artifacts\\acceptance-127\\live\\gate-current.json",
+  "highest_stage": "NATIVE_READY",
+  "stages": {
+   "ENGINEERING_READY": "PASS",
+   "NATIVE_READY": "PASS",
+   "LIVE_READY": "OPEN",
+   "PRE_ROLLOUT_READY": "OPEN",
+   "PRODUCTION_VERIFIED": "NOT_READY",
+   "PUBLICATION_VERIFIED": "NOT_READY",
+   "FULL_ACCEPTANCE_VERIFIED": "OPEN"
+  },
+  "criteria": {
+   "A01": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/gate-selftest.json"
+    ],
+    "evidence_type": "UNIT"
+   },
+   "A02": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/repair-1.2.12b.json",
+     "artifacts/acceptance-127/live/verify-repair-1.2.12b.json",
+     "artifacts/acceptance-127/live/stage-s4-repair-3-final.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A03": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/capabilities-live.json",
+     "artifacts/acceptance-127/live/capacity-probe.json",
+     "artifacts/acceptance-127/live/research-live-1.2.12.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A04": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/search-live.json"
+    ],
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A05": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/tor-live.json",
+     "artifacts/acceptance-127/live/tor-free-check.json"
+    ],
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A06": {
+    "status": "PARTIAL",
+    "evidence": [
+     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/tor-model-driven.json",
+     "artifacts/acceptance-127/live/tor-live.json",
+     "artifacts/acceptance-127/live/tor-free-check.json",
+     "artifacts/acceptance-127/live/tor-model-driven.json",
+     "artifacts/acceptance-127/live/tor-search-1.2.12.json"
+    ],
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A07": {
+    "status": "PASS",
+    "evidence": [
+     "C:/Users/Volkr/Documents/Codex/2026-09-13/x20/outputs/worktrees/alex-llm/leafy-pass/alex-llm/artifacts/acceptance-127/live/product-task-tor.json",
+     "artifacts/acceptance-127/live/tor-live.json",
+     "artifacts/acceptance-127/live/tor-browser.json",
+     "artifacts/acceptance-127/live/tor-browser.png"
+    ],
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A08": {
+    "status": "BLOCKED",
+    "evidence": [
+     "artifacts/acceptance-127/live/capabilities-live.json",
+     "artifacts/acceptance-127/live/capacity-probe.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A09": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/computer-1.2.12b.json",
+     "artifacts/acceptance-127/live/window2-evidence.json",
+     "artifacts/acceptance-127/live/uia-probe.json",
+     "apps/backend/tests/test_127_windows_uia.py"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A10": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/repair-1.2.12b.json",
+     "artifacts/acceptance-127/live/verify-repair-1.2.12b.json",
+     "artifacts/acceptance-127/live/stage-s4-repair-3-final.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A11": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/security-1.2.12b.json",
+     "artifacts/acceptance-127/live/verify-security-1.2.12b.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A12": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/audit-source.json"
+    ],
+    "evidence_type": "OPERATOR"
+   },
+   "A13": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/memory-live-1.2.12b.json",
+     "artifacts/acceptance-127/live/memory-two-projects-1.2.12.json",
+     "artifacts/acceptance-127/live/memory_two_projects_live.py",
+     "apps/backend/tests/test_127_memory_scope.py"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A14": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
+     "artifacts/acceptance-127/live/product-task-compaction.json",
+     "apps/backend/tests/test_127_compaction.py",
+     "apps/backend/tests/test_127_working_set.py"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A15": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
+    ],
+    "evidence_type": "SCRIPTED"
+   },
+   "A16": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json"
+    ],
+    "evidence_type": "SCRIPTED"
+   },
+   "A17": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
+     "artifacts/acceptance-127/live/live-window-1.2.12f.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A18": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/effective-limits-evidence.json"
+    ],
+    "evidence_type": "UNIT"
+   },
+   "A19": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/permissions-task-e2e.json",
+     "artifacts/acceptance-127/live/a19-permission-restart.json",
+     "artifacts/acceptance-127/live/a19_permission_restart.py",
+     "apps/backend/tests/test_127_permissions.py"
+    ],
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A20": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/file-access.json",
+     "artifacts/acceptance-127/live/file_access_check.py"
+    ],
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A21": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/provisioning-1.2.12b.json",
+     "artifacts/acceptance-127/live/window2-evidence.json",
+     "artifacts/acceptance-127/live/qr-a21-decode-1.2.12.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A22": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/attachment-live.json",
+     "artifacts/acceptance-127/live/attachments-completed-1.2.12.json"
+    ],
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A23": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/attachment-live.json",
+     "artifacts/acceptance-127/live/attachments-completed-1.2.12.json",
+     "artifacts/acceptance-127/live/attachments-live-1.2.12.json",
+     "apps/backend/tests/test_127_obligations_adversarial.py"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A24": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/pause-resume-1.2.12b.json",
+     "artifacts/acceptance-127/live/window2-evidence.json",
+     "artifacts/acceptance-127/live/pause-resume-journal-1.2.12.json",
+     "artifacts/acceptance-127/live/recover-pause-journal.py"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A25": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/level7-restart-1.2.12e.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-l7c-resume.json",
+     "artifacts/acceptance-127/live/long-1.2.12e-l7e-resume.json",
+     "artifacts/acceptance-127/live/live-window-1.2.12f.json"
+    ],
+    "evidence_type": "MODEL_DRIVEN"
+   },
+   "A26": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/live-window-1.2.12e.json",
+     "artifacts/acceptance-127/live/a26-deployment.json",
+     "artifacts/acceptance-127/live/a26-controller-free.json",
+     "artifacts/acceptance-127/live/a26-remote-controller.json",
+     "artifacts/acceptance-127/live/a26-watchdog.json",
+     "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
+     "apps/backend/tests/test_127_lease_controller.py",
+     "apps/backend/tests/test_127_lease_reconciliation.py",
+     "apps/backend/tests/test_127_waiting_device_budget.py",
+     "apps/backend/tests/test_127_allocation_intent.py",
+     "scripts/canalla-lease-watchdog.py"
+    ],
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A27": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/a27-data-integrity.json",
+     "artifacts/acceptance-127/live/a27_data_integrity.py",
+     "artifacts/acceptance-127/live/backup-migration-evidence.json",
+     "artifacts/acceptance-127/install-1.2.11/install-result.json"
+    ],
+    "evidence_type": "UNIT"
+   },
+   "A28": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/a28-cross-version-rollback.json",
+     "artifacts/acceptance-127/live/a28_cross_version_rollback.py",
+     "artifacts/acceptance-127/live/a28-staging-rollback.json"
+    ],
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A29": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/scroll-1000.json"
+    ],
+    "evidence_type": "NATIVE_HOST"
+   },
+   "A30": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/installed-1.2.12-verification.json",
+     "artifacts/acceptance-127/rollout-apply-1.2.12.json",
+     "artifacts/acceptance-127/rollout-check.json"
+    ],
+    "evidence_type": "PRODUCTION"
+   },
+   "A31": {
+    "status": "PARTIAL",
+    "evidence": [
+     "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
+     "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
+     "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
+     "artifacts/acceptance-127/release-manifest-1.2.12.json",
+     "artifacts/build-1.2.12-production-final.log",
+     "artifacts/full-suite-1.2.12-final3.log"
+    ],
+    "evidence_type": "PUBLICATION"
+   },
+   "A32": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/cleanup.json"
+    ],
+    "evidence_type": "REAL_NETWORK"
+   },
+   "A33": {
+    "status": "PASS",
+    "evidence": [
+     "artifacts/acceptance-127/live/vm-attestation.json"
+    ],
+    "evidence_type": "ATTESTATION"
+   }
+  },
+  "not_passed": [
+   "A03",
+   "A06",
+   "A08",
+   "A12",
+   "A15",
+   "A16",
+   "A17",
+   "A23",
+   "A25",
+   "A26",
+   "A30",
+   "A31"
+  ]
+ },
+ "current_finance": {
+  "source": "artifacts\\finance-state.json",
+  "read_at": "2026-12-11T12:49:52+00:00",
+  "balance_usd": "0.6378973897",
+  "pods_active": 0,
+  "volumes": [
+   {
+    "id": "uwgeaie5b0",
+    "name": "orcarouter-storage",
+    "size_gb": 50,
+    "type": "STANDARD",
+    "datacenter": null
+   },
+   {
+    "id": "y92bt25ru8",
+    "name": "orcarouter-storage-mo1",
+    "size_gb": 50,
+    "type": "STANDARD",
+    "datacenter": null
+   }
+  ],
+  "storage_per_hour_usd": "0.012500",
+  "max_hourly_price_usd": "2.19",
+  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)"
+ },
+ "production_status": {
+  "installed_version": "1.2.12",
+  "health": {
+   "version": "1.2.12",
+   "backend_exe_sha256": "0b1cacc3afd8c9511bcb57e65e8828068cf4893993f3bb3f72ea1edbe4f3f6d5",
+   "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+   "provider": "llamacpp",
+   "llm_ready": false
+  },
+  "data_preserved": true,
+  "alembic": "0019",
+  "integrity": "NOT_RECORDED",
+  "foreign_key_violations": null,
+  "verdict": "UPGRADED"
+ },
+ "publication_status": {
+  "source": null,
+  "steps": {},
+  "assets_complete": false,
+  "tag_exists": false,
+  "note": "no GitHub Release/asset verification artifact exists; a tag is not a publication"
+ },
+ "updater_status": {
+  "feed": "EXTERNAL_ACCESS_BLOCKED",
+  "probe": "artifacts\\acceptance-127\\live\\updater-probe-1.2.11.json",
+  "key_id": "9B328EFF111D1FB2",
+  "signature_required": true
+ },
+ "open_defects": [
+  {
+   "id": "A26_ALLOCATION_GAP",
+   "status": "FIXED_IN_SOURCE_DEPLOYMENT_PENDING",
+   "reason": "The client now registers a durable allocation intent before the provider create and refuses to create without an acknowledgement; the guard reconciles an expired intent by Pod name. The fix is unit- and self-test-proven and is not yet deployed to the Gateway controller, so the deployed build still has the old behaviour."
+  },
+  {
+   "id": "A26_WINDOWS_INDEPENDENCE",
+   "status": "PARTIAL",
+   "reason": "An independent controller on the Gateway terminates a Pod whose lease stops being renewed, and it was accepted live (02:49 UTC, terminate 204 / verify 404). The deployed build predates the allocation-intent and ownership hardening, so the full independence proof is pending that deployment."
+  },
+  {
+   "id": "MULTI_STEP_COMPLETION",
+   "status": "FIXED_IN_SOURCE_NOT_LIVE_PROVEN",
+   "reason": "The working set survives compaction, two no-new-input turns trigger one consolidated intervention carrying the recorded excerpts, and obligations are checked by content. The scripted regression passes; the 26-file task has not yet been completed by the real model on this build."
+  },
+  {
+   "id": "MEMORY_PROJECT_SCOPE",
+   "status": "FIXED_IN_SOURCE",
+   "reason": "Supersede, forget, dedupe and retrieval-side suppression are scoped by project. Unit tests cover two users, two projects and the global scope; a short LIVE regression is still to run in the next paid window."
+  },
+  {
+   "id": "READ_CACHE_FRESHNESS",
+   "status": "FIXED_IN_SOURCE",
+   "reason": "A cached read is reused only while the file still hashes to the digest the read recorded, so an editor, a script, a GUI save or a restored backup invalidates it."
+  },
+  {
+   "id": "CAPACITY_BLOCKED",
+   "status": "BLOCKED_EXTERNAL",
+   "reason": "Paid acceptance needs a compatible 48 GB+ GPU inside the authorised $2.19/hour ceiling. Availability changes minute to minute and is re-probed immediately before each window; the last probe must be read as a snapshot, not a standing fact."
+  },
+  {
+   "id": "UPDATER_FEED_NOT_DEPLOYED",
+   "status": "UNVERIFIED_THIS_SESSION",
+   "reason": "The endpoint answered 204 for latest and 404 for downloads in the previous session. The deployment access must be re-checked before this is treated as a standing external blocker."
+  },
+  {
+   "id": "LIVE_MODEL_ACCEPTANCE_PENDING",
+   "status": "NOT_TESTED",
+   "reason": "The real-model acceptance for the multi-step, memory, browser, Tor and LEVEL 7 rows has not run on the current source build; the deterministic proofs are recorded but are not a substitute for a live model."
+  }
+ ],
+ "current_phase": "FINAL_COMPLETION",
+ "pending_source_changes": {
+  "source_ahead_of_installed": true,
+  "files": [],
+  "source_digest": "e9c07a68d2a78f0d6ed4a25bb73761e67fcfcbccecf025545b1d33b646db4037",
+  "installed_source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
+  "shipping_version": null,
+  "next_version": "a new patch release (requires an explicit version bump)",
+  "why": "The source digest differs from the digest the installed build reports. A packaged change is not in the installed binary until the next patch is built, installed and re-verified; a commit or a test run does not ship it."
+ },
+ "next_execution_step": "Close or type the open criteria: A03, A06, A08, A12, A15, A16, A17, A23, A25, A26, A30, A31.",
+ "state_machine": "NOT_RELEASED_VERIFIED"
+}

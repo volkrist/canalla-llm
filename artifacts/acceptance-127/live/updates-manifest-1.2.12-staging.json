@@ -1,0 +1,13 @@
+{
+ "version": "1.2.12",
+ "pub_date": "2026-12-11T13:15:00Z",
+ "channel": "stable",
+ "notes": "",
+ "platforms": {
+  "windows-x86_64": {
+   "url": "https://gateway.12testers.store/downloads/Canalla%20LLM_1.2.12_x64-setup.exe",
+   "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTeUh4MFIvNDR5bTJMc3lhYklFdlNBZmw4U0QxamZXNG1rQnR0SWdhbWI5ZmpLK014NUpJVEhHYTVUeTVaamloY2pZM1JCNFovSXdZT3ZtMnppR01SQTZQbjFkb0JzclFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTk0MTI0CWZpbGU6Q2FuYWxsYSBMTE1fMS4yLjEyX3g2NC1zZXR1cC5leGUKUzdpME8xR3pQSFdSWWtEZmNweE9kNEZtK2tQSjBQa2l3TnM0aE1vcnV5dHMybXpudURvbkREZzR6VlBBYU0vanovbWdkYU16dnRsb0Y3dFZUbytpQ1E9PQo=",
+   "sha256": "f6d0321926b2184e17528fa3621f15ebf8f1cf732a5390998ff0cf7baf8109a4"
+  }
+ }
+}

@@ -67,11 +67,17 @@ UPDATES = {
         ],
     },
     "A28": {
+        "status": "TESTING",
         "evidence": [
             "artifacts/acceptance-127/live/a28-cross-version-rollback.json",
             "artifacts/acceptance-127/live/a28_cross_version_rollback.py",
             "artifacts/acceptance-127/live/a28-staging-rollback.json",
         ],
+        "blocking_reason": (
+            "Real 1.2.11 and 1.2.12 payloads were swapped, backed up and restored, and the data "
+            "survived. The Windows installers themselves were not executed, so this is not yet "
+            "a full installer lifecycle rollback."
+        ),
     },
     "A13": {
         "status": "VERIFIED",
@@ -98,17 +104,17 @@ UPDATES = {
         "status": "TESTING",
         "evidence": ["artifacts/acceptance-127/live/live-multistep-1.2.12e.json"],
         "blocking_reason": (
-            "The 26-file task completed in 407 s and the generalisation in 181 s; the owner's "
-            "criterion is more than 30 minutes of natural work, and these efficient runs do not "
-            "meet it. No artificial padding was added."
+            "The longest real run in the 11 Dec window was 36 minutes of Pod time, but most of it "
+            "was model startup, retries and harness repair; the longest single task reached 48 "
+            "tool calls and did not complete. No artificial padding was added."
         ),
     },
     "A16": {
         "status": "TESTING",
         "evidence": ["artifacts/acceptance-127/live/live-multistep-1.2.12e.json"],
         "blocking_reason": (
-            "The two completed tasks used 21 and 20 necessary tool calls; the criterion asks for "
-            "more than 50, and the calls were not duplicated to reach it."
+            "The longest single task in the 11 Dec window used 48 necessary tool calls; the "
+            "criterion asks for more than 50, and the calls were not duplicated to reach it."
         ),
     },
     "A17": {
@@ -147,13 +153,16 @@ UPDATES = {
             "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
             "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
             "artifacts/acceptance-127/release-manifest-1.2.12.json",
-            "artifacts/build-1.2.12-production.log",
+            "artifacts/build-1.2.12-production-final.log",
+            "artifacts/full-suite-1.2.12-final3.log",
+            "artifacts/acceptance-127/live/updates-manifest-1.2.12-staging.json",
+            "artifacts/acceptance-127/live/updates-manifest-check-1.2.12.txt",
         ],
         "blocking_reason": (
-            "Production signing is recovered and the signed installer passes the artifact gate "
-            "(key 9B328EFF111D1FB2, 8/8 steps). The staged update feed and the real updater "
-            "chain from a previously published client have not been exercised yet, so the "
-            "candidate is not published."
+            "Production signing is recovered, the installer passes the artifact gate "
+            "(8/8, key 9B328EFF111D1FB2) and the staging manifest passes all 13 Gateway "
+            "checks. The feed was not deployed and a real 1.2.11 client was not driven through "
+            "download, signature verification and install, so the candidate is not published."
         ),
     },
     "A26": {
@@ -186,8 +195,8 @@ UPDATES = {
             "artifacts/acceptance-127/rollout-check.json",
         ],
         "blocking_reason": (
-            "The installed 1.2.12 build (source digest 8ee102b4) was verified, but the current "
-            "candidate (96a4c43) is not installed. A30 is about the candidate actually installed, "
+            "The installed 1.2.12 build (source digest 8ee102b4) was verified, but the signed "
+            "candidate (8f495c0) is not installed. A30 is about the candidate actually installed, "
             "so the historical install is evidence for the old build only."
         ),
     },
