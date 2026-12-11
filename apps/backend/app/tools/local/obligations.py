@@ -23,6 +23,7 @@ costs as much as a false "done".
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import re
@@ -330,6 +331,22 @@ def spec_obligations(text: str, *, source: str, base: Path | None = None) -> lis
     return artifacts_in(text, source=source, base=base)
 
 
+def _csv_data_rows(path: Path) -> int | None:
+    """Count data rows with a real CSV parser, not by counting newline characters.
+
+    A quoted field may contain a newline, a UTF-8 BOM may prefix the header, and CRLF is normal on
+    Windows. Counting non-empty physical lines therefore over-counts a legitimate file and made the
+    model's correct answer look wrong. The first logical row is the header; every later non-empty
+    record is data. A malformed file returns None so the caller reports it instead of guessing.
+    """
+    try:
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            rows = [row for row in csv.reader(handle) if any(cell.strip() for cell in row)]
+    except (OSError, UnicodeError, csv.Error):
+        return None
+    return max(0, len(rows) - 1)
+
+
 def digest_path(path: Path) -> str:
     """A content digest of a file or a whole directory tree (empty when it does not exist)."""
     if not path.exists():
@@ -510,24 +527,13 @@ def unmet(obligations: list[dict], root: str | Path, *, request: str = "") -> li
                             elif detail.get("per_file_value") == "row_count":
                                 wrong = []
                                 for filename in sorted(wanted):
-                                    try:
-                                        body = (base / coverage_dir / filename).read_text(
-                                            encoding="utf-8", errors="replace"
-                                        )
-                                    except OSError:
-                                        wrong.append(filename)
-                                        continue
-                                    data_lines = [
-                                        line
-                                        for line in body.splitlines()
-                                        if line.strip()
-                                    ][1:]
+                                    counted = _csv_data_rows(base / coverage_dir / filename)
                                     try:
                                         stated = int(value.get(filename))
                                     except (TypeError, ValueError):
                                         wrong.append(filename)
                                         continue
-                                    if stated != len(data_lines):
+                                    if counted is None or stated != counted:
                                         wrong.append(filename)
                                 if wrong:
                                     missing.append(
