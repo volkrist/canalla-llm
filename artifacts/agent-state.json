@@ -1,10 +1,10 @@
 {
  "schema": 2,
  "project": "Canalla LLM Desktop",
- "updated_at": "2026-12-10T15:57:29+00:00",
+ "updated_at": "2026-12-11T12:09:50+00:00",
  "branch": "feature/canalla-1.2.7-overnight",
- "current_repository_head": "0c52ec7c2f520944263f85fa1eed01a853d8d2b6",
- "current_product_commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
+ "current_repository_head": "f7ad030eee4de1a9cc2b11cf1fe2ec35c65dc646",
+ "current_product_commit": "f7ad030eee4de1a9cc2b11cf1fe2ec35c65dc646",
  "installed_version": "1.2.12",
  "installed_build_identity": {
   "version": "1.2.12",
@@ -17,12 +17,12 @@
  "candidate_version": "1.2.12",
  "candidate_build_identity": {
   "version": "1.2.12",
-  "product_commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
-  "installer_sha256": "70db041eb453444f1a42e548987b716038bebb86206077a02db289e82552c4c1",
-  "installer_bytes": 95643483,
-  "compiled_desktop_sha256": "fc0444bef4c7172b5436d06feb7d778c82b8c2990392e71b9379926ba1b94ab2",
+  "product_commit": "f7ad030eee4de1a9cc2b11cf1fe2ec35c65dc646",
+  "installer_sha256": "b990db69cedff6a08fe1af17f8ad2e9124f9b2520cd0a47038abf1d8290b3545",
+  "installer_bytes": 95643605,
+  "compiled_desktop_sha256": "06fee80c989e02bc9fdbbc468e951ca2ef260b23a812f8618e8ac19842e0ed4d",
   "expected_installed_desktop_sha256": null,
-  "packaged_sidecar_sha256": "1c2114e5a6fa5d36ba9ae487684ee7e112ab458981ede9e4f0f0a698939e1e7a",
+  "packaged_sidecar_sha256": "c6d7b54a6e826abb2fdb47c97547d6a825c26c75a6989b3481a7cba2bda0bc7b",
   "bundler_substitutions": [],
   "alembic_head": "0019",
   "tag": "v1.2.12"
@@ -37,16 +37,16 @@
    "verified_at": "2026-12-10T07:43:33+00:00"
   },
   "SOURCE_HEAD": {
-   "commit": "0c52ec7c2f520944263f85fa1eed01a853d8d2b6",
-   "source_digest": "9e5dcf21d127b2cddbfbee22d53a8e27a0dcbe15033963811eff1d31d7f4f0b5",
+   "commit": "f7ad030eee4de1a9cc2b11cf1fe2ec35c65dc646",
+   "source_digest": "2a080e2b954fa4a452a7df43d10b8f44e1fd74a06a9c245b5a3dd4f577d05b3a",
    "source_files": 177,
    "packaged": false
   },
   "STAGING_BUILD": null,
   "RELEASE_CANDIDATE": {
    "version": "1.2.12",
-   "product_commit": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
-   "installer_sha256": "70db041eb453444f1a42e548987b716038bebb86206077a02db289e82552c4c1",
+   "product_commit": "f7ad030eee4de1a9cc2b11cf1fe2ec35c65dc646",
+   "installer_sha256": "b990db69cedff6a08fe1af17f8ad2e9124f9b2520cd0a47038abf1d8290b3545",
    "tag": "v1.2.12"
   },
   "PUBLISHED_RELEASE": {
@@ -239,7 +239,7 @@
      "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
      "artifacts/acceptance-127/live/long-1.2.12e-resume.json"
     ],
-    "evidence_type": "SCRIPTED"
+    "evidence_type": "MODEL_DRIVEN"
    },
    "A18": {
     "status": "PASS",
@@ -313,7 +313,7 @@
     "evidence_type": "MODEL_DRIVEN"
    },
    "A26": {
-    "status": "PASS",
+    "status": "PARTIAL",
     "evidence": [
      "artifacts/acceptance-127/live/live-window-1.2.12e.json",
      "artifacts/acceptance-127/live/a26-deployment.json",
@@ -322,6 +322,8 @@
      "artifacts/acceptance-127/live/a26-watchdog.json",
      "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
      "apps/backend/tests/test_127_lease_controller.py",
+     "apps/backend/tests/test_127_lease_reconciliation.py",
+     "apps/backend/tests/test_127_waiting_device_budget.py",
      "apps/backend/tests/test_127_allocation_intent.py",
      "scripts/canalla-lease-watchdog.py"
     ],
@@ -354,21 +356,22 @@
     "evidence_type": "NATIVE_HOST"
    },
    "A30": {
-    "status": "PASS",
+    "status": "PARTIAL",
     "evidence": [
      "artifacts/acceptance-127/live/installed-1.2.12-verification.json",
-     "artifacts/acceptance-127/release-manifest-1.2.12.json",
-     "artifacts/reports/screenshots/installed-1.2.12.png"
+     "artifacts/acceptance-127/rollout-apply-1.2.12.json",
+     "artifacts/acceptance-127/rollout-check.json"
     ],
     "evidence_type": "PRODUCTION"
    },
    "A31": {
-    "status": "BLOCKED",
+    "status": "PARTIAL",
     "evidence": [
      "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
      "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
      "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
-     "artifacts/acceptance-127/release-manifest-1.2.12.json"
+     "artifacts/acceptance-127/release-manifest-1.2.12.json",
+     "artifacts/build-1.2.12-production.log"
     ],
     "evidence_type": "PUBLICATION"
    },
@@ -397,13 +400,15 @@
    "A17",
    "A23",
    "A25",
+   "A26",
+   "A30",
    "A31"
   ]
  },
  "current_finance": {
   "source": "artifacts\\finance-state.json",
-  "read_at": "2026-12-10T15:57:21+00:00",
-  "balance_usd": "2.1369887174",
+  "read_at": "2026-12-11T11:26:18+00:00",
+  "balance_usd": "1.8869887174",
   "pods_active": 0,
   "volumes": [
    {
@@ -499,12 +504,12 @@
  "pending_source_changes": {
   "source_ahead_of_installed": true,
   "files": [],
-  "source_digest": "9e5dcf21d127b2cddbfbee22d53a8e27a0dcbe15033963811eff1d31d7f4f0b5",
+  "source_digest": "2a080e2b954fa4a452a7df43d10b8f44e1fd74a06a9c245b5a3dd4f577d05b3a",
   "installed_source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
   "shipping_version": null,
   "next_version": "a new patch release (requires an explicit version bump)",
   "why": "The source digest differs from the digest the installed build reports. A packaged change is not in the installed binary until the next patch is built, installed and re-verified; a commit or a test run does not ship it."
  },
- "next_execution_step": "Close or type the open criteria: A03, A06, A08, A12, A15, A16, A17, A23, A25, A31.",
+ "next_execution_step": "Close or type the open criteria: A03, A06, A08, A12, A15, A16, A17, A23, A25, A26, A30, A31.",
  "state_machine": "NOT_RELEASED_VERIFIED"
 }

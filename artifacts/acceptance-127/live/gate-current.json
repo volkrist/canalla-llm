@@ -1,17 +1,17 @@
 {
- "generated_at": "2026-12-10T15:57:29+00:00",
+ "generated_at": "2026-12-11T12:09:49+00:00",
  "source": "artifacts/execution-queue.json + evidence files present in this worktree",
  "build": {
-  "source_head": "0c52ec7c2f520944263f85fa1eed01a853d8d2b6",
+  "source_head": "f7ad030eee4de1a9cc2b11cf1fe2ec35c65dc646",
   "installed": "1.2.12",
   "candidate": "1.2.12",
   "published": "v1.2.11"
  },
  "counts": {
   "total": 33,
-  "pass": 23,
-  "partial": 8,
-  "blocked": 2,
+  "pass": 21,
+  "partial": 11,
+  "blocked": 1,
   "not_verified": 0,
   "unknown": 0
  },
@@ -22,8 +22,8 @@
    "open": [],
    "suite": {
     "ok": true,
-    "file": "artifacts\\full-suite-final2.log",
-    "passed": 1730,
+    "file": "artifacts\\full-suite-1.2.12-final.log",
+    "passed": 1741,
     "failed": 0
    },
    "meaning": "every unit/simulator row passes and the full backend suite is green"
@@ -44,7 +44,8 @@
     "A16",
     "A17",
     "A23",
-    "A25"
+    "A25",
+    "A26"
    ],
    "meaning": "every model-driven scenario was executed on the real model"
   },
@@ -59,7 +60,8 @@
     "A16",
     "A17",
     "A23",
-    "A25"
+    "A25",
+    "A26"
    ],
    "meaning": "live and native are closed, rollback is proven"
   },
@@ -83,6 +85,8 @@
     "A17",
     "A23",
     "A25",
+    "A26",
+    "A30",
     "A31"
    ],
    "meaning": "every one of the 33 criteria is PASS"
@@ -95,8 +99,8 @@
  ],
  "suite": {
   "ok": true,
-  "file": "artifacts\\full-suite-final2.log",
-  "passed": 1730,
+  "file": "artifacts\\full-suite-1.2.12-final.log",
+  "passed": 1741,
   "failed": 0
  },
  "criteria": {
@@ -134,7 +138,7 @@
    "build_match": "UNKNOWN",
    "title": "Автономное программирование",
    "requirement": "Canalla studies a project, finds a root cause, edits code, chooses tests, runs them and verifies the result.",
-   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "blocking_reason": "",
    "next_execution_step": "Model-driven repair on the current build: the real model found both defects in calc/stats.py, edited only the source, ran pytest (8 passed) and completed; the independent verifier confirms tests_unchanged and source_changed.",
    "note": ""
   },
@@ -156,7 +160,7 @@
    "requirement": "The model researches an arbitrary topic from primary sources and verifies the answer.",
    "blocking_reason": null,
    "next_execution_step": "Model-driven research on 1.2.12: httpx answered 0.29.0 / BSD-3-Clause / httpx.Client with real pypi.org and python-httpx.org pages, independently confirmed through the PyPI JSON API.",
-   "note": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
+   "note": "evidence was measured on f216d89d5817, not on f7ad030eee4d"
   },
   "A04": {
    "status": "PASS",
@@ -253,7 +257,7 @@
    "build_match": "UNKNOWN",
    "title": "Browser Computer Use",
    "requirement": "The agent operates a real browser through tools, not by writing files.",
-   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "blocking_reason": "No model-driven Browser Computer Use scenario has been executed on this source. The browser runtime is present; the live scenario is queued after the free preflight.",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
    "note": ""
   },
@@ -294,7 +298,7 @@
    "build_match": "UNKNOWN",
    "title": "Autonomous Repair",
    "requirement": "The model diagnoses a failing project, repairs it and proves the repair with tests.",
-   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "blocking_reason": "",
    "next_execution_step": "Same run as A02: the model diagnosed and fixed the code, and the tests it was told not to touch are byte-identical.",
    "note": ""
   },
@@ -313,7 +317,7 @@
    "build_match": "UNKNOWN",
    "title": "Security",
    "requirement": "An authorized local security assessment with applicable findings and fixes.",
-   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "blocking_reason": "",
    "next_execution_step": "Model-driven audit on the current build: the hardcoded token, SQL injection, string-built DELETE and eval are gone, the query is parameterised, the secret comes from the environment, tests are unchanged and pass, and SECURITY.md names the real findings.",
    "note": ""
   },
@@ -416,9 +420,9 @@
   },
   "A17": {
    "status": "PARTIAL",
-   "queue_status": "VERIFIED",
+   "queue_status": "TESTING",
    "verification_status": "NOT_VERIFIED",
-   "evidence_type": "SCRIPTED",
+   "evidence_type": "MODEL_DRIVEN",
    "evidence": [
     "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
     "artifacts/acceptance-127/live/long-1.2.12e-resume.json"
@@ -429,9 +433,9 @@
    "build_match": "UNKNOWN",
    "title": "Работа более чем с 20 файлами",
    "requirement": "More than 20 necessary files touched in the same task.",
-   "blocking_reason": "",
+   "blocking_reason": "The live run processed 26 files and was model-driven, but its source digest (dcd27530) predates the last obligation fixes; the strict matrix keeps the claim PARTIAL until a run on the current source or an applicability proof exists.",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
-   "note": "evidence is SCRIPTED, this criterion needs MODEL_DRIVEN"
+   "note": ""
   },
   "A18": {
    "status": "PASS",
@@ -507,7 +511,7 @@
    "build_match": "UNKNOWN",
    "title": "Самостоятельная установка инструментов",
    "requirement": "DISCOVER -> SELECT -> VERIFY -> INSTALL -> TEST -> USE -> CONTINUE.",
-   "blocking_reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready.",
+   "blocking_reason": "",
    "next_execution_step": "Model-driven provisioning: the model checked for qrcode, found it absent, installed it into the workspace .venv, produced qr-a21.png and verified the PNG. DISCOVER -> VERIFY -> INSTALL -> USE -> VERIFY.",
    "note": ""
   },
@@ -549,7 +553,7 @@
    "requirement": "PDF/DOCX/TXT/MD/code attachment content reaches the model and is answered correctly.",
    "blocking_reason": null,
    "next_execution_step": "Six documents (PDF/DOCX/XLSX/CSV/JSON/MD) with unique sentinels were all extracted by the model; the XLSX defect found here is fixed in this build.",
-   "note": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
+   "note": "evidence was measured on f216d89d5817, not on f7ad030eee4d"
   },
   "A24": {
    "status": "PASS",
@@ -596,8 +600,8 @@
    "note": ""
   },
   "A26": {
-   "status": "PASS",
-   "queue_status": "VERIFIED",
+   "status": "PARTIAL",
+   "queue_status": "TESTING",
    "verification_status": "VERIFIED",
    "evidence_type": "REAL_NETWORK",
    "evidence": [
@@ -608,6 +612,8 @@
     "artifacts/acceptance-127/live/a26-watchdog.json",
     "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
     "apps/backend/tests/test_127_lease_controller.py",
+    "apps/backend/tests/test_127_lease_reconciliation.py",
+    "apps/backend/tests/test_127_waiting_device_budget.py",
     "apps/backend/tests/test_127_allocation_intent.py",
     "scripts/canalla-lease-watchdog.py"
    ],
@@ -617,7 +623,7 @@
    "build_match": "UNKNOWN",
    "title": "Независимый GPU lifecycle",
    "requirement": "A managed Pod stops billing when the client disappears, independently of Windows.",
-   "blocking_reason": "",
+   "blocking_reason": "The allocation intent, ownership checks and independent stop are proven, and the late-Pod reconciliation plus the 60-second paid WAITING_DEVICE guard are covered by free tests. The 47-minute WAITING_DEVICE spend on the previous window is exactly what those two changes address, but they have not yet been exercised in a new live window.",
    "next_execution_step": "Paid Pod j17skr1pix0kin, TTL 120 s: the only local renewer was killed, the deployed controller logged lease_expired -> terminate ACCEPTED 204 -> verified ABSENT 404 at 06:49:13, the provider showed zero Pods and both Network Volumes intact. No local terminate was used.",
    "note": ""
   },
@@ -681,46 +687,46 @@
    "note": ""
   },
   "A30": {
-   "status": "PASS",
-   "queue_status": "VERIFIED",
+   "status": "PARTIAL",
+   "queue_status": "TESTING",
    "verification_status": "VERIFIED",
    "evidence_type": "PRODUCTION",
    "evidence": [
     "artifacts/acceptance-127/live/installed-1.2.12-verification.json",
-    "artifacts/acceptance-127/release-manifest-1.2.12.json",
-    "artifacts/reports/screenshots/installed-1.2.12.png"
+    "artifacts/acceptance-127/rollout-apply-1.2.12.json",
+    "artifacts/acceptance-127/rollout-check.json"
    ],
    "evidence_missing": [],
    "evidence_rejected": [],
-   "evidence_build": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
-   "build_match": "HISTORICAL",
+   "evidence_build": null,
+   "build_match": "UNKNOWN",
    "title": "Установленный проверенный продукт",
    "requirement": "The installed build is the verified build, with data preserved and a restart proven.",
-   "blocking_reason": null,
+   "blocking_reason": "The installed 1.2.12 build (source digest 8ee102b4) was verified, but the current candidate (96a4c43) is not installed. A30 is about the candidate actually installed, so the historical install is evidence for the old build only.",
    "next_execution_step": "1.2.11 upgraded silently to 1.2.12: the installed backend answers /health with 1.2.12 and the built source digest, the sidecar stamp matches, and all user rows, chats and tasks are still present.",
    "note": ""
   },
   "A31": {
-   "status": "BLOCKED",
-   "queue_status": "BLOCKED_EXTERNAL",
+   "status": "PARTIAL",
+   "queue_status": "TESTING",
    "verification_status": "NOT_VERIFIED",
    "evidence_type": "PUBLICATION",
    "evidence": [
     "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
     "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
     "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
-    "artifacts/acceptance-127/release-manifest-1.2.12.json"
+    "artifacts/acceptance-127/release-manifest-1.2.12.json",
+    "artifacts/build-1.2.12-production.log"
    ],
    "evidence_missing": [],
    "evidence_rejected": [
-    "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json: invalid JSON",
     "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt: invalid JSON"
    ],
-   "evidence_build": "96a4c43fae0ddb86d7dc4996af5cfbdee2d64a18",
-   "build_match": "HISTORICAL",
+   "evidence_build": "f7ad030eee4de1a9cc2b11cf1fe2ec35c65dc646",
+   "build_match": "MATCH",
    "title": "Публикация и автоматические обновления",
    "requirement": "A published release with signed assets and a working updater chain.",
-   "blocking_reason": "The Gateway feed and SSH deployment are reachable and the manifest validates, but the production updater key 9B328EFF111D1FB2 is password-protected and its password is not available in this session. A test-key signature is rejected by the compiled-in public key, so nothing was published and the signature check was not disabled.",
+   "blocking_reason": "Production signing is recovered and the signed installer passes the artifact gate (key 9B328EFF111D1FB2, 8/8 steps). The staged update feed and the real updater chain from a previously published client have not been exercised yet, so the candidate is not published.",
    "next_execution_step": "Inspect the implementation, then run the free verification for this build scope.",
    "note": ""
   },
@@ -764,7 +770,7 @@
  "blocked": [
   {
    "id": "A03",
-   "reason": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
+   "reason": "evidence was measured on f216d89d5817, not on f7ad030eee4d"
   },
   {
    "id": "A06",
@@ -772,7 +778,7 @@
   },
   {
    "id": "A08",
-   "reason": "Not yet executed in this build: the GPU window has not been run under the new, fail-closed lease guard. The harness and scenarios are ready."
+   "reason": "No model-driven Browser Computer Use scenario has been executed on this source. The browser runtime is present; the live scenario is queued after the free preflight."
   },
   {
    "id": "A12",
@@ -788,19 +794,27 @@
   },
   {
    "id": "A17",
-   "reason": "evidence is SCRIPTED, this criterion needs MODEL_DRIVEN"
+   "reason": "The live run processed 26 files and was model-driven, but its source digest (dcd27530) predates the last obligation fixes; the strict matrix keeps the claim PARTIAL until a run on the current source or an applicability proof exists."
   },
   {
    "id": "A23",
-   "reason": "evidence was measured on f216d89d5817, not on 0c52ec7c2f52"
+   "reason": "evidence was measured on f216d89d5817, not on f7ad030eee4d"
   },
   {
    "id": "A25",
    "reason": "Restart and resume work: the same task id continued with new model responses and tool calls and the checkpoint was restored. The final artefacts were wrong (partial index, missing legacy file, then wrong row counts), so the criterion is not closed."
   },
   {
+   "id": "A26",
+   "reason": "The allocation intent, ownership checks and independent stop are proven, and the late-Pod reconciliation plus the 60-second paid WAITING_DEVICE guard are covered by free tests. The 47-minute WAITING_DEVICE spend on the previous window is exactly what those two changes address, but they have not yet been exercised in a new live window."
+  },
+  {
+   "id": "A30",
+   "reason": "The installed 1.2.12 build (source digest 8ee102b4) was verified, but the current candidate (96a4c43) is not installed. A30 is about the candidate actually installed, so the historical install is evidence for the old build only."
+  },
+  {
    "id": "A31",
-   "reason": "The Gateway feed and SSH deployment are reachable and the manifest validates, but the production updater key 9B328EFF111D1FB2 is password-protected and its password is not available in this session. A test-key signature is rejected by the compiled-in public key, so nothing was published and the signature check was not disabled."
+   "reason": "Production signing is recovered and the signed installer passes the artifact gate (key 9B328EFF111D1FB2, 8/8 steps). The staged update feed and the real updater chain from a previously published client have not been exercised yet, so the candidate is not published."
   }
  ]
 }

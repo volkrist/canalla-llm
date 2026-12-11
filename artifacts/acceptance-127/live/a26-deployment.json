@@ -1,13 +1,13 @@
 {
- "criterion": "A26 deployment of the allocation-intent controller",
- "at": "2026-12-10T12:38:19+00:00",
+ "criterion": "A26 deployment of the reconciled allocation-intent controller",
+ "at": "2026-12-11T12:02:00+00:00",
  "host": "gateway.12testers.store (distance)",
  "service": "canalla-lease-watchdog.service",
  "artifact": {
   "path": "/opt/canalla-lease/canalla-lease-watchdog.py",
-  "sha256": "efb08db174c141b8aa74a7f155718c76a5c163dabb51f980fc95dc4aacfe6beb",
-  "repository_sha256": "efb08db174c141b8aa74a7f155718c76a5c163dabb51f980fc95dc4aacfe6beb",
-  "previous": "/opt/canalla-lease/canalla-lease-watchdog.py.bak-20261210",
+  "sha256": "cd40e1f218a8b0a5e08705d8ee52f5bdbea42ac91a2c63c8f9e75672bdac2fec",
+  "repository_sha256": "cd40e1f218a8b0a5e08705d8ee52f5bdbea42ac91a2c63c8f9e75672bdac2fec",
+  "previous": "/opt/canalla-lease/canalla-lease-watchdog.py.bak-20261211",
   "matches_repository": true
  },
  "deploy_steps": [
@@ -23,17 +23,25 @@
   "http": 200,
   "body": {
    "ready": true,
-   "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"},
-   "tick": {"ok": true, "seconds_ago": 1.6},
-   "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}
+   "provider": {
+    "ok": true,
+    "detail": "HTTP 200 0 pod(s)"
+   },
+   "tick": {
+    "ok": true,
+    "seconds_ago": 2.0
+   },
+   "registry": {
+    "ok": true,
+    "path": "/var/lib/canalla-lease/leases.json"
+   }
   }
  },
- "free_control": {
-  "evidence": "artifacts/acceptance-127/live/a26-controller-free.json",
-  "verdict": "PASS",
-  "lease_without_intent": 422,
-  "intent_abandoned_after_seconds": 73.8,
-  "leases_created": 0
- },
- "meaning": "The deployed guard now refuses a lease with no registered allocation intent and reconciles an expired intent by Pod name. The deployed bytes are identical to the repository file."
+ "semantics": "An expired intent is reconciled by Pod name for a 900-second grace period and closes only after at least two successful empty listings; an unreadable provider never closes it. An unregistered alex-llm- Pod older than 300 seconds is stopped as an orphan.",
+ "free_tests": [
+  "apps/backend/tests/test_127_lease_controller.py",
+  "apps/backend/tests/test_127_lease_reconciliation.py",
+  "apps/backend/tests/test_127_waiting_device_budget.py"
+ ],
+ "meaning": "The deployed guard contains the late-create reconciliation and orphan detection, and the deployed bytes are identical to the repository file."
 }

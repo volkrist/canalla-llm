@@ -112,12 +112,17 @@ UPDATES = {
         ),
     },
     "A17": {
-        "status": "VERIFIED",
+        "status": "TESTING",
+        "evidence_type": "MODEL_DRIVEN",
         "evidence": [
             "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
             "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
         ],
-        "blocking_reason": "",
+        "blocking_reason": (
+            "The live run processed 26 files and was model-driven, but its source digest "
+            "(dcd27530) predates the last obligation fixes; the strict matrix keeps the claim "
+            "PARTIAL until a run on the current source or an applicability proof exists."
+        ),
     },
     "A25": {
         "status": "TESTING",
@@ -133,22 +138,24 @@ UPDATES = {
         ),
     },
     "A31": {
-        "status": "BLOCKED_EXTERNAL",
+        "status": "TESTING",
+        "evidence_type": "PUBLICATION",
         "evidence": [
             "artifacts/acceptance-127/live/updater-signing-blocker-1.2.12.json",
             "artifacts/acceptance-127/live/updater-manifest-validation-1.2.12.txt",
             "artifacts/acceptance-127/live/updater-probe-1.2.11.json",
             "artifacts/acceptance-127/release-manifest-1.2.12.json",
+            "artifacts/build-1.2.12-production.log",
         ],
         "blocking_reason": (
-            "The Gateway feed and SSH deployment are reachable and the manifest validates, but the "
-            "production updater key 9B328EFF111D1FB2 is password-protected and its password is not "
-            "available in this session. A test-key signature is rejected by the compiled-in public "
-            "key, so nothing was published and the signature check was not disabled."
+            "Production signing is recovered and the signed installer passes the artifact gate "
+            "(key 9B328EFF111D1FB2, 8/8 steps). The staged update feed and the real updater "
+            "chain from a previously published client have not been exercised yet, so the "
+            "candidate is not published."
         ),
     },
     "A26": {
-        "status": "VERIFIED",
+        "status": "TESTING",
         "evidence": [
             "artifacts/acceptance-127/live/live-window-1.2.12e.json",
             "artifacts/acceptance-127/live/a26-deployment.json",
@@ -157,10 +164,41 @@ UPDATES = {
             "artifacts/acceptance-127/live/a26-watchdog.json",
             "artifacts/acceptance-127/live/alloc-intent-selftest.txt",
             "apps/backend/tests/test_127_lease_controller.py",
+            "apps/backend/tests/test_127_lease_reconciliation.py",
+            "apps/backend/tests/test_127_waiting_device_budget.py",
             "apps/backend/tests/test_127_allocation_intent.py",
             "scripts/canalla-lease-watchdog.py",
         ],
-        "blocking_reason": "",
+        "blocking_reason": (
+            "The allocation intent, ownership checks and independent stop are proven, and the "
+            "late-Pod reconciliation plus the 60-second paid WAITING_DEVICE guard are covered by "
+            "free tests. The 47-minute WAITING_DEVICE spend on the previous window is exactly "
+            "what those two changes address, but they have not yet been exercised in a new live "
+            "window."
+        ),
+    },
+    "A30": {
+        "status": "TESTING",
+        "evidence": [
+            "artifacts/acceptance-127/live/installed-1.2.12-verification.json",
+            "artifacts/acceptance-127/rollout-apply-1.2.12.json",
+            "artifacts/acceptance-127/rollout-check.json",
+        ],
+        "blocking_reason": (
+            "The installed 1.2.12 build (source digest 8ee102b4) was verified, but the current "
+            "candidate (96a4c43) is not installed. A30 is about the candidate actually installed, "
+            "so the historical install is evidence for the old build only."
+        ),
+    },
+    "A02": {"blocking_reason": ""},
+    "A10": {"blocking_reason": ""},
+    "A11": {"blocking_reason": ""},
+    "A21": {"blocking_reason": ""},
+    "A08": {
+        "blocking_reason": (
+            "No model-driven Browser Computer Use scenario has been executed on this source. The "
+            "browser runtime is present; the live scenario is queued after the free preflight."
+        ),
     },
 }
 

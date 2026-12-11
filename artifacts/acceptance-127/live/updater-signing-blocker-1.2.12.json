@@ -1,49 +1,44 @@
 {
  "criterion": "A31 updater publication of the 1.2.12 candidate",
- "at": "2026-12-10T14:57:00+00:00",
+ "at": "2026-12-11T11:56:25+00:00",
+ "signing": {
+  "key_id": "9B328EFF111D1FB2",
+  "production": true,
+  "recovered": true,
+  "method": "scripts/production-signing.ps1 -Action TestRecovery reads the password from Credential Manager target CanallaLLM/UpdaterSigning/Production",
+  "test_recovery_signature_sha256": "7c03781e9751604a727af161a3240e8cd2ee5ee15da13862330aa85a0d75a71c"
+ },
  "candidate": {
-  "commit": "95c550ce35ab7ae0cb7dc4d3ac7e433675d271a8",
+  "commit": "f7ad030",
   "installer": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe",
-  "installer_bytes": 95631921,
-  "installer_sha256": "701595d2b6fb0db83952ab6aad47059e9d196ac66a5de02615191f53e19267d7",
-  "desktop_sha256": "2a8d0a447725e6b6ef74841b119e3cc34202cf5591255dcb55de31ff4688ebbf",
-  "sidecar_sha256": "425f19836983c090b7cac2247f73e2a8c06d24712ee2557f89c881d1d869e4de",
-  "source_digest": "e7cd437c6f0934dfa7be2c68e18c3978b69cc32ccea21e0a18363891c2a1640c",
+  "installer_bytes": 95643605,
+  "installer_sha256": "b990db69cedff6a08fe1af17f8ad2e9124f9b2520cd0a47038abf1d8290b3545",
+  "signature_sha256": "c1d6cac2adaceb9286fe9a449fd7c6663b214730a59e3bde17edb8bb56888525",
+  "desktop_sha256": "06fee80c989e02bc9fdbbc468e951ca2ef260b23a812f8618e8ac19842e0ed4d",
+  "sidecar_sha256": "c6d7b54a6e826abb2fdb47c97547d6a825c26c75a6989b3481a7cba2bda0bc7b",
+  "source_digest": "2a080e2b954fa4a452a7df43d10b8f44e1fd74a06a9c245b5a3dd4f577d05b3a",
   "source_files": 177
  },
  "release_gate": {
   "mode": "verify-artifact",
   "steps": 8,
-  "failed": 2,
-  "verdict": "FAIL",
-  "failures": [
-   "artifact.key_identity — signature key id B79FF90B52D00F24 != production 9B328EFF111D1FB2",
-   "artifact.signature_verifies — signature does not verify against the compiled-in public key"
-  ]
+  "failed": 0,
+  "verdict": "PASS",
+  "checks": {
+   "exists": "PASS",
+   "name": "PASS",
+   "sha256": "PASS",
+   "key_identity": "PASS (9B328EFF111D1FB2)",
+   "signature_verifies": "PASS",
+   "signed_name": "PASS",
+   "gateway_url": "PASS",
+   "commit": "SKIP (no --expect-commit)"
+  },
+  "evidence": "artifacts/build-1.2.12-production.log"
  },
- "cause": {
-  "kind": "MISSING_SECRET",
-  "detail": (
-   "The build script fell back to the operator's test key because the production key path was not "
-   "passed into the PowerShell child. Signing again with the production key failed with 'Wrong "
-   "password for that key': the production key is password-protected and the password is not "
-   "present in this session's environment or in any repository/private file."
-  ),
-  "production_key_id": "9B328EFF111D1FB2",
-  "test_key_id": "B79FF90B52D00F24"
- },
- "what_was_verified": {
-  "gateway_health": "200 (product alex-llm-gateway 1.2.3, database ok)",
-  "updates_latest": "204 with no manifest published",
-  "ssh_deployment_access": "works (host distance, systemctl and sudo -n available)",
-  "manifest_dry_run": "validated by the Gateway parser with the previous candidate",
-  "note": "the feed and the deployment path are reachable; only the updater signing password is missing"
- },
- "actions_not_taken": [
-  "No manifest was published: a test-key signature would be rejected by every installed client.",
-  "The updater signature check was not disabled.",
-  "The candidate was not installed over the owner's data because PRE_ROLLOUT_READY is not reached."
- ],
- "verdict": "BLOCKED",
- "next_step": "Provide the production updater key password (or a key without a password) to sign this installer, re-run release-gate.py verify-artifact, then publish and verify the feed."
+ "publication": {
+  "state": "NOT_PUBLISHED",
+  "reason": "the signed candidate exists, but the staged update feed and the real updater chain from a previously published client have not been exercised yet",
+  "feed_modified": false
+ }
 }
