@@ -48,7 +48,8 @@ def login() -> httpx.Client:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--prompt", default="")
+    parser.add_argument("--prompt-file", default="")
     parser.add_argument("--out", default="product-task.json")
     parser.add_argument("--web", action="store_true")
     parser.add_argument("--tor", action="store_true")
@@ -56,6 +57,10 @@ def main() -> int:
     parser.add_argument("--budget", type=float, default=1800)
     parser.add_argument("--chat-id")
     args = parser.parse_args()
+    if args.prompt_file:
+        args.prompt = Path(args.prompt_file).read_text(encoding="utf-8")
+    if not args.prompt:
+        parser.error("--prompt or --prompt-file is required")
 
     http = login()
     run_id = uuid.uuid4().hex

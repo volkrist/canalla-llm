@@ -148,3 +148,18 @@
 {"at": "2026-12-10T12:43:45+00:00", "kind": "ready", "startup_heartbeats": 4, "models_status": 200}
 {"at": "2026-12-10T12:47:49+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
 {"at": "2026-12-10T14:49:18+00:00", "kind": "terminated_by_operator", "pod_id": "fl29rpce19bt9f", "before": ["fl29rpce19bt9f"], "after": []}
+{"at": "2026-12-11T12:13:40+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 1.2}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-11T12:13:44+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-11T12:13:45+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1796991218", "pod_name": "alex-llm-live-1796991218", "expires_at": "2026-12-11T12:18:45+00:00", "max_hourly": 2.19}}
+{"at": "2026-12-11T12:13:47+00:00", "kind": "pod_created", "pod_id": "eu0f0ge00i8arn", "gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 1800}
+{"at": "2026-12-11T12:13:48+00:00", "kind": "lease_registered", "confirmed": true, "status": 200}
+{"at": "2026-12-11T12:13:48+00:00", "kind": "lease_keeper_armed", "pid": 15756}
+{"at": "2026-12-11T12:14:24+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-11T12:16:20+00:00", "kind": "ready", "startup_heartbeats": 7, "models_status": 200}
+{"at": "2026-12-11T12:19:35+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-11T12:24:58+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-11T12:30:20+00:00", "kind": "heartbeat", "beats": 60, "status": 200}
+{"at": "2026-12-11T12:35:41+00:00", "kind": "heartbeat", "beats": 80, "status": 200}
+{"at": "2026-12-11T12:41:04+00:00", "kind": "heartbeat", "beats": 100, "status": 200}
+{"at": "2026-12-11T12:46:25+00:00", "kind": "heartbeat", "beats": 120, "status": 200}
+{"at": "2026-12-11T12:49:43+00:00", "kind": "terminated_by_operator", "pod_id": "eu0f0ge00i8arn", "before": ["eu0f0ge00i8arn"], "after": []}

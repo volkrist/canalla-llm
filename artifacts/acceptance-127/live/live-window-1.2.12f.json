@@ -1,0 +1,67 @@
+{
+ "criterion": "A25/A17/A26 economy window on 11 Dec 2026",
+ "at": "2026-12-11T12:50:00+00:00",
+ "model": "orcarouter-qwen38-27b-q5km",
+ "runtime": "llama.cpp on one paid Pod",
+ "pod": {
+  "id": "eu0f0ge00i8arn",
+  "name": "alex-llm-live-1796991218",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "rate_usd_per_hour": "2.19",
+  "datacenter": "US-MO-1",
+  "volume": "y92bt25ru8",
+  "created_at": "2026-12-11T12:13:47+00:00",
+  "ready_at": "2026-12-11T12:17:00+00:00",
+  "terminated_at": "2026-12-11T12:49:43+00:00",
+  "billed_seconds": 2156,
+  "lease": "registered 12:13:48, terminated after operator stop, provider ABSENT"
+ },
+ "money": {
+  "balance_before_usd": "1.8869887174",
+  "balance_after_usd": "0.6378973897",
+  "delta_usd": "1.2490913277",
+  "gpu_computed_usd": "1.3116",
+  "storage_usd": "0.0270",
+  "ledger_note": "the provider ledger lags a stop; the delta is the authoritative charge for this window",
+  "pods_after": 0,
+  "volumes_intact": ["uwgeaie5b0", "y92bt25ru8"]
+ },
+ "tasks": [
+  {
+   "task_id": "9e29c27a-26e2-4e58-8789-f58dd97f3e58",
+   "status": "FAILED",
+   "tool_calls": 41,
+   "workspace": "artifacts/private/prepared/workspace-long-project-run",
+   "note": "a controlled backend restart happened (before listener 20912, after 26212); the task continued to 41 calls but the workspace sat inside the Canalla git checkout, so finalisation demanded a git_diff review and failed."
+  },
+  {
+   "task_id": "5a01ad18-ee3b-449b-810f-401558bfc275",
+   "status": "STOPPED",
+   "tool_calls": 48,
+   "workspace": "C:/Users/Volkr/CanallaAcceptance/long-project-run",
+   "restart": {"before_listener_pid": 29460, "after_listener_pid": 28244, "calls_before": 6, "calls_after_resume": 48},
+   "note": "index.md (20 lines) and totals.json (all four keys, every row count, legacy total 48) were correct. The run exposed three product defects: verify_result passed 10/10 while obligations were missing, tests/ looked changed because pytest wrote __pycache__, and the index line rule leaked into REPORT.md. It was stopped during the fixes; REPORT.md was never produced."
+  },
+  {
+   "task_id": "59b064c3-569c-465e-a0b7-2844a6668a17",
+   "status": "STOPPED",
+   "tool_calls": 25,
+   "workspace": "C:/Users/Volkr/CanallaAcceptance/long-project-run",
+   "restart": {"before_listener_pid": 20284, "after_listener_pid": 23068, "calls_before": 11, "calls_after_resume": 25},
+   "note": "resumed on the same task id with new model responses and tool calls, then stalled with no new event for several minutes; stopped to end billing. The app/ defects were not fixed in this run and REPORT.md is absent."
+  }
+ ],
+ "independent_verification": {
+  "verifier": "artifacts/acceptance-127/live/verify_long_project.py",
+  "result": "artifacts/acceptance-127/live/long-project-1.2.12-partial-verdict.json",
+  "ok": false,
+  "reason": "7 tests failed, REPORT.md absent; the data artifacts were correct in the stopped 5a01 run"
+ },
+ "defects_found": [
+  "verify_result judged only the model's checks and returned 10/10 while the obligation engine still saw missing artifacts",
+  "a test run's __pycache__ changed the protected tests/ digest and was reported as an input modification",
+  "the index 'one line per inbox file' rule was applied to REPORT.md",
+  "a workspace inside a parent git checkout forces a git_diff review even for a non-git assignment"
+ ],
+ "verdict": "A25 remains PARTIAL: the restart/resume mechanics and new post-restart model work are real, but no run produced all requested artifacts correctly. A17 remains PARTIAL: 26 data files were processed in an earlier run whose source predates the last fixes. No further paid run was started with a $0.64 balance."
+}

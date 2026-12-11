@@ -46,13 +46,34 @@ IDENTITY = PRIVATE / "pod-identity.json"
 EVENTS = HERE / "session-events.jsonl"
 PLACEMENTS = (("US-TX-3", "uwgeaie5b0"), ("US-MO-1", "y92bt25ru8"))
 NAME = "alex-llm-live-session"
+
+
+def _live_stamp() -> str:
+    """One identity per paid window, shared by every process that imports this module.
+
+    The previous window's intent is `claimed` in the durable registry, and the guard correctly
+    refuses to reuse a closed identity. A file gives the keeper, the backend launcher and the
+    recorder the same id without inventing a new one per import.
+    """
+    path = PRIVATE / "live-session-stamp.txt"
+    if path.is_file():
+        value = path.read_text(encoding="utf-8").strip()
+        if value:
+            return value
+    value = str(int(time.time()))
+    path.write_text(value, encoding="utf-8")
+    return value
+
+
+STAMP = _live_stamp()
+NAME = f"alex-llm-live-{STAMP}"
 LEASE_SECONDS = 1800
 # One session id for the whole live session: the controller binds a lease to the first session that
 # announced it and refuses a different one, so the harness and its keeper must agree.
-LEASE_SESSION = "live-acceptance-1.2.12"
+LEASE_SESSION = f"live-acceptance-{STAMP}"
 # The allocation intent is registered before the provider call. Its id is the same identity the
 # keeper renews with; the controller refuses a lease that has no matching intent.
-LEASE_INTENT = "live-acceptance-1-2-12"
+LEASE_INTENT = f"live-acceptance-{STAMP}"
 LEASE_ENV = PRIVATE / "lease-controller.env"
 
 

@@ -117,6 +117,7 @@ UPDATES = {
         "evidence": [
             "artifacts/acceptance-127/live/live-multistep-1.2.12e.json",
             "artifacts/acceptance-127/live/long-1.2.12e-resume.json",
+            "artifacts/acceptance-127/live/live-window-1.2.12f.json",
         ],
         "blocking_reason": (
             "The live run processed 26 files and was model-driven, but its source digest "
@@ -130,11 +131,12 @@ UPDATES = {
             "artifacts/acceptance-127/live/level7-restart-1.2.12e.json",
             "artifacts/acceptance-127/live/long-1.2.12e-l7c-resume.json",
             "artifacts/acceptance-127/live/long-1.2.12e-l7e-resume.json",
+            "artifacts/acceptance-127/live/live-window-1.2.12f.json",
         ],
         "blocking_reason": (
-            "Restart and resume work: the same task id continued with new model responses and "
-            "tool calls and the checkpoint was restored. The final artefacts were wrong (partial "
-            "index, missing legacy file, then wrong row counts), so the criterion is not closed."
+            "Restart and resume are real: the same task id continued with new model responses "
+            "and tool calls after the backend listener was replaced, twice in this window. No run "
+            "produced all requested artifacts correctly, so the criterion is not closed."
         ),
     },
     "A31": {
@@ -170,11 +172,10 @@ UPDATES = {
             "scripts/canalla-lease-watchdog.py",
         ],
         "blocking_reason": (
-            "The allocation intent, ownership checks and independent stop are proven, and the "
-            "late-Pod reconciliation plus the 60-second paid WAITING_DEVICE guard are covered by "
-            "free tests. The 47-minute WAITING_DEVICE spend on the previous window is exactly "
-            "what those two changes address, but they have not yet been exercised in a new live "
-            "window."
+            "The allocation intent and ownership were exercised live again (intent 12:13:45, "
+            "Pod 12:13:47, lease 12:13:48, provider ABSENT after stop). The 60-second paid "
+            "WAITING_DEVICE guard and the late-Pod reconciliation have free adversarial tests "
+            "but no live missing-host scenario, so the criterion is not closed."
         ),
     },
     "A30": {

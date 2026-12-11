@@ -122,6 +122,33 @@ def _inside(path: str, roots: list[str]) -> bool:
 PATH_KINDS = {"file_exists", "file_sha256", "file_contains", "db_row"}
 
 
+def _outstanding_obligations(context) -> list[str]:
+    """What the task promised that is still not true on disk.
+
+    `verify_result` used to judge only the checks the model sent. A live run passed 10/10 while
+    `index.md` had 12 of 20 lines and `totals.json`/`REPORT.md` did not exist, so the model believed
+    it was done. The task's own obligations are the authority; they are read here and any gap makes
+    the verification fail with a concrete list instead of a green count.
+    """
+    task_id = getattr(context, "task_id", None)
+    if not task_id:
+        return []
+    from app.database import SessionLocal
+    from app.tools.local.obligations import unmet
+    from app.tools.models import LocalTask
+
+    with SessionLocal() as db:
+        row = db.get(LocalTask, task_id)
+        if row is None:
+            return []
+        facts = dict(row.facts or {})
+        root = str((facts.get("scope") or {}).get("primary_root") or "")
+        obligations = facts.get("obligations") or []
+        if not root or not obligations:
+            return []
+        return unmet(obligations, root, request=str(row.original_user_request or ""))
+
+
 class VerifyProvider(ToolProvider[VerifyArgs]):
     async def execute(self, args: VerifyArgs, context) -> ToolResult:
         roots = _roots(context)
@@ -186,6 +213,20 @@ class VerifyProvider(ToolProvider[VerifyArgs]):
                     "fix": "Verify a path inside the task's authorised roots, not a scratch or temp path.",
                 }
                 for item in refused_detail[:4]
+            )
+        outstanding = _outstanding_obligations(context)
+        if outstanding:
+            payload["ok"] = False
+            payload["obligations_missing"] = outstanding[:12]
+            payload.setdefault("hints", []).append(
+                {
+                    "problem": "obligations_missing",
+                    "missing": outstanding[:12],
+                    "fix": (
+                        "The task's own obligations are not met yet. Finish these deliverables "
+                        "(or restore an input) before claiming the task is complete."
+                    ),
+                }
             )
         _persist(context, ledger, {"verifier": payload["summary"], "refused": refused})
         return ToolResult(

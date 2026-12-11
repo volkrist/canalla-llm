@@ -256,6 +256,36 @@ def _coverage_key(
     return key, name_only
 
 
+def _near_name(text: str, name: str, span: int = 320) -> str:
+    """The clause that talks about this artifact.
+
+    A rule belongs to the artifact it is stated for. Searching the whole document made "one line
+    per inbox file" apply to `REPORT.md` as well, so a correct short report was judged to have 5
+    lines instead of 20. The line containing the name is the clause; a multi-line paragraph falls
+    back to a bounded window.
+    """
+    position = text.casefold().find(name.casefold())
+    if position < 0:
+        return text
+    start = text.rfind("\n", 0, position) + 1
+    end = text.find("\n", position)
+    if end < 0:
+        end = len(text)
+    line = text[start:end]
+    if len(line.strip()) >= len(name) + 8:
+        return line
+    return text[max(0, position - span) : position + span]
+
+
+def _near_name_window(text: str, name: str, span: int = 600) -> str:
+    """A wider window for a coverage rule: "for each file in `legacy/`" may sit one line above
+    the JSON shape it governs, so a single line is too narrow."""
+    position = text.casefold().find(name.casefold())
+    if position < 0:
+        return text
+    return text[max(0, position - span) : position + span]
+
+
 def artifacts_in(text: str, *, source: str = "prompt", base: Path | None = None) -> list[Obligation]:
     """Files an explicit create-verb asks for, within one clause of the verb."""
     found: list[Obligation] = []
@@ -282,17 +312,18 @@ def artifacts_in(text: str, *, source: str = "prompt", base: Path | None = None)
                 continue
             seen.add(name.casefold())
             detail: dict = {}
+            local = _near_name(text, name)
             if name.casefold().endswith(".json"):
                 keys = _json_shape_near(text, name)
                 if keys:
                     detail["required_keys"] = keys
-                coverage = _coverage_key(text, name, keys, base)
+                coverage = _coverage_key(_near_name_window(text, name), name, keys, base)
                 if coverage:
                     detail["per_file_key"], detail["per_file_dir"] = coverage
-                    if COUNT_ROWS.search(text or ""):
+                    if COUNT_ROWS.search(local):
                         detail["per_file_value"] = "row_count"
             elif name.casefold().endswith((".md", ".txt", ".csv")):
-                rule = _one_per_directory(text, base)
+                rule = _one_per_directory(local, base)
                 if rule:
                     detail["one_per_directory"], detail["min_lines"] = rule
             found.append(
@@ -348,17 +379,28 @@ def _csv_data_rows(path: Path) -> int | None:
 
 
 def digest_path(path: Path) -> str:
-    """A content digest of a file or a whole directory tree (empty when it does not exist)."""
+    """A content digest of a file or a whole directory tree (empty when it does not exist).
+
+    A test run writes `__pycache__`, `.pytest_cache` and `*.pyc` into the tree. Those are not a
+    user change, and including them made a protected `tests/` input look modified merely because
+    the task ran its own tests. Generator a canonical source digest has the same rule.
+    """
     if not path.exists():
         return ""
     if path.is_file():
         return hashlib.sha256(path.read_bytes()).hexdigest()
+    skip_dirs = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git"}
+    skip_suffixes = {".pyc", ".pyo"}
     rows = []
     for item in sorted(path.rglob("*")):
-        if item.is_file():
-            rows.append(
-                f"{item.relative_to(path).as_posix()}:{hashlib.sha256(item.read_bytes()).hexdigest()}"
-            )
+        if not item.is_file():
+            continue
+        relative = item.relative_to(path)
+        if any(part in skip_dirs for part in relative.parts):
+            continue
+        if item.suffix.lower() in skip_suffixes:
+            continue
+        rows.append(f"{relative.as_posix()}:{hashlib.sha256(item.read_bytes()).hexdigest()}")
     return hashlib.sha256(chr(10).join(rows).encode()).hexdigest()
 
 
