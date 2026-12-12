@@ -11,6 +11,29 @@ purchased, and the Tauri **updater** minisign signature stays required. See
 
 Read `docs/AI-HANDOFF.md` before changing runtime, packaging, or compute.
 
+## VM ban (P0, owner directive 12 Dec 2026)
+
+**VM INTERACTIONS = 0. This is absolute and survives compaction, editor restart and a model change.**
+
+Never run, create, download, install, list, configure, probe, screenshot, test, benchmark or clean up
+VirtualBox, VMware, Hyper-V, Windows Sandbox, QEMU, WSL2 or any similar virtualization, and never run
+an acceptance stage inside a virtual OS. This includes `VBoxManage`, `VBoxHeadless`, `VirtualBoxVM`,
+`vmrun`, `Get-VM`, `New-VM`, `qemu-system-*`, `qemu-img`, `WindowsSandbox.exe`, `wsl.exe` and any GUI
+equivalent. A host without UI automation is **not** a reason to use a VM: Windows Computer Use is
+developed on the physical Windows host in an isolated directory only.
+
+The only permitted VM-related action is **targeted deletion of a confirmed artifact created by this
+project**, without starting the hypervisor. Do not delete pre-existing user VMs, third-party
+software, Windows components or other projects' files. If attribution is uncertain, do not delete.
+
+Historical VM use (VirtualBox `Canalla-127-Acceptance`, 1.2.7 clean-install) is recorded in
+`artifacts/acceptance-127/live/vm-cleanup-20261212.json`; its disk, ISO and VM configuration were
+deleted on 12 Dec 2026. The earlier `VM INTERACTIONS = 0` claim applies only to the 1.2.12 live
+window, not to the project's whole history. Do not repeat that claim for older sessions.
+
+**Before any command that could touch a hypervisor, stop and refuse.** Do not "just check" whether a
+VM exists or is running: that is itself a prohibited interaction.
+
 ## Reporting to the owner
 
 After every substantial block of work — and whenever the owner asks for an «отчёт» — write a full

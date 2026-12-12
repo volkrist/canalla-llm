@@ -2,6 +2,12 @@
 
 Canonical starting point for a new IDE/agent session. This is not a historical dump; read the linked docs instead of past chat reports.
 
+> **VM ban (P0, owner directive 12 Dec 2026).** Never run, create, list, probe or clean up any
+> hypervisor or VM (VirtualBox, VMware, Hyper-V, Windows Sandbox, QEMU, WSL2). Work on the physical
+> Windows host only. Historical VM artifacts were deleted on 12 Dec 2026; see `AGENTS.md` § "VM ban"
+> and `artifacts/acceptance-127/live/vm-cleanup-20261212.json`. The ban survives compaction, editor
+> restart and a model change.
+
 ## 1. Product version
 
 **1.1.0** — release candidate on `release/canalla-1.1.0`. The version is authoritative in:

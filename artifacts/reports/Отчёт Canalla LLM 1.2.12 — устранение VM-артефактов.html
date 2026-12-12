@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.12 — устранение последствий VM</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.12 — устранение последствий VM</h1>
+<h2>Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Дата</td><td>2026-12-12</td></tr>
+<tr><td>Ветка / HEAD (до коммита отчёта)</td><td><code>feature/canalla-1.2.7-overnight</code> / <code>31cf85c</code></td></tr>
+<tr><td>Причина</td><td>P0-директива владельца: VM INTERACTIONS = 0</td></tr>
+<tr><td>GPU-расход</td><td><strong>$0.00</strong>, Pod не создавался</td></tr>
+<tr><td>Гипервизор</td><td><strong>не запускался</strong>, ни одна VM-команда не выполнялась</td></tr>
+<tr><td>Метод</td><td>только чтение путей/размеров и адресное удаление файлов</td></tr>
+</tbody></table>
+<h2>Итог</h2>
+<p><strong>Историческая VM-приёмка подтверждена, а не отрицается.</strong> Предыдущие сессии проекта создали VirtualBox VM <code>Canalla-127-Acceptance</code> (Windows 11 Enterprise Evaluation) для приёмки чистой установки 1.2.7. Это видно в <code>artifacts/canalla-vm/create-vm.ps1</code> (ныне удалён), в <code>artifacts/acceptance-127/clean-install/clean-install-result.json</code> и в отчёте 1.2.7. Утверждение «VM INTERACTIONS = 0» было верно только для окна 1.2.12 и <strong>неверно для всей истории проекта</strong>.</p>
+<p>Удалено <strong>26 334 811 136 байт</strong> физических VM-файлов и ещё <strong>9 170 байт</strong> VM-инструментов в репозитории; фактически освобождено на диске <strong>26 336 382 976 байт (24.53 ГиБ)</strong>.</p>
+<h2>Что было создано и использовано</h2>
+<ul>
+<li>VM: <code>Canalla-127-Acceptance</code>, базовая папка <code>D:\canalla-vm</code>, диск <code>D:\canalla-vm\Canalla-127-Acceptance.vdi</code>, установочный ISO <code>D:\canalla-vm\win11-eval.iso</code>, answer-ISO и <code>autounattend</code>-файлы, общая папка <code>share</code>.</li>
+<li>Назначение: приёмка чистой установки 1.2.7 (установщик, первый запуск, рестарт, удаление).</li>
+<li>VM была оставлена выключенной «для воспроизводимости» — это и стало объектом очистки.</li>
+</ul>
+<h2>Удалено (подтверждённые файлы)</h2>
+<table><thead><tr>
+<th>Объект</th>
+<th>Байт</th>
+</tr></thead><tbody>
+<tr><td><code>D:\canalla-vm\Canalla-127-Acceptance.vdi</code></td><td>20 504 903 680</td></tr>
+<tr><td><code>D:\canalla-vm\win11-eval.iso</code></td><td>5 387 960 320</td></tr>
+<tr><td><code>D:\canalla-vm\share</code> (payload + installer)</td><td>436 439 693</td></tr>
+<tr><td><code>D:\canalla-vm\Canalla-127-Acceptance</code> (.vbox, .nvram, Logs, unattended)</td><td>2 082 471</td></tr>
+<tr><td><code>D:\canalla-vm\autounattend.img</code></td><td>2 949 120</td></tr>
+<tr><td><code>D:\canalla-vm\answer.iso</code></td><td>385 024</td></tr>
+<tr><td><code>D:\canalla-vm\answer</code> + <code>autounattend.xml</code></td><td>25 940</td></tr>
+<tr><td><code>D:\canalla-vm\screen3..9.png</code></td><td>74 888</td></tr>
+<tr><td><strong>Итого физических VM-файлов</strong></td><td><strong>26 334 811 136</strong></td></tr>
+<tr><td><code>artifacts/canalla-vm/create-vm.ps1</code></td><td>2 708</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/serve-clean.py</code></td><td>3 363</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/vmkeys.py</code></td><td>3 099</td></tr>
+<tr><td><strong>Итого с инструментами</strong></td><td><strong>26 334 820 306</strong></td></tr>
+</tbody></table>
+<p>Все 15 физических целей удалены без ошибок; VDI не был заблокирован, то есть файл не удерживался запущенной VM. Команда <code>VBoxManage</code>/<code>Get-VM</code>/<code>vmrun</code>/<code>qemu</code>/<code>wsl</code> не выполнялась.</p>
+<h2>Что оставлено и почему</h2>
+<p>Под <code>D:\canalla-vm</code> остались три <strong>host-side</strong> каталога, не являющиеся виртуальными дисками:</p>
+<table><thead><tr>
+<th>Каталог</th>
+<th>Байт</th>
+<th>Почему оставлен</th>
+</tr></thead><tbody>
+<tr><td><code>clean-install</code></td><td>350 752 917</td><td>резервная копия программы и тестовые данные host-приёмки</td></tr>
+<tr><td><code>host-accept</code></td><td>355 112 487</td><td>копии payload и тестовых data-root для проверки обновления</td></tr>
+<tr><td><code>prod-snapshot</code></td><td>340 614 889</td><td>снимок установленной программы, не пользовательские данные</td></tr>
+</tbody></table>
+<p>Итого сохранено 1 046 480 293 байт. Они не удалены вслепую: принадлежность к VM-дискам не подтверждена, а удаление резервных копий программы могло бы навредить. Владелец может удалить их отдельным решением.</p>
+<p>В репозитории сохранены <strong>результаты</strong> приёмки (<code>clean-install-result.json</code>, <code>clean2-result.json</code>, отчёт 1.2.7, скриншоты) как доказательство того, что произошло. Удалены только три инструмента, которые напрямую вызывали гипервизор или управляли гостем.</p>
+<h2>Запланированные операции</h2>
+<p>В VM-скриптах не найдено <code>Register-ScheduledTask</code>, <code>schtasks</code>, <code>Start-Job</code>, <code>New-Job</code> или <code>at.exe</code>. Отменять нечего; одноразовые скрипты завершены, VM выключена, её диск удалён.</p>
+<h2>Проверки</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Свободно на <code>D:</code> до</td><td>18 718 433 280 байт</td></tr>
+<tr><td>Свободно на <code>D:</code> после</td><td>45 054 816 256 байт</td></tr>
+<tr><td>Прирост свободного места</td><td><strong>26 336 382 976 байт (24.53 ГиБ)</strong></td></tr>
+<tr><td>Ошибки удаления</td><td><strong>0</strong></td></tr>
+<tr><td>VM-команды в этой очистке</td><td><strong>0</strong></td></tr>
+<tr><td>GPU/Pod</td><td><strong>0 / $0.00</strong></td></tr>
+<tr><td><code>D:\canalla-vm</code> после</td><td>только <code>clean-install</code>, <code>host-accept</code>, <code>prod-snapshot</code></td></tr>
+<tr><td>Три VM-инструмента в repo</td><td>отсутствуют</td></tr>
+</tbody></table>
+<p>Разница между суммой размеров файлов и приростом свободного места (1 571 840 байт) — округление кластеров/метаданных NTFS.</p>
+<h2>Постоянные инструкции</h2>
+<ul>
+<li><code>AGENTS.md</code> — новый раздел <strong>«VM ban (P0, owner directive 12 Dec 2026)»</strong>: абсолютный запрет, список запрещённых средств, запрет «просто проверить», разрешение только на адресное удаление подтверждённого артефакта без запуска гипервизора; отдельно сказано, что запрет действует после compaction, перезапуска редактора и смены модели.</li>
+<li><code>docs/AI-HANDOFF.md</code> — короткий указатель на этот раздел и на файл очистки.</li>
+<li>В <code>AGENTS.md</code> зафиксировано, что прежнее утверждение «VM INTERACTIONS = 0» относится только к окну 1.2.12, а не ко всей истории; повторять его для старых сессий запрещено.</li>
+</ul>
+<h2>Остаточный риск</h2>
+<p>В глобальном конфиге VirtualBox может остаться <strong>запись о зарегистрированной VM</strong>. Она не удалялась: для этого потребовался бы <code>VBoxManage</code> или ручное редактирование конфигурации гипервизора, что прямо запрещено. Диск, ISO и каталог конфигурации VM удалены, поэтому запись, если она есть, указывает на отсутствующие файлы. Это единственное известное остаточное последствие; устранять его запуском VirtualBox запрещено.</p>
+<h2>Git</h2>
+<p>Изменения: <code>AGENTS.md</code>, <code>docs/AI-HANDOFF.md</code>, <code>artifacts/acceptance-127/live/vm-cleanup-20261212.json</code>, удаление трёх VM-инструментов, этот отчёт. Коммит и push — после записи отчёта.</p>
+<h2>Воспроизведение</h2>
+<pre><code># Инвентаризация и результат очистки
+python -c &quot;import json;print(json.load(open(&#x27;artifacts/acceptance-127/live/vm-cleanup-20261212.json&#x27;)))&quot;
+
+# Убедиться, что VM-диска/ISO/конфигурации больше нет (без запуска гипервизора)
+python -c &quot;from pathlib import Path;print([str(p) for p in Path(&#x27;D:/canalla-vm&#x27;).iterdir()])&quot;</code></pre>
+<h2>Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/acceptance-127/live/vm-cleanup-20261212.json</code></td><td>точные пути, размеры, хеши инструментов, свободное место</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean-install-result.json</code></td><td>историческая VM-приёмка 1.2.7</td></tr>
+<tr><td><code>artifacts/acceptance-127/clean-install/clean2-result.json</code></td><td>вторая VM-сессия, hypervisor VirtualBox</td></tr>
+<tr><td><code>artifacts/history/agent-state-20261207T220943Z.json</code></td><td>запись о PASS в VirtualBox VM</td></tr>
+<tr><td><code>AGENTS.md</code> § «VM ban»</td><td>постоянный запрет для Zed</td></tr>
+</tbody></table>
+<h2>Правило отчётности</h2>
+<p>Отчёт составлен по наблюдаемым данным. Факт исторического использования VM не скрыт; удалены только подтверждённые файлы, созданные проектом. Пользовательские VM, сторонние программы, системные компоненты и данные других проектов не затрагивались.</p>
+</body>
+</html>

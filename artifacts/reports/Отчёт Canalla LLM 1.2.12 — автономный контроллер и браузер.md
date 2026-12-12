@@ -12,7 +12,7 @@
 | Модель | `orcarouter-qwen38-27b-q5km` (llama.cpp, окно 32 768) |
 | Подпись updater | minisign, production key `9B328EFF111D1FB2` |
 | Состояние | `CANDIDATE_SIGNED_NOT_INSTALLED_NOT_PUBLISHED` |
-| VM-взаимодействия | **0** (не запускались и не проверялись) |
+| VM-взаимодействия | **0 в окне 1.2.12**; историческая VM-приёмка 1.2.7 (`Canalla-127-Acceptance`) обнаружена и удалена 12.12.2026 — см. `Отчёт Canalla LLM 1.2.12 — устранение VM-артефактов` |
 
 ## Краткое резюме
 

@@ -1,0 +1,130 @@
+{
+ "at": "2026-12-12T11:05:00+00:00",
+ "root": "D:\\canalla-vm",
+ "targets": [
+  {
+   "path": "D:\\canalla-vm\\Canalla-127-Acceptance.vdi",
+   "bytes": 20504903680,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\win11-eval.iso",
+   "bytes": 5387960320,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\answer",
+   "bytes": 12970,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\answer.iso",
+   "bytes": 385024,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\autounattend.img",
+   "bytes": 2949120,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\autounattend.xml",
+   "bytes": 12970,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\Canalla-127-Acceptance",
+   "bytes": 2082471,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\share",
+   "bytes": 436439693,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\screen3.png",
+   "bytes": 4406,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\screen4.png",
+   "bytes": 9511,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\screen5.png",
+   "bytes": 19727,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\screen6.png",
+   "bytes": 12921,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\screen7.png",
+   "bytes": 4406,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\screen8.png",
+   "bytes": 4406,
+   "status": "deleted"
+  },
+  {
+   "path": "D:\\canalla-vm\\screen9.png",
+   "bytes": 9511,
+   "status": "deleted"
+  }
+ ],
+ "deleted_bytes": 26334811136,
+ "deleted_gib": 24.526,
+ "d_free_before": 18718433280,
+ "d_free_after": 45054816256,
+ "freed_delta": 26336382976,
+ "retained": [
+  {
+   "path": "D:\\canalla-vm\\clean-install",
+   "bytes": 350752917,
+   "kind": "dir"
+  },
+  {
+   "path": "D:\\canalla-vm\\host-accept",
+   "bytes": 355112487,
+   "kind": "dir"
+  },
+  {
+   "path": "D:\\canalla-vm\\prod-snapshot",
+   "bytes": 340614889,
+   "kind": "dir"
+  }
+ ],
+ "errors": [],
+ "method": "targeted file deletion; no hypervisor command executed",
+ "repo_tooling": [
+  {
+   "path": "artifacts\\canalla-vm\\create-vm.ps1",
+   "bytes": 2708,
+   "sha256": "f9884d5044e4d05ca2a03dc769ae568957bb8cea2825166e5702bb4bff63388f",
+   "status": "deleted"
+  },
+  {
+   "path": "artifacts\\acceptance-127\\clean-install\\serve-clean.py",
+   "bytes": 3363,
+   "sha256": "4f9ebdfb866a02b259349d23a2929b441edfa6aa8d63e4410362dca639d0472b",
+   "status": "deleted"
+  },
+  {
+   "path": "artifacts\\acceptance-127\\clean-install\\vmkeys.py",
+   "bytes": 3099,
+   "sha256": "1202c9175f89541f7a9ccb9e361bc370fcd72ea1b69def66f268c548228d8a11",
+   "status": "deleted"
+  }
+ ],
+ "history": {
+  "confirmed": "VirtualBox VM Canalla-127-Acceptance was created for the 1.2.7 clean-install acceptance; artifacts/canalla-vm/create-vm.ps1 and the clean-install result JSON record it.",
+  "scope": "This was previous-session work, not the 1.2.12 live window. The earlier VM INTERACTIONS = 0 claim is therefore not true for the project history.",
+  "retained_reason": "Host-side acceptance copies (clean-install, host-accept, prod-snapshot) contain program/test backups, not VM disks; they are retained rather than deleted blindly."
+ }
+}
