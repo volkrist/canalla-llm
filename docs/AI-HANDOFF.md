@@ -60,6 +60,27 @@ Thin model + thick deterministic controller.
 
 Overview (partially stale on mock vs packaged llama.cpp defaults): [architecture.md](architecture.md). Prefer runtime docs below for current process ownership.
 
+### 1.2.12 executive loop (implemented; live model proof still open)
+
+`UNDERSTAND → PLAN → ACT → OBSERVE → EVALUATE → REPLAN → VERIFY → COMPLETE` is now a real
+controller loop, not only prompt text:
+
+- `app/tools/local/goal_contract.py` — the live model declares the assignment as a structured
+  contract once per task (tool `declare_goal_contract`); it is stored in `facts["goal_contract"]`,
+  survives compaction, and is checked against the workspace and the live browser state.
+- `LocalTaskController.final_review` / `conclude` — only a truly trivial turn may skip review
+  (`_trivial`); a non-coding task with unmet gaps parks as `WAITING_USER` with the exact gaps,
+  a coding task still fails with the real reason, and `resume` continues the same task id.
+- `app/tools/local/browser_goal.py` — a submit needs page evidence (`submit` event, form POST or
+  navigation); live field values come from `BROWSER_STATE`; a press alone is not a submit.
+- `ToolOrchestrator._state_tail/_state_scope` — the live state is attached to the newest message
+  for one request only, so llama.cpp keeps its prefix cache. Never append it to the system prompt.
+- `LLM_DIAGNOSTIC` journal events name the failure phase (`request_too_large`, `no_first_token`,
+  `prefill_too_large`, `mid_stream_stall`, `stream_closed_early`, `tool_schema_refused`, …);
+  planner telemetry (`prompt_tokens`, `finish_reason`, …) is in `_provenance.telemetry`.
+
+Durable continuation point: [engineering-state.md](engineering-state.md).
+
 ## 4. Completed milestones
 
 | Slice | Canonical doc |

@@ -53,7 +53,15 @@ class PairRequest(BaseModel):
     display_name: str = Field(default="Windows device", min_length=1, max_length=80)
     platform: str = Field(default="windows", max_length=32)
     capabilities: list[str] = Field(
-        default_factory=lambda: ["fs", "process", "registry", "credential", "system"],
+        default_factory=lambda: [
+            "fs",
+            "process",
+            "registry",
+            "credential",
+            "system",
+            "ui",
+            "screenshot",
+        ],
         max_length=20,
     )
     # The device this client is replacing. A re-pair after a real credential loss is a

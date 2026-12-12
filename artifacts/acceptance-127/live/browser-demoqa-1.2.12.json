@@ -1,0 +1,73 @@
+{
+  "criterion": "Live multi-step browser task on a new SPA form (stage 5)",
+  "at": "2026-12-12T15:20:00+00:00",
+  "target": "https://demoqa.com/text-box",
+  "task_id": "3efae0dd-e682-49c4-a09f-808bff023c71",
+  "model": "orcarouter-qwen38-27b-q5km",
+  "runtime": "llama.cpp, 32768 context, live Pod",
+  "pod": {
+    "gpu": "NVIDIA A100-SXM4-80GB",
+    "rate_usd_per_hour": "2.19",
+    "datacenter": "US-MO-1",
+    "volume": "y92bt25ru8",
+    "pod_id_redacted": true
+  },
+  "goal_contract": {
+    "source": "model",
+    "deliverables": 6,
+    "fields": [
+      "Full Name input = Canalla Agent",
+      "Email input = canalla@example.test",
+      "Current Address input = Autonomous browser verification",
+      "Permanent Address input = Second address line"
+    ],
+    "submit": true
+  },
+  "observed": {
+    "statuses": ["WAITING_CONFIRMATION", "FAILED(timeout)", "INTERRUPTED(timeout)"],
+    "tool_calls_first_window": 27,
+    "tool_calls_after_first_resume": 68,
+    "browser_action_facts": 0,
+    "browser_state_snapshots": 7,
+    "field_values_in_snapshots": "empty for all four fields",
+    "model_choices": [
+      "web_browser open/read/snapshot repeatedly",
+      "browser_gui (high-level agent) instead of the typed controller",
+      "web_browser type reached a SENSITIVE confirmation and timed out"
+    ]
+  },
+  "defects_found_and_fixed": [
+    {
+      "defect": "web_browser type was SENSITIVE, so every field write waited for a confirmation; the task burned the budget on timeouts.",
+      "fix": "Browser field writes are NORMAL_CHANGE and an explicit browser task in trusted mode authorises them; the adapter still refuses password/token fields.",
+      "status": "MECHANIC_VERIFIED (unit test), NOT re-tested live"
+    },
+    {
+      "defect": "browser_gui competed with the typed web_browser controller and produced GUI steps whose fills never reached BROWSER_ACTION evidence.",
+      "fix": "browser_gui is not offered for an explicit browser assignment; the typed controller is the only browser path.",
+      "status": "MECHANIC_VERIFIED (code), NOT re-tested live"
+    },
+    {
+      "defect": "The model looped open/read/snapshot without writing; the controller named no exact next call.",
+      "fix": "After two no-write rounds, the controller sends the exact selector+value from the model's own contract and the live snapshot (BROWSER_NO_PROGRESS), and completion_intervention includes the same call.",
+      "status": "MECHANIC_VERIFIED (unit test), NOT re-tested live"
+    },
+    {
+      "defect": "A WAITING_CONFIRMATION task whose run had stopped was never swept and could not be resumed.",
+      "fix": "sweep_stalled covers WAITING_CONFIRMATION when no live confirmation exists; resume accepts FAILED so an explicit user continue works.",
+      "status": "MECHANIC_VERIFIED (tests)"
+    }
+  ],
+  "money": {
+    "balance_before_usd": "4.7004764066",
+    "balance_after_usd": "2.8987604484",
+    "note": "two bounded windows on one A100; storage continues; no Pod at the end",
+    "pods_after": 0
+  },
+  "second_live_attempt": {
+    "result": "BLOCKED",
+    "reason": "provider reported no compatible GPU available at allocation time; no Pod was created, no retry loop",
+    "balance_at_attempt_usd": "3.0715922067"
+  },
+  "honest_verdict": "The 1.2.12 controller now builds a real model contract and reaches the browser tool, but the pre-fix product model did not finish this SPA form: it looped between read tools and a competing GUI tool, and its field writes were blocked by a confirmation. The fixes are implemented and covered by free tests; the improved path has not been re-run live because the provider had no capacity and the remaining balance is reserved for a final bounded run."
+}

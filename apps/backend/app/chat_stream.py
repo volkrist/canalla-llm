@@ -810,6 +810,15 @@ async def stream_response(
                 failure_text = str(error)
             else:
                 failure_text = "Ответ прерван. Нажмите «Повторить»."
+            if isinstance(error, LLMError) and tool_context is not None:
+                try:
+                    from .tools.orchestrator import ToolOrchestrator
+
+                    ToolOrchestrator(None, None)._record_llm_diagnostic(
+                        tool_context, request.app.state.provider, error
+                    )
+                except Exception:
+                    pass
             logger.warning(
                 "generation_failed type=%s request_id=%s",
                 type(error).__name__,

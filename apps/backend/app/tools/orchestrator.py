@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import re
+from contextlib import contextmanager
 
 from ..context_builder import ContextBuilder
 from ..providers import LLMError
@@ -55,6 +56,13 @@ class ToolOrchestrator:
         tor_mode = effective_tor_mode(context)
         tor_intent = classify_tor(prompt, tor_mode)
         want_tor = bool(tor_intent.allowed) or looks_like_tor(prompt)
+        # An explicit *external* browser assignment uses the typed `web_browser` controller.
+        # Offering the competing high-level `browser_gui` agent at the same time made the model
+        # loop between `open`/`snapshot` and GUI steps whose fills never reached the controller's
+        # evidence. A coding task keeps `browser_gui`: it is how a locally served app is verified.
+        from .local.browser_goal import goal_from_prompt as _browser_goal_from_prompt
+
+        browser_task = bool(_browser_goal_from_prompt(prompt)) and not coding
         for definition in self.registry.definitions():
             capability = definition.capability
             if want_tor and capability in {"search", "fetch", "agent", "browser"}:
@@ -80,6 +88,8 @@ class ToolOrchestrator:
                 # The 1.2.7 core is not a per-prompt heuristic: an autonomous task always needs to
                 # prove its result, keep its queue and research a gap. The computer permission
                 # boundary still applies, and every tool is bounded by its own budget.
+                if capability == "gui" and browser_task:
+                    continue
                 if context.computer_mode != "off":
                     selected.append(definition)
             elif capability in LOCAL_CAPABILITIES and context.computer_mode != "off":
@@ -540,9 +550,7 @@ class ToolOrchestrator:
             + coding
         )
         with SessionLocal() as db:
-            policy += LocalTaskController().context_prompt(db, context)
-        if getattr(context, "task_id", None):
-            with SessionLocal() as db:
+            if getattr(context, "task_id", None):
                 row = LocalTaskController()._row(db, context)
                 if row:
                     await context.emit("task", LocalTaskController().public(db, row))
@@ -567,6 +575,9 @@ class ToolOrchestrator:
         empty_rounds = 0
         exit_reason = "loop_condition"
         try:
+            # The goal is understood before the first action, not inferred from a text answer
+            # later. One bounded model call; a failure falls back to the deterministic contract.
+            await self._ensure_goal_contract(context, prompt, provider, usage)
             await self._maybe_tinyfish_paid(context, notes, prompt, tor_intent, planning)
             await self._maybe_local_intent(context, notes, prompt, planning)
             # A security request is assessed before the planner speaks, so the model starts from
@@ -646,94 +657,100 @@ class ToolOrchestrator:
                         continue
                 # Size the prompt BEFORE sending it. A request that is already over the served
                 # window fails with 400 and never reaches the post-response check below.
-                self._compact_if_needed(planning, context, notes, provider=provider, tools=tools)
-                try:
-                    async with asyncio.timeout(context.limits.remaining):
-                        decision = await provider.plan_tools(planning, tools, usage)
-                        context.plan_truncated = bool(decision.get("_truncated"))
-                        self._record_model_response(context, provider, decision)
-                except asyncio.CancelledError:
-                    with SessionLocal() as db:
-                        if getattr(context, "stop_requested", False):
-                            LocalTaskController().stop(db, context)
-                        else:
-                            LocalTaskController().checkpoint(db, context, "INTERRUPTED")
-                    raise
-                except LLMError as error:
-                    with SessionLocal() as transcript_db:
-                        LocalTaskController().save_transcript(transcript_db, context, planning)
-                    if error.code == "prompt_too_long":
-                        # The endpoint refused the size of the request, not the tool schema. One
-                        # forced compaction is the honest recovery; if that changes nothing, the
-                        # task must stop and say so instead of blaming the tool schema.
-                        if not self._compact_if_needed(
-                            planning, context, notes, force=True, provider=provider, tools=tools
-                        ):
-                            diagnostic = getattr(context, "overflow_diagnostic", None) or {}
-                            # Name the part of the request that is too large. "It did not fit" is
-                            # not actionable; "the transcript is 210 KB while the window allows
-                            # 27k tokens" tells the next attempt what to change.
-                            with SessionLocal() as overflow_db:
-                                from .local.journal import append_event
+                state_message = {
+                    "role": "user",
+                    "content": self._state_tail(context, notes),
+                }
+                with self._state_scope(planning, state_message):
+                    self._compact_if_needed(planning, context, notes, provider=provider, tools=tools)
+                    try:
+                        async with asyncio.timeout(context.limits.remaining):
+                            decision = await provider.plan_tools(planning, tools, usage)
+                            context.plan_truncated = bool(decision.get("_truncated"))
+                            self._record_model_response(context, provider, decision)
+                    except asyncio.CancelledError:
+                        with SessionLocal() as db:
+                            if getattr(context, "stop_requested", False):
+                                LocalTaskController().stop(db, context)
+                            else:
+                                LocalTaskController().checkpoint(db, context, "INTERRUPTED")
+                        raise
+                    except LLMError as error:
+                        self._record_llm_diagnostic(context, provider, error)
+                        with SessionLocal() as transcript_db:
+                            LocalTaskController().save_transcript(transcript_db, context, planning)
+                        if error.code == "prompt_too_long":
+                            # The endpoint refused the size of the request, not the tool schema. One
+                            # forced compaction is the honest recovery; if that changes nothing, the
+                            # task must stop and say so instead of blaming the tool schema.
+                            if not self._compact_if_needed(
+                                planning, context, notes, force=True, provider=provider, tools=tools
+                            ):
+                                diagnostic = getattr(context, "overflow_diagnostic", None) or {}
+                                # Name the part of the request that is too large. "It did not fit" is
+                                # not actionable; "the transcript is 210 KB while the window allows
+                                # 27k tokens" tells the next attempt what to change.
+                                with SessionLocal() as overflow_db:
+                                    from .local.journal import append_event
 
-                                append_event(
-                                    overflow_db,
-                                    context.task_id,
-                                    "PROMPT_OVERFLOW",
-                                    diagnostic,
-                                    getattr(context, "secrets", ()),
+                                    append_event(
+                                        overflow_db,
+                                        context.task_id,
+                                        "PROMPT_OVERFLOW",
+                                        diagnostic,
+                                        getattr(context, "secrets", ()),
+                                    )
+                                    overflow_db.commit()
+                                notes.append(
+                                    "The request no longer fits the model window "
+                                    f"(estimate={diagnostic.get('estimate_tokens')} tokens, "
+                                    f"window={diagnostic.get('window_tokens')}, "
+                                    f"transcript={diagnostic.get('transcript_chars')} chars, "
+                                    f"tools={diagnostic.get('tools_chars')} chars)."
                                 )
-                                overflow_db.commit()
-                            notes.append(
-                                "The request no longer fits the model window "
-                                f"(estimate={diagnostic.get('estimate_tokens')} tokens, "
-                                f"window={diagnostic.get('window_tokens')}, "
-                                f"transcript={diagnostic.get('transcript_chars')} chars, "
-                                f"tools={diagnostic.get('tools_chars')} chars)."
-                            )
+                                await context.emit(
+                                    "web_status",
+                                    {"state": "failed", "code": "prompt_too_long", **diagnostic},
+                                )
+                                context.skip_final_stream = True
+                                context.task_halt = "prompt_too_long"
+                                break
+                            continue
+                        if error.code == "tools_unsupported":
+                            # The endpoint refused the tool schema itself (for example llama-server
+                            # without --jinja). Retrying through WAITING_LLM would hide that: the user
+                            # must see the real cause. The wording no longer claims that no tool ran;
+                            # a late refusal can follow dozens of executed calls.
                             await context.emit(
-                                "web_status",
-                                {"state": "failed", "code": "prompt_too_long", **diagnostic},
+                                "web_status", {"state": "failed", "code": "model_tools_unsupported"}
                             )
+                            notes.append("The model endpoint rejected tool calling (tools_unsupported).")
                             context.skip_final_stream = True
-                            context.task_halt = "prompt_too_long"
+                            context.task_halt = "tools_unsupported"
                             break
-                        continue
-                    if error.code == "tools_unsupported":
-                        # The endpoint refused the tool schema itself (for example llama-server
-                        # without --jinja). Retrying through WAITING_LLM would hide that: the user
-                        # must see the real cause. The wording no longer claims that no tool ran;
-                        # a late refusal can follow dozens of executed calls.
-                        await context.emit(
-                            "web_status", {"state": "failed", "code": "model_tools_unsupported"}
+                        notes.append("LLM temporarily unavailable. Task is recoverable.")
+                        # The task id is the correlation id for the resume; never a credential.
+                        logger.warning(
+                            "task_waiting_llm code=%s task_id=%s chat_id=%s",
+                            error.code,
+                            getattr(context, "task_id", None),
+                            getattr(context, "chat_id", None),
                         )
-                        notes.append("The model endpoint rejected tool calling (tools_unsupported).")
-                        context.skip_final_stream = True
-                        context.task_halt = "tools_unsupported"
+                        with SessionLocal() as db:
+                            LocalTaskController().waiting_llm(db, context, error.code)
+                        await context.emit("task_status", {"state": "WAITING_LLM", "code": error.code})
                         break
-                    notes.append("LLM temporarily unavailable. Task is recoverable.")
-                    # The task id is the correlation id for the resume; never a credential.
-                    logger.warning(
-                        "task_waiting_llm code=%s task_id=%s chat_id=%s",
-                        error.code,
-                        getattr(context, "task_id", None),
-                        getattr(context, "chat_id", None),
-                    )
-                    with SessionLocal() as db:
-                        LocalTaskController().waiting_llm(db, context, error.code)
-                    await context.emit("task_status", {"state": "WAITING_LLM", "code": error.code})
-                    break
-                except Exception:
-                    # Swallowing this silently made a broken planner look like an empty answer:
-                    # the task ended with `artifact_missing` and no trace of the real cause.
-                    logger.exception(
-                        "planning_failed task_id=%s chat_id=%s",
-                        getattr(context, "task_id", None),
-                        getattr(context, "chat_id", None),
-                    )
-                    notes.append("No web results available for this step: planning failed.")
-                    await context.emit("web_status", {"state": "failed", "code": "planning_failed"})
-                    break
+                    except Exception:
+                        # Swallowing this silently made a broken planner look like an empty answer:
+                        # the task ended with `artifact_missing` and no trace of the real cause.
+                        logger.exception(
+                            "planning_failed task_id=%s chat_id=%s",
+                            getattr(context, "task_id", None),
+                            getattr(context, "chat_id", None),
+                        )
+                        notes.append("No web results available for this step: planning failed.")
+                        await context.emit("web_status", {"state": "failed", "code": "planning_failed"})
+                        break
                 calls = decision.get("tool_calls", [])
                 if not calls:
                     # The model stopped with the promise unfinished. A task was marked COMPLETED
@@ -815,6 +832,36 @@ class ToolOrchestrator:
                         with SessionLocal() as transcript_db:
                             LocalTaskController().save_transcript(transcript_db, context, planning)
                         continue
+                    if gaps:
+                        from .local.plan import is_coding_request
+
+                        coding_task = bool(getattr(context, "coding_task", False)) or is_coding_request(
+                            prompt
+                        )
+                        if coding_task:
+                            # A coding task that cannot prove its own tests is a real failure with a
+                            # named reason (`tests_not_verified`), which is what the user must see;
+                            # parking it as “waiting for you” would hide the unmet verification.
+                            exit_reason = "planner_silent"
+                            break
+                        # For any other assignment, preserve the task (id, facts, browser state,
+                        # exact gaps) so a later continue resumes the same work instead of a
+                        # terminal failure.
+                        with SessionLocal() as park_db:
+                            parked = controller.park_incomplete(park_db, context, gaps)
+                        if parked:
+                            await context.emit(
+                                "task_status",
+                                {"state": "WAITING_USER", "code": "completion_blocked"},
+                            )
+                            context.skip_final_stream = True
+                            context.task_halt = "completion_blocked"
+                            exit_reason = "completion_blocked"
+                        else:
+                            # The task already has a more specific parked state (conflict, an open
+                            # confirmation, host offline); its own handler owns the turn.
+                            exit_reason = "planner_silent"
+                        break
                     exit_reason = "planner_silent"
                     break
                 empty_rounds = 0
@@ -920,6 +967,74 @@ class ToolOrchestrator:
                 # input trigger the same consolidated working-set message the silent-planner path
                 # uses, so the next turn has the data and an instruction to produce.
                 controller_after = LocalTaskController()
+                # A browser page that receives only open/read/snapshot calls is not advancing the
+                # model's own contract. Two such rounds get the exact selector+value that the live
+                # snapshot supports, and the loop continues with that call. This is bounded by the
+                # same reminder counter as the other interventions, never an infinite loop.
+                browser_hint = controller_after.browser_next_action(context)
+                if browser_hint:
+                    progressed = False
+                    for call in calls:
+                        function = call.get("function") if isinstance(call, dict) else None
+                        if not isinstance(function, dict):
+                            continue
+                        if str(function.get("name") or "") != "web_browser":
+                            continue
+                        try:
+                            parsed = json.loads(str(function.get("arguments") or "{}"))
+                        except ValueError:
+                            parsed = {}
+                        if str(parsed.get("operation") or "") in {
+                            "type",
+                            "select",
+                            "click",
+                            "press",
+                            "upload",
+                            "download",
+                        }:
+                            progressed = True
+                            break
+                    if progressed:
+                        context.browser_noop_rounds = 0
+                    else:
+                        context.browser_noop_rounds = int(
+                            getattr(context, "browser_noop_rounds", 0) or 0
+                        ) + 1
+                        reminders = int(getattr(context, "promise_reminders", 0) or 0)
+                        if context.browser_noop_rounds >= 2 and reminders < 3:
+                            from .local.journal import append_event as append_browser_event
+
+                            context.promise_reminders = reminders + 1
+                            context.browser_noop_rounds = 0
+                            planning.append(
+                                {
+                                    "role": "user",
+                                    "content": (
+                                        "The browser page did not advance: no field was written "
+                                        "and no control was clicked. Do not open or snapshot it "
+                                        "again. Make this exact call now, then snapshot to confirm "
+                                        f"the live value: {browser_hint}"
+                                    ),
+                                }
+                            )
+                            with SessionLocal() as browser_db:
+                                append_browser_event(
+                                    browser_db,
+                                    context.task_id,
+                                    "BROWSER_NO_PROGRESS",
+                                    {
+                                        "next": browser_hint[:300],
+                                        "round": reminders + 1,
+                                    },
+                                    getattr(context, "secrets", ()),
+                                )
+                                browser_db.commit()
+                            notes.append("Browser page did not advance; exact next call sent.")
+                            with SessionLocal() as transcript_db:
+                                LocalTaskController().save_transcript(
+                                    transcript_db, context, planning
+                                )
+                            continue
                 pending_after = controller_after.pending_promises(context)
                 if pending_after:
                     fresh = [path for path in read_paths if path not in known_paths]
@@ -1511,6 +1626,50 @@ class ToolOrchestrator:
             row = LocalTaskController()._row(db, context)
             return dict((row.facts if row else None) or {})
 
+    async def _ensure_goal_contract(self, context, prompt, provider, usage):
+        """Build the structured goal once, from the model, and keep it in the task facts.
+
+        It lives in `facts` (not in the transcript), so compaction cannot drop the user's
+        deliverables or constraints. The controller checks it; the model only proposes it.
+        """
+        from ..database import SessionLocal
+        from .local import goal_contract
+        from .local.journal import append_event
+        from .local.task import LocalTaskController
+
+        if not getattr(context, "task_id", None):
+            return None
+        controller = LocalTaskController()
+        with SessionLocal() as db:
+            row = controller._row(db, context)
+            if row is None:
+                return None
+            facts = dict(row.facts or {})
+            existing = facts.get("goal_contract")
+            if isinstance(existing, dict):
+                return existing
+            root = str((facts.get("scope") or {}).get("primary_root") or "")
+            titles = [step.title for step in controller.steps(db, row.id)]
+        contract = await goal_contract.build(provider, prompt, root, usage, titles)
+        with SessionLocal() as db:
+            row = controller._row(db, context)
+            if row is None:
+                return contract
+            row.facts = {**dict(row.facts or {}), "goal_contract": contract}
+            append_event(
+                db,
+                row.id,
+                "GOAL_CONTRACT",
+                {
+                    "source": contract.get("source"),
+                    "goal": str(contract.get("goal") or "")[:300],
+                    "deliverables": len(contract.get("deliverables") or []),
+                },
+                getattr(context, "secrets", ()),
+            )
+            db.commit()
+        return contract
+
     def _goal_satisfied(self, context, prompt) -> bool:
         from ..database import SessionLocal
         from .local.grounding import goal_met
@@ -1525,8 +1684,18 @@ class ToolOrchestrator:
             # the goal met while steps are still PENDING ended H1 after the first file: the
             # "create a file" fact matched, but implement/tests/readme/run/tests/report had not
             # run yet, so the user got one __init__.py and a summary that claimed success.
+            #
+            # For a non-coding task the plan is a guide, not the user's goal. A browser
+            # assignment's generic "verify" step is satisfied by the observed result page; making
+            # the whole task wait for an unrelated `run_python` turned a correct form submission
+            # into three pointless nudges and then a park.
+            from .local.plan import is_coding_request
+
+            coding = bool(getattr(context, "coding_task", False)) or is_coding_request(
+                row.original_user_request or prompt or ""
+            )
             steps = controller.steps(db, row.id)
-            if any(step.status not in STEP_DONE for step in steps):
+            if coding and any(step.status not in STEP_DONE for step in steps):
                 return False
             # A plan that contains a verification step has not verified anything while the
             # controller still believes the workspace changed after the last check.
@@ -1540,6 +1709,12 @@ class ToolOrchestrator:
             obligation_root = str((facts.get("scope") or {}).get("primary_root") or "")
             if obligations and obligation_root and unmet_obligations(obligations, obligation_root):
                 return False
+            contract = facts.get("goal_contract")
+            if isinstance(contract, dict):
+                from .local.goal_contract import unmet as unmet_contract
+
+                if unmet_contract(contract, obligation_root, facts, verification=row.verification or {}):
+                    return False
             if facts.get("verification_stale") and facts.get("plan_has_verification"):
                 return False
             # A task that changed files is not finished before something checked them. Without
@@ -1580,13 +1755,34 @@ class ToolOrchestrator:
 
                 with SessionLocal() as db:
                     row = db.get(LocalTask, context.task_id)
-                    goal = (row.success_criteria or {}).get("browser") if row else None
-                    if goal and row.status not in {"FAILED", "COMPLETED", "STOPPED"} and browser_unmet(
-                        row.facts or {}, goal
+                    if row is not None:
+                        goal = (row.success_criteria or {}).get("browser")
+                        if goal and row.status not in {"FAILED", "COMPLETED", "STOPPED"} and browser_unmet(
+                            row.facts or {}, goal
+                        ):
+                            # The user's goal still needs the live page. Closing here was the source
+                            # of the false COMPLETED: the browser disappeared before the form was
+                            # submitted, and the controller then saw no remaining actions.
+                            return
+                    from .local.goal_contract import unmet as unmet_contract
+
+                    contract = dict((row.facts if row else None) or {}).get("goal_contract") or {}
+                    if (
+                        row is not None
+                        and row.status not in {"FAILED", "COMPLETED", "STOPPED"}
+                        and any(
+                            str(item.get("kind") or "").startswith("browser_")
+                            for item in contract.get("deliverables") or []
+                        )
+                        and unmet_contract(
+                            contract,
+                            str(((row.facts or {}).get("scope") or {}).get("primary_root") or ""),
+                            row.facts or {},
+                            verification=row.verification or {},
+                        )
                     ):
-                        # The user's goal still needs the live page. Closing here was the source
-                        # of the false COMPLETED: the browser disappeared before the form was
-                        # submitted, and the controller then saw no remaining actions.
+                        # A model-built contract is a goal too: `success_criteria.browser` is not
+                        # the only way a task can owe a live page.
                         return
             except Exception:
                 pass
@@ -1776,6 +1972,70 @@ class ToolOrchestrator:
         except Exception:
             return ""
 
+    def _state_tail(self, context, notes) -> str:
+        """The current task state, re-generated for this turn only.
+
+        It used to be appended to the system message, which made the first tokens of every
+        request different. llama.cpp caches the longest common prefix, so a changing system
+        prompt threw the whole cache away and every turn paid a full prefill of the transcript.
+        The stable policy stays at index 0; this message is the changing tail, and it is removed
+        again after the turn so the transcript itself stays cacheable.
+        """
+        from ..database import SessionLocal
+        from .local.goal_contract import render as render_contract
+        from .local.task import LocalTaskController
+
+        with SessionLocal() as db:
+            row = LocalTaskController()._row(db, context)
+            state = LocalTaskController().context_prompt(db, context)
+            contract = dict((row.facts if row else None) or {}).get("goal_contract") or {}
+        observations = " | ".join(str(item) for item in (notes or [])[-6:])
+        parts = [
+            "CURRENT TASK STATE (authoritative for this turn; never repeat a completed tool call):",
+            state,
+        ]
+        rendered = render_contract(contract) if contract else ""
+        if rendered:
+            parts.append(rendered)
+        if observations:
+            parts.append("SERVER OBSERVATIONS: " + observations)
+        parts.append("Do not write hidden chain-of-thought; emit the next tool call or the final answer.")
+        return " ".join(part for part in parts if part)
+
+    @contextmanager
+    def _state_scope(self, planning, message):
+        """Attach the live state to the newest turn, never as a fake new user request.
+
+        A separate trailing `user` message looked like a fresh instruction and pushed a real
+        continuation message (the working set) out of the position the model reads last. The
+        state is appended to the message that already ends the turn — a tool result, or the
+        user's own request on the first/resumed turn — and removed again afterwards. The prefix
+        through that message is new for this turn anyway, so llama.cpp's cache is unaffected.
+        """
+        state = str(message.get("content") or "")
+        if not planning or not state:
+            planning.append(message)
+            try:
+                yield
+            finally:
+                if planning and planning[-1] is message:
+                    planning.pop()
+            return
+        target = planning[-1]
+        original = target.get("content")
+        had_content = "content" in target
+        if isinstance(original, str):
+            target["content"] = original + "\n\n" + state
+        else:
+            target["content"] = state
+        try:
+            yield
+        finally:
+            if had_content:
+                target["content"] = original
+            else:
+                target.pop("content", None)
+
     def _record_model_response(self, context, provider, decision):
         """Seal what the provider said about this planning turn into the task journal.
 
@@ -1808,6 +2068,7 @@ class ToolOrchestrator:
             runtime=provenance.get("runtime", ""),
             endpoint_fingerprint=provenance.get("endpoint_fingerprint", ""),
             request_id=provenance["model_request_id"],
+            telemetry=provenance.get("telemetry") or {},
         )
         from ..database import SessionLocal
 
@@ -1817,6 +2078,72 @@ class ToolOrchestrator:
                 db.commit()
         except Exception:
             logger.debug("model_response_provenance_failed task=%s", context.task_id)
+
+    def _record_llm_diagnostic(self, context, provider, error):
+        """Name the failure class of an inference turn, without storing any prompt text.
+
+        `stalled` covered seven different causes. The journal now carries the estimate, the last
+        reported token counts, the step and a typed phase, so the next investigation can tell a
+        too-large request from a lost response, a mid-stream stop and an adapter refusal.
+        """
+        if not getattr(context, "task_id", None):
+            return
+        from ..database import SessionLocal
+        from .local.journal import append_event
+
+        last = dict(getattr(context, "model_provenance", None) or {})
+        telemetry = dict(last.get("telemetry") or {})
+        window = int(getattr(provider, "context_window", 0) or 0)
+        estimated = int(telemetry.get("estimated_prompt_tokens") or 0)
+        phase = {
+            "prompt_too_long": "request_too_large",
+            "llm_timeout": "no_first_token",
+            "llm_stalled": "mid_stream_stall",
+            "stream_interrupted": "stream_closed_early",
+            "tools_unsupported": "tool_schema_refused",
+            "malformed_response": "adapter_parse_failed",
+            "llm_unavailable": "transport_unavailable",
+            "offline": "endpoint_offline",
+            "loading_model": "model_loading",
+            "connection_auth_failed": "auth_failed",
+        }.get(str(error.code), "unknown")
+        if phase == "no_first_token" and window and estimated:
+            # Nothing was produced before the deadline. A prompt close to the window is a slow
+            # prefill; a small one is a lost response. They need different remedies.
+            phase = "prefill_too_large" if estimated >= int(window * 0.85) else "no_first_token"
+        payload = {
+            "code": str(error.code),
+            "phase": phase,
+            "step": int(getattr(context, "provenance_step", 0) or 0),
+            "tool_calls_used": int(getattr(context, "completed_tool_calls", 0) or 0),
+            "context_window": window or None,
+            "last_telemetry": {
+                key: telemetry.get(key)
+                for key in (
+                    "prompt_tokens",
+                    "completion_tokens",
+                    "finish_reason",
+                    "truncated",
+                    "estimated_prompt_tokens",
+                    "request_chars",
+                    "elapsed_ms",
+                    "tool_calls",
+                )
+                if telemetry.get(key) is not None
+            },
+        }
+        try:
+            with SessionLocal() as db:
+                append_event(
+                    db,
+                    context.task_id,
+                    "LLM_DIAGNOSTIC",
+                    payload,
+                    getattr(context, "secrets", ()),
+                )
+                db.commit()
+        except Exception:
+            logger.debug("llm_diagnostic_failed task=%s", context.task_id)
 
     def _record_tool_call(self, context, name, arguments_digest):
         from ..agent.provenance import MODEL_TOOL_CALL, record

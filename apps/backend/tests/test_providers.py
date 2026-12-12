@@ -118,6 +118,13 @@ def test_llamacpp_plan_tools_disables_thinking_and_keeps_tools(monkeypatch):
     assert captured[0]["chat_template_kwargs"] == {"enable_thinking": False}
     assert "tools" in captured[0]
     assert usage["total_tokens"] == 12
+    telemetry = result["_provenance"]["telemetry"]
+    assert telemetry["prompt_tokens"] == 8
+    assert telemetry["completion_tokens"] == 4
+    assert telemetry["tool_calls"] == 1
+    assert telemetry["truncated"] is False
+    assert telemetry["context_window"] == 32768
+    assert telemetry["elapsed_ms"] >= 0
 
 
 def test_llamacpp_reports_a_silent_stream_as_a_stall(monkeypatch):

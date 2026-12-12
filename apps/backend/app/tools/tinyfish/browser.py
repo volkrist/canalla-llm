@@ -250,6 +250,23 @@ class BrowserController:
       }).filter((item) => item.visible);
     }"""
 
+    # A form submission is a *page event*, not a tag name. The hook records the real `submit`
+    # event so a SPA that neither changes the URL nor navigates can still prove it sent the form,
+    # and the network listener below catches the navigations the hook cannot survive.
+    SUBMIT_HOOK_JS = """() => {
+      if (window.__canallaSubmit) return;
+      window.__canallaSubmit = { count: 0, action: '', method: '', target: '' };
+      document.addEventListener('submit', (event) => {
+        try {
+          window.__canallaSubmit.count += 1;
+          const form = event.target;
+          window.__canallaSubmit.action = String((form && form.action) || '');
+          window.__canallaSubmit.method = String((form && form.method) || '').toUpperCase();
+          window.__canallaSubmit.target = String((form && form.target) || '');
+        } catch (error) {}
+      }, true);
+    }"""
+
     # Frames the page exposes. Each descriptor carries the selector the model must pass back as
     # `frame`, so a control inside an iframe is addressable without guessing.
     FRAMES_JS = """() => Array.from(document.querySelectorAll('iframe,frame')).map((el) => ({
@@ -332,6 +349,12 @@ class BrowserController:
             return "Screenshot available in the application."
         locator = self._locator(session, args).first
         session.last_click = {}
+        evidence: dict = {}
+
+        def no_detach():
+            return None
+
+        detach_action = no_detach
         if args.action in {"click", "press"}:
             # The element itself is evidence. A radio button and a submit button are both
             # `click`, but only one of them can finish a form; the goal contract must be able to
@@ -353,7 +376,12 @@ class BrowserController:
                         or ""
                     ).split()
                 )[:120]
-            session.last_click = descriptor
+            with suppress(Exception):
+                descriptor["clicked_form"] = bool(
+                    await locator.evaluate("el => Boolean(el.form || el.closest('form'))")
+                )
+            evidence, detach_action = await self._watch_action(page)
+            session.last_click = {**descriptor, **evidence}
         if args.action == "type":
             attributes = " ".join(
                 [(await locator.get_attribute(key) or "") for key in ("type", "name", "autocomplete")]
@@ -411,7 +439,69 @@ class BrowserController:
             with suppress(Exception):
                 await page.wait_for_load_state("domcontentloaded", timeout=8000)
             await validate_url(page.url, resolver)
+            detach_action()
+            evidence.update(await self._read_action_evidence(page, evidence))
+            session.last_click = {**(session.last_click or {}), **evidence}
         return "Confirmed action completed."
+
+    async def _watch_action(self, page):
+        """Install the listeners that prove whether an action submitted a form.
+
+        A tag name is a hint; the page event is the fact. A submit may keep the URL (SPA), may
+        navigate (classic form), or may issue an XHR. All three are observed here, and the
+        evidence survives the navigation because the network/navigation listeners live in Python.
+        """
+        evidence = {
+            "url_before": str(getattr(page, "url", "") or "")[:2048],
+            "navigated": False,
+            "document_requests": 0,
+            "submit_requests": 0,
+            "submit_event": False,
+            "form_method": "",
+            "form_action": "",
+        }
+
+        def on_request(request):
+            try:
+                if request.resource_type == "document":
+                    evidence["document_requests"] += 1
+                method = str(request.method or "").upper()
+                if method in {"POST", "PUT", "PATCH"}:
+                    headers = {str(k).lower(): str(v) for k, v in (request.headers or {}).items()}
+                    content_type = headers.get("content-type", "")
+                    if request.resource_type == "document" or "form" in content_type:
+                        evidence["submit_requests"] += 1
+            except Exception:
+                pass
+
+        def on_navigated(frame):
+            try:
+                if frame == page.main_frame and str(frame.url or "") != evidence["url_before"]:
+                    evidence["navigated"] = True
+            except Exception:
+                pass
+
+        with suppress(Exception):
+            page.on("request", on_request)
+            page.on("framenavigated", on_navigated)
+            await page.evaluate(self.SUBMIT_HOOK_JS)
+
+        def detach():
+            with suppress(Exception):
+                page.remove_listener("request", on_request)
+                page.remove_listener("framenavigated", on_navigated)
+
+        return evidence, detach
+
+    async def _read_action_evidence(self, page, evidence: dict) -> dict:
+        result = {key: value for key, value in (evidence or {}).items() if key != "url_before"}
+        with suppress(Exception):
+            hook = await page.evaluate("() => window.__canallaSubmit || null")
+            if isinstance(hook, dict):
+                result["submit_event"] = int(hook.get("count") or 0) > 0
+                result["form_method"] = str(hook.get("method") or "")[:16]
+                result["form_action"] = sanitized(str(hook.get("action") or ""), (), 300)
+        return result
 
     def _frame_object(self, page, value):
         try:
@@ -645,9 +735,18 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             browser = await playwright.chromium.launch(
                 headless=True, args=["--disable-dev-shm-usage", "--no-first-run"]
             )
-            browser_context = await browser.new_context(
-                service_workers="block", accept_downloads=True, ignore_https_errors=False
-            )
+            context_options = {
+                "service_workers": "block",
+                "accept_downloads": True,
+                "ignore_https_errors": False,
+            }
+            # An owner-provided authorised session is loaded through Playwright's own storage-state
+            # mechanism. The file is read by the browser, never by the model, never logged and
+            # never copied into the workspace; no cookie or token is ever returned as tool text.
+            storage_state = os.environ.get("ALEX_BROWSER_STORAGE_STATE", "").strip()
+            if storage_state and os.path.isfile(storage_state):
+                context_options["storage_state"] = storage_state
+            browser_context = await browser.new_context(**context_options)
             page = await browser_context.new_page()
             session = BrowserSession(
                 session_id,
@@ -665,6 +764,29 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                 supplier="local",
                 context_obj=browser_context,
             )
+
+            async def guard(route):
+                # The local Chromium used to trust the page: a redirect, an iframe or a subresource
+                # could reach a private address that the cloud route guard refuses. The same rule
+                # now applies to *every* request the browser makes, including redirects and
+                # subresources, so the protection does not depend on which host runs the browser.
+                try:
+                    await validate_url(route.request.url, context.resolver)
+                    method = route.request.method
+                    if method in {"GET", "HEAD", "OPTIONS"}:
+                        await route.continue_()
+                        return
+                    if not session.active or not session.allow_write or session.write_budget <= 0:
+                        raise ToolError("browser_write_not_confirmed")
+                    session.write_budget -= 1
+                    await route.continue_()
+                except ToolError:
+                    await route.abort()
+                except Exception:
+                    await route.abort()
+
+            await browser_context.route("**/*", guard)
+            await browser_context.route_web_socket("**/*", lambda socket: asyncio.ensure_future(socket.close()))
             self.sessions[session_id] = session
             self.locks[session_id] = asyncio.Lock()
             await page.goto(args.url, wait_until="domcontentloaded", timeout=20000)
@@ -1080,7 +1202,8 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                     "title": title,
                     "page_text_excerpt": page_text[:1500],
                 }
-                if args.operation == "click":
+                if args.operation in {"click", "press"}:
+                    # Enter can submit a form; the page event is the evidence for either verb.
                     extra.update(getattr(session, "last_click", {}) or {})
                 if args.operation == "download":
                     try:

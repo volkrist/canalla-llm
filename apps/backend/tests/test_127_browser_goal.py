@@ -7,6 +7,7 @@ and a post-submit observation before completion.
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 from app.tools.local import facts as factlog
@@ -92,6 +93,30 @@ def test_a_wrong_value_does_not_satisfy_the_field():
     facts = {
         "verified": [
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "something else"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+        ]
+    }
+    assert "browser_field:my-text" in unmet(facts, goal)
+
+
+def test_a_write_to_a_similarly_named_control_does_not_satisfy_the_field():
+    """`my-textarea` used to match `my-text` because one name contains the other."""
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+        ]
+    }
+    missing = unmet(facts, goal)
+    assert "browser_field:my-text" in missing
+    assert "browser_field:my-textarea" not in missing
+
+
+def test_the_requested_value_is_compared_case_sensitively():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
         ]
     }
@@ -303,6 +328,122 @@ def test_a_successful_type_is_recorded_as_a_browser_action():
     assert actions[0]["text"] == "Canalla"
 
 
+def test_a_press_without_a_submit_event_is_not_a_submission():
+    """Escape, Tab or an arrow key is also `press`. Only the form event proves a submit."""
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            {
+                **_action("press", "2026-12-12T03:00:03", "#my-text-id", "Enter"),
+                "tag": "input",
+                "url": "https://example.test/form",
+            },
+        ]
+    }
+    assert "browser_submit" in unmet(facts, goal)
+
+
+def test_an_spa_submit_event_counts_without_a_url_change():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            {
+                **_action("click", "2026-12-12T03:00:03", "#send", tag="button", label="Send"),
+                "submit_event": True,
+                "url": "https://example.test/form",
+            },
+            {
+                "kind": "BROWSER_STATE",
+                "url": "https://example.test/form",
+                "title": "Form",
+                "elements": [{"selector": "#result", "text": "Saved"}],
+                "timestamp": "2026-12-12T03:00:04",
+            },
+        ]
+    }
+    assert unmet(facts, goal) == []
+
+
+def test_a_later_edit_shown_by_a_snapshot_undoes_the_field():
+    """The live value, not the history of a `type` call, decides whether a field is filled."""
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            {
+                "kind": "BROWSER_STATE",
+                "url": "https://example.test/form",
+                "elements": [{"selector": "#my-text-id", "value": "changed by the page"}],
+                "timestamp": "2026-12-12T03:00:02",
+            },
+        ]
+    }
+    assert "browser_field:my-text" in unmet(facts, goal)
+
+
+def test_a_submit_before_the_last_field_is_not_a_completion():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            {
+                **_action("click", "2026-12-12T03:00:02", "#submit", tag="button", label="Submit"),
+                "submit_event": True,
+                "url": "https://example.test/result",
+            },
+            _action("type", "2026-12-12T03:00:03", "[name=my-textarea]", "autonomous browser check"),
+            _page("2026-12-12T03:00:04", "https://example.test/result", "Result"),
+        ]
+    }
+    assert "browser_submit_before_fields" in unmet(facts, goal)
+
+
+def test_a_required_click_is_not_skipped_because_a_form_was_submitted():
+    goal = {"fields": [], "fills": 0, "clicks": 1, "submit": True, "url": "", "criteria": []}
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            {
+                **_action("press", "2026-12-12T03:00:01", "#my-text", "Enter"),
+                "submit_event": True,
+                "url": "https://example.test/result",
+            },
+            _page("2026-12-12T03:00:02", "https://example.test/result", "Result"),
+        ]
+    }
+    assert "browser_click:0/1" in unmet(facts, goal)
+
+
+def test_a_snapshot_records_the_live_values_as_a_fact():
+    payload = factlog.from_tool(
+        {},
+        "web_browser",
+        {
+            "text": json.dumps(
+                {
+                    "url": "https://example.test/form",
+                    "title": "Form",
+                    "elements": [
+                        {"selector": "#my-text-id", "name": "my-text", "value": "Canalla"}
+                    ],
+                }
+            ),
+            "metadata": {"current_url": "https://example.test/form", "title": "Form"},
+        },
+        {"operation": "snapshot"},
+    )
+    states = [item for item in payload["verified"] if item["kind"] == "BROWSER_STATE"]
+    assert states and states[0]["elements"][0]["value"] == "Canalla"
+
+
 def test_a_failed_action_is_recorded_as_not_ok_and_never_counts():
     goal = goal_from_prompt(PROMPT)
     payload = factlog.from_tool(
@@ -350,6 +491,88 @@ class _DummySession:
 
     def commit(self):
         pass
+
+
+def test_browser_field_writes_are_normal_changes_not_sensitive():
+    from app.tools.policy import RiskLevel, effective_risk
+
+    definition = SimpleNamespace(name="web_browser", risk_level=RiskLevel.READ)
+    for operation in ("type", "select", "click", "press", "upload", "download"):
+        assert effective_risk(definition, SimpleNamespace(operation=operation)) == RiskLevel.NORMAL_CHANGE
+    assert effective_risk(definition, SimpleNamespace(operation="snapshot")) == RiskLevel.READ
+
+
+def test_the_controller_names_the_exact_next_browser_call(monkeypatch):
+    import app.database
+
+    class _Db:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, model, key):
+            return row
+
+    state = {
+        "kind": "BROWSER_STATE",
+        "url": "https://demoqa.com/text-box",
+        "timestamp": "2026-12-12T15:00:00",
+        "elements": [
+            {"tag": "input", "selector": "#userName", "text": "Full Name"},
+            {"tag": "input", "selector": "#userEmail", "text": "name@example.com"},
+            {"tag": "button", "selector": "#submit", "text": "Submit"},
+        ],
+    }
+    contract = {
+        "deliverables": [
+            {"kind": "browser_fill", "target": "Full Name input", "value": "Canalla Agent"},
+            {"kind": "browser_submit", "description": "submit"},
+        ]
+    }
+    row = SimpleNamespace(
+        status="EXECUTING",
+        facts={"goal_contract": contract, "verified": [state]},
+        success_criteria={},
+    )
+    monkeypatch.setattr(app.database, "SessionLocal", lambda: _Db())
+    controller = LocalTaskController()
+    hint = controller.browser_next_action(SimpleNamespace(task_id="t-1"))
+    assert 'selector="#userName"' in hint and 'text="Canalla Agent"' in hint
+
+    state_after = {
+        **state,
+        "timestamp": "2026-12-12T15:00:02",
+        "elements": state["elements"],
+    }
+    row.facts["verified"].append(
+        {
+            "kind": "BROWSER_ACTION",
+            "operation": "type",
+            "selector": "#userName",
+            "text": "Canalla Agent",
+            "ok": True,
+            "timestamp": "2026-12-12T15:00:01",
+        }
+    )
+    row.facts["verified"].append(state_after)
+    hint = controller.browser_next_action(SimpleNamespace(task_id="t-1"))
+    assert 'selector="#submit"' in hint
+
+
+def test_a_browser_task_is_never_trivial_even_with_no_tool_yet():
+    row = SimpleNamespace(
+        tool_calls_used=0,
+        facts={},
+        success_criteria={"browser": goal_from_prompt(PROMPT)},
+    )
+    assert LocalTaskController._trivial(row) is False
+
+
+def test_a_plain_question_with_no_observable_output_is_trivial():
+    row = SimpleNamespace(tool_calls_used=0, facts={}, success_criteria={"all": ["answer"]})
+    assert LocalTaskController._trivial(row) is True
 
 
 def test_the_controller_names_the_gaps_and_continues_three_times(monkeypatch):

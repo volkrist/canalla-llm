@@ -185,7 +185,19 @@ pub async fn pair_device(
         .json(&json!({
             "display_name": alias,
             "platform": "windows",
-            "capabilities": ["fs", "process", "registry", "credential", "system"],
+            // `ui` and `screenshot` describe what this host can really do through uia.ps1
+            // (list_windows, inspect, invoke, set_value, send_keys, save_dialog, screenshot).
+            // Omitting them made a working UI Automation surface look unsupported in every
+            // capability report, and the product quietly fell back to file-only execution.
+            "capabilities": [
+                "fs",
+                "process",
+                "registry",
+                "credential",
+                "system",
+                "ui",
+                "screenshot",
+            ],
             "previous_device_id": previous_device,
         }))
         .send()

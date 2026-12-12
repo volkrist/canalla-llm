@@ -39,6 +39,10 @@ DRIVEN_PHASES = {
     machine.VERIFYING,
     machine.RETRYING,
     machine.RESEARCHING,
+    # A confirmation that expired or whose run died left the task waiting forever: no process
+    # owned it and no pending run could ever answer it. It is swept only when it has no live
+    # confirmation; a real open dialog is left to the user.
+    machine.WAITING_CONFIRMATION,
 }
 
 
@@ -63,6 +67,19 @@ def sweep_stalled(threshold_seconds: int = STALL_SECONDS) -> list[str]:
                 continue
             if row.status in machine.TERMINAL:
                 continue
+            if row.status == machine.WAITING_CONFIRMATION:
+                from ..models import ToolRun
+
+                live = db.scalar(
+                    select(func.count())
+                    .select_from(ToolRun)
+                    .where(
+                        ToolRun.task_id == row.id,
+                        ToolRun.status.in_(("waiting_confirmation", "approved")),
+                    )
+                )
+                if live:
+                    continue
             machine.transition(row, machine.INTERRUPTED)
             row.last_error = "stalled"
             row.updated_at = now()

@@ -124,6 +124,59 @@ def incomplete(text: str, facts: dict, prompt: str) -> str | None:
         and "browser navigation failed" not in value.casefold()
     ):
         return "missing_browser_error"
+    # A contract may explicitly require a value in the answer (a confirmation message, a computed
+    # number, a file path). That is checked against the user's own contract, not a generic phrase.
+    from .goal_contract import answer_gaps
+
+    contract = (facts or {}).get("goal_contract")
+    if isinstance(contract, dict):
+        gaps = answer_gaps(contract, value)
+        if gaps:
+            return gaps[0]
+    # "Report the confirmation you actually see" is a deliverable, not a courtesy. When the task
+    # submitted a form, the answer must quote something from the page that appeared afterwards;
+    # a generic "the form was submitted" is not that observation.
+    from .browser_goal import goal_from_prompt as _goal_from_prompt
+    from .browser_goal import status as _browser_status
+
+    _goal = _goal_from_prompt(asked)
+    if _goal and _goal.get("submit") and re.search(
+        r"(?i)report|сообщ|скаж|confirmation|подтвержд|result|результат", asked
+    ):
+        _submit = _browser_status(facts)["submit_actions"]
+        _at = max((str(item.get("timestamp") or "") for item in _submit), default="")
+        _after = [
+            item
+            for item in store(facts)
+            if item.get("kind") == "BROWSER_PAGE"
+            and str(item.get("timestamp") or "") >= _at
+            and str(item.get("excerpt") or "").strip()
+        ]
+        if _after:
+            excerpt = str(_after[-1].get("excerpt") or "")
+            words = [
+                word
+                for word in re.findall(r"[A-Za-zА-Яа-я0-9]{5,}", excerpt)
+                if word.casefold()
+                not in {
+                    "submit",
+                    "form",
+                    "input",
+                    "button",
+                    "value",
+                    "class",
+                    "style",
+                    "div",
+                    "span",
+                    "http",
+                    "https",
+                    "html",
+                    "body",
+                    "selenium",
+                }
+            ][:12]
+            if words and not any(word.casefold() in value.casefold() for word in words):
+                return "missing_browser_result"
     return None
 
 

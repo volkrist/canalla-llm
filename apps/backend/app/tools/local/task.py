@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -52,7 +53,16 @@ def checkpoint_of(row) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-VERIFY_TOOLS = {"run_python", "run_process", "run_powershell", "git_status", "git_diff"}
+VERIFY_TOOLS = {
+    "run_python",
+    "run_process",
+    "run_powershell",
+    "git_status",
+    "git_diff",
+    # The independent verifier *is* the generic plan's verification step. Leaving it out meant a
+    # task could call it, get VERIFY_PASSED, and still owe the step forever.
+    "verify_result",
+}
 RETRYABLE = {
     "timeout",
     "database_busy",
@@ -163,6 +173,53 @@ def reset_llm_retry(facts: dict) -> dict:
     for key in ("llm_retry_at", "llm_retry_since", "llm_retry_attempts"):
         payload.pop(key, None)
     return payload
+
+
+def _gap_actions(gaps: list[str]) -> list[str]:
+    """Turn a controller gap into the concrete next action the model must take."""
+    actions: list[str] = []
+    for gap in gaps[:8]:
+        text = str(gap)
+        if text.startswith("browser_field:"):
+            name = text.split(":", 1)[1]
+            actions.append(f"Fill the control named {name} with the exact requested value, then snapshot it.")
+        elif text == "browser_submit":
+            actions.append(
+                "Click the form's submit control (or press Enter inside a field) and wait for a real "
+                "submit event or a navigation; a radio/checkbox click is not a submit."
+            )
+        elif text.startswith("browser_click:"):
+            actions.append("Perform the remaining requested click(s) on the named controls.")
+        elif text.startswith("browser_result"):
+            actions.append(
+                "After the submit, take a snapshot of the resulting page and read the confirmation "
+                "message it actually shows."
+            )
+        elif text.startswith("contract_file_missing:"):
+            path = text.split(":", 1)[1]
+            actions.append(f"Create {path} in the workspace with the requested content.")
+        elif text.startswith("contract_file_content:"):
+            _, path, needles = (text.split(":", 2) + [""])[:3]
+            actions.append(f"Write the required value(s) {needles} into {path}, then read it back.")
+        elif text.startswith("contract_directory_missing:"):
+            actions.append("Create the missing directory and put the requested output inside it.")
+        elif text.startswith("contract_browser"):
+            actions.append("Complete the remaining browser deliverable through the browser tools.")
+        elif text.startswith("contract_answer:"):
+            actions.append("Include the requested observed value in the final answer.")
+        elif text == "contract_tests_not_verified":
+            actions.append("Run the project's own tests and record the real pass/fail result.")
+        elif text.startswith("artifact_missing"):
+            actions.append("Produce the named missing artifact inside the workspace.")
+        elif text in {"tests_not_verified", "verification_required"}:
+            actions.append("Run the verification the task requires and record its real output.")
+        elif text == "git_not_reviewed":
+            actions.append("Run git_diff (and git_status) and review the actual change before finishing.")
+        elif text == "no_actions":
+            actions.append("Take at least one real action; a text reply alone is not a result.")
+        else:
+            actions.append(f"Resolve {text} with a real observation, not a prose claim.")
+    return actions
 
 
 class LocalTaskController:
@@ -489,9 +546,20 @@ class LocalTaskController:
         for message in transcript or []:
             if not isinstance(message, dict) or message.get("role") == "system":
                 continue
+            # The per-turn state message is generated again on every request. Saving it would
+            # freeze one turn's snapshot into the resumed transcript, so the model would read a
+            # stale list of gaps next to the live one.
+            if str(message.get("content") or "").startswith("CURRENT TASK STATE (authoritative"):
+                continue
             entry = {"role": message.get("role")}
             content = message.get("content")
             if isinstance(content, str):
+                # The per-turn live state is appended to the newest message for the request and
+                # removed afterwards. A transcript saved while that scope is active must keep the
+                # real message, not a frozen copy of one turn's state.
+                marker = "\n\nCURRENT TASK STATE (authoritative"
+                if marker in content:
+                    content = content.split(marker, 1)[0]
                 entry["content"] = sanitized(content, secrets, 6000)
             calls = message.get("tool_calls")
             if isinstance(calls, list) and calls:
@@ -589,7 +657,10 @@ class LocalTaskController:
         if browser:
             items.extend([item for item in browser.get("criteria") or [] if item])
         if not items:
-            items.append("Original request is addressed")
+            # "The request was addressed" proved nothing: it is a sentence the controller could
+            # not check, and a task was closed on it after one of two fields was filled. A
+            # fallback criterion names what this controller can actually observe.
+            items.append("Every concrete output the user named exists and was verified")
         if coding:
             items.extend(
                 [
@@ -1514,12 +1585,16 @@ class LocalTaskController:
             machine.STOPPED,
             machine.WAITING_LLM,
             machine.WAITING_DEVICE,
+            machine.WAITING_USER,
+            machine.FAILED,
         }:
             if task.status in {
                 machine.STOPPED,
                 machine.INTERRUPTED,
                 machine.WAITING_LLM,
                 machine.WAITING_DEVICE,
+                machine.WAITING_USER,
+                machine.FAILED,
             }:
                 machine.transition(task, machine.RECOVERING)
             machine.transition(task, machine.READY)
@@ -1667,6 +1742,48 @@ class LocalTaskController:
         row.updated_at = now()
         db.commit()
 
+    def park_incomplete(self, db, context, gaps) -> bool:
+        """Stop spending turns on a goal the controller still refuses, without losing it.
+
+        A bounded nudge budget must end somewhere. Ending as FAILED would destroy the live state
+        and force the user to start over; COMPLETED would be a lie. WAITING_USER keeps the task,
+        its browser state and its own list of missing obligations, and `resume` continues it.
+
+        A task that already sits in its own parked state (a stale patch is a CONFLICT, an open
+        dialog is WAITING_CONFIRMATION) keeps that state: replacing it with a generic “not
+        finished” would hide the real reason the user must act on.
+        """
+        row = self._row(db, context)
+        if not row or row.status in machine.TERMINAL:
+            return False
+        if row.status in {
+            machine.CONFLICT,
+            machine.WAITING_CONFIRMATION,
+            machine.WAITING_DEVICE,
+            machine.WAITING_LLM,
+            machine.WAITING_WORKSPACE,
+            machine.PAUSED,
+            machine.INTERRUPTED,
+            machine.STOPPED,
+        }:
+            return False
+        machine.transition(row, machine.WAITING_USER)
+        row.last_error = "completion_blocked"
+        facts = dict(row.facts or {})
+        facts["completion_missing"] = list(gaps)[:16]
+        facts["waiting_user_since"] = now().isoformat()
+        row.facts = facts
+        append_event(
+            db,
+            row.id,
+            "COMPLETION_PARKED",
+            {"missing": list(gaps)[:8]},
+            getattr(context, "secrets", ()),
+        )
+        row.updated_at = now()
+        db.commit()
+        return True
+
     def waiting_llm(self, db, context, code="llm_unavailable"):
         row = self._row(db, context)
         if not row or row.status in machine.TERMINAL:
@@ -1708,6 +1825,7 @@ class LocalTaskController:
             machine.WAITING_DEVICE,
             machine.WAITING_LLM,
             machine.WAITING_WORKSPACE,
+            machine.WAITING_USER,
             machine.PAUSED,
             machine.INTERRUPTED,
             machine.CONFLICT,
@@ -1716,7 +1834,8 @@ class LocalTaskController:
         if row.status in machine.TERMINAL:
             return
         coding = is_coding_request(row.original_user_request) or bool(getattr(context, "coding_task", False))
-        if not getattr(context, "autonomous", False) and not coding:
+        facts = row.facts or {}
+        if not getattr(context, "autonomous", False) and not coding and self._trivial(row):
             machine.transition(row, machine.COMPLETED)
             append_event(db, row.id, "COMPLETED", {})
             release(db, row.id)
@@ -1753,6 +1872,24 @@ class LocalTaskController:
         cleanup_scratch(row.id)
         row.updated_at = now()
         db.commit()
+
+    @staticmethod
+    def _trivial(row) -> bool:
+        """A turn with nothing to verify: no tool, no promised output, no obligation.
+
+        The old shortcut completed *any* non-coding turn without a review, which is how a
+        browser assignment that filled one of two fields and never submitted closed as COMPLETED.
+        """
+        facts = getattr(row, "facts", None) or {}
+        return not (
+            getattr(row, "tool_calls_used", 0)
+            or facts.get("verified")
+            or (getattr(row, "success_criteria", None) or {}).get("browser")
+            or facts.get("goal_contract")
+            or facts.get("obligations")
+            or facts.get("security_scope")
+            or facts.get("security_scope_error")
+        )
 
     def _finish_open_steps(self, db, row, *, success: bool):
         for step in self.steps(db, row.id):
@@ -1889,6 +2026,24 @@ class LocalTaskController:
         )
         if outstanding:
             missing.append("artifact_missing:" + ",".join(outstanding))
+        # The model-built contract is the universal gate: deliverables the user asked for are
+        # checked against the real workspace and the live browser state, never against the
+        # model's claim that the request was addressed.
+        contract = facts.get("goal_contract")
+        if isinstance(contract, dict):
+            from .goal_contract import unmet as unmet_contract
+
+            missing.extend(
+                unmet_contract(
+                    contract,
+                    obligation_root,
+                    facts,
+                    verification=row.verification or {},
+                )
+            )
+        # The browser goal, the contract and the obligations can name the same gap. The model
+        # should receive it once, and the completion summary should not repeat it.
+        missing = list(dict.fromkeys(str(item) for item in missing if item))
         report = {
             "files": [
                 item
@@ -1911,7 +2066,11 @@ class LocalTaskController:
         row.verification = {**(row.verification or {}), "report": report}
         ok = not missing
         summary = (
-            "Completed: " + "; ".join((row.success_criteria or {}).get("all") or ["request addressed"])
+            "Completed: "
+            + "; ".join(
+                (row.success_criteria or {}).get("all")
+                or ["every observed deliverable is present and verified"]
+            )
             if ok
             else "Incomplete: " + ", ".join(missing)
         )
@@ -1931,6 +2090,88 @@ class LocalTaskController:
             review = self.final_review(row)
             db.commit()
             return [] if review.get("ok") else list(review.get("missing") or [])
+
+    def browser_next_action(self, context) -> str:
+        """A concrete browser call that would advance an unmet contract, derived from facts.
+
+        The model may keep opening and snapshotting the same page. Naming the exact selector and
+        value is the controller doing its job — it does not invent a requirement, it reads the
+        model's own contract and the live snapshot.
+        """
+        task_id = getattr(context, "task_id", None)
+        if not task_id:
+            return ""
+        from ...database import SessionLocal
+
+        with SessionLocal() as db:
+            row = db.get(LocalTask, task_id)
+            if not row or row.status in machine.TERMINAL:
+                return ""
+            facts = dict(row.facts or {})
+            contract = facts.get("goal_contract") or {}
+            browser = (row.success_criteria or {}).get("browser") or {}
+        from .browser_goal import status as browser_status
+
+        state = browser_status(facts)
+        typed_values = {str(item.get("text") or "").strip() for item in state["typed_actions"]}
+        latest = next(
+            (
+                item
+                for item in reversed(facts.get("verified") or [])
+                if isinstance(item, dict) and item.get("kind") == "BROWSER_STATE"
+            ),
+            {},
+        )
+        elements = latest.get("elements") or []
+
+        def match_selector(target: str) -> str:
+            value = str(target or "").strip()
+            if value.startswith(("#", ".", "[")) or " > " in value:
+                return value
+            words = [word for word in re.findall(r"[a-z]{3,}", value.casefold()) if word]
+            for element in elements:
+                haystack = " ".join(
+                    str(element.get(key) or "")
+                    for key in ("text", "name", "id", "selector")
+                ).casefold()
+                if words and any(word in haystack for word in words):
+                    selector = str(element.get("selector") or "")
+                    if selector:
+                        return selector
+            return ""
+
+        fills = [
+            item
+            for item in contract.get("deliverables") or []
+            if item.get("kind") == "browser_fill"
+        ]
+        for item in fills:
+            value = str(item.get("value") or "").strip()
+            target = str(item.get("target") or "")
+            if value and value in typed_values:
+                continue
+            selector = match_selector(target)
+            if selector:
+                return (
+                    f'web_browser operation=type selector={json.dumps(selector)} '
+                    f'text={json.dumps(value)}  # {target}'
+                )
+        submit_missing = any(
+            item.get("kind") == "browser_submit" for item in contract.get("deliverables") or []
+        ) and not state["submitted"]
+        if not submit_missing and browser.get("submit") and not state["submitted"]:
+            submit_missing = True
+        if submit_missing:
+            for element in elements:
+                text = str(element.get("text") or "").casefold()
+                if str(element.get("tag") or "") == "button" and any(
+                    word in text for word in ("submit", "send", "save", "отправ", "сохран")
+                ):
+                    selector = str(element.get("selector") or "")
+                    if selector:
+                        return f"web_browser operation=click selector={json.dumps(selector)}  # submit"
+            return "web_browser operation=snapshot  # find the submit control, then click it"
+        return ""
 
     def completion_intervention(self, context, prompt: str) -> tuple[str, list[str]]:
         """Turn a silent planner into one more bounded, informed attempt.
@@ -1971,18 +2212,22 @@ class LocalTaskController:
             )
             db.commit()
         goal = " ".join(str(prompt or "").split())[:400]
+        actions = _gap_actions(gaps)
+        browser_hint = self.browser_next_action(context)
         text = (
             "Continuation required: the controller checked the task against the user's own goal "
             "and it is not finished.\n"
             f"Original goal: {goal}\n"
-            "Still missing: " + ", ".join(gaps[:8]) + "\n"
-            "Your previous reply proposed no tool call, so it cannot be the end of this task. "
+            "Still missing:\n" + "\n".join(f"- {item}" for item in gaps[:8]) + "\n"
+            + ("Required action for each gap:\n" + "\n".join(f"- {item}" for item in actions) + "\n")
+            + (f"Concrete next browser call: {browser_hint}\n" if browser_hint else "")
+            + "Your previous reply proposed no tool call, so it cannot be the end of this task. "
             "Do not answer yet, do not claim success, and do not close the browser. "
             "Take the next concrete action now, with one tool call. "
             "For a browser goal: take a fresh snapshot, act on the returned selector "
-            "(type/select/click), then snapshot again and confirm the resulting page actually "
-            "shows the requested result. If an action failed, read the error, choose another "
-            "selector or method, and continue. "
+            "(type/select/click), then snapshot again and confirm the live value and the "
+            "resulting page. A submit counts only with a real form event or navigation. "
+            "If an action failed, read the error, choose another selector or method, and continue. "
             f"This is continuation attempt {used + 1} of {COMPLETION_NUDGES}."
         )
         return text, gaps
@@ -2091,8 +2336,9 @@ class LocalTaskController:
                 f" BROWSER GOAL STATE: filled={live['typed']}/{browser.get('fills')} "
                 f"submitted={live['submitted']} observed_pages={len([f for f in facts.get('verified') or [] if f.get('kind') == 'BROWSER_PAGE'])} "
                 f"open_gaps={gaps or 'none'}. Already written: {done or 'nothing'}. "
-                "A field is done only when its selector and value were written successfully; "
-                "submit is done only after a click and an observed result page. "
+                "A field is done only when the live snapshot shows its requested value; "
+                "submit is done only after a real submit event/navigation and an observed result page. "
+                "If an action failed, read the error and choose another selector or method."
             )
         verified = public_block(facts)
         continuation = (
@@ -2104,7 +2350,7 @@ class LocalTaskController:
         return (
             f" TASK GOAL: {(row.original_user_request or '')[:500]}. "
             f"CURRENT STEP: {current}. "
-            f"SUCCESS CRITERIA: {criteria or 'Original request is addressed'}. "
+            f"SUCCESS CRITERIA: {criteria or 'every concrete output the user named exists and was verified'}. "
             f"{browser_state}"
             f"WORKSPACE SCOPE: primary={scope.get('primary_root') or row.workspace} "
             f"scratch={scope.get('scratch') or ''} write_outside=false. "

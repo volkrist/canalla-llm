@@ -59,7 +59,7 @@ async def main() -> int:
                 session, browser_module.BrowserReadArgs(session_id="s", action="snapshot")
             )
         )
-        by_name = {item["name"]: item for item in snap["elements"] if item["name"]}
+        by_name = {item["name"]: item for item in snap["elements"] if item.get("name")}
         assert "query" in by_name and "color" in by_name, snap
         button = next(item for item in snap["elements"] if item["tag"] == "button")
         await controller.execute(

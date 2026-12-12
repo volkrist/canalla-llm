@@ -629,15 +629,22 @@ class LlamaCppProvider(LLMProvider):
                 usage["_planner_calls"] = usage.get("_planner_calls", 0) + 1
                 finish_reason = str(choice.get("finish_reason") or "")
                 reported = value.get("usage") or {}
+                call_limits: dict = {}
                 for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
                     count = reported.get(key)
                     if isinstance(count, int) and count >= 0:
                         usage[key] = usage.get(key, 0) + count
+                        call_limits[key] = count
                         if key == "prompt_tokens":
                             self._last_prompt_tokens = count
                             self._last_prompt_chars = sent_chars
                     else:
                         usage["_planner_usage_incomplete"] = True
+                elapsed_ms = int((time.monotonic() - started) * 1000)
+                if finish_reason == "length":
+                    # A completion cut by the token bound is a different failure from a slow
+                    # model; the journal keeps that distinction for the next investigation.
+                    usage["_planner_truncated"] = usage.get("_planner_truncated", 0) + 1
                 if finish_reason == "length":
                     # The response was cut off mid-call. Saying so lets the caller explain the
                     # failure to the model instead of reporting a bare `invalid_arguments`.
@@ -660,7 +667,17 @@ class LlamaCppProvider(LLMProvider):
                         "endpoint_fingerprint": hashlib.sha256(
                             self.base.encode("utf-8", "replace")
                         ).hexdigest()[:12],
-                        "elapsed_ms": int((time.monotonic() - started) * 1000),
+                        "elapsed_ms": elapsed_ms,
+                        "telemetry": {
+                            **call_limits,
+                            "finish_reason": finish_reason or None,
+                            "truncated": finish_reason == "length",
+                            "tool_calls": len(message.get("tool_calls") or []),
+                            "request_chars": sent_chars,
+                            "estimated_prompt_tokens": self.estimate_prompt_tokens(messages, tools),
+                            "context_window": self.context_window,
+                            "elapsed_ms": elapsed_ms,
+                        },
                     },
                 }
         except httpx.TimeoutException:

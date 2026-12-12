@@ -408,8 +408,19 @@ def effective_risk(definition, args=None):
     name = getattr(definition, "name", "")
     if name == "git_push" and getattr(args, "force", False):
         return RiskLevel.CRITICAL
-    if name == "web_browser" and getattr(args, "operation", None) == "type":
-        return RiskLevel.SENSITIVE
+    if name == "web_browser" and getattr(args, "operation", None) in {
+        "type",
+        "select",
+        "click",
+        "press",
+        "upload",
+        "download",
+    }:
+        # Typing into a visible form is not an irreversible local change, and the adapter already
+        # refuses password/token fields. A task that explicitly asks to fill and submit this page
+        # is the authorization; asking for a separate click per field stopped a correct browser
+        # assignment for ten minutes.
+        return RiskLevel.NORMAL_CHANGE
     if name == "git_reset" and getattr(args, "mode", None) == "hard":
         return RiskLevel.CRITICAL
     if name == "git_branch" and getattr(args, "delete", False):
@@ -539,6 +550,14 @@ class ToolPolicy:
             ):
                 return "allowed"
             return "allowed" if confirmed else "confirmation_required"
+        if capability == "browser" and risk == RiskLevel.NORMAL_CHANGE:
+            # Browser interaction is only offered for an explicit browser task (`_tinyfish_visible`).
+            # That request is the authorization for filling/submitting the page it named; the
+            # secret-field refusal and the route guard still apply. A non-explicit browser call or
+            # an untrusted computer mode still needs the confirmation.
+            if confirmed or explicit or computer_mode == "trusted":
+                return "allowed"
+            return "confirmation_required"
         if capability in EXTERNAL_CAPABILITIES:
             if risk == RiskLevel.READ or definition.name == "fill_form_field":
                 return "allowed"

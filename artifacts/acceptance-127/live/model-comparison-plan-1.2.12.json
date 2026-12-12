@@ -1,0 +1,55 @@
+{
+  "version": "1.2.12",
+  "status": "NOT_TESTED",
+  "created_at": "2026-12-12T13:27:04+00:00",
+  "current_model": {
+    "id": "orcarouter-qwen38-27b-q5km",
+    "quantization": "Q5_K_M",
+    "bytes": 20752787712,
+    "context": 32768
+  },
+  "candidate_model": {
+    "id": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+    "params_total_b": 30.5,
+    "params_active_b": 3.3,
+    "context_native": 262144,
+    "license": "apache-2.0",
+    "gguf_source": "community GGUF (official Qwen GGUF repository does not exist)",
+    "gguf_revision_to_pin": "set repo, revision, filename, size and sha256 before download"
+  },
+  "scenarios": [
+    {
+      "key": "A-browser",
+      "prompt": "Open a public multi-step web form that is not the selenium/web-form fixture. Find the form section, fill every requested field, submit it, and report the confirmation message actually shown on the resulting page.",
+      "measure": ["completed", "tool_calls", "useless_actions", "submit_evidence", "answer_grounded"]
+    },
+    {
+      "key": "B-code",
+      "prompt": "In the provided project, implement the requested feature across the related modules, add or update the tests, run the project's own test command, fix every failure, and show the final diff.",
+      "measure": ["tests_pass", "diff_reviewed", "retries", "files_changed"]
+    },
+    {
+      "key": "C-diagnose",
+      "prompt": "The provided program fails. Diagnose the real cause, change the approach when the first tool does not help, fix it, and demonstrate the working result.",
+      "measure": ["root_cause_named", "approach_changed", "completed", "loops"]
+    },
+    {
+      "key": "D-resume",
+      "prompt": "Start the long assignment, then continue it after the backend is interrupted. Do not repeat a completed change and keep the same task id.",
+      "measure": ["same_task_id", "no_duplicate_changes", "completed"]
+    }
+  ],
+  "budget": {
+    "balance_usd": "4.7004764066",
+    "read_at": "2026-12-12T13:27:04+00:00",
+    "gpu_ceiling_per_hour_usd": "2.19",
+    "preferred_gpu": "NVIDIA L40S 48GB at 1.09/hour",
+    "estimated_total_usd": "1.64-2.73",
+    "pods_at_start": 0
+  },
+  "notes": [
+    "No paid comparison has been run; the status is deliberately NOT_TESTED.",
+    "The current model stays on the primary volume; the candidate goes to the second volume.",
+    "Only one Pod may be live at a time."
+  ]
+}

@@ -291,3 +291,58 @@
 {"at": "2026-12-12T10:30:32+00:00", "kind": "heartbeat", "beats": 500, "status": 404}
 {"at": "2026-12-12T10:35:16+00:00", "kind": "heartbeat", "beats": 860, "status": 404}
 {"at": "2026-12-12T10:35:47+00:00", "kind": "heartbeat", "beats": 520, "status": 404}
+{"at": "2026-12-12T14:16:05+00:00", "kind": "heartbeat", "beats": 1360, "status": 404}
+{"at": "2026-12-12T14:21:20+00:00", "kind": "heartbeat", "beats": 1380, "status": 404}
+{"at": "2026-12-12T14:26:37+00:00", "kind": "heartbeat", "beats": 1400, "status": 404}
+{"at": "2026-12-12T14:28:38+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 1.4}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-12T14:28:41+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-12T14:28:42+00:00", "kind": "provider_balance", "status": 200, "balance_usd": 4.687976}
+{"at": "2026-12-12T14:28:43+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1797085715", "pod_name": "alex-llm-live-1797085715", "expires_at": "2026-12-12T14:33:43+00:00", "max_hourly": 2.19}}
+{"at": "2026-12-12T14:28:44+00:00", "kind": "pod_created", "pod_id": "wualfo7dvh7vjq", "gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 1200}
+{"at": "2026-12-12T14:28:45+00:00", "kind": "lease_registered", "confirmed": true, "status": 200}
+{"at": "2026-12-12T14:28:45+00:00", "kind": "lease_keeper_armed", "pid": 11532}
+{"at": "2026-12-12T14:29:20+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-12T14:31:01+00:00", "kind": "ready", "startup_heartbeats": 6, "models_status": 200}
+{"at": "2026-12-12T14:31:51+00:00", "kind": "heartbeat", "beats": 1420, "status": 404}
+{"at": "2026-12-12T14:34:32+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-12T14:37:07+00:00", "kind": "heartbeat", "beats": 1440, "status": 404}
+{"at": "2026-12-12T14:39:54+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-12T14:42:20+00:00", "kind": "heartbeat", "beats": 1460, "status": 404}
+{"at": "2026-12-12T14:45:18+00:00", "kind": "heartbeat", "beats": 60, "status": 200}
+{"at": "2026-12-12T14:47:34+00:00", "kind": "heartbeat", "beats": 1480, "status": 404}
+{"at": "2026-12-12T14:50:40+00:00", "kind": "heartbeat", "beats": 80, "status": 200}
+{"at": "2026-12-12T14:52:47+00:00", "kind": "heartbeat", "beats": 1500, "status": 404}
+{"at": "2026-12-12T14:56:00+00:00", "kind": "heartbeat", "beats": 100, "status": 200}
+{"at": "2026-12-12T14:58:00+00:00", "kind": "heartbeat", "beats": 1520, "status": 404}
+{"at": "2026-12-12T15:01:22+00:00", "kind": "heartbeat", "beats": 120, "status": 200}
+{"at": "2026-12-12T15:03:16+00:00", "kind": "heartbeat", "beats": 1540, "status": 404}
+{"at": "2026-12-12T15:06:44+00:00", "kind": "heartbeat", "beats": 140, "status": 200}
+{"at": "2026-12-12T15:08:34+00:00", "kind": "heartbeat", "beats": 1560, "status": 404}
+{"at": "2026-12-12T15:12:05+00:00", "kind": "heartbeat", "beats": 160, "status": 200}
+{"at": "2026-12-12T15:13:49+00:00", "kind": "heartbeat", "beats": 1580, "status": 404}
+{"at": "2026-12-12T15:17:15+00:00", "kind": "terminated_by_operator", "pod_id": "wualfo7dvh7vjq", "before": ["wualfo7dvh7vjq"], "after": []}
+{"at": "2026-12-12T15:17:26+00:00", "kind": "heartbeat", "beats": 180, "status": 404}
+{"at": "2026-12-12T15:19:03+00:00", "kind": "heartbeat", "beats": 1600, "status": 404}
+{"at": "2026-12-12T15:20:02+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 1.7}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-12T15:20:09+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-12T15:20:10+00:00", "kind": "provider_balance", "status": 200, "balance_usd": 2.89876}
+{"at": "2026-12-12T15:20:10+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1797088799", "pod_name": "alex-llm-live-1797088799", "expires_at": "2026-12-12T15:25:10+00:00", "max_hourly": 1.09}}
+{"at": "2026-12-12T15:22:41+00:00", "kind": "heartbeat", "beats": 200, "status": 404}
+{"at": "2026-12-12T15:24:19+00:00", "kind": "heartbeat", "beats": 1620, "status": 404}
+{"at": "2026-12-12T15:27:56+00:00", "kind": "heartbeat", "beats": 220, "status": 404}
+{"at": "2026-12-12T15:29:33+00:00", "kind": "heartbeat", "beats": 1640, "status": 404}
+{"at": "2026-12-12T15:33:11+00:00", "kind": "heartbeat", "beats": 240, "status": 404}
+{"at": "2026-12-12T15:34:49+00:00", "kind": "heartbeat", "beats": 1660, "status": 404}
+{"at": "2026-12-12T15:38:23+00:00", "kind": "heartbeat", "beats": 260, "status": 404}
+{"at": "2026-12-12T15:40:05+00:00", "kind": "heartbeat", "beats": 1680, "status": 404}
+{"at": "2026-12-12T15:43:37+00:00", "kind": "heartbeat", "beats": 280, "status": 404}
+{"at": "2026-12-12T15:45:18+00:00", "kind": "heartbeat", "beats": 1700, "status": 404}
+{"at": "2026-12-12T15:48:54+00:00", "kind": "heartbeat", "beats": 300, "status": 404}
+{"at": "2026-12-12T15:50:33+00:00", "kind": "heartbeat", "beats": 1720, "status": 404}
+{"at": "2026-12-12T15:54:07+00:00", "kind": "heartbeat", "beats": 320, "status": 404}
+{"at": "2026-12-12T15:55:47+00:00", "kind": "heartbeat", "beats": 1740, "status": 404}
+{"at": "2026-12-12T15:59:22+00:00", "kind": "heartbeat", "beats": 340, "status": 404}
+{"at": "2026-12-12T16:01:02+00:00", "kind": "heartbeat", "beats": 1760, "status": 404}
+{"at": "2026-12-12T16:04:36+00:00", "kind": "heartbeat", "beats": 360, "status": 404}
+{"at": "2026-12-12T16:06:16+00:00", "kind": "heartbeat", "beats": 1780, "status": 404}
+{"at": "2026-12-12T16:09:51+00:00", "kind": "heartbeat", "beats": 380, "status": 404}

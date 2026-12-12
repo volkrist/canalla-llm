@@ -1,5 +1,6 @@
 """Verified facts from successful tools. Secrets never stored."""
 
+import json
 import os
 import re
 from datetime import datetime, timezone
@@ -29,6 +30,7 @@ ALLOWED_KINDS = {
     "PROCESS_STOPPED",
     "BROWSER_PAGE",
     "BROWSER_ACTION",
+    "BROWSER_STATE",
     "BROWSER_ERROR",
     "RESEARCH_SOURCE",
     "DIRECTORY_CREATED",
@@ -165,6 +167,18 @@ def public_block(facts: dict) -> str:
         elif kind == "BROWSER_PAGE":
             lines.append(
                 f"browser_page url={item.get('url')} title={item.get('title')} source={item.get('source_id')}"
+            )
+        elif kind == "BROWSER_STATE":
+            controls = []
+            for element in (item.get("elements") or [])[:12]:
+                label = element.get("name") or element.get("id") or element.get("selector")
+                state = element.get("value")
+                if state in {None, ""}:
+                    state = "checked" if element.get("checked") else ""
+                controls.append(f"{label}={state}" if state else str(label))
+            lines.append(
+                f"browser_state url={item.get('url')} title={item.get('title')} "
+                f"controls={'; '.join(controls)}"
             )
         elif kind == "BROWSER_ERROR":
             lines.append(
@@ -401,12 +415,60 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
                     "type": str(meta.get("clicked_type") or "")[:24],
                     "label": str(meta.get("clicked_label") or "")[:200],
                     "url": str(meta.get("current_url") or args.get("url") or "")[:2048],
+                    "url_before": str(meta.get("url_before") or "")[:2048],
+                    "in_form": bool(meta.get("clicked_form")),
+                    "navigated": bool(meta.get("navigated")),
+                    "submit_event": bool(meta.get("submit_event")),
+                    "document_requests": int(meta.get("document_requests") or 0),
+                    "submit_requests": int(meta.get("submit_requests") or 0),
+                    "form_method": str(meta.get("form_method") or "")[:16],
+                    "form_action": str(meta.get("form_action") or "")[:300],
                     "file": str(meta.get("download_path") or "")[:1024],
                     "ok": not failed,
                 },
                 tool=name,
                 tool_run_id=tool_run_id,
             )
+        if operation == "snapshot":
+            # The field values a snapshot observed are the *current* state, not the history of
+            # what a `type` call once claimed. The goal contract verifies the live values here so
+            # an edit or a reset after the write cannot be mistaken for a filled field.
+            try:
+                observed = json.loads(text) if text.strip().startswith("{") else {}
+            except ValueError:
+                observed = {}
+            elements = observed.get("elements") if isinstance(observed, dict) else None
+            if isinstance(elements, list):
+                payload = record(
+                    payload,
+                    "BROWSER_STATE",
+                    {
+                        "url": str(observed.get("url") or meta.get("current_url") or "")[:2048],
+                        "title": str(observed.get("title") or meta.get("title") or "")[:200],
+                        "frame": observed.get("frame"),
+                        "elements": [
+                            {
+                                key: item[key]
+                                for key in (
+                                    "tag",
+                                    "type",
+                                    "role",
+                                    "name",
+                                    "id",
+                                    "value",
+                                    "selector",
+                                    "text",
+                                    "checked",
+                                )
+                                if key in item
+                            }
+                            for item in elements[:60]
+                            if isinstance(item, dict) and item.get("selector")
+                        ],
+                    },
+                    tool=name,
+                    tool_run_id=tool_run_id,
+                )
         title = str(meta.get("title") or source.get("title") or (text.split("\n", 1)[0] if text else ""))[
             :200
         ]

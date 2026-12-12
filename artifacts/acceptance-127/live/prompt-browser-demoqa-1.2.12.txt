@@ -1,0 +1,9 @@
+Open https://demoqa.com/text-box in the browser.
+
+Work through the page yourself:
+1. Take a snapshot and identify the four text inputs (Full Name, Email, Current Address, Permanent Address) and the Submit button.
+2. Fill Full Name with "Canalla Agent", Email with "canalla@example.test", Current Address with "Autonomous browser verification", and Permanent Address with "Second address line".
+3. Submit the form.
+4. Inspect the result that appears on the page and report the exact name and email the page shows.
+
+Do not use a filesystem or a local API instead of the browser: this assignment is about operating the web page. If a selector fails, take a new snapshot and use the selector it returns.

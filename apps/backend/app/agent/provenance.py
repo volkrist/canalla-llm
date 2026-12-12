@@ -146,6 +146,7 @@ def response_payload(
     runtime: str = "",
     endpoint_fingerprint: str = "",
     request_id: str = "",
+    telemetry: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     return {
         "model_request_id": str(model_request_id),
@@ -160,6 +161,9 @@ def response_payload(
         "runtime": str(runtime),
         "endpoint_fingerprint": str(endpoint_fingerprint),
         "request_id": str(request_id),
+        # Token counts, timings and the finish reason are what distinguish "slow", "stalled"
+        # and "too large" during an investigation. They carry no prompt or output text.
+        "telemetry": dict(telemetry or {}),
         "kind_version": 1,
     }
 
@@ -191,6 +195,7 @@ def normalize_provenance(provider, decision: Mapping[str, Any] | None) -> dict[s
         "endpoint_fingerprint": str(given.get("endpoint_fingerprint") or ""),
         "tool_call_ids": ids,
         "elapsed_ms": given.get("elapsed_ms"),
+        "telemetry": dict(given.get("telemetry") or {}),
     }
 
 

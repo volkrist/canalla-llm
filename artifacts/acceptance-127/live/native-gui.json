@@ -1,7 +1,7 @@
 {
- "started_at": "2026-12-08T13:35:45Z",
- "file": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-native-0by429hv\\canalla-native-1796736945.txt",
- "unique": "CANALLA-NATIVE-1796736945-7f3a",
+ "started_at": "2026-12-12T13:21:33Z",
+ "file": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-native-m0fivg0z\\canalla-native-1797081693.txt",
+ "unique": "CANALLA-NATIVE-1797081693-7f3a",
  "checks": {
   "window_appeared": true,
   "editor_element_found": true,
@@ -14,17 +14,17 @@
   "text_persisted_after_reopen": true
  },
  "window": {
-  "handle": 788530,
+  "handle": 12058800,
   "focused": true,
   "class_name": "Notepad",
-  "process_id": 16324,
+  "process_id": 1984,
   "rect": {
    "left": 1214,
    "width": 1151,
    "top": 146,
    "height": 911
   },
-  "title": "canalla-native-1796736945.txt — Блокнот"
+  "title": "canalla-native-1797081693.txt — Блокнот"
  },
  "element_lookup": {
   "class_name": "RichEdit"
@@ -51,26 +51,26 @@
     "height": 798
    },
    "class_name": "RichEditD2DPT",
-   "value": "CANALLA-NATIVE-1796736945-7f3a",
+   "value": "CANALLA-NATIVE-1797081693-7f3a",
    "name": "Редактор текста",
    "control_type": "Document",
-   "handle": 1902048
+   "handle": 1050166
   },
   "ok": true,
   "screenshot": "",
-  "observed": "value 'CANALLA-NATIVE-1796736945-7f3a' (value_pattern)",
+  "observed": "value 'CANALLA-NATIVE-1797081693-7f3a' (value_pattern)",
   "window": {
-   "handle": 788530,
+   "handle": 12058800,
    "focused": true,
    "class_name": "Notepad",
-   "process_id": 16324,
+   "process_id": 1984,
    "rect": {
     "left": 1214,
     "width": 1151,
     "top": 146,
     "height": 911
    },
-   "title": "canalla-native-1796736945.txt — Блокнот"
+   "title": "canalla-native-1797081693.txt — Блокнот"
   },
   "error": ""
  },
@@ -87,26 +87,26 @@
     "height": 798
    },
    "class_name": "RichEditD2DPT",
-   "value": "CANALLA-NATIVE-1796736945-7f3a",
+   "value": "CANALLA-NATIVE-1797081693-7f3a",
    "name": "Редактор текста",
    "control_type": "Document",
-   "handle": 1902048
+   "handle": 1050166
   },
   "ok": true,
   "screenshot": "",
-  "observed": "CANALLA-NATIVE-1796736945-7f3a",
+  "observed": "CANALLA-NATIVE-1797081693-7f3a",
   "window": {
-   "handle": 788530,
+   "handle": 12058800,
    "focused": true,
    "class_name": "Notepad",
-   "process_id": 16324,
+   "process_id": 1984,
    "rect": {
     "left": 1214,
     "width": 1151,
     "top": 146,
     "height": 911
    },
-   "title": "canalla-native-1796736945.txt — Блокнот"
+   "title": "canalla-native-1797081693.txt — Блокнот"
   },
   "error": ""
  },
@@ -238,7 +238,7 @@
    "enabled": true
   }
  ],
- "element_count": 79,
+ "element_count": 77,
  "focus": {
   "action": "focus",
   "element": null,
@@ -246,17 +246,17 @@
   "screenshot": "",
   "observed": "focused: True",
   "window": {
-   "handle": 788530,
+   "handle": 12058800,
    "focused": true,
    "class_name": "Notepad",
-   "process_id": 16324,
+   "process_id": 1984,
    "rect": {
     "left": 1214,
     "width": 1151,
     "top": 146,
     "height": 911
    },
-   "title": "canalla-native-1796736945.txt — Блокнот"
+   "title": "canalla-native-1797081693.txt — Блокнот"
   },
   "error": ""
  },
@@ -290,17 +290,17 @@
    "screenshot": "",
    "observed": "invoked (pattern)",
    "window": {
-    "handle": 788530,
+    "handle": 12058800,
     "focused": true,
     "class_name": "Notepad",
-    "process_id": 16324,
+    "process_id": 1984,
     "rect": {
      "left": 1214,
      "width": 1151,
      "top": 146,
      "height": 911
     },
-    "title": "canalla-native-1796736945.txt — Блокнот"
+    "title": "canalla-native-1797081693.txt — Блокнот"
    },
    "error": ""
   }
@@ -346,22 +346,22 @@
    "screenshot": "",
    "observed": "invoked (pattern)",
    "window": {
-    "handle": 788530,
+    "handle": 12058800,
     "focused": true,
     "class_name": "Notepad",
-    "process_id": 16324,
+    "process_id": 1984,
     "rect": {
      "left": 1214,
      "width": 1151,
      "top": 146,
      "height": 911
     },
-    "title": "canalla-native-1796736945.txt — Блокнот"
+    "title": "canalla-native-1797081693.txt — Блокнот"
    },
    "error": ""
   }
  },
- "title_after_save": "canalla-native-1796736945.txt — Блокнот",
+ "title_after_save": "canalla-native-1797081693.txt — Блокнот",
  "close": {
   "action": "close_window",
   "element": null,
@@ -369,21 +369,21 @@
   "screenshot": "",
   "observed": "window closed",
   "window": {
-   "handle": 788530,
+   "handle": 12058800,
    "focused": true,
    "class_name": "Notepad",
-   "process_id": 16324,
+   "process_id": 1984,
    "rect": {
     "left": 1214,
     "width": 1151,
     "top": 146,
     "height": 911
    },
-   "title": "canalla-native-1796736945.txt — Блокнот"
+   "title": "canalla-native-1797081693.txt — Блокнот"
   },
   "error": ""
  },
- "file_content": "CANALLA-NATIVE-1796736945-7f3a",
+ "file_content": "CANALLA-NATIVE-1797081693-7f3a",
  "reopen_get_text": {
   "action": "get_text",
   "element": {
@@ -397,29 +397,29 @@
     "height": 798
    },
    "class_name": "RichEditD2DPT",
-   "value": "CANALLA-NATIVE-1796736945-7f3a",
+   "value": "CANALLA-NATIVE-1797081693-7f3a",
    "name": "Редактор текста",
    "control_type": "Document",
-   "handle": 1050538
+   "handle": 1640180
   },
   "ok": true,
   "screenshot": "",
-  "observed": "CANALLA-NATIVE-1796736945-7f3a",
+  "observed": "CANALLA-NATIVE-1797081693-7f3a",
   "window": {
-   "handle": 722982,
+   "handle": 5244268,
    "focused": true,
    "class_name": "Notepad",
-   "process_id": 9612,
+   "process_id": 25336,
    "rect": {
     "left": 1214,
     "width": 1151,
     "top": 146,
     "height": 911
    },
-   "title": "canalla-native-1796736945.txt — Блокнот"
+   "title": "canalla-native-1797081693.txt — Блокнот"
   },
   "error": ""
  },
- "finished_at": "2026-12-08T13:36:06Z",
+ "finished_at": "2026-12-12T13:21:57Z",
  "ok": true
 }
