@@ -426,6 +426,25 @@ class ToolExecutor:
             chat = db.get(Chat, context.chat_id)
             message = db.get(Message, context.generation_id) if context.generation_id else None
             if (
+                definition.name == "web_browser"
+                and str(getattr(args, "operation", "")) == "close"
+                and getattr(context, "task_id", None)
+            ):
+                from .local.browser_goal import unmet as browser_unmet
+                from .models import LocalTask
+
+                task_row = db.get(LocalTask, context.task_id)
+                goal = (task_row.success_criteria or {}).get("browser") if task_row else None
+                if goal and task_row.status not in {"FAILED", "COMPLETED", "STOPPED", "CANCELLED"}:
+                    outstanding = browser_unmet(task_row.facts or {}, goal)
+                    if outstanding:
+                        # Closing the page would destroy the only place the goal can still be
+                        # completed. Refuse and tell the model exactly what remains.
+                        raise ToolError(
+                            "browser_goal_incomplete",
+                            "browser actions still missing: " + ",".join(outstanding[:6]),
+                        )
+            if (
                 not user
                 or not chat
                 or chat.user_id != user.id

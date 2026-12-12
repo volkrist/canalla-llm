@@ -448,11 +448,18 @@ class ToolOrchestrator:
         browser_help = ""
         if any(getattr(item, "capability", "") == "browser" for item in definitions):
             browser_help = (
-                " BROWSER WORKFLOW: after web_browser snapshot, act with browser_write using the "
-                "returned selector (type/click/select/press). Snapshot again after the page "
-                "changes and verify the requested result in the page text. Opening a page or "
-                "closing the session is not completion: if the user asked to fill or submit, do "
-                "it and read the confirmation. Close only after the goal is verified. "
+                " BROWSER WORKFLOW: open with web_browser, then snapshot. The snapshot returns "
+                "current url/title, every visible control with its stable selector, current field "
+                "value, validation state, and any frames (snapshot with frame=<index> returns "
+                "the controls inside that frame; pass the same frame index with the selector). Act "
+                "with web_browser using the same "
+                "selector: type/select/click/press; use tabs to list pages and tab (amount=index) "
+                "to switch; download saves a clicked download into the workspace and returns the "
+                "path; upload sets a file input from an allowed workspace path. Snapshot again "
+                "after the page changes and verify the requested result in the page text. "
+                "Opening a page or closing the session is never completion: if the user asked to "
+                "fill or submit, do it and read the confirmation. Close only after the goal is "
+                "verified. Do not use browser_write; web_browser contains every action. "
             )
         for item in context.tor_candidates:
             url = item.get("url") or ""
@@ -794,6 +801,20 @@ class ToolOrchestrator:
                         with SessionLocal() as db:
                             LocalTaskController().maybe_revise_plan(db, context)
                         continue
+                    # The planner stopped and the controller still owes the user's own goal.
+                    # Name the exact gaps and continue, instead of turning a recoverable
+                    # assignment into a bare FAILED. Bounded by COMPLETION_NUDGES, and the
+                    # budget resets when the gap set actually shrinks.
+                    intervention, gaps = controller.completion_intervention(context, prompt)
+                    if intervention:
+                        planning.append({"role": "user", "content": intervention})
+                        notes.append("Completion blocked: " + ", ".join(gaps[:6]))
+                        await context.emit(
+                            "task_status", {"state": "EXECUTING", "code": "completion_blocked"}
+                        )
+                        with SessionLocal() as transcript_db:
+                            LocalTaskController().save_transcript(transcript_db, context, planning)
+                        continue
                     exit_reason = "planner_silent"
                     break
                 empty_rounds = 0
@@ -1125,6 +1146,11 @@ class ToolOrchestrator:
                     LocalTaskController().finish(db, context, "FAILED")
         else:
             close_task()
+            # A task that ended before its browser goal was reached is terminal now: the session
+            # may be released instead of lingering until the watchdog. While a task is still
+            # running, `_close_tinyfish_browser` refuses to destroy the only page that could
+            # finish the assignment.
+            await self._close_tinyfish_browser(context, notes)
         completed_tools = int(getattr(context, "completed_tool_calls", 0) or 0)
         # A silent planner after real tool work is not a failed task: the work is on disk, the
         # transcript is saved, and a fresh answer request normally succeeds. Try that answer in
@@ -1534,6 +1560,24 @@ class ToolOrchestrator:
             except Exception:
                 owned = None
         should_close = bool(owned) or getattr(context, "tinyfish_browser_done", False)
+        if context is not None and getattr(context, "task_id", None):
+            try:
+                from ..database import SessionLocal
+                from .local.browser_goal import unmet as browser_unmet
+                from .models import LocalTask
+
+                with SessionLocal() as db:
+                    row = db.get(LocalTask, context.task_id)
+                    goal = (row.success_criteria or {}).get("browser") if row else None
+                    if goal and row.status not in {"FAILED", "COMPLETED", "STOPPED"} and browser_unmet(
+                        row.facts or {}, goal
+                    ):
+                        # The user's goal still needs the live page. Closing here was the source
+                        # of the false COMPLETED: the browser disappeared before the form was
+                        # submitted, and the controller then saw no remaining actions.
+                        return
+            except Exception:
+                pass
         if context is not None and notes is not None and should_close:
             try:
                 await self._run(

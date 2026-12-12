@@ -62,6 +62,11 @@ def _inside(path: str, root: str) -> bool:
     return child == base or child.startswith(base.rstrip(os.sep) + os.sep)
 
 
+def within(path: str, roots: list[str] | tuple[str, ...]) -> bool:
+    """Public membership test used by browser upload/download handling."""
+    return any(_inside(path, root) for root in roots or ())
+
+
 def scratch_dir(task_id: str, *, create: bool = True) -> str:
     if not task_id or task_id == "pending":
         return ""
@@ -90,6 +95,11 @@ def _longest_existing_path(text: str, start: int) -> str:
 
 def infer_primary(prompt: str, roots: list[str], known_desktop: str = "") -> str:
     text = prompt or ""
+    # A URL is not a filesystem path. The slash in `https://` is preceded by a colon, so the POSIX
+    # path branch used to turn `https://www.selenium.dev/...` into `s:\www.selenium.dev\...` and
+    # bind an entire browser task to a nonexistent Windows root. Strip URL spans first; a real
+    # path elsewhere in the same sentence is still inferred.
+    text = re.sub(r"https?://\S+", " ", text, flags=re.IGNORECASE)
     # A drive path and a POSIX path are both absolute; the platform's own separator is applied by
     # `native_path` later. Recognising only `C:\` made every task on Linux fall back to the first
     # trusted root (or to the empty string) even when the prompt named a real directory.

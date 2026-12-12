@@ -29,6 +29,7 @@ from .plan import (
 from .workspace import looks_like_coding, workspace_from_settings
 
 STEP_DONE = {"COMPLETED", "SKIPPED", "CANCELLED"}
+COMPLETION_NUDGES = 3
 WRITE_TOOLS = {"write_file", "patch_file", "create_directory", "copy_file", "move_file", "delete_file"}
 # A request that asks to *fix* existing behaviour, as opposed to one that asks to create or build
 # something that may already be present. Only the former treats a red baseline with no patch as a
@@ -581,7 +582,14 @@ class LocalTaskController:
             )
 
     def _criteria(self, prompt, coding, research):
-        items = ["Original request is addressed"]
+        from .browser_goal import goal_from_prompt
+
+        items = []
+        browser = goal_from_prompt(prompt)
+        if browser:
+            items.extend([item for item in browser.get("criteria") or [] if item])
+        if not items:
+            items.append("Original request is addressed")
         if coding:
             items.extend(
                 [
@@ -592,7 +600,7 @@ class LocalTaskController:
             )
         if research:
             items.append("Claims are backed by collected sources")
-        return {"all": items, "prompt": prompt[:500]}
+        return {"all": items, "prompt": prompt[:500], "browser": browser}
 
     def note_files(self, context, count, *, enforce_limit: bool = False):
         """Add files a process actually changed to the task's own counter.
@@ -1709,6 +1717,9 @@ class LocalTaskController:
         row.completion_summary = review["summary"]
         if not review["ok"]:
             exhausted = self.blocked(context) in {"task_budget", "task_runtime_limit", "task_file_limit"}
+            facts = dict(row.facts or {})
+            facts["completion_missing"] = list(review.get("missing") or [])
+            row.facts = facts
             row.last_error = "task_budget" if exhausted else review["reason"]
             if exhausted:
                 append_event(db, row.id, "BUDGET_EXHAUSTED", {"code": row.last_error})
@@ -1808,6 +1819,11 @@ class LocalTaskController:
         if coding and self._has_git_workspace(row):
             if not verification.get("git_reviewed"):
                 missing.append("git_not_reviewed")
+        browser_goal = (row.success_criteria or {}).get("browser")
+        if browser_goal:
+            from .browser_goal import unmet as browser_unmet
+
+            missing.extend(browser_unmet(facts, browser_goal))
         if facts.get("security_scope") or facts.get("security_scope_error"):
             from .security_flow import SecurityAssessment
 
@@ -1889,10 +1905,77 @@ class LocalTaskController:
             if ok
             else "Incomplete: " + ", ".join(missing)
         )
-        return {"ok": ok, "reason": missing[0] if missing else "", "summary": summary[:1500]}
+        return {"ok": ok, "reason": missing[0] if missing else "", "summary": summary[:1500], "missing": list(missing)}
 
     def _verified(self, row):
         return self.final_review(row)["ok"]
+
+    def completion_gaps(self, context) -> list[str]:
+        """The exact obligations that still block completion, as the controller sees them."""
+        from ...database import SessionLocal
+
+        with SessionLocal() as db:
+            row = self._row(db, context)
+            if row is None:
+                return []
+            review = self.final_review(row)
+            db.commit()
+            return [] if review.get("ok") else list(review.get("missing") or [])
+
+    def completion_intervention(self, context, prompt: str) -> tuple[str, list[str]]:
+        """Turn a silent planner into one more bounded, informed attempt.
+
+        The model may suggest completion, but the controller decides whether the user's goal is
+        met. When it is not, the exact gaps are handed back with the live state, and the loop
+        continues. The nudge budget resets only when the gap set actually shrinks, so a task that
+        makes progress may take as long as it genuinely needs, while an impossible obligation
+        still ends honestly instead of looping forever.
+        """
+        from ...database import SessionLocal
+        from .journal import append_event
+
+        gaps = self.completion_gaps(context)
+        if not gaps:
+            return "", []
+        with SessionLocal() as db:
+            row = self._row(db, context)
+            if row is None:
+                return "", gaps
+            facts = dict(row.facts or {})
+            previous = list(facts.get("completion_last_gaps") or [])
+            used = int(facts.get("completion_nudges") or 0)
+            if gaps != previous:
+                # Real progress (or a newly discovered blocker) deserves a fresh budget.
+                used = 0
+            if used >= COMPLETION_NUDGES:
+                facts["completion_last_gaps"] = gaps
+                row.facts = facts
+                append_event(db, row.id, "COMPLETION_EXHAUSTED", {"missing": gaps[:8], "nudges": used})
+                db.commit()
+                return "", gaps
+            facts["completion_nudges"] = used + 1
+            facts["completion_last_gaps"] = gaps
+            row.facts = facts
+            append_event(
+                db, row.id, "COMPLETION_BLOCKED", {"missing": gaps[:8], "nudge": used + 1}
+            )
+            db.commit()
+        goal = " ".join(str(prompt or "").split())[:400]
+        text = (
+            "Continuation required: the controller checked the task against the user's own goal "
+            "and it is not finished.\n"
+            f"Original goal: {goal}\n"
+            "Still missing: " + ", ".join(gaps[:8]) + "\n"
+            "Your previous reply proposed no tool call, so it cannot be the end of this task. "
+            "Do not answer yet, do not claim success, and do not close the browser. "
+            "Take the next concrete action now, with one tool call. "
+            "For a browser goal: take a fresh snapshot, act on the returned selector "
+            "(type/select/click), then snapshot again and confirm the resulting page actually "
+            "shows the requested result. If an action failed, read the error, choose another "
+            "selector or method, and continue. "
+            f"This is continuation attempt {used + 1} of {COMPLETION_NUDGES}."
+        )
+        return text, gaps
 
     def _row(self, db, context):
         task_id = getattr(context, "task_id", None) if context is not None else None

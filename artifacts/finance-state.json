@@ -1,10 +1,10 @@
 {
- "read_at": "2026-12-12T03:11:09+00:00",
- "balance_usd": "9.9206201869",
+ "read_at": "2026-12-12T06:45:13+00:00",
+ "balance_usd": "9.8179796675",
  "reserve_usd": "0.00",
  "reserve_waived_by_owner": true,
  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
- "above_reserve_usd": "9.9206201869",
+ "above_reserve_usd": "9.8179796675",
  "volume_count": 2,
  "volumes": [
   {
@@ -25,26 +25,26 @@
  "storage": {
   "per_volume_per_day_usd": "0.15000000223517418",
   "per_hour_usd": "0.012500",
-  "measured_30d_total_usd": "7.176389127038419",
-  "provider_current_spend_per_hr": "1.111"
+  "measured_30d_total_usd": "7.213889127597213",
+  "provider_current_spend_per_hr": "0.013"
  },
  "projection": "hours_to_zero_balance",
- "hours_left_at_storage_only": "793.65",
- "days_left_at_storage_only": "33.07",
+ "hours_left_at_storage_only": "785.44",
+ "days_left_at_storage_only": "32.73",
  "billing": {
-  "gpu_today_usd": "0.000000",
-  "storage_30d_total_usd": "7.176389127038419",
+  "gpu_today_usd": "0.514818",
+  "storage_30d_total_usd": "7.213889127597213",
   "note": "provider records, not a balance delta"
  },
  "options": {
   "A_keep_both": {
    "daily_usd": "0.3000",
-   "hours_left": "793.65",
+   "hours_left": "785.44",
    "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
   },
   "B_keep_one": {
    "daily_usd": "0.1500",
-   "hours_left": "1587.30",
+   "hours_left": "1570.88",
    "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
   },
   "C_top_up": {
@@ -54,6 +54,6 @@
  },
  "pods_active": 0,
  "pods": [],
- "max_gpu_hours_at_authorized_ceiling": "4.53",
+ "max_gpu_hours_at_authorized_ceiling": "4.48",
  "max_hourly_price_usd": "2.19"
 }

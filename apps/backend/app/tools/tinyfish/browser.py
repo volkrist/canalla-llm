@@ -24,6 +24,11 @@ from .client import BROWSER, get_tinyfish_client
 logger = logging.getLogger(__name__)
 
 UNSAFE_HREF_PREFIXES = ("#", "javascript:", "mailto:", "data:", "file:", "vbscript:")
+# A useful multi-step browser assignment must not be cut off mid-task. The session is extended by
+# activity (the watchdog only ends an *idle* page) and the hard ceiling exists for safety, not as
+# an arbitrary work limit. Paid supplier minutes keep their own per-minute budget.
+BROWSER_SESSION_HARD_SECONDS = 4 * 3600
+BROWSER_SESSION_IDLE_SECONDS = 600
 DOCS_TEXT = re.compile(r"(?i)^\s*(documentation|docs|python docs|документ(аци[яи])?)\s*$")
 DOCS_HREF = re.compile(r"(?i)(/docs?(/|$|\?)|docs\.python|documentation)")
 
@@ -107,14 +112,17 @@ class BrowserReadArgs(BaseModel):
     selector: str = Field(default="body", max_length=300)
     seconds: float = Field(default=1, ge=0, le=5)
     amount: int = Field(default=600, ge=-5000, le=5000)
+    frame: str | None = Field(default=None, max_length=8)
 
 
 class BrowserWriteArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     session_id: str = Field(max_length=160)
-    action: Literal["click", "type", "press", "select"]
+    action: Literal["click", "type", "press", "select", "download", "upload"]
     selector: str = Field(min_length=1, max_length=300)
     text: str = Field(default="", max_length=1000)
+    frame: str | None = Field(default=None, max_length=300)
+    path: str | None = Field(default=None, max_length=1024)
 
 
 class WebBrowserArgs(BaseModel):
@@ -132,6 +140,10 @@ class WebBrowserArgs(BaseModel):
         "type",
         "select",
         "press",
+        "tabs",
+        "tab",
+        "download",
+        "upload",
     ]
     url: str | None = Field(default=None, max_length=2048)
     link_id: str | None = Field(default=None, max_length=8)
@@ -141,6 +153,10 @@ class WebBrowserArgs(BaseModel):
     # without a separate hidden `browser_write` tool (which is not in the planner surface).
     selector: str | None = Field(default=None, max_length=300)
     text: str | None = Field(default=None, max_length=1000)
+    # A control inside an iframe is addressed by the frame index plus the control's relative
+    # selector, exactly as returned by `snapshot` (`frames[i].index`).
+    frame: str | None = Field(default=None, max_length=8)
+    path: str | None = Field(default=None, max_length=1024)
 
 
 @dataclass
@@ -166,6 +182,8 @@ class BrowserSession:
     supplier: str = "tinyfish"
     last_activity: float = 0.0
     links: list | None = None
+    context_obj: object = None
+    downloads: list | None = None
 
 
 @dataclass
@@ -208,6 +226,7 @@ class BrowserController:
         const r = el.getBoundingClientRect();
         const visible = r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
         const text = (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 140);
+        const validity = el.validity || {};
         return {
           index,
           tag: el.tagName.toLowerCase(),
@@ -216,16 +235,30 @@ class BrowserController:
           name: (el.getAttribute('name') || '').slice(0, 80),
           id: (el.id || '').slice(0, 80),
           text,
+          value: String(el.value === undefined ? '' : el.value).slice(0, 200),
+          placeholder: (el.getAttribute('placeholder') || '').slice(0, 120),
           href: (el.getAttribute('href') || '').slice(0, 300),
           checked: Boolean(el.checked),
           disabled: Boolean(el.disabled),
+          required: Boolean(el.required),
+          invalid: Boolean(validity && validity.valid === false),
+          validation_message: (el.validationMessage || '').slice(0, 200),
           selector: path(el),
           visible,
         };
       }).filter((item) => item.visible);
     }"""
 
-    async def execute(self, session, args, resolver=None):
+    # Frames the page exposes. Each descriptor carries the selector the model must pass back as
+    # `frame`, so a control inside an iframe is addressable without guessing.
+    FRAMES_JS = """() => Array.from(document.querySelectorAll('iframe,frame')).map((el) => ({
+      url: String(el.src || '').slice(0, 300),
+      name: String(el.name || '').slice(0, 80),
+      id: String(el.id || '').slice(0, 80),
+      selector: (el.id ? '#' + (window.CSS && CSS.escape ? CSS.escape(el.id) : el.id) : (el.name ? 'iframe[name="' + el.name.replace(/"/g, '\\"') + '"]' : 'iframe:nth-of-type(' + (Array.from(el.parentElement ? el.parentElement.children : []).filter((c) => c.tagName === el.tagName).indexOf(el) + 1) + ')'))
+    }));"""
+
+    async def execute(self, session, args, resolver=None, download_dir=None):
         page = session.page
         if not session.active:
             raise ToolError("browser_stopped")
@@ -238,12 +271,23 @@ class BrowserController:
             return await page.locator("body").inner_text(timeout=5000)
         if args.action in {"read", "extract"}:
             await validate_url(page.url, resolver)
-            return await page.locator(args.selector).first.inner_text(timeout=5000)
+            target = self._locator(session, args)
+            return await target.inner_text(timeout=5000)
         if args.action == "snapshot":
             await validate_url(page.url, resolver)
+            if getattr(args, "frame", None) not in {None, ""}:
+                frame = self._frame_object(page, args.frame)
+                if frame is None:
+                    raise ToolError("invalid_arguments")
+                items = await frame.evaluate(self.SNAPSHOT_JS)
+                return json.dumps(
+                    {"frame": int(args.frame), "url": frame.url, "elements": items},
+                    ensure_ascii=False,
+                )
             items = await page.evaluate(self.SNAPSHOT_JS)
+            frames = await self._frames(session, resolver)
             return json.dumps(
-                {"url": page.url, "title": await page.title(), "elements": items},
+                {"url": page.url, "title": await page.title(), "elements": items, "frames": frames},
                 ensure_ascii=False,
             )
         if args.action == "scroll":
@@ -256,7 +300,7 @@ class BrowserController:
         if args.action == "screenshot":
             session.image = await page.screenshot(type="png", full_page=False, timeout=10000)
             return "Screenshot available in the application."
-        locator = page.locator(args.selector).first
+        locator = self._locator(session, args).first
         if args.action == "type":
             attributes = " ".join(
                 [(await locator.get_attribute(key) or "") for key in ("type", "name", "autocomplete")]
@@ -276,12 +320,91 @@ class BrowserController:
                 await locator.press(args.text, timeout=10000)
             elif args.action == "select":
                 await locator.select_option(args.text, timeout=10000)
+            elif args.action == "upload":
+                if not args.path:
+                    raise ToolError("invalid_arguments")
+                await locator.set_input_files(args.path, timeout=10000)
+            elif args.action == "download":
+                if not download_dir:
+                    raise ToolError("download_dir_unavailable")
+                os.makedirs(download_dir, exist_ok=True)
+                async with page.expect_download(timeout=30000) as pending:
+                    await locator.click(timeout=10000)
+                download = await pending.value
+                name = re.sub(r"[^\w.\- ()\[\]]+", "_", download.suggested_filename or "download")
+                target = os.path.join(download_dir, name[:120] or "download")
+                stem, suffix = os.path.splitext(target)
+                counter = 1
+                while os.path.exists(target):
+                    target = f"{stem}-{counter}{suffix}"
+                    counter += 1
+                await download.save_as(target)
+                return json.dumps(
+                    {
+                        "saved_to": target,
+                        "suggested_filename": download.suggested_filename,
+                        "size": os.path.getsize(target) if os.path.exists(target) else 0,
+                    },
+                    ensure_ascii=False,
+                )
             else:
                 raise ToolError("invalid_arguments")
         finally:
             session.allow_write = False
             session.write_budget = 0
+        if args.action in {"click", "press"}:
+            # A click may navigate. Wait for the new document (already-loaded pages return at
+            # once), then re-check the URL before it is reported.
+            with suppress(Exception):
+                await page.wait_for_load_state("domcontentloaded", timeout=8000)
+            await validate_url(page.url, resolver)
         return "Confirmed action completed."
+
+    def _frame_object(self, page, value):
+        try:
+            index = int(str(value))
+        except (TypeError, ValueError):
+            return None
+        try:
+            frames = [frame for frame in getattr(page, "frames", []) if frame is not page.main_frame]
+        except Exception:
+            return None
+        return frames[index] if 0 <= index < len(frames) else None
+
+    def _locator(self, session, args):
+        if getattr(args, "frame", None) not in {None, ""}:
+            frame = self._frame_object(session.page, args.frame)
+            if frame is None:
+                raise ToolError("invalid_arguments")
+            return frame.locator(args.selector)
+        return session.page.locator(args.selector)
+
+    async def _frames(self, session, resolver=None):
+        page = session.page
+        try:
+            descriptors = await page.evaluate(self.FRAMES_JS)
+        except Exception:
+            descriptors = []
+        frames = []
+        try:
+            main = page.main_frame
+            playwright_frames = [frame for frame in getattr(page, "frames", []) if frame is not main]
+        except Exception:
+            playwright_frames = []
+        for index, descriptor in enumerate(descriptors[:8]):
+            frame = playwright_frames[index] if index < len(playwright_frames) else None
+            entry = {
+                "index": index,
+                **descriptor,
+            }
+            if frame is not None:
+                try:
+                    await validate_url(frame.url, resolver)
+                    entry["url"] = frame.url
+                except Exception:
+                    pass
+            frames.append(entry)
+        return frames
 
 
 class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
@@ -386,6 +509,7 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                 None,
                 task_id=getattr(context, "task_id", None),
                 last_activity=time.monotonic(),
+                context_obj=browser_context,
             )
 
             async def guard(route):
@@ -462,14 +586,14 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
         playwright = browser = None
         attached = False
         session_id = "local-" + secrets.token_hex(8)
-        seconds = max(30.0, min(float(context.settings.agent_max_runtime), 600.0))
+        seconds = float(BROWSER_SESSION_HARD_SECONDS)
         try:
             playwright = await factory().start()
             browser = await playwright.chromium.launch(
                 headless=True, args=["--disable-dev-shm-usage", "--no-first-run"]
             )
             browser_context = await browser.new_context(
-                service_workers="block", accept_downloads=False, ignore_https_errors=False
+                service_workers="block", accept_downloads=True, ignore_https_errors=False
             )
             page = await browser_context.new_page()
             session = BrowserSession(
@@ -486,6 +610,7 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                 task_id=getattr(context, "task_id", None),
                 last_activity=time.monotonic(),
                 supplier="local",
+                context_obj=browser_context,
             )
             self.sessions[session_id] = session
             self.locks[session_id] = asyncio.Lock()
@@ -542,14 +667,18 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
         return False
 
     async def watchdog(self, session_id, owner, seconds):
-        deadline = time.monotonic() + max(5, seconds)
-        idle = min(120.0, max(5.0, seconds))
-        while time.monotonic() < deadline:
+        started = time.monotonic()
+        idle = BROWSER_SESSION_IDLE_SECONDS
+        ceiling = float(seconds)
+        while True:
             await asyncio.sleep(5)
             session = self.sessions.get(session_id)
             if not session or not session.active:
                 return
-            if time.monotonic() - (session.last_activity or session.started) > idle:
+            now = time.monotonic()
+            if now - started >= ceiling:
+                break
+            if now - (session.last_activity or session.started) > idle:
                 break
         await self.stop(session_id, owner)
 
@@ -630,6 +759,30 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             if session.active and session.user_id == user_id:
                 return session
         return None
+
+    def _download_dir(self, context) -> str:
+        workspace = getattr(context, "workspace", None)
+        root = str(getattr(workspace, "primary_root", "") or "")
+        if root and os.path.isdir(root):
+            return os.path.join(root, "downloads")
+        task_id = getattr(context, "task_id", None)
+        if task_id:
+            from ..local.scope import scratch_dir
+
+            return os.path.join(scratch_dir(task_id), "downloads")
+        return ""
+
+    def _upload_path(self, context, value: str) -> str:
+        from ..local.scope import within
+
+        path = os.path.abspath(str(value))
+        workspace = getattr(context, "workspace", None)
+        roots = list(getattr(workspace, "allowed_roots", []) or [])
+        if not within(path, roots):
+            raise ToolError("workspace_scope")
+        if not os.path.isfile(path):
+            raise ToolError("file_not_found")
+        return path
 
     async def _snapshot(self, session, resolver=None):
         page = session.page
@@ -776,6 +929,55 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             if not session:
                 raise ToolError("browser_session_lost")
         async with self.locks[session.session_id]:
+            if args.operation == "tabs":
+                pages = list(getattr(session.context_obj, "pages", None) or [session.page])
+                items = []
+                for index, item in enumerate(pages):
+                    try:
+                        await validate_url(item.url, context.resolver)
+                    except ToolError:
+                        continue
+                    items.append(
+                        {
+                            "index": index,
+                            "url": item.url,
+                            "title": sanitized(await item.title(), (), 200),
+                            "active": item == session.page,
+                        }
+                    )
+                return ToolResult(
+                    text=json.dumps(items, ensure_ascii=False),
+                    metadata=self._result_meta(
+                        session, {"current_url": session.page.url, "tabs": items}
+                    ),
+                )
+            if args.operation == "tab":
+                pages = list(getattr(session.context_obj, "pages", None) or [session.page])
+                index = int(args.amount)
+                if index < 0 or index >= len(pages):
+                    raise ToolError("invalid_arguments")
+                session.page = pages[index]
+                session.last_activity = time.monotonic()
+                await validate_url(session.page.url, context.resolver)
+                title, page_text, links, url = await self._snapshot(session, context.resolver)
+                return ToolResult(
+                    text=sanitized(f"{title}\n{page_text}", context.secrets, 8000),
+                    sources=[self._source(url, title, page_text, links, session.session_id)],
+                    provider_run_id=session.session_id,
+                    metadata=self._result_meta(
+                        session, {"current_url": url, "title": title, "page_text_excerpt": page_text[:1500]}
+                    ),
+                )
+            if args.operation == "snapshot" and args.frame not in {None, ""}:
+                read = BrowserReadArgs(
+                    session_id=session.session_id, action="snapshot", frame=args.frame
+                )
+                text = await self.controller.execute(session, read, context.resolver)
+                return ToolResult(
+                    text=sanitized(text, context.secrets, 12000),
+                    provider_run_id=session.session_id,
+                    metadata=self._result_meta(session, {"current_url": session.page.url}),
+                )
             if args.operation in {"snapshot", "scroll"}:
                 read = BrowserReadArgs(
                     session_id=session.session_id,
@@ -798,28 +1000,43 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                         },
                     ),
                 )
-            if args.operation in {"type", "select", "press", "click"} and args.selector:
+            if args.operation in {"type", "select", "press", "click", "download", "upload"} and args.selector:
+                if args.operation in {"download", "upload"} and session.supplier != "local":
+                    raise ToolError("local_browser_required")
+                path = args.path
+                if args.operation == "upload":
+                    if not path:
+                        raise ToolError("invalid_arguments")
+                    path = self._upload_path(context, path)
                 write = BrowserWriteArgs(
                     session_id=session.session_id,
                     action=args.operation,
                     selector=args.selector,
                     text=args.text or "",
+                    frame=args.frame,
+                    path=path,
                 )
-                text = await self.controller.execute(session, write, context.resolver)
+                download_dir = self._download_dir(context) if args.operation == "download" else None
+                text = await self.controller.execute(
+                    session, write, context.resolver, download_dir=download_dir
+                )
                 title, page_text, links, url = await self._snapshot(session, context.resolver)
+                extra = {
+                    "links": self._public_links(links)[:32],
+                    "current_url": url,
+                    "title": title,
+                    "page_text_excerpt": page_text[:1500],
+                }
+                if args.operation == "download":
+                    try:
+                        extra["download_path"] = json.loads(text).get("saved_to") or ""
+                    except (TypeError, ValueError):
+                        extra["download_path"] = ""
                 return ToolResult(
                     text=sanitized(f"{text}\n{page_text}", context.secrets, 8000),
                     sources=[self._source(url, title, page_text, links, session.session_id)],
                     provider_run_id=session.session_id,
-                    metadata=self._result_meta(
-                        session,
-                        {
-                            "links": self._public_links(links)[:32],
-                            "current_url": url,
-                            "title": title,
-                            "page_text_excerpt": page_text[:1500],
-                        },
-                    ),
+                    metadata=self._result_meta(session, extra),
                 )
             method, target = "click", ""
             if args.operation == "wait":

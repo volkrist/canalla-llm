@@ -184,3 +184,18 @@
 {"at": "2026-12-12T03:30:52+00:00", "kind": "heartbeat", "beats": 180, "status": 404}
 {"at": "2026-12-12T03:36:06+00:00", "kind": "heartbeat", "beats": 200, "status": 404}
 {"at": "2026-12-12T03:41:19+00:00", "kind": "heartbeat", "beats": 220, "status": 404}
+{"at": "2026-12-12T06:49:23+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 3.9}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-12T06:49:27+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0"}, {"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, {"gpu": "NVIDIA A100 80GB PCIe", "rate": "2.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-12T06:49:28+00:00", "kind": "provider_balance", "status": 200, "balance_usd": 9.81798}
+{"at": "2026-12-12T06:49:29+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1797058159", "pod_name": "alex-llm-live-1797058159", "expires_at": "2026-12-12T06:54:29+00:00", "max_hourly": 1.09}}
+{"at": "2026-12-12T06:49:31+00:00", "kind": "pod_created", "pod_id": "er0097dz7bxim8", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-TX-3", "volume": "uwgeaie5b0", "lease_seconds": 1800}
+{"at": "2026-12-12T06:49:33+00:00", "kind": "lease_registered", "confirmed": true, "status": 200}
+{"at": "2026-12-12T06:49:33+00:00", "kind": "lease_keeper_armed", "pid": 23000}
+{"at": "2026-12-12T06:50:08+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-12T06:50:40+00:00", "kind": "ready", "startup_heartbeats": 2, "models_status": 200}
+{"at": "2026-12-12T06:55:09+00:00", "kind": "terminated_by_operator", "pod_id": "er0097dz7bxim8", "before": ["er0097dz7bxim8"], "after": []}
+{"at": "2026-12-12T06:55:17+00:00", "kind": "heartbeat", "beats": 20, "status": 404}
+{"at": "2026-12-12T07:00:32+00:00", "kind": "heartbeat", "beats": 40, "status": 404}
+{"at": "2026-12-12T07:05:45+00:00", "kind": "heartbeat", "beats": 60, "status": 404}
+{"at": "2026-12-12T07:10:59+00:00", "kind": "heartbeat", "beats": 80, "status": 404}
+{"at": "2026-12-12T07:16:12+00:00", "kind": "heartbeat", "beats": 100, "status": 404}

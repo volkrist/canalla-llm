@@ -215,7 +215,15 @@ def fallback_answer(facts: dict, prompt: str) -> str:
 
 
 def goal_met(facts: dict, prompt: str) -> bool:
+    from .browser_goal import goal_from_prompt
+    from .browser_goal import unmet as browser_unmet
+
     asked = prompt or ""
+    browser_goal = goal_from_prompt(asked)
+    if browser_goal:
+        # A page visit alone never satisfies "fill and submit". The goal is the requested action
+        # set, checked against the actions the task actually performed.
+        return not browser_unmet(facts, browser_goal)
     digest = str((latest(facts, "HASH_RESULT") or {}).get("digest") or "")
     if HEX64.fullmatch(digest) and re.search(r"(?i)sha256|хеш|hash", asked):
         return True

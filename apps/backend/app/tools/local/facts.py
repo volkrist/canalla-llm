@@ -28,6 +28,7 @@ ALLOWED_KINDS = {
     "PROCESS_STARTED",
     "PROCESS_STOPPED",
     "BROWSER_PAGE",
+    "BROWSER_ACTION",
     "BROWSER_ERROR",
     "RESEARCH_SOURCE",
     "DIRECTORY_CREATED",
@@ -39,6 +40,10 @@ ALLOWED_KINDS = {
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def _norm_title(value) -> str:
+    return " ".join(str(value or "").split()).casefold()
 
 
 def _clean(value):
@@ -347,6 +352,24 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             tool=name,
             tool_run_id=tool_run_id,
         )
+        operation = str(args.get("operation") or "")
+        if operation in {"type", "select", "click", "press", "download", "upload"}:
+            # A failed action is still evidence: it must never satisfy the goal, and the
+            # controller has to be able to tell "tried and failed" from "never tried".
+            payload = record(
+                payload,
+                "BROWSER_ACTION",
+                {
+                    "operation": operation,
+                    "selector": str(args.get("selector") or "")[:300],
+                    "text": str(args.get("text") or "")[:200],
+                    "url": str(meta.get("current_url") or args.get("url") or "")[:2048],
+                    "file": "",
+                    "ok": False,
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
     elif name == "web_browser" and (args.get("operation") or "") == "close":
         payload = record(
             payload,
@@ -360,7 +383,24 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             tool_run_id=tool_run_id,
         )
     elif name == "web_browser":
+        operation = str(args.get("operation") or "")
         source = (output.get("sources") or [{}])[0] if (output or {}).get("sources") else {}
+        failed = bool((output or {}).get("error")) or str(meta.get("session_status") or "") == "ERROR"
+        if operation in {"type", "select", "click", "press", "download", "upload"}:
+            payload = record(
+                payload,
+                "BROWSER_ACTION",
+                {
+                    "operation": operation,
+                    "selector": str(args.get("selector") or "")[:300],
+                    "text": str(args.get("text") or "")[:200],
+                    "url": str(meta.get("current_url") or args.get("url") or "")[:2048],
+                    "file": str(meta.get("download_path") or "")[:1024],
+                    "ok": not failed,
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
         title = str(meta.get("title") or source.get("title") or (text.split("\n", 1)[0] if text else ""))[
             :200
         ]
@@ -372,28 +412,29 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             or args.get("url")
             or ""
         )
-        if title or url:
-            existing = [
-                item
-                for item in store(payload)
-                if item.get("kind") == "BROWSER_PAGE"
-                and str(item.get("url") or "").rstrip("/") == url.rstrip("/")
-            ]
-            if not existing:
-                payload = record(
-                    payload,
-                    "BROWSER_PAGE",
-                    {
-                        "url": url,
-                        "title": title,
-                        "source_id": source.get("label"),
-                        "page_index": 1
-                        + len([item for item in store(payload) if item.get("kind") == "BROWSER_PAGE"]),
-                        "verified": True,
-                    },
-                    tool=name,
-                    tool_run_id=tool_run_id,
-                )
+        if (title or url) and not failed:
+            pages = [item for item in store(payload) if item.get("kind") == "BROWSER_PAGE"]
+            last_page = pages[-1] if pages else {}
+            # Record a page when the browser moved to a *new* state. Repeating the same snapshot
+            # on the same page must not flood the fact log, but a return to the same URL after a
+            # submit (a new result) must still be visible in chronological order.
+            if last_page and str(last_page.get("url") or "").rstrip("/") == url.rstrip("/") and _norm_title(
+                last_page.get("title") or ""
+            ) == _norm_title(title):
+                return payload
+            payload = record(
+                payload,
+                "BROWSER_PAGE",
+                {
+                    "url": url,
+                    "title": title,
+                    "source_id": source.get("label"),
+                    "page_index": 1 + len(pages),
+                    "verified": True,
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
     if name in {"read_file", "write_file", "hash_file", "patch_file", "delete_file"} and path:
         from .targets import looks_like_file_path
 

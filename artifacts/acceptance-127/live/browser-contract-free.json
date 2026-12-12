@@ -1,0 +1,191 @@
+{
+ "goal": {
+  "fills": 2,
+  "fields": [
+   {
+    "name": "my-text",
+    "value": "Canalla",
+    "clause": "Fill the text input named my-text with \"Canalla\""
+   },
+   {
+    "name": "my-textarea",
+    "value": "autonomous browser check",
+    "clause": "fill the textarea named my-textarea with \"autonomous browser check\""
+   }
+  ],
+  "submit": true,
+  "clicks": 0,
+  "url": "http://127.0.0.1:12371/form",
+  "criteria": [
+   "Fill my-text, my-textarea through the browser",
+   "Submit the form and observe the resulting page"
+  ]
+ },
+ "elements_with_values": 5,
+ "typed_first_field": "#my-text-id",
+ "missing_after_one_fill": [
+  "browser_field:my-textarea",
+  "browser_submit"
+ ],
+ "missing_before_submit": [
+  "browser_submit"
+ ],
+ "missing_after_submit": [],
+ "submitted_url": "http://127.0.0.1:12371/result?my-text=Canalla&my-textarea=autonomous+browser+check&doc=upload.txt",
+ "file_input_count": 1,
+ "frame_selector": "iframe[name=\"inner\"]",
+ "frame_elements": 2,
+ "frame_value": "inside-frame",
+ "tabs": [
+  {
+   "index": 0,
+   "url": "http://127.0.0.1:12371/frame",
+   "title": "",
+   "active": true
+  },
+  {
+   "index": 1,
+   "url": "http://127.0.0.1:12371/inner",
+   "title": "",
+   "active": false
+  }
+ ],
+ "active_after_tab": [
+  {
+   "index": 0,
+   "url": "http://127.0.0.1:12371/frame",
+   "title": "",
+   "active": false
+  },
+  {
+   "index": 1,
+   "url": "http://127.0.0.1:12371/inner",
+   "title": "",
+   "active": true
+  }
+ ],
+ "download_path": "C:\\Users\\Volkr\\AppData\\Local\\Temp\\canalla-browser-l_2qr790\\downloads\\report.txt",
+ "download_text": "report contents",
+ "actions": [
+  {
+   "operation": "open",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/form",
+   "text_excerpt": "\nWeb form\nText input  Textarea  File  Submit\nDownload report"
+  },
+  {
+   "operation": "snapshot",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/form",
+   "text_excerpt": "{\"url\": \"http://127.0.0.1:12371/form\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"my-text\", \"id\": \"my-text-id\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\","
+  },
+  {
+   "operation": "type",
+   "selector": "#my-text-id",
+   "text": "Canalla",
+   "url": "http://127.0.0.1:12371/form",
+   "text_excerpt": "Confirmed action completed.\nWeb form\nText input  Textarea  File  Submit\nDownload report"
+  },
+  {
+   "operation": "type",
+   "selector": "html > body > form > label:nth-of-type(2) > textarea[name=\"my-textarea\"]",
+   "text": "autonomous browser check",
+   "url": "http://127.0.0.1:12371/form",
+   "text_excerpt": "Confirmed action completed.\nWeb form\nText input  Textarea  File  Submit\nDownload report"
+  },
+  {
+   "operation": "upload",
+   "selector": "input[type=\"file\"]",
+   "text": null,
+   "url": "http://127.0.0.1:12371/form",
+   "text_excerpt": "Confirmed action completed.\nWeb form\nText input  Textarea  File  Submit\nDownload report"
+  },
+  {
+   "operation": "click",
+   "selector": "#submit",
+   "text": null,
+   "url": "http://127.0.0.1:12371/result?my-text=Canalla&my-textarea=autonomous+browser+check&doc=upload.txt",
+   "text_excerpt": "Confirmed action completed.\nWeb form - target page\nReceived!\n\nmy-text=Canalla | my-textarea=autonomous browser check | doc=upload.txt"
+  },
+  {
+   "operation": "open",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/frame",
+   "text_excerpt": "\nOuter"
+  },
+  {
+   "operation": "snapshot",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/frame",
+   "text_excerpt": "{\"url\": \"http://127.0.0.1:12371/frame\", \"title\": \"\", \"elements\": [], \"frames\": [{\"index\": 0, \"url\": \"http://127.0.0.1:12371/inner\", \"name\": \"inner\", \"id\": \"\", \"selector\": \"iframe[name=\\\"inner\\\"]\"}]}"
+  },
+  {
+   "operation": "snapshot",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/frame",
+   "text_excerpt": "{\"frame\": 0, \"url\": \"http://127.0.0.1:12371/inner\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"frame-field\", \"id\": \"frame-field\", \"text\": \"\", \"value\": \"\", \"placeholder\""
+  },
+  {
+   "operation": "type",
+   "selector": "#frame-field",
+   "text": "inside-frame",
+   "url": "http://127.0.0.1:12371/frame",
+   "text_excerpt": "Confirmed action completed.\nOuter"
+  },
+  {
+   "operation": "tabs",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/frame",
+   "text_excerpt": "[{\"index\": 0, \"url\": \"http://127.0.0.1:12371/frame\", \"title\": \"\", \"active\": true}, {\"index\": 1, \"url\": \"http://127.0.0.1:12371/inner\", \"title\": \"\", \"active\": false}]"
+  },
+  {
+   "operation": "tab",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/inner",
+   "text_excerpt": "\n Apply"
+  },
+  {
+   "operation": "tabs",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/inner",
+   "text_excerpt": "[{\"index\": 0, \"url\": \"http://127.0.0.1:12371/frame\", \"title\": \"\", \"active\": false}, {\"index\": 1, \"url\": \"http://127.0.0.1:12371/inner\", \"title\": \"\", \"active\": true}]"
+  },
+  {
+   "operation": "tab",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/frame",
+   "text_excerpt": "\nOuter"
+  },
+  {
+   "operation": "open",
+   "selector": null,
+   "text": null,
+   "url": "http://127.0.0.1:12371/form",
+   "text_excerpt": "\nWeb form\nText input  Textarea  File  Submit\nDownload report"
+  },
+  {
+   "operation": "download",
+   "selector": "a[href=\"/download\"]",
+   "text": null,
+   "url": "http://127.0.0.1:12371/form",
+   "text_excerpt": "{\"saved_to\": \"C:\\\\Users\\\\Volkr\\\\AppData\\\\Local\\\\Temp\\\\canalla-browser-l_2qr790\\\\downloads\\\\report.txt\", \"suggested_filename\": \"report.txt\", \"size\": 16}\nWeb form\nText input  Textarea  File  Submit\nDown"
+  },
+  {
+   "operation": "close",
+   "selector": null,
+   "text": null,
+   "url": null,
+   "text_excerpt": "Browser session closed."
+  }
+ ],
+ "ok": true
+}

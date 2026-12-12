@@ -1,0 +1,283 @@
+"""The browser goal is a contract, not a text answer.
+
+The model could open a page, type one field and conclude; the controller then closed the browser
+and accepted "Original request is addressed". These tests require the requested actions, a submit,
+and a post-submit observation before completion.
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from app.tools.local import facts as factlog
+from app.tools.local.browser_goal import goal_from_prompt, status, unmet
+from app.tools.local.grounding import goal_met
+from app.tools.local.task import LocalTaskController
+
+PROMPT = (
+    "Open https://www.selenium.dev/selenium/web/web-form.html in the browser. "
+    'Fill the text input named my-text with "Canalla", fill the textarea named my-textarea '
+    'with "autonomous browser check", submit the form, and report the result.'
+)
+
+
+def _action(operation: str, at: str, selector: str = "", text: str = "", ok: bool = True) -> dict:
+    return {
+        "kind": "BROWSER_ACTION",
+        "operation": operation,
+        "selector": selector,
+        "text": text,
+        "ok": ok,
+        "timestamp": at,
+    }
+
+
+def _page(at: str, url: str = "https://example.test/form", title: str = "Form") -> dict:
+    return {"kind": "BROWSER_PAGE", "url": url, "title": title, "timestamp": at}
+
+
+def test_the_request_becomes_two_named_fields_and_a_submit():
+    goal = goal_from_prompt(PROMPT)
+    assert [item["name"] for item in goal["fields"]] == ["my-text", "my-textarea"]
+    assert [item["value"] for item in goal["fields"]] == ["Canalla", "autonomous browser check"]
+    assert goal["submit"] is True
+
+
+def test_unquoted_values_are_still_understood():
+    goal = goal_from_prompt(
+        "Open https://example.test in the browser and fill the field named email with owner@example.test, "
+        "then click the Save button."
+    )
+    assert goal["fields"][0] == {"name": "email", "value": "owner@example.test", "clause": goal["fields"][0]["clause"]}
+    assert goal["clicks"] == 1
+    assert goal["submit"] is False
+
+
+def test_nothing_done_is_not_completion():
+    goal = goal_from_prompt(PROMPT)
+    missing = unmet({"verified": [_page("2026-12-12T03:00:00")]}, goal)
+    assert "browser_field:my-text" in missing
+    assert "browser_field:my-textarea" in missing
+    assert "browser_submit" in missing
+
+
+def test_one_fill_is_still_incomplete():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+        ]
+    }
+    assert "browser_field:my-textarea" in unmet(facts, goal)
+    assert "browser_field:my-text" not in unmet(facts, goal)
+
+
+def test_a_wrong_value_does_not_satisfy_the_field():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "something else"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+        ]
+    }
+    assert "browser_field:my-text" in unmet(facts, goal)
+
+
+def test_a_failed_action_does_not_satisfy_the_field():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla", ok=False),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+        ]
+    }
+    assert "browser_field:my-text" in unmet(facts, goal)
+
+
+def test_two_fills_submit_and_a_changed_page_complete_the_goal():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            _action("click", "2026-12-12T03:00:04", "#submit"),
+            _page("2026-12-12T03:00:05", "https://example.test/result", "Submitted"),
+        ]
+    }
+    assert unmet(facts, goal) == []
+    assert status(facts)["typed"] == 2
+    assert goal_met(facts, PROMPT) is True
+
+
+def test_submit_without_a_result_page_is_incomplete():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "x"),
+            _action("click", "2026-12-12T03:00:04", "#submit"),
+        ]
+    }
+    assert "browser_result_unobserved" in unmet(facts, goal)
+
+
+def test_a_click_that_leaves_the_page_unchanged_is_not_a_result():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "x"),
+            _action("click", "2026-12-12T03:00:04", "#submit"),
+            _page("2026-12-12T03:00:05", "https://example.test/form", "Form"),
+        ]
+    }
+    assert "browser_result_unchanged" in unmet(facts, goal)
+
+
+def test_a_visited_page_is_not_goal_met():
+    facts = {"verified": [_page("2026-12-12T03:00:00")]}
+    assert goal_met(facts, PROMPT) is False
+
+
+def test_replay_of_the_real_submitted_form_passes():
+    """The 1.2.12 live run did type both fields and submit; only the fact log dropped them.
+
+    These are the actions reconstructed from that run, in the same order, ending with the real
+    result page recorded by the browser.
+    """
+    goal = goal_from_prompt(
+        "Open https://www.selenium.dev/selenium/web/web-form.html in the browser. Inspect the page "
+        'controls, fill the text input named my-text with "Canalla", fill the textarea named '
+        'my-textarea with "autonomous browser check", submit the form, and report the confirmation '
+        "message you actually see on the resulting page."
+    )
+    facts = {
+        "verified": [
+            _page(
+                "2026-12-12T06:52:50",
+                "https://www.selenium.dev/selenium/web/web-form.html",
+                "Web form",
+            ),
+            _action("type", "2026-12-12T06:53:09", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T06:53:57", "[name=my-textarea]", "autonomous browser check"),
+            _action("click", "2026-12-12T06:54:04", "#submit"),
+            _page(
+                "2026-12-12T06:54:05",
+                "https://www.selenium.dev/selenium/web/submitted-form.html",
+                "Web form - target page",
+            ),
+        ]
+    }
+    assert unmet(facts, goal) == []
+
+
+# --- the facts layer must record what really happened -------------------------------------
+
+
+def test_a_successful_type_is_recorded_as_a_browser_action():
+    payload = factlog.from_tool(
+        {},
+        "web_browser",
+        {
+            "text": "ok",
+            "metadata": {"current_url": "https://example.test/form", "title": "Form"},
+        },
+        {"operation": "type", "selector": "#my-text-id", "text": "Canalla"},
+    )
+    actions = [item for item in payload["verified"] if item["kind"] == "BROWSER_ACTION"]
+    assert actions and actions[0]["ok"] is True
+    assert actions[0]["operation"] == "type"
+    assert actions[0]["selector"] == "#my-text-id"
+    assert actions[0]["text"] == "Canalla"
+
+
+def test_a_failed_action_is_recorded_as_not_ok_and_never_counts():
+    goal = goal_from_prompt(PROMPT)
+    payload = factlog.from_tool(
+        {},
+        "web_browser",
+        {"error": "selector_not_found", "text": "", "metadata": {"session_status": "ERROR"}},
+        {"operation": "type", "selector": "#my-text-id", "text": "Canalla"},
+    )
+    actions = [item for item in payload["verified"] if item["kind"] == "BROWSER_ACTION"]
+    assert actions and actions[0]["ok"] is False
+    assert "browser_field:my-text" in unmet(payload, goal)
+
+
+def test_repeating_the_same_snapshot_does_not_flood_the_fact_log():
+    output = {
+        "text": "Form",
+        "metadata": {"current_url": "https://example.test/form", "title": "Form"},
+    }
+    payload = factlog.from_tool({}, "web_browser", output, {"operation": "snapshot"})
+    payload = factlog.from_tool(payload, "web_browser", output, {"operation": "snapshot"})
+    pages = [item for item in payload["verified"] if item["kind"] == "BROWSER_PAGE"]
+    assert len(pages) == 1
+    changed = factlog.from_tool(
+        payload,
+        "web_browser",
+        {
+            "text": "Thanks",
+            "metadata": {"current_url": "https://example.test/thanks", "title": "Thanks"},
+        },
+        {"operation": "snapshot"},
+    )
+    pages = [item for item in changed["verified"] if item["kind"] == "BROWSER_PAGE"]
+    assert len(pages) == 2
+
+
+# --- bounded continuation, not a bare failure --------------------------------------------
+
+
+class _DummySession:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def commit(self):
+        pass
+
+
+def test_the_controller_names_the_gaps_and_continues_three_times(monkeypatch):
+    import app.database
+    import app.tools.local.journal as journal
+
+    monkeypatch.setattr(app.database, "SessionLocal", _DummySession)
+    monkeypatch.setattr(journal, "append_event", lambda *args, **kwargs: None)
+    controller = LocalTaskController()
+    row = SimpleNamespace(id="task-1", facts={}, status="EXECUTING")
+    monkeypatch.setattr(controller, "_row", lambda db, context: row)
+    monkeypatch.setattr(controller, "completion_gaps", lambda context: ["browser_submit"])
+    for attempt in range(1, 4):
+        text, gaps = controller.completion_intervention(SimpleNamespace(), "fill and submit")
+        assert gaps == ["browser_submit"]
+        assert "browser_submit" in text
+        assert f"attempt {attempt} of 3" in text
+    text, gaps = controller.completion_intervention(SimpleNamespace(), "fill and submit")
+    assert text == "" and gaps == ["browser_submit"]
+
+
+def test_progress_resets_the_continuation_budget(monkeypatch):
+    import app.database
+    import app.tools.local.journal as journal
+
+    monkeypatch.setattr(app.database, "SessionLocal", _DummySession)
+    monkeypatch.setattr(journal, "append_event", lambda *args, **kwargs: None)
+    controller = LocalTaskController()
+    row = SimpleNamespace(id="task-2", facts={}, status="EXECUTING")
+    monkeypatch.setattr(controller, "_row", lambda db, context: row)
+    gaps = ["browser_field:my-text", "browser_field:my-textarea", "browser_submit"]
+    monkeypatch.setattr(controller, "completion_gaps", lambda context: list(gaps))
+    for _ in range(3):
+        assert controller.completion_intervention(SimpleNamespace(), "go")[0]
+    text, _ = controller.completion_intervention(SimpleNamespace(), "go")
+    assert text == ""
+    gaps.pop(0)  # one field is now filled: real progress
+    text, _ = controller.completion_intervention(SimpleNamespace(), "go")
+    assert text and "attempt 1 of 3" in text

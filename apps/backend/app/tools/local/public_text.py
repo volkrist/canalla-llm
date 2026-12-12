@@ -138,6 +138,12 @@ FAILURE_LABELS = {
     "task_runtime_limit": "исчерпано время задачи (task_runtime_limit)",
     "task_file_limit": "исчерпан лимит изменённых файлов (task_file_limit)",
     "task_stopped": "задача остановлена (task_stopped)",
+    "browser_field": "не все запрошенные поля заполнены в браузере (browser_field)",
+    "browser_fill": "запрошенные поля не заполнены (browser_fill)",
+    "browser_submit": "форма не отправлена (browser_submit)",
+    "browser_click": "запрошенные нажатия не выполнены (browser_click)",
+    "browser_result_unobserved": "результат отправки не наблюдён (browser_result_unobserved)",
+    "browser_result_unchanged": "страница после отправки не изменилась (browser_result_unchanged)",
 }
 
 
@@ -184,10 +190,18 @@ def failure_summary(facts: dict, code: str | None, *, missing_answer: bool = Fal
     if missing_answer:
         head += " Итоговый текст модели не сохранён: вместо ответа она вызвала инструмент."
     lines = _verified_lines(facts)
+    outstanding = [
+        str(item)
+        for item in (facts.get("completion_missing") or [])
+        if str(item).strip()
+    ]
+    note = ""
+    if outstanding:
+        note = "Не выполнено: " + ", ".join(outstanding[:8]) + "."
     if not lines:
-        return head + " Инструменты не зафиксировали завершённых действий."
+        return head + (" " + note if note else "") + " Инструменты не зафиксировали завершённых действий."
     body = "\n".join(f"• {line}" for line in lines)
-    return f"{head}\nЧто реально выполнено инструментами (результаты сохранены):\n{body}"
+    return f"{head}" + ("\n" + note if note else "") + f"\nЧто реально выполнено инструментами (результаты сохранены):\n{body}"
 
 
 def completion_summary(facts: dict, detail: str | None = None) -> str:
