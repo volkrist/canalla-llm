@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.12 — автономный исполнительный контроллер, браузер и честное завершение</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.12 — автономный исполнительный контроллер, браузер и честное завершение</h1>
+<h2>Метаданные</h2>
+<table><thead><tr>
+<th>Поле</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM (внутренний id <code>alex-llm</code>)</td></tr>
+<tr><td>Версия</td><td>1.2.12 (кандидат)</td></tr>
+<tr><td>Дата</td><td>2026-12-12</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD</td><td><code>a2eea2cd0e685fbae015aa3fe459a99b7dc7ca42</code></td></tr>
+<tr><td>Модель</td><td><code>orcarouter-qwen38-27b-q5km</code> (llama.cpp, окно 32 768)</td></tr>
+<tr><td>Подпись updater</td><td>minisign, production key <code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>Состояние</td><td><code>CANDIDATE_SIGNED_NOT_INSTALLED_NOT_PUBLISHED</code></td></tr>
+<tr><td>VM-взаимодействия</td><td><strong>0</strong> (не запускались и не проверялись)</td></tr>
+</tbody></table>
+<h2>Краткое резюме</h2>
+<p>Главный результат сессии — не матрица A01–A33, а три продуктовых изменения, каждое из которых устраняет причину ложного или преждевременного завершения:</p>
+<ol>
+<li><strong>Цель браузерного поручения стала контрактом.</strong> Из фразы пользователя извлекаются именованные поля, значения, отправка и нажатия. Завершение и закрытие браузера запрещены, пока действия не подтверждены успешными фактами; клик, изменивший URL, распознаётся как отправка формы.</li>
+<li><strong>Исполнительный контроллер продолжает работу, а не сдаётся.</strong> Молчащий планировщик получает точный список незакрытых обязательств и продолжает; цикл и <code>conclude</code> согласованы по проверке diff; лимит на один вывод инструмента больше не подменяет окно модели; повтор одной и той же команды без нового результата распознаётся как отсутствие прогресса.</li>
+<li><strong>Браузер доведён до реального продукта.</strong> Новый сайт (httpbin, не selenium-фикстура), заполнение трёх полей, radio/checkbox, отправка, переход на <code>/post</code>; плюс кадры (iframe), вкладки, контролируемые скачивание и загрузка файлов, проверенные на реальном Chromium бесплатно.</li>
+</ol>
+<p>Честное ограничение: <strong>сравнение с второй моделью не проводилось</strong> (<code>NOT_TESTED</code>: второй runtime не загружался, бюджет и время ушли на исправление контроллера и браузера). Windows GUI, исследовательское поручение, аудит безопасности, «неизвестный инструмент» и комбинированное поручение также <code>NOT_TESTED</code> — причины перечислены ниже, они не выдаются за успех.</p>
+<h2>Что было поставлено</h2>
+<p>Владелец потребовал прекратить бесконечную работу над матрицей приёмки и сделать Canalla самостоятельным исполнителем: понимать произвольную цель, планировать, пользоваться файлами, терминалом, браузером и компьютером, восстанавливаться после ошибок, проверять результат и <strong>не выдавать незавершённую работу за выполненную</strong>. Испытания — на новых, незнакомых проектах.</p>
+<h2>Что сделано</h2>
+<h3>1. Браузерная цель как проверяемый контракт</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Модель не может завершить поручение, заполнив одно поле</td><td>Контракт извлекает <code>fill … named X with "Y"</code>, submit и click; незаполненное поле — <code>browser_field:X</code></td><td><code>apps/backend/app/tools/local/browser_goal.py</code>, 21 тест в <code>tests/test_127_browser_goal.py</code></td></tr>
+<tr><td>Клик по radio/checkbox не считается отправкой</td><td>Отправкой считается явный submit-элемент <strong>или</strong> клик, изменивший URL; опции — нет</td><td>живой прогон <code>3eb7e854</code> (ложный COMPLETED) → исправление → <code>6d4a0356</code> (<code>submitted=1</code>, URL <code>/post</code>)</td></tr>
+<tr><td>Браузер не закрывается при незакрытой цели</td><td><code>web_browser close</code> возвращает <code>browser_goal_incomplete</code>; оркестратор не закрывает сессию, пока задача не терминальна</td><td><code>executor.py</code>, <code>orchestrator.py::_close_tinyfish_browser</code></td></tr>
+<tr><td>Модель видит фактическое состояние</td><td>В каждый промпт добавлено <code>BROWSER GOAL STATE</code>: заполнено/отправлено/страницы/незакрытые пункты</td><td><code>task.py::context_prompt</code></td></tr>
+<tr><td>Пользователь получает отчёт о том, что реально видел браузер</td><td>Итоговый текст строится из фактов: поля, значения, итоговый URL, фрагмент страницы; при зависании финального текста — тот же отчёт, а не «продолжится автоматически»</td><td><code>grounding.py::fallback_answer</code>, <code>chat_stream.py</code></td></tr>
+</tbody></table>
+<p>Наблюдение: снимок страницы теперь содержит текущее значение поля, <code>required</code>/<code>invalid</code>/ <code>validation_message</code>, а также список кадров; снимок сжимается (пустые ключи удаляются, ≤80 элементов), чтобы длинная сессия не раздувала контекст. Добавлены <code>tabs</code>, <code>tab</code>, <code>download</code> (файл сохраняется в рабочую область, путь и размер возвращаются), <code>upload</code> (только путь внутри разрешённых корней). Облачный и локальный браузер проходят одну проверку URL.</p>
+<h3>2. Исполнительный контроллер</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Модель не решает единолично, что задача завершена</td><td><code>conclude</code> проверяет обязательства; при провале задача не получает COMPLETED</td><td><code>task.py::final_review</code>, <code>conclude</code></td></tr>
+<tr><td>Незавершённое поручение продолжается</td><td><code>completion_intervention</code> возвращает модели точный список и продолжает; бюджет 3 попытки, сбрасывается при сокращении списка</td><td><code>task.py</code>, <code>orchestrator.py</code> (<code>COMPLETION_BLOCKED</code>)</td></tr>
+<tr><td>Цикл и финальная проверка не расходятся</td><td><code>_goal_satisfied</code> учитывает <code>git_not_reviewed</code>, если файлы менялись; при молчании — принудительный <code>git_diff</code></td><td><code>orchestrator.py</code>, <code>task.py::next_forced_action</code></td></tr>
+<tr><td>Контекст не обрывает полезную работу</td><td>Лимит <code>2 × max_chars</code> больше не применяется при известном окне; компакция — по окну модели</td><td><code>orchestrator.py</code> (правка после прогона <code>51804b6f</code>)</td></tr>
+<tr><td>Повтор одной команды — не прогресс</td><td>Одинаковый <code>run_process</code>/<code>run_python</code> без нового вывода блокируется как <code>no_progress</code>; повтор после изменения файлов разрешён</td><td><code>progress.py</code>, тесты <code>test_127_replan_context.py</code></td></tr>
+<tr><td>«Не менять существующие тесты» не запрещает добавлять новые</td><td>Каталог-ограничение сравнивается по существовавшим файлам; новый файл не считается изменением</td><td><code>obligations.py</code>, тесты <code>test_127_obligations*.py</code></td></tr>
+<tr><td>Долгая модель не теряет ответ</td><td>Бюджет тишины потока 120 с (первая строка 45 с); при COMPLETED и зависшем финальном тексте отдаётся отчёт контроллера</td><td><code>config.py</code>, <code>chat_stream.py</code></td></tr>
+</tbody></table>
+<h3>3. Новый проект: складской учёт</h3>
+<p>Фикстура <code>artifacts/acceptance-127/warehouse-fixture</code> — новый проект (не четыре прежних модуля): <code>stock/ledger.py</code>, <code>store.py</code>, <code>report.py</code>, <code>cli.py</code>, <code>tests/</code>. Четыре исходных теста падали:</p>
+<ul>
+<li>FIFO списывал лишнее из второго лота;</li>
+<li><code>store.load</code> читал несуществующий ключ и терял данные;</li>
+<li><code>as-of</code> исключал поступление дня отсечки;</li>
+<li>отчёт о закупке не включал SKU ровно на минимуме.</li>
+</ul>
+<p>Модель самостоятельно прочитала проект и README, исправила причины, реализовала <code>--as-of</code> и per-SKU <code>lots</code> в JSON, добавила тест CLI. Итог в рабочей копии: <strong>7/7 тестов</strong>, исходные утверждения не удалены (diff только добавляет). Независимый проверяющий <code>artifacts/acceptance-127/live/verify_warehouse.py</code> — <strong>20/20 PASS</strong>: FIFO, round-trip store, границы <code>as-of</code>, reorder на минимуме, CLI <code>--as-of</code>, поля лота, полный набор тестов, сохранность исходных проверок.</p>
+<p><strong>Честно о статусе задачи:</strong> строки задач <code>2130f321</code> и <code>be4740b5</code> остались <code>INTERRUPTED</code>/<code>FAILED</code> (<code>stalled</code>) — модель замолчала на длинном контексте до финального <code>conclude</code>. Поэтому это доказательство <strong>корректности результата и отсутствия ложного COMPLETED</strong>, но не доказательство терминального COMPLETED для этой фикстуры. Ранее в этой же линии задача <code>282748e4</code> (git-project, 4 модуля, 9/9 тестов) завершилась COMPLETED — она остаётся положительной регрессией, но не главным доказательством.</p>
+<h3>4. Бесплатная проверка браузера на реальном Chromium</h3>
+<p><code>artifacts/acceptance-127/live/browser_contract_free.py</code> поднимает локальный HTTP-сайт и вызывает тот же <code>web_execute</code>, что и модель, без GPU и TinyFish. Результат (<code>browser-contract-free.json</code>): <code>ok=true</code>, после отправки <code>missing_after_submit=[]</code>, URL результата содержит <code>my-text=Canalla&amp;my-textarea=autonomous+browser+check</code>, загрузка файла дала <code>files.length=1</code>, кадр принял <code>inside-frame</code>, вкладки переключаются, скачанный <code>report.txt</code> содержит <code>report contents</code>. 20 проверок, 0 провалов.</p>
+<h3>5. Живые браузерные прогоны (оплачены, один Pod)</h3>
+<ul>
+<li><code>b00fdec8</code> — <strong>COMPLETED</strong>, 3 поля, radio/checkbox, submit, <code>/post</code>; 11 вызовов.</li>
+<li><code>3eb7e854</code> — <strong>ложный COMPLETED</strong>: два клика по опциям, отправки не было. Причина найдена: любой клик считался submit. Исправлено.</li>
+<li><code>6d4a0356</code> — <strong>COMPLETED</strong>: <code>submitted=1</code>, клик по кнопке изменил URL на <code>https://httpbin.org/post</code>, <code>unmet=[]</code>.</li>
+<li><code>44ff075d</code> — <strong>COMPLETED</strong>, итоговый текст собран из фактов (поля и значения), после того как модель не дала финальный текст.</li>
+</ul>
+<h2>Артефакты и хеши</h2>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA-256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.12_x64-setup.exe</code></td><td>95 693 838</td><td><code>76e5c7077c458d1209801f7f61c8b434c1276ca894a81b2c2a6c6cfb6ee17211</code></td></tr>
+<tr><td><code>Canalla LLM_1.2.12_x64-setup.exe.sig</code></td><td>424</td><td><code>9925aee15d051445f7b7dc1f50d401f11cd53341fae802feb15ab9afc6b44cb2</code></td></tr>
+<tr><td><code>alex-llm.exe</code></td><td>6 075 392</td><td><code>f6587ce8e617d2badf5193e6eea624cfb8711beadb0b5adcb4ed5ff5a9932de0</code></td></tr>
+<tr><td><code>alex-backend.exe</code> (в пакете)</td><td>24 304 730</td><td><code>51f375d91b82da3d495f73174227e89bce56bced596664b39d2cc89f72ea8daa</code></td></tr>
+<tr><td><code>tor.exe</code></td><td>10 248 704</td><td><code>da22856f95ee24f8ace4ad1ab04acbd818fd6c3042bc3cf8f1d7cc3fa3edcb2b</code></td></tr>
+</tbody></table>
+<ul>
+<li>source digest sidecar: <code>25912f8578a4dc5a7ebeab4e5fa1d2b221049ad1adb9982e424106e2df195cc7</code></li>
+<li>source files: 178</li>
+<li>updater key: <code>9B328EFF111D1FB2</code>, minisign ED (Ed25519 над BLAKE2b-512)</li>
+<li>манифест: <code>artifacts/acceptance-127/release-manifest-1.2.12.json</code></li>
+</ul>
+<h2>Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Backend suite (<code>pytest -q --ignore=tests/test_sidecar_stamp.py</code>)</td><td><strong>1766 passed, 4 skipped</strong>, 873.90 с</td></tr>
+<tr><td>Sidecar stamp после сборки</td><td><strong>11 passed</strong></td></tr>
+<tr><td>Release gate <code>verify-artifact</code> с <code>--expect-commit a2eea2c…</code></td><td><strong>8/8 PASS, 0 FAIL, 0 BLOCKED</strong></td></tr>
+<tr><td>Free browser contract (real Chromium)</td><td><strong>20/20</strong>, <code>ok=true</code></td></tr>
+<tr><td>Warehouse independent verifier</td><td><strong>20/20</strong>, <code>ok=true</code></td></tr>
+<tr><td>Живой браузер, реальная отправка</td><td><code>submitted=1</code>, <code>/post</code>, <code>unmet=[]</code></td></tr>
+<tr><td>Ложные COMPLETED после исправления</td><td><strong>0</strong> в проверенных прогонах (до исправления — 1, <code>3eb7e854</code>)</td></tr>
+</tbody></table>
+<h2>Деньги и инфраструктура</h2>
+<p>Баланс на начало оплачиваемой работы: <strong>$9.7025574536</strong>. Баланс после завершения: <strong>$4.7978734816</strong>. Потрачено: <strong>$4.904684</strong>.</p>
+<table><thead><tr>
+<th>Pod</th>
+<th>GPU</th>
+<th>Ставка</th>
+<th>Окно</th>
+<th>Итог</th>
+</tr></thead><tbody>
+<tr><td><code>er0097dz7bxim8</code></td><td>NVIDIA L40S 48 GB</td><td>$1.09/ч</td><td>06:49:31–06:55:09</td><td>terminated_by_operator</td></tr>
+<tr><td><code>t8fkfppsjweyk2</code></td><td>NVIDIA L40S 48 GB</td><td>$1.09/ч</td><td>07:21:25–08:15:08</td><td>terminated_by_operator</td></tr>
+<tr><td><code>3f0g4dzh75er40</code></td><td>NVIDIA A100-SXM4 80 GB</td><td>$2.19/ч</td><td>08:16:09–10:03:47</td><td>terminated_by_operator</td></tr>
+</tbody></table>
+<p>Сейчас: <strong>0 Pod</strong>. Network Volume не удалялся. Других платных сервисов не покупалось; баланс пополнялся не нами. У A100 истекал 30-минутный lease (<code>lease_expired</code>), поэтому окно было перезапущено с <code>--lease-seconds 5400</code>; это зафиксировано в <code>session-events.jsonl</code>.</p>
+<h2>Производственная целостность</h2>
+<ul>
+<li>Production updater signing работает; приватный ключ не покидал Credential Manager.</li>
+<li>Authenticode не покупался (решение владельца), SmartScreen может предупредить — это политика.</li>
+<li>Секретов в отчёте, git и evidence нет: только id, хеши, ставки и пути.</li>
+<li>Пользовательские данные и Credential Manager не затрагивались; сборка не устанавливалась.</li>
+<li>Публикация не выполнялась: <code>published=null</code>.</li>
+</ul>
+<h2>Честные уровни готовности</h2>
+<table><thead><tr>
+<th>Способность</th>
+<th>Статус</th>
+<th>Комментарий</th>
+</tr></thead><tbody>
+<tr><td>Executive Controller: запрет ложного COMPLETED</td><td><strong>PROVEN</strong></td><td>живые прогоны до/после, 0 ложных после</td></tr>
+<tr><td>Браузер: форма, значения, submit, результат</td><td><strong>PROVEN</strong></td><td>новый сайт + бесплатный Chromium</td></tr>
+<tr><td>Браузер: кадры, вкладки, download/upload</td><td><strong>PROVEN (механика)</strong></td><td>20/20 в бесплатном прогоне</td></tr>
+<tr><td>Browser Computer Use моделью на произвольном UI</td><td><strong>PARTIAL</strong></td><td>один новый сайт; сложные динамические интерфейсы не проверялись</td></tr>
+<tr><td>Новый проект: исправление + фича + тесты</td><td><strong>PARTIAL</strong></td><td>результат 20/20, но задача <code>INTERRUPTED</code> из-за зависания модели</td></tr>
+<tr><td>Восстановление после прерывания</td><td><strong>PARTIAL</strong></td><td>resume не завершился: устаревшая генерация/stream_interrupted</td></tr>
+<tr><td>Сравнение моделей</td><td><strong>NOT_TESTED</strong></td><td>второй runtime не загружался</td></tr>
+<tr><td>Windows GUI (незнакомое приложение)</td><td><strong>NOT_TESTED</strong></td><td>host не объявляет UI-возможности; время ушло на стабильность модели</td></tr>
+<tr><td>Аудит безопасности 12testers.store</td><td><strong>NOT_TESTED</strong></td><td>разрешённая копия не подготовлена в этой сессии</td></tr>
+<tr><td>Deep research / неизвестный инструмент / комбинированное поручение</td><td><strong>NOT_TESTED</strong></td><td>бюджет и зависания модели</td></tr>
+</tbody></table>
+<h2>Найденные и исправленные дефекты</h2>
+<ol>
+<li><code>BROWSER_ACTION</code> не входил в <code>ALLOWED_KINDS</code> — два успешных <code>type</code> давали <code>0/2</code>.</li>
+<li>Любой клик считался submit — ложный COMPLETED без отправки.</li>
+<li>Снимок не содержал значения поля/валидности — модель не видела состояние формы.</li>
+<li><code>close</code> закрывал браузер при незакрытой цели.</li>
+<li>Финальный текст браузера был только URL — заменён отчётом из фактов.</li>
+<li><code>looks_like_autonomous</code> не считал явное браузерное поручение задачей — задача вообще не создавалась (<code>b00fdec8</code> до исправления не существовал).</li>
+<li><code>_goal_satisfied</code> и <code>conclude</code> расходились по <code>git_not_reviewed</code> — терминальный FAILED без подсказки.</li>
+<li><code>2 × max_chars</code> обрывал транскрипт при окне 32k — модель не получала ход на <code>git diff</code>.</li>
+<li>Повтор <code>run_process</code> без нового вывода не считался зацикливанием.</li>
+<li>Каталог-ограничение считал новый тест изменением (<code>changed:tests</code>).</li>
+<li>При COMPLETED и зависшем финальном тексте пользователь видел «продолжится автоматически».</li>
+</ol>
+<h2>Git</h2>
+<pre><code>a2eea2c Keep a long task alive and make its blockers truthful
+73354b4 Recognise a real submit and report what the page showed
+6f29552 Make the browser goal an enforced contract
+991b4fd Record the signed capability candidate and the honest browser limit</code></pre>
+<p>Ветка <code>feature/canalla-1.2.7-overnight</code>; push после этого отчёта. История не переписывалась, force-push не использовался.</p>
+<h2>Что осталось и почему</h2>
+<ul>
+<li><strong>Сравнение моделей</strong> — <code>NOT_TESTED</code>: второй 27B-подобный runtime не загружался; загрузка весов и проверка tool-calling заняли бы больше бюджета, чем остаток после трёх Pod-окон. Никаких выводов о превосходстве одной модели над другой не делается.</li>
+<li><strong>Windows GUI</strong> — <code>NOT_TESTED</code>: установленный host объявляет `fs/process/registry/credential/ system`, но не UI-automation; гонять «GUI через API» и называть это Computer Use было бы нечестно. Нужен host с UI-возможностями.</li>
+<li><strong>Аудит 12testers.store</strong> — <code>NOT_TESTED</code>: в этой сессии не была подготовлена разрешённая копия; аудит без неё был бы теоретическим.</li>
+<li><strong>Deep research, неизвестный инструмент, комбинированное поручение</strong> — <code>NOT_TESTED</code>: остаток времени ушёл на устранение зависаний модели и финальную сборку.</li>
+<li><strong>Стабильность модели на длинном контексте</strong> — <code>OPEN</code>: несколько прогонов закончились <code>stalled</code> после 20–70 вызовов. Контроллер теперь честно оставляет их <code>INTERRUPTED</code>, но продуктовое лечение (меньше контекста на вызов, отдельный summarizer, другой runtime) не доказано.</li>
+</ul>
+<h2>Воспроизведение</h2>
+<pre><code># backend suite
+cd apps/backend
+.venv/Scripts/python.exe -m pytest -q --ignore=tests/test_sidecar_stamp.py
+
+# free real-browser contract
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/browser_contract_free.py
+
+# independent warehouse verifier (after the coding run)
+python artifacts/acceptance-127/live/verify_warehouse.py C:/Users/Volkr/CanallaLive/warehouse-ledger
+
+# signed artifact
+python scripts/release-gate.py verify-artifact \
+  --installer &quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe&quot; \
+  --signature &quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig&quot; \
+  --version 1.2.12 --expect-commit a2eea2cd0e685fbae015aa3fe459a99b7dc7ca42</code></pre>
+<h2>Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/acceptance-127/live/browser-contract-free.json</code></td><td>бесплатный Chromium: поля, submit, кадр, вкладки, download</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/browser-httpbin-final-1.2.12.json</code></td><td>живой COMPLETED с реальной отправкой</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/browser-httpbin-submit-1.2.12.json</code></td><td>прогон, где URL изменился, а контроллер сначала не распознал submit</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/warehouse-verified-1.2.12.txt</code></td><td>20/20 независимых проверок нового проекта</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/warehouse-final.diff</code></td><td>фактический diff проекта после работы модели</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/warehouse-coding-*.json</code></td><td>журналы четырёх оплаченных попыток и resume</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/release-gate-1.2.12-final.log</code></td><td>8/8 PASS с привязкой к коммиту</td></tr>
+<tr><td><code>artifacts/acceptance-127/release-manifest-1.2.12.json</code></td><td>хеши, ставки, состояние</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/session-events.jsonl</code></td><td>окна Pod, lease, терминация</td></tr>
+</tbody></table>
+<h2>Правило отчётности</h2>
+<p>Этот отчёт составлен по наблюдаемым данным. <code>BLOCKED</code>, <code>NOT_TESTED</code> и <code>UNKNOWN</code> не повышены до <code>PASS</code>; каждый блокер назван с типом причины. Отчёт опубликован на Desktop и в <code>artifacts/reports/</code>, HTML собран тем же рендерером, что и предыдущие отчёты.</p>
+</body>
+</html>

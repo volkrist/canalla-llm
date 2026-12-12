@@ -4,46 +4,47 @@
  "product": "alex-llm",
  "display_name": "Canalla LLM",
  "state": "CANDIDATE_SIGNED_NOT_INSTALLED_NOT_PUBLISHED",
- "updated_at": "2026-12-12T03:20:00+00:00",
- "product_commit": "a29ba5881b02548486ef617e6d1a7d13039a452d",
+ "updated_at": "2026-12-12T10:32:00+00:00",
+ "product_commit": "a2eea2cd0e685fbae015aa3fe459a99b7dc7ca42",
  "source": {
-  "head": "a29ba5881b02548486ef617e6d1a7d13039a452d",
-  "sidecar_source_digest": "51ebd27d7fde9c1d7fc97858db669f593dd1867ee1ec8180c28139874cf856f8",
-  "sidecar_sha256": "c6427f21d1e619d1cf52b0ef3b9917f6751e89030348b963212788cdf60ea0d0",
-  "source_files": 177
+  "head": "a2eea2cd0e685fbae015aa3fe459a99b7dc7ca42",
+  "sidecar_source_digest": "25912f8578a4dc5a7ebeab4e5fa1d2b221049ad1adb9982e424106e2df195cc7",
+  "sidecar_sha256": "51f375d91b82da3d495f73174227e89bce56bced596664b39d2cc89f72ea8daa",
+  "source_files": 178
  },
  "alembic_head": "0019",
  "installer": {
-  "sha256": "f199552ed399240db337d7a1aa239daea4bd50ae3361088a5c57bfefe02bd56a",
-  "bytes": 95646338,
+  "sha256": "76e5c7077c458d1209801f7f61c8b434c1276ca894a81b2c2a6c6cfb6ee17211",
+  "bytes": 95693838,
   "name": "Canalla LLM_1.2.12_x64-setup.exe"
  },
  "signature": {
-  "sha256": "ee0e6efc5cc13c3a005d6b35c72c59e100e556e7239c86d0a3b27d8d521964f9",
+  "sha256": "9925aee15d051445f7b7dc1f50d401f11cd53341fae802feb15ab9afc6b44cb2",
   "key_id": "9B328EFF111D1FB2",
   "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig",
   "updater_signature_valid_for_production": true,
-  "note": "release-gate verify-artifact 8/8 PASS"
+  "note": "release-gate verify-artifact 8/8 PASS with --expect-commit"
  },
  "desktop": {
-  "sha256": "4d6b221192c96a42449056edf99af54085eb47deb722c7c0895ef5f884a4c2f4",
+  "sha256": "f6587ce8e617d2badf5193e6eea624cfb8711beadb0b5adcb4ed5ff5a9932de0",
   "expected_installed_desktop_sha256": null,
   "bundler_substitutions": []
  },
  "sidecar": {
-  "sha256": "c6427f21d1e619d1cf52b0ef3b9917f6751e89030348b963212788cdf60ea0d0",
-  "source_digest": "51ebd27d7fde9c1d7fc97858db669f593dd1867ee1ec8180c28139874cf856f8"
+  "sha256": "51f375d91b82da3d495f73174227e89bce56bced596664b39d2cc89f72ea8daa",
+  "source_digest": "25912f8578a4dc5a7ebeab4e5fa1d2b221049ad1adb9982e424106e2df195cc7",
+  "source_files": 178
  },
  "release_gate": {
   "mode": "verify-artifact",
   "steps": 8,
   "failed": 0,
   "verdict": "PASS",
-  "evidence": "artifacts/build-1.2.12-capabilities-2.log"
+  "evidence": "artifacts/acceptance-127/live/release-gate-1.2.12-final.log"
  },
  "tests": {
-  "backend": "1752 passed, 4 skipped; the only failure was the stale sidecar stamp, cleared by this build",
-  "evidence": "artifacts/full-suite-1.2.12-capabilities.log"
+  "backend": "1766 passed, 4 skipped (sidecar stamp excluded while the tree was dirty); after the build the sidecar stamp test passed (11 passed)",
+  "evidence": "the full-suite run of this session (15 min, 1766 passed)"
  },
  "installed": {
   "version": "1.2.12",
