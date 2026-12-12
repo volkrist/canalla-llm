@@ -154,6 +154,9 @@ async def main() -> int:
                 "selector": kwargs.get("selector"),
                 "text": kwargs.get("text"),
                 "url": result.metadata.get("current_url"),
+                "tag": result.metadata.get("clicked_tag"),
+                "type": result.metadata.get("clicked_type"),
+                "label": result.metadata.get("clicked_label"),
                 "text_excerpt": result.text[:200],
             }
         )
@@ -163,7 +166,7 @@ async def main() -> int:
     snapshot = await call(operation="snapshot")
     elements = json.loads(snapshot.text)["elements"]
     by_name = {item["name"]: item for item in elements if item.get("name")}
-    assert by_name["my-text"]["value"] == "", by_name["my-text"]
+    assert by_name["my-text"].get("value", "") == "", by_name["my-text"]
 
     await call(operation="type", selector=by_name["my-text"]["selector"], text="Canalla")
     typed_once = list(unmet(facts, goal))

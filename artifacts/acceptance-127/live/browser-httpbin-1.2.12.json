@@ -1,0 +1,4917 @@
+{
+ "at": "2026-12-12T07:58:43+00:00",
+ "run_id": "aecdcafec07e437ea73a4ba81d9d9fec",
+ "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+ "started_at": "2026-12-12T07:57:46+00:00",
+ "request_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+ "stream_status": 200,
+ "stream_interrupted": null,
+ "elapsed_seconds": 57.5,
+ "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.\n",
+ "modes": {
+  "web": true,
+  "tor": false,
+  "computer": false
+ },
+ "task": {
+  "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+  "status": "COMPLETED",
+  "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+  "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+  "plan": null,
+  "steps": [
+   {
+    "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+    "title": "Inspect the request",
+    "description": "Identify the goal and the next safe action.",
+    "status": "COMPLETED",
+    "tool_category": "plan",
+    "verification_required": false,
+    "attempts": 1,
+    "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+    "key": "inspect"
+   },
+   {
+    "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+    "title": "Execute required tools",
+    "description": "Call only tools that advance the current step.",
+    "status": "COMPLETED",
+    "tool_category": "execute",
+    "verification_required": false,
+    "attempts": 1,
+    "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+    "key": "act"
+   },
+   {
+    "id": "36602328-fe3f-463e-86a7-7d10481be976",
+    "title": "Verify the result",
+    "description": "Check that success criteria hold before completing.",
+    "status": "COMPLETED",
+    "tool_category": "verify",
+    "verification_required": true,
+    "attempts": 1,
+    "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+    "key": "verify"
+   }
+  ],
+  "events": [
+   {
+    "id": "e9296e5e-42bf-4019-980b-1a8c5ac9bf2f",
+    "kind": "TASK_CREATED",
+    "payload": {
+     "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+    },
+    "created_at": "2026-12-12T07:57:53.545418"
+   },
+   {
+    "id": "95a83801-8561-4353-a7bc-5d49f788afc7",
+    "kind": "PLAN_CREATED",
+    "payload": {
+     "revision": "1",
+     "steps": "3"
+    },
+    "created_at": "2026-12-12T07:57:53.550027"
+   },
+   {
+    "id": "0324ef65-15bd-4026-8960-5de459dd6205",
+    "kind": "TINYFISH_BROWSER_STARTED",
+    "payload": {
+     "steps": "None",
+     "run": "None",
+     "session": "local-7f26208588e566b6"
+    },
+    "created_at": "2026-12-12T07:57:59.447845"
+   },
+   {
+    "id": "bde61b71-d897-42d3-8771-759d5d9c2653",
+    "kind": "TINYFISH_BROWSER_STARTED",
+    "payload": {
+     "session": "local-7f2620"
+    },
+    "created_at": "2026-12-12T07:57:59.541808"
+   },
+   {
+    "id": "10c6ca4d-58d0-4fcf-976d-6904ef1a7396",
+    "kind": "TINYFISH_BROWSER_CONNECTED",
+    "payload": {
+     "session": "local-7f2620"
+    },
+    "created_at": "2026-12-12T07:57:59.542815"
+   },
+   {
+    "id": "924e4688-4c1a-4bf0-84c9-c1b4d9bbcc64",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:57:59.543543"
+   },
+   {
+    "id": "daf8136e-b553-4c2d-96dd-00429f149cc1",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:57:59.552788"
+   },
+   {
+    "id": "9f847c6a-968a-4289-921f-83f6530a3959",
+    "kind": "STEP_STARTED",
+    "payload": {
+     "step": "Inspect the request"
+    },
+    "created_at": "2026-12-12T07:57:59.555786"
+   },
+   {
+    "id": "d460e688-238c-403b-b8f6-2ad5cab8396b",
+    "kind": "STEP_COMPLETED",
+    "payload": {
+     "step": "Inspect the request"
+    },
+    "created_at": "2026-12-12T07:57:59.556788"
+   },
+   {
+    "id": "46e6e3b7-c6ea-4be7-9cb5-d95ad25f4f81",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "b2bd3bca178b451cbb7b6c5eda618088",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-2Ildd3cRM5UKw9O65QeBoYtJecbxQTMo",
+     "live": "True",
+     "tool_call_ids": "PgRqVaSYUcopIJ4NvzNUiTaV9ugk2XDs",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "1",
+     "elapsed_ms": "7656",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "b2bd3bca178b451cbb7b6c5eda618088",
+     "kind_version": "1",
+     "seal": "b7578e4e8c05d89b2609a1412f4b0228b74548e8742ff841485b98fba8dfbb0a"
+    },
+    "created_at": "2026-12-12T07:58:07.236599"
+   },
+   {
+    "id": "0d5fffdb-0399-46f6-8b2a-d5ea8ff6f52a",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "b2bd3bca178b451cbb7b6c5eda618088",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-2Ildd3cRM5UKw9O65QeBoYtJecbxQTMo",
+     "tool_call_id": "PgRqVaSYUcopIJ4NvzNUiTaV9ugk2XDs",
+     "tool": "web_browser",
+     "arguments_digest": "ba3cad4a60bec921396f436bd8805c2c99f3be36dc3a8cd291e0803f157553a0",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "1",
+     "seal": "a1de651f3d19b8cac6dea3e34e5e2cb02de0d58d7ffd79814d900ee5c4ce08b7"
+    },
+    "created_at": "2026-12-12T07:58:07.248496"
+   },
+   {
+    "id": "10c1a1de-6b85-40fe-9eef-9c070887bfa5",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:07.311921"
+   },
+   {
+    "id": "3ae1b9f0-9570-4a0b-ab76-a6445b637bbc",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "PgRqVaSYUcopIJ4NvzNUiTaV9ugk2XDs",
+     "tool": "web_browser",
+     "arguments_digest": "ba3cad4a60bec921396f436bd8805c2c99f3be36dc3a8cd291e0803f157553a0",
+     "executed": "True",
+     "result_digest": "b40b655bafec5a54246fb7d7a6942ff352e9f02bdba90cc16a04116186aa3267",
+     "error": "",
+     "tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "f56e9cc92fd570693709d856bd5196766fc65972e94dc69480f174050b92329e"
+    },
+    "created_at": "2026-12-12T07:58:07.318468"
+   },
+   {
+    "id": "fa6d3a91-e4d7-4d22-82c5-5f252ec04700",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:07.323359"
+   },
+   {
+    "id": "a1e4fc91-5d54-42fa-b4f1-ebc6c725ec4b",
+    "kind": "STEP_STARTED",
+    "payload": {
+     "step": "Execute required tools"
+    },
+    "created_at": "2026-12-12T07:58:07.324359"
+   },
+   {
+    "id": "21ee3247-08e1-407d-b841-3f250f12f4be",
+    "kind": "STEP_COMPLETED",
+    "payload": {
+     "step": "Execute required tools"
+    },
+    "created_at": "2026-12-12T07:58:07.325359"
+   },
+   {
+    "id": "3dac50c4-39a8-4bee-8ca6-3f88410c7272",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "72ce6e848dd74d4ea7921b6d0139e495",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-fecNjABeMOyir1dE9XKfXL9BbBxLoIl9",
+     "live": "True",
+     "tool_call_ids": "SSXqqv2A6dErB0f03I5LiijN9hqJH0kq",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "2",
+     "elapsed_ms": "5000",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "72ce6e848dd74d4ea7921b6d0139e495",
+     "kind_version": "1",
+     "seal": "16e733a2f6027099848424ea0787149fe707dd56647e7947af87234da3e34059"
+    },
+    "created_at": "2026-12-12T07:58:12.329201"
+   },
+   {
+    "id": "a62e6d09-5375-4809-acc5-2e51861dadd3",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "72ce6e848dd74d4ea7921b6d0139e495",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-fecNjABeMOyir1dE9XKfXL9BbBxLoIl9",
+     "tool_call_id": "SSXqqv2A6dErB0f03I5LiijN9hqJH0kq",
+     "tool": "web_browser",
+     "arguments_digest": "03ba2c44b1d05f0d2f8a4c4b048a4ba2d34806254dcca93fedaf1e149b3d04e3",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "2",
+     "seal": "508a39d221cab4966581dfaa3b6335807672e9a2cae4e9ccafb80042dd6cb8dc"
+    },
+    "created_at": "2026-12-12T07:58:12.335205"
+   },
+   {
+    "id": "927e3f75-27a4-41c9-af66-b1418872484c",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:12.397423"
+   },
+   {
+    "id": "ba962633-a380-4a88-bcd0-4cdc0afcf058",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "SSXqqv2A6dErB0f03I5LiijN9hqJH0kq",
+     "tool": "web_browser",
+     "arguments_digest": "03ba2c44b1d05f0d2f8a4c4b048a4ba2d34806254dcca93fedaf1e149b3d04e3",
+     "executed": "True",
+     "result_digest": "3827bb70b0a354a4def949f90b94b17c245c561bce53501856c0dcc9f63013f0",
+     "error": "",
+     "tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "7ada9ea89ae307cb808568cafe5f6b15e661583d374f631617c00892c2058b6c"
+    },
+    "created_at": "2026-12-12T07:58:12.400902"
+   },
+   {
+    "id": "d339cf6f-8397-40d6-9da7-559fa21521d8",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:12.405975"
+   },
+   {
+    "id": "f75653bd-fff3-47bb-9dc3-1de7a5aaaf93",
+    "kind": "STEP_STARTED",
+    "payload": {
+     "step": "Verify the result"
+    },
+    "created_at": "2026-12-12T07:58:12.407974"
+   },
+   {
+    "id": "72cdfe0f-05d8-492e-96d5-d6df14f03d59",
+    "kind": "STEP_COMPLETED",
+    "payload": {
+     "step": "Verify the result"
+    },
+    "created_at": "2026-12-12T07:58:12.408974"
+   },
+   {
+    "id": "725384c9-a129-4194-a603-31c2de88b8f9",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "6a33740d3a414c8cb69adeda7e473408",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-Gmdthm7PWUCG4RonFBk2EsePDWm1QUkj",
+     "live": "True",
+     "tool_call_ids": "IVNYTJWgwsYklhPTx7QtGBfnsgXgVdi2",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "3",
+     "elapsed_ms": "4639",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "6a33740d3a414c8cb69adeda7e473408",
+     "kind_version": "1",
+     "seal": "327cecd26930844674b8ca5a3ce22f84d0101a9d1a89f125463aa80060a44e3d"
+    },
+    "created_at": "2026-12-12T07:58:17.059067"
+   },
+   {
+    "id": "cbf92592-f118-4ff5-a501-f6574d45468e",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "6a33740d3a414c8cb69adeda7e473408",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-Gmdthm7PWUCG4RonFBk2EsePDWm1QUkj",
+     "tool_call_id": "IVNYTJWgwsYklhPTx7QtGBfnsgXgVdi2",
+     "tool": "web_browser",
+     "arguments_digest": "6dc9beaa92dd1b50bc69206ed9da99631a9c158fad6163052715dea0acbf3d2f",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "3",
+     "seal": "9406a505019da92a72f847ebfeada8d122dee9793299f6a923a1a05c81163972"
+    },
+    "created_at": "2026-12-12T07:58:17.068101"
+   },
+   {
+    "id": "8224f1f9-9907-4d09-9fbd-dae7efd945d8",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:17.133811"
+   },
+   {
+    "id": "5f1f5ec7-7787-4856-8973-c811981cbb31",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "IVNYTJWgwsYklhPTx7QtGBfnsgXgVdi2",
+     "tool": "web_browser",
+     "arguments_digest": "6dc9beaa92dd1b50bc69206ed9da99631a9c158fad6163052715dea0acbf3d2f",
+     "executed": "True",
+     "result_digest": "3827bb70b0a354a4def949f90b94b17c245c561bce53501856c0dcc9f63013f0",
+     "error": "",
+     "tool_run_id": "d697b73d-f7c7-4ce5-bbc6-39be262a3709",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "315f9d1d9b96cec416a0c6182eb1494b82889050c9cd8a3299cc88498f551b9f"
+    },
+    "created_at": "2026-12-12T07:58:17.138116"
+   },
+   {
+    "id": "a51cb14c-66e8-4ed6-8f1c-777a798bd1d8",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:17.143192"
+   },
+   {
+    "id": "b02c4968-db8a-4aab-a37c-8ca128e5631a",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "8f269cca2bdb4d5d9e8477610558db5d",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-fILfyQPJjtKjxWgNoMlbFPBu37rU4sMB",
+     "live": "True",
+     "tool_call_ids": "sdDx2HovcjdbnGteSx75Ia26ro5rOWkV",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "4",
+     "elapsed_ms": "3828",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "8f269cca2bdb4d5d9e8477610558db5d",
+     "kind_version": "1",
+     "seal": "c5a5a403dafc5f38bbe1a1155a1fbf2b7d80399cdb0011cde09e6a7027e9a1d4"
+    },
+    "created_at": "2026-12-12T07:58:20.983036"
+   },
+   {
+    "id": "a62e0b64-7f5f-4bb4-80d1-d41b2343e31e",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "8f269cca2bdb4d5d9e8477610558db5d",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-fILfyQPJjtKjxWgNoMlbFPBu37rU4sMB",
+     "tool_call_id": "sdDx2HovcjdbnGteSx75Ia26ro5rOWkV",
+     "tool": "web_browser",
+     "arguments_digest": "f19652aed7d6521080e0f8c65fd28d5e60143d7f96bd088d925b5672ce14cf2f",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "4",
+     "seal": "4f28c59abb032fdea47ec1dbc7d096d6aac9348695de796cac016e9255652683"
+    },
+    "created_at": "2026-12-12T07:58:20.996799"
+   },
+   {
+    "id": "dcba2c66-b708-4a2d-8cf2-d2befc68ad31",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "sdDx2HovcjdbnGteSx75Ia26ro5rOWkV",
+     "tool": "web_browser",
+     "arguments_digest": "f19652aed7d6521080e0f8c65fd28d5e60143d7f96bd088d925b5672ce14cf2f",
+     "executed": "False",
+     "result_digest": "",
+     "error": "provider_unavailable",
+     "tool_run_id": "5be45a80-f706-4c50-8b2c-755c03587f62",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "0234ffd67d9e5e4a61e987cb5e84bbcf42e4dc0e0b20993d815e8dc92661312b"
+    },
+    "created_at": "2026-12-12T07:58:21.037121"
+   },
+   {
+    "id": "711ee55b-a454-43c8-8f28-e4f15e2538ab",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser",
+     "error": "provider_unavailable"
+    },
+    "created_at": "2026-12-12T07:58:21.042124"
+   },
+   {
+    "id": "880349ac-b6c2-4a5c-b260-d5d8d66f12cb",
+    "kind": "RETRY",
+    "payload": {
+     "tool": "web_browser",
+     "error": "provider_unavailable"
+    },
+    "created_at": "2026-12-12T07:58:21.045119"
+   },
+   {
+    "id": "db78846e-4656-49fd-a21b-208ca1fecbaa",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "cb706dcbfa86494e89ce8c4d0d8579c3",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-q2Y2Ab3Av2UOKXtcZqXkOy0GZPWVTUBA",
+     "live": "True",
+     "tool_call_ids": "PTJajxNdxmcPM1BucGF4NpJYpFE5W2fv",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "5",
+     "elapsed_ms": "3656",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "cb706dcbfa86494e89ce8c4d0d8579c3",
+     "kind_version": "1",
+     "seal": "e6b22dff16f8e9f817dbf309beb6b9ad2d337874ae6d6aacddee37b21e797abd"
+    },
+    "created_at": "2026-12-12T07:58:24.722942"
+   },
+   {
+    "id": "18d74f65-4131-4647-84a0-afdb1590ae5a",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "cb706dcbfa86494e89ce8c4d0d8579c3",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-q2Y2Ab3Av2UOKXtcZqXkOy0GZPWVTUBA",
+     "tool_call_id": "PTJajxNdxmcPM1BucGF4NpJYpFE5W2fv",
+     "tool": "web_browser",
+     "arguments_digest": "fcd0b57427c3d1eecdb26c7efb04ada359f64196aed07754d8d3a42c999c6218",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "5",
+     "seal": "3456af6a4fc307b1b54b4fbf7d752018549a144e75f50437ba61c2b290163b3d"
+    },
+    "created_at": "2026-12-12T07:58:24.730779"
+   },
+   {
+    "id": "2b4af637-37ec-4749-8fcb-414f4f3ecf53",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:24.815245"
+   },
+   {
+    "id": "a4409940-12ed-40d8-b481-01d9318c95bb",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "PTJajxNdxmcPM1BucGF4NpJYpFE5W2fv",
+     "tool": "web_browser",
+     "arguments_digest": "fcd0b57427c3d1eecdb26c7efb04ada359f64196aed07754d8d3a42c999c6218",
+     "executed": "True",
+     "result_digest": "3827bb70b0a354a4def949f90b94b17c245c561bce53501856c0dcc9f63013f0",
+     "error": "",
+     "tool_run_id": "19ec2ea0-5d12-4ab4-99d9-b43c5f1be310",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "8fa48b9711a536343780bc30edb6e4ce1072c7ee63e0ff5c5a3299b3d20f3ec3"
+    },
+    "created_at": "2026-12-12T07:58:24.818572"
+   },
+   {
+    "id": "4816c847-889f-4bc2-9ba7-00600b9ebec4",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:24.827536"
+   },
+   {
+    "id": "8ff007d0-bd0d-45dc-8382-6b0707d25cc1",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "aaeac3cf2ff1463ca723ddb7c8a5df35",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-ONTOUy1wh6O2K7fXbRv35JhIE6TiPTRc",
+     "live": "True",
+     "tool_call_ids": "1K7sXUaj4GltpofthfG4rtcPqhHcUXRA",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "6",
+     "elapsed_ms": "3594",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "aaeac3cf2ff1463ca723ddb7c8a5df35",
+     "kind_version": "1",
+     "seal": "1a76d2cbce3ccaec4729c90bc1f7e7bf23f6aa348e5fe052fd43a505cee8a693"
+    },
+    "created_at": "2026-12-12T07:58:28.424495"
+   },
+   {
+    "id": "890ca684-786f-4cea-91e7-12f51f282184",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "aaeac3cf2ff1463ca723ddb7c8a5df35",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-ONTOUy1wh6O2K7fXbRv35JhIE6TiPTRc",
+     "tool_call_id": "1K7sXUaj4GltpofthfG4rtcPqhHcUXRA",
+     "tool": "web_browser",
+     "arguments_digest": "1ec68cd72e0ad93b8ccd91613b045f10fbc9775845036d4bdf4d686af83104d9",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "6",
+     "seal": "562bdb99703b52ab7c675dfe305182ff1a6d6d0d0a9a8abe56c2c408d86fa3a9"
+    },
+    "created_at": "2026-12-12T07:58:28.440836"
+   },
+   {
+    "id": "ab813dd5-e246-4f48-a2a8-7fc7d94d29be",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:28.491377"
+   },
+   {
+    "id": "0d880dba-486f-4936-bb92-d4bee58d6a86",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "1K7sXUaj4GltpofthfG4rtcPqhHcUXRA",
+     "tool": "web_browser",
+     "arguments_digest": "1ec68cd72e0ad93b8ccd91613b045f10fbc9775845036d4bdf4d686af83104d9",
+     "executed": "True",
+     "result_digest": "3827bb70b0a354a4def949f90b94b17c245c561bce53501856c0dcc9f63013f0",
+     "error": "",
+     "tool_run_id": "be02b456-a761-4892-89bc-b1c3a43e8860",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "908297ae13029866edacfa16e2436cbc6a90eb4a855e68bb7b157fded833c0d8"
+    },
+    "created_at": "2026-12-12T07:58:28.494348"
+   },
+   {
+    "id": "4174e9d2-6ba9-4f84-99d0-79b37322c7e6",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:28.500347"
+   },
+   {
+    "id": "902ecd90-a81c-45de-bf7f-783f00364262",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "5f3506b4e18443dbad001f18f3135b99",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-1bq7S4gBcNcaqg5NvhMHfMF3F9qQ03D7",
+     "live": "True",
+     "tool_call_ids": "SL4xt44lfv9yi3dlxgEIxafeXDmVzRl6",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "7",
+     "elapsed_ms": "4750",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "5f3506b4e18443dbad001f18f3135b99",
+     "kind_version": "1",
+     "seal": "5400f5431ec524c964cb4eb713a2863d31880af60bc7b9294d5c840b8be7b6d9"
+    },
+    "created_at": "2026-12-12T07:58:33.262011"
+   },
+   {
+    "id": "b1db3ed0-c804-4d5d-90f4-0cbcceb7ac6b",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "5f3506b4e18443dbad001f18f3135b99",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-1bq7S4gBcNcaqg5NvhMHfMF3F9qQ03D7",
+     "tool_call_id": "SL4xt44lfv9yi3dlxgEIxafeXDmVzRl6",
+     "tool": "web_browser",
+     "arguments_digest": "70b2c4df358ecad95dee7c45b946e6d515a13a0f25c398df2a74c82ef4d14b88",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "7",
+     "seal": "bbe028d1995ce38ce43ef7455574ad1223cad7603aa821195f8c6ed4f7922b73"
+    },
+    "created_at": "2026-12-12T07:58:33.263011"
+   },
+   {
+    "id": "265a0d56-d2b7-4d73-9169-a4cebc379e0d",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:33.335861"
+   },
+   {
+    "id": "a1c8a17c-913c-48d6-9719-9af5375b5525",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "SL4xt44lfv9yi3dlxgEIxafeXDmVzRl6",
+     "tool": "web_browser",
+     "arguments_digest": "70b2c4df358ecad95dee7c45b946e6d515a13a0f25c398df2a74c82ef4d14b88",
+     "executed": "True",
+     "result_digest": "3827bb70b0a354a4def949f90b94b17c245c561bce53501856c0dcc9f63013f0",
+     "error": "",
+     "tool_run_id": "adfddefe-12f4-4ea5-a745-3ffbb7b34602",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "1ce8c98b669e43c381d1f35b7cf5caae3377fb42b4d44afae15fb3f062052ca8"
+    },
+    "created_at": "2026-12-12T07:58:33.338861"
+   },
+   {
+    "id": "389bbf9d-29e4-4c39-b420-67356acb92b0",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:33.349005"
+   },
+   {
+    "id": "5784464b-cbaa-432e-a87a-db3bf960d503",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "9936081b27074314832cd378120021a2",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-t37ojv3kzdS7pGgxYpBOdn3tfFw5XbZ3",
+     "live": "True",
+     "tool_call_ids": "NuHHul5OvQ2GrG0Z1asiW4AQwMhSnJNG",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "8",
+     "elapsed_ms": "3889",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "9936081b27074314832cd378120021a2",
+     "kind_version": "1",
+     "seal": "5f8aa26e8f6104b849d762ccfd9cdb7ad5736f4229330f5efdd485f621e7f2e2"
+    },
+    "created_at": "2026-12-12T07:58:37.262141"
+   },
+   {
+    "id": "199a2b65-9439-4eba-b4fa-3a0905e0eaa1",
+    "kind": "MODEL_TOOL_CALL",
+    "payload": {
+     "model_request_id": "9936081b27074314832cd378120021a2",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-t37ojv3kzdS7pGgxYpBOdn3tfFw5XbZ3",
+     "tool_call_id": "NuHHul5OvQ2GrG0Z1asiW4AQwMhSnJNG",
+     "tool": "web_browser",
+     "arguments_digest": "f986866b45e6a82ded538ca3e244c9f76b6e153830311f5fb2d1f75dc3491c9d",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "8",
+     "seal": "6e7aa486de4932d18a3f6b5e15e9f4870c3dc373ed74e4119cb469b653302899"
+    },
+    "created_at": "2026-12-12T07:58:37.268102"
+   },
+   {
+    "id": "840fedf8-dd29-41cd-83d4-5f9be124951c",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:37.605401"
+   },
+   {
+    "id": "cef72faf-a943-4342-968b-93d26b28fa48",
+    "kind": "TOOL_RESULT",
+    "payload": {
+     "tool_call_id": "NuHHul5OvQ2GrG0Z1asiW4AQwMhSnJNG",
+     "tool": "web_browser",
+     "arguments_digest": "f986866b45e6a82ded538ca3e244c9f76b6e153830311f5fb2d1f75dc3491c9d",
+     "executed": "True",
+     "result_digest": "f9993cd7b930c8fa2688ef5e5c5c6ecc5d2ae6f52e85ab10ff44cac6df60b81b",
+     "error": "",
+     "tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "seal": "ef2dfef4f60f724c79a977fd89ef8af5147d822b1757c878e98706b2f56cbd53"
+    },
+    "created_at": "2026-12-12T07:58:37.608402"
+   },
+   {
+    "id": "38ed4f5b-7dac-47aa-a3fc-f072c7da1133",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:37.616422"
+   },
+   {
+    "id": "f1650863-bacf-4acb-8ae9-0ce33e73a171",
+    "kind": "MODEL_RESPONSE",
+    "payload": {
+     "model_request_id": "acfe6a300fcf40bb8dedc4f51d5182ca",
+     "provider": "llamacpp",
+     "model": "orcarouter-qwen38-27b-q5km",
+     "response_id": "chatcmpl-3N3VtCAzQxFOK1jDrYFUkiUa96jufsns",
+     "live": "True",
+     "tool_call_ids": "",
+     "task_id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+     "step": "9",
+     "elapsed_ms": "5125",
+     "runtime": "llama.cpp",
+     "endpoint_fingerprint": "27378bbaafc2",
+     "request_id": "acfe6a300fcf40bb8dedc4f51d5182ca",
+     "kind_version": "1",
+     "seal": "5799b36988a907c1801bea46ab90994264a61720a48ea0a49053fe3714169003"
+    },
+    "created_at": "2026-12-12T07:58:42.762258"
+   },
+   {
+    "id": "d24777d1-91d8-49da-b458-0baa402a5fb3",
+    "kind": "TINYFISH_BROWSER_CLOSED",
+    "payload": {
+     "estimated_provider_cost": "0.0"
+    },
+    "created_at": "2026-12-12T07:58:43.536044"
+   },
+   {
+    "id": "53130cb0-310a-4386-991b-b0eceeebc1e1",
+    "kind": "BUDGET_UPDATED",
+    "payload": {
+     "paid_spent": "0.0",
+     "agent_steps": "0"
+    },
+    "created_at": "2026-12-12T07:58:43.537044"
+   },
+   {
+    "id": "90532000-988c-44f1-97c0-179f4425973a",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser"
+    },
+    "created_at": "2026-12-12T07:58:43.538044"
+   },
+   {
+    "id": "945c7d29-5a83-4a1b-890c-d1af5c43b206",
+    "kind": "TOOL_COMPLETED",
+    "payload": {
+     "tool": "web_browser",
+     "error": "not_found"
+    },
+    "created_at": "2026-12-12T07:58:43.573776"
+   },
+   {
+    "id": "b02b5341-1c82-44db-8c4b-5be3febeb864",
+    "kind": "COMPLETED",
+    "payload": {},
+    "created_at": "2026-12-12T07:58:43.592476"
+   }
+  ]
+ },
+ "stream_events": [
+  {
+   "raw": "event: meta"
+  },
+  {
+   "user": {
+    "id": "467dc65c-9f1d-4962-9ade-84e6af5d3ac5",
+    "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+    "role": "user",
+    "content": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "created_at": "2026-12-12T07:57:46.127743Z",
+    "status": "complete",
+    "edited_at": null,
+    "generation_started_at": null,
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "assistant": {
+    "id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+    "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+    "role": "assistant",
+    "content": "",
+    "created_at": "2026-12-12T07:57:53.357731Z",
+    "status": "generating",
+    "edited_at": null,
+    "generation_started_at": "2026-12-12T07:57:53.357731Z",
+    "first_token_at": null,
+    "completed_at": null,
+    "ttft_ms": null,
+    "cancellation": null
+   },
+   "replace_after_id": "467dc65c-9f1d-4962-9ade-84e6af5d3ac5"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "READY",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "",
+   "current_phase": "READY",
+   "plan_revision": 1,
+   "tool_calls_used": 0,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 0,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:57:53.545418",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "ready",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "Inspect the request",
+   "current_action_key": "inspect",
+   "completed_actions": [],
+   "remaining_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "completed_count": 0,
+   "worked_count": 0,
+   "remaining_count": 3,
+   "last_progress_at": "2026-12-12T07:57:53.550027+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": null,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 0,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 0,
+     "server_policy": 0,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {},
+   "tinyfish": {},
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "PENDING",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 0,
+     "result_summary": "",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "PENDING",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 0,
+     "result_summary": "",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "PENDING",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 0,
+     "result_summary": "",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: web_status"
+  },
+  {
+   "state": "planning"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:57:53.693678",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "url": "\"https://httpbin.org/forms/post\"",
+    "operation": "\"open\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "b356f1c7226d303da56e1b61fd23f7f8260863f8f0896b0e86dd2a22c4a0dd44",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:57:53.693678",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "url": "\"https://httpbin.org/forms/post\"",
+    "operation": "\"open\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "b356f1c7226d303da56e1b61fd23f7f8260863f8f0896b0e86dd2a22c4a0dd44",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:57:53.693678",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "url": "\"https://httpbin.org/forms/post\"",
+    "operation": "\"open\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "b356f1c7226d303da56e1b61fd23f7f8260863f8f0896b0e86dd2a22c4a0dd44",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct",
+    "event_kind": "BROWSER_STARTED",
+    "session_id": "local-7f26208588e566b6",
+    "supplier_state": "LOCAL"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "completed",
+   "started_at": "2026-12-12T07:57:53.693678",
+   "finished_at": "2026-12-12T07:57:59.536252+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "url": "\"https://httpbin.org/forms/post\"",
+    "operation": "\"open\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "b356f1c7226d303da56e1b61fd23f7f8260863f8f0896b0e86dd2a22c4a0dd44",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct",
+    "event_kind": "BROWSER_STARTED",
+    "session_id": "local-7f26208588e566b6",
+    "supplier_state": "LOCAL",
+    "session_status": "READY",
+    "started_by_alex": true,
+    "session_created": true,
+    "max_runtime_seconds": 14400,
+    "budget_enforcement": "local",
+    "links": [],
+    "current_url": "https://httpbin.org/forms/post",
+    "title": "",
+    "page_text_excerpt": "Customer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubmit order",
+    "navigation_history": [
+     "https://httpbin.org/forms/post"
+    ],
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "inspect",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 1,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 0,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:57:59.558794+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "Execute required tools",
+   "current_action_key": "act",
+   "completed_actions": [
+    "Inspect the request"
+   ],
+   "remaining_actions": [
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "completed_count": 1,
+   "worked_count": 1,
+   "remaining_count": 2,
+   "last_progress_at": "2026-12-12T07:57:59.558794+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 1,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 0,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 1,
+    "tool_calls_success": 1,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "PENDING",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 0,
+     "result_summary": "",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "PENDING",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 0,
+     "result_summary": "",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:07.254911",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"snapshot\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "ba3cad4a60bec921396f436bd8805c2c99f3be36dc3a8cd291e0803f157553a0",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:07.254911",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"snapshot\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "ba3cad4a60bec921396f436bd8805c2c99f3be36dc3a8cd291e0803f157553a0",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:07.254911",
+   "finished_at": "2026-12-12T07:58:07.311921+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"snapshot\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "ba3cad4a60bec921396f436bd8805c2c99f3be36dc3a8cd291e0803f157553a0",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "session_id": "local-7f26208588e566b6",
+    "session_status": "READY",
+    "links": [],
+    "current_url": "https://httpbin.org/forms/post",
+    "title": "",
+    "page_text_excerpt": "Customer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubmit order",
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "act",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 2,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 0,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:07.328556+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "Verify the result",
+   "current_action_key": "verify",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools"
+   ],
+   "remaining_actions": [
+    "Verify the result"
+   ],
+   "completed_count": 2,
+   "worked_count": 2,
+   "remaining_count": 1,
+   "last_progress_at": "2026-12-12T07:58:07.328556+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 2,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 1,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 2,
+    "tool_calls_success": 2,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "PENDING",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 0,
+     "result_summary": "",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:12.347495",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(1) > label > input[name=\\\"custname\\\"]\"",
+    "text": "\"Ada Lovelace\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "03ba2c44b1d05f0d2f8a4c4b048a4ba2d34806254dcca93fedaf1e149b3d04e3",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:12.347495",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(1) > label > input[name=\\\"custname\\\"]\"",
+    "text": "\"Ada Lovelace\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "03ba2c44b1d05f0d2f8a4c4b048a4ba2d34806254dcca93fedaf1e149b3d04e3",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:12.347495",
+   "finished_at": "2026-12-12T07:58:12.394416+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(1) > label > input[name=\\\"custname\\\"]\"",
+    "text": "\"Ada Lovelace\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "03ba2c44b1d05f0d2f8a4c4b048a4ba2d34806254dcca93fedaf1e149b3d04e3",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule",
+    "session_id": "local-7f26208588e566b6",
+    "session_status": "READY",
+    "links": [],
+    "current_url": "https://httpbin.org/forms/post",
+    "title": "",
+    "page_text_excerpt": "Customer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubmit order",
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 3,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 0,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:12.408976+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:12.408976+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 3,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 2,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 3,
+    "tool_calls_success": 3,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "d697b73d-f7c7-4ce5-bbc6-39be262a3709",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:17.077802",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(2) > label > input[name=\\\"custtel\\\"]\"",
+    "text": "\"555-0100\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "6dc9beaa92dd1b50bc69206ed9da99631a9c158fad6163052715dea0acbf3d2f",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "d697b73d-f7c7-4ce5-bbc6-39be262a3709",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:17.077802",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(2) > label > input[name=\\\"custtel\\\"]\"",
+    "text": "\"555-0100\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "6dc9beaa92dd1b50bc69206ed9da99631a9c158fad6163052715dea0acbf3d2f",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "d697b73d-f7c7-4ce5-bbc6-39be262a3709",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:17.077802",
+   "finished_at": "2026-12-12T07:58:17.130813+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(2) > label > input[name=\\\"custtel\\\"]\"",
+    "text": "\"555-0100\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "6dc9beaa92dd1b50bc69206ed9da99631a9c158fad6163052715dea0acbf3d2f",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule",
+    "session_id": "local-7f26208588e566b6",
+    "session_status": "READY",
+    "links": [],
+    "current_url": "https://httpbin.org/forms/post",
+    "title": "",
+    "page_text_excerpt": "Customer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubmit order",
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 4,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 0,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:17.145197+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:17.145197+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 4,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 3,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 4,
+    "tool_calls_success": 4,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "5be45a80-f706-4c50-8b2c-755c03587f62",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:21.003284",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(1) > p:nth-of-type(2) > label > input[name=\\\"size\\\"]\"",
+    "text": "\"medium\"",
+    "operation": "\"select\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "f19652aed7d6521080e0f8c65fd28d5e60143d7f96bd088d925b5672ce14cf2f",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "5be45a80-f706-4c50-8b2c-755c03587f62",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:21.003284",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(1) > p:nth-of-type(2) > label > input[name=\\\"size\\\"]\"",
+    "text": "\"medium\"",
+    "operation": "\"select\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "f19652aed7d6521080e0f8c65fd28d5e60143d7f96bd088d925b5672ce14cf2f",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "5be45a80-f706-4c50-8b2c-755c03587f62",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "failed",
+   "started_at": "2026-12-12T07:58:21.003284",
+   "finished_at": "2026-12-12T07:58:21.034133+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(1) > p:nth-of-type(2) > label > input[name=\\\"size\\\"]\"",
+    "text": "\"medium\"",
+    "operation": "\"select\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "f19652aed7d6521080e0f8c65fd28d5e60143d7f96bd088d925b5672ce14cf2f",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": "provider_unavailable",
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "failed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "exception": "Error: Locator.select_option: Error: Element is not a <select> element\nCall log:\n  - waiting for locator(\"body > form > fieldset:nth-of-type(1) > p:nth-of-type(2) > label > input[name=\\\"size\\\"]\").first\n    - locator resolved to <input name=\"size\" type=\"radio\" value=\"medium\"/>\n  - attempting select o"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: web_status"
+  },
+  {
+   "state": "failed",
+   "code": "provider_unavailable"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "RETRYING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "RETRYING",
+   "plan_revision": 1,
+   "tool_calls_used": 5,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:21.047119",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "retrying",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:21.047119+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 300,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 5,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 4,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 4,
+    "tool_calls_success": 4,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "19ec2ea0-5d12-4ab4-99d9-b43c5f1be310",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:24.739635",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(1) > p:nth-of-type(2) > label > input[name=\\\"size\\\"]\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "fcd0b57427c3d1eecdb26c7efb04ada359f64196aed07754d8d3a42c999c6218",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "19ec2ea0-5d12-4ab4-99d9-b43c5f1be310",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:24.739635",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(1) > p:nth-of-type(2) > label > input[name=\\\"size\\\"]\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "fcd0b57427c3d1eecdb26c7efb04ada359f64196aed07754d8d3a42c999c6218",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "19ec2ea0-5d12-4ab4-99d9-b43c5f1be310",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:24.739635",
+   "finished_at": "2026-12-12T07:58:24.812245+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(1) > p:nth-of-type(2) > label > input[name=\\\"size\\\"]\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "fcd0b57427c3d1eecdb26c7efb04ada359f64196aed07754d8d3a42c999c6218",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "session_id": "local-7f26208588e566b6",
+    "session_status": "READY",
+    "links": [],
+    "current_url": "https://httpbin.org/forms/post",
+    "title": "",
+    "page_text_excerpt": "Customer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubmit order",
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 6,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:24.829568+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:24.829568+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 6,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 5,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 5,
+    "tool_calls_success": 5,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "be02b456-a761-4892-89bc-b1c3a43e8860",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:28.440836",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(2) > p:nth-of-type(2) > label > input[name=\\\"topping\\\"]\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1ec68cd72e0ad93b8ccd91613b045f10fbc9775845036d4bdf4d686af83104d9",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "be02b456-a761-4892-89bc-b1c3a43e8860",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:28.440836",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(2) > p:nth-of-type(2) > label > input[name=\\\"topping\\\"]\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1ec68cd72e0ad93b8ccd91613b045f10fbc9775845036d4bdf4d686af83104d9",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "be02b456-a761-4892-89bc-b1c3a43e8860",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:28.440836",
+   "finished_at": "2026-12-12T07:58:28.488036+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"body > form > fieldset:nth-of-type(2) > p:nth-of-type(2) > label > input[name=\\\"topping\\\"]\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1ec68cd72e0ad93b8ccd91613b045f10fbc9775845036d4bdf4d686af83104d9",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "session_id": "local-7f26208588e566b6",
+    "session_status": "READY",
+    "links": [],
+    "current_url": "https://httpbin.org/forms/post",
+    "title": "",
+    "page_text_excerpt": "Customer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubmit order",
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 7,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:28.504938+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:28.504938+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 7,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 6,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 6,
+    "tool_calls_success": 6,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "adfddefe-12f4-4ea5-a745-3ffbb7b34602",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:33.280292",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(5) > label > textarea[name=\\\"comments\\\"]\"",
+    "text": "\"Canalla autonomous browser run\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "70b2c4df358ecad95dee7c45b946e6d515a13a0f25c398df2a74c82ef4d14b88",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "adfddefe-12f4-4ea5-a745-3ffbb7b34602",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:33.280292",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(5) > label > textarea[name=\\\"comments\\\"]\"",
+    "text": "\"Canalla autonomous browser run\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "70b2c4df358ecad95dee7c45b946e6d515a13a0f25c398df2a74c82ef4d14b88",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "adfddefe-12f4-4ea5-a745-3ffbb7b34602",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "SENSITIVE",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:33.280292",
+   "finished_at": "2026-12-12T07:58:33.331960+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(5) > label > textarea[name=\\\"comments\\\"]\"",
+    "text": "\"Canalla autonomous browser run\"",
+    "operation": "\"type\"",
+    "reason": "Модель запросила это действие для текущей задачи.",
+    "action_detail": "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot (interactive elements with stable selectors), click L-ids or a selector, type/select/press with a selector, scroll, back, wait, close. WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+    "target": "",
+    "consequences": "Изменение может быть трудно отменить. Возможны потеря данных или изменение системы.",
+    "risk_level": "SENSITIVE",
+    "elevation_required": "no",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "70b2c4df358ecad95dee7c45b946e6d515a13a0f25c398df2a74c82ef4d14b88",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "authorized_by": "rule",
+    "session_id": "local-7f26208588e566b6",
+    "session_status": "READY",
+    "links": [],
+    "current_url": "https://httpbin.org/forms/post",
+    "title": "",
+    "page_text_excerpt": "Customer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubmit order",
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 8,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:33.351233+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:33.351233+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 8,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 7,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 7,
+    "tool_calls_success": 7,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "250693aa-5a87-4796-85d1-c464a590c949",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:37.273103",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(6) > button\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "f986866b45e6a82ded538ca3e244c9f76b6e153830311f5fb2d1f75dc3491c9d",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "250693aa-5a87-4796-85d1-c464a590c949",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:37.273103",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(6) > button\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "f986866b45e6a82ded538ca3e244c9f76b6e153830311f5fb2d1f75dc3491c9d",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "250693aa-5a87-4796-85d1-c464a590c949",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:37.273103",
+   "finished_at": "2026-12-12T07:58:37.602293+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "selector": "\"html > body > form > p:nth-of-type(6) > button\"",
+    "operation": "\"click\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "f986866b45e6a82ded538ca3e244c9f76b6e153830311f5fb2d1f75dc3491c9d",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": "local-7f26208588e566b6",
+   "error_code": null,
+   "origin": "model",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "model",
+    "network": "direct",
+    "session_id": "local-7f26208588e566b6",
+    "session_status": "READY",
+    "links": [],
+    "current_url": "https://httpbin.org/post",
+    "title": "",
+    "page_text_excerpt": "{\n  \"args\": {},\n  \"headers\": {\n    \"Accept\": \"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7\",\n    \"Accept-Encoding\": \"gzip, deflate, br, zstd\",\n    \"Cache-Control\": \"max-age=0\",\n    \"Content-Length\": \"126\",\n    \"Content-Type\": \"application/x-www-form-urlencoded\",\n    \"Host\": \"httpbin.org\",\n    \"Origin\": \"https://httpbin.org\",\n    \"Priority\": \"u=0, i\",\n    \"Referer\": \"https://httpbin.org/forms/post\",\n    \"Sec-Ch-Ua\": \"\\\"Not=A?Brand\\\";v=\\\"99\\\", \\\"HeadlessChrome\\\";v=\\\"151\\\", \\\"Chromium\\\";v=\\\"151\\\"\",\n    \"Sec-Ch-Ua-Mobile\": \"?0\",\n    \"Sec-Ch-Ua-Platform\": \"\\\"Windows\\\"\",\n    \"Sec-Fetch-Dest\": \"document\",\n    \"Sec-Fetch-Mode\": \"navigate\",\n    \"Sec-Fetch-Site\": \"same-origin\",\n    \"Sec-Fetch-User\": \"?1\",\n    \"Upgrade-Insecure-Requests\": \"1\",\n    \"User-Agent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36\"\n  },\n  \"method\": \"POST\",\n  \"origin\": \"118.38.67.118\",\n  \"url\": \"https://httpbin.org/post\",\n  \"data\": \"\",\n  \"files\": {},\n  \"form\": {\n    \"comments\": \"Canalla autonomous browser run\",\n    \"custemail\": \"\",\n    \"custname\": \"Ada Lovelace\",\n    \"custtel\": \"555-0100\",\n    \"delivery\": \"\",\n    \"size\": \"medium\",\n    \"topping\": \"cheese\"\n  },\n  \"json\": null\n}\n",
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 9,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:37.618399+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {},
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:37.618399+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 9,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 8,
+     "server_policy": 1,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 8,
+    "tool_calls_success": 8,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 0.0,
+    "active_browser_session_id": "local-7f26208588e566b6",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "bc4540d7-0603-4816-a439-6f0594e37350",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:42.785247",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"close\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1b424c3fe72ea43394b72d59e1ba76005ff9785b9297a8f8c7ed457a7b927ce8",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "bc4540d7-0603-4816-a439-6f0594e37350",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:42.785247",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"close\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1b424c3fe72ea43394b72d59e1ba76005ff9785b9297a8f8c7ed457a7b927ce8",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "bc4540d7-0603-4816-a439-6f0594e37350",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "completed",
+   "started_at": "2026-12-12T07:58:42.785247",
+   "finished_at": "2026-12-12T07:58:43.519624+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"close\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1b424c3fe72ea43394b72d59e1ba76005ff9785b9297a8f8c7ed457a7b927ce8",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "completed",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct",
+    "local_controller_stopped": true,
+    "supplier_stop_confirmed": true,
+    "supplier_state": "TERMINATED",
+    "cost_estimate": 0.0015656333333334868,
+    "duration_seconds": 46.9690000000046,
+    "session_status": "CLOSED",
+    "delete_attempted": true,
+    "delete_status": "terminated",
+    "registry_removed": true,
+    "error_code": null,
+    "partial_errors": []
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 10,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:43.536044+00:00",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {
+    "report": {
+     "files": [],
+     "system": [],
+     "hash": [],
+     "process": [],
+     "sources": [
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "",
+       "source_id": "W1",
+       "page_index": 1,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+       "source_id": "W1",
+       "page_index": 2,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W1",
+       "page_index": 3,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "url": "https://httpbin.org/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W2",
+       "page_index": 4,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "label": "W2",
+       "url": "https://httpbin.org/post",
+       "authority": null
+      }
+     ]
+    }
+   },
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:43.538044+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 10,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 8,
+     "server_policy": 2,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 9,
+    "tool_calls_success": 9,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 46.9690000000046,
+    "active_browser_session_id": "",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: web_status"
+  },
+  {
+   "state": "finishing",
+   "sources": 2
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "8ff7ba54-2b08-4e20-8303-f1bf454f38b5",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "planning",
+   "started_at": "2026-12-12T07:58:43.557210",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"close\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1b424c3fe72ea43394b72d59e1ba76005ff9785b9297a8f8c7ed457a7b927ce8",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "planning",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "8ff7ba54-2b08-4e20-8303-f1bf454f38b5",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "browser_working",
+   "started_at": "2026-12-12T07:58:43.557210",
+   "finished_at": null,
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"close\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1b424c3fe72ea43394b72d59e1ba76005ff9785b9297a8f8c7ed457a7b927ce8",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": null,
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "browser_working",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: tool"
+  },
+  {
+   "id": "8ff7ba54-2b08-4e20-8303-f1bf454f38b5",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "tool_name": "web_browser",
+   "provider": "tinyfish",
+   "risk_level": "READ",
+   "status": "failed",
+   "started_at": "2026-12-12T07:58:43.557210",
+   "finished_at": "2026-12-12T07:58:43.566930+00:00",
+   "cancelled_at": null,
+   "input_summary": {
+    "action": "web_browser",
+    "provider": "tinyfish",
+    "operation": "\"close\"",
+    "task": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu"
+   },
+   "input_digest": "1b424c3fe72ea43394b72d59e1ba76005ff9785b9297a8f8c7ed457a7b927ce8",
+   "cost_estimate": null,
+   "cost_actual": null,
+   "provider_run_id": null,
+   "error_code": "not_found",
+   "origin": "server_policy",
+   "assigned_device_id": null,
+   "state": "failed",
+   "result_metadata": {
+    "origin": "server_policy",
+    "network": "direct"
+   },
+   "category": "network"
+  },
+  {
+   "raw": "event: web_status"
+  },
+  {
+   "state": "failed",
+   "code": "not_found"
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 11,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:43.575399",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {
+    "report": {
+     "files": [],
+     "system": [],
+     "hash": [],
+     "process": [],
+     "sources": [
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "",
+       "source_id": "W1",
+       "page_index": 1,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+       "source_id": "W1",
+       "page_index": 2,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W1",
+       "page_index": 3,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "url": "https://httpbin.org/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W2",
+       "page_index": 4,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "label": "W2",
+       "url": "https://httpbin.org/post",
+       "authority": null
+      }
+     ]
+    }
+   },
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:43.575399+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 11,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 8,
+     "server_policy": 3,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 9,
+    "tool_calls_success": 9,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 46.9690000000046,
+    "active_browser_session_id": "",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "EXECUTING",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "EXECUTING",
+   "plan_revision": 1,
+   "tool_calls_used": 11,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": null,
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:43.575399",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": null,
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {
+    "report": {
+     "files": [],
+     "system": [],
+     "hash": [],
+     "process": [],
+     "sources": [
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "",
+       "source_id": "W1",
+       "page_index": 1,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+       "source_id": "W1",
+       "page_index": 2,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W1",
+       "page_index": 3,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "url": "https://httpbin.org/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W2",
+       "page_index": 4,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "label": "W2",
+       "url": "https://httpbin.org/post",
+       "authority": null
+      }
+     ]
+    }
+   },
+   "message": "Working",
+   "phase": "executing",
+   "terminal": false,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:43.575399+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": 900,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 11,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 8,
+     "server_policy": 3,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 9,
+    "tool_calls_success": 9,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 46.9690000000046,
+    "active_browser_session_id": "",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: task"
+  },
+  {
+   "id": "b00fdec8-d6d8-4f5f-bea7-e8c50540f0d4",
+   "title": "Open https://httpbin.org/forms/post in the browser. Fill the text input named cu",
+   "status": "COMPLETED",
+   "chat_id": "b3dd501e-22cc-43b1-847e-eb99126e3b23",
+   "generation_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f",
+   "project_id": null,
+   "workspace": "C:\\Users\\Volkr\\CanallaLive\\git-project",
+   "current_step": "verify",
+   "current_phase": "COMPLETED",
+   "plan_revision": 1,
+   "tool_calls_used": 11,
+   "tool_budget": null,
+   "files_changed": 0,
+   "file_change_budget": null,
+   "elapsed_runtime": 0,
+   "runtime_budget": null,
+   "retry_count": 1,
+   "last_error": null,
+   "completion_summary": "Completed: Fill custname, custtel, comments through the browser; Submit the form and observe the resulting page",
+   "pause_requested": false,
+   "stop_requested": false,
+   "created_at": "2026-12-12T07:57:53.406751",
+   "updated_at": "2026-12-12T07:58:43.592476",
+   "started_at": "2026-12-12T07:57:53.406751",
+   "finished_at": "2026-12-12T07:58:43.592476",
+   "success_criteria": {
+    "all": [
+     "Fill custname, custtel, comments through the browser",
+     "Submit the form and observe the resulting page"
+    ],
+    "prompt": "Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \"Ada Lovelace\", fill the telephone input named custtel with \"555-0100\", select the size \"medium\", click the cheese topping, fill the textarea named comments with \"Canalla autonomous browser run\", then submit the form and report the customer name and comments you actually see in the JSON response.",
+    "browser": {
+     "fills": 3,
+     "fields": [
+      {
+       "name": "custname",
+       "value": "Ada Lovelace",
+       "clause": "Fill the text input named custname with \"Ada Lovelace\""
+      },
+      {
+       "name": "custtel",
+       "value": "555-0100",
+       "clause": "fill the telephone input named custtel with \"555-0100\""
+      },
+      {
+       "name": "comments",
+       "value": "Canalla autonomous browser run",
+       "clause": "fill the textarea named comments with \"Canalla autonomous browser run\""
+      }
+     ],
+     "submit": true,
+     "clicks": 1,
+     "url": "https://httpbin.org/forms/post",
+     "criteria": [
+      "Fill custname, custtel, comments through the browser",
+      "Submit the form and observe the resulting page"
+     ]
+    }
+   },
+   "verification": {
+    "report": {
+     "files": [],
+     "system": [],
+     "hash": [],
+     "process": [],
+     "sources": [
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "",
+       "source_id": "W1",
+       "page_index": 1,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:57:59.554788+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "2b0275b8-b20c-4053-99f8-3bec572acb65",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+       "source_id": "W1",
+       "page_index": 2,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:07.323359+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "6caa8373-dca3-4557-ac9b-1cab0731bd5a",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "url": "https://httpbin.org/forms/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W1",
+       "page_index": 3,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:12.406976+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "64cf0e3a-8fe3-4c7d-8b7a-468f196115e4",
+       "step_id": null,
+       "label": "W1",
+       "url": "https://httpbin.org/forms/post",
+       "authority": null
+      },
+      {
+       "kind": "BROWSER_PAGE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "url": "https://httpbin.org/post",
+       "title": "Confirmed action completed.",
+       "source_id": "W2",
+       "page_index": 4,
+       "verified": true
+      },
+      {
+       "kind": "RESEARCH_SOURCE",
+       "confidence": "verified",
+       "timestamp": "2026-12-12T07:58:37.617437+00:00",
+       "tool": "web_browser",
+       "source_tool_run_id": "250693aa-5a87-4796-85d1-c464a590c949",
+       "step_id": null,
+       "label": "W2",
+       "url": "https://httpbin.org/post",
+       "authority": null
+      }
+     ]
+    }
+   },
+   "message": "Completed",
+   "phase": "completed",
+   "terminal": true,
+   "waiting": false,
+   "current_action": "verify",
+   "current_action_key": "",
+   "completed_actions": [
+    "Inspect the request",
+    "Execute required tools",
+    "Verify the result"
+   ],
+   "remaining_actions": [],
+   "completed_count": 3,
+   "worked_count": 3,
+   "remaining_count": 0,
+   "last_progress_at": "2026-12-12T07:58:43.592476+00:00",
+   "idle_seconds": 0,
+   "stall_after_seconds": null,
+   "stalled": false,
+   "stop_reason": null,
+   "error_code": null,
+   "limit": null,
+   "recoverable": false,
+   "resume_available": false,
+   "budgets": {
+    "tools_used": 11,
+    "tools_max": null,
+    "files_changed": 0,
+    "files_max": null,
+    "seconds_used": 0,
+    "seconds_max": null
+   },
+   "web": {
+    "searches": 0,
+    "fetches": 0,
+    "tor_searches": 0,
+    "tor_fetches": 0,
+    "pages_requested": 0,
+    "pages_opened": 0,
+    "pages_failed": 0,
+    "by_origin": {
+     "model": 8,
+     "server_policy": 3,
+     "other": 0
+    }
+   },
+   "security": null,
+   "security_scope": null,
+   "queue_position": null,
+   "promoted_from_queue": false,
+   "metrics": {
+    "tool_calls_total": 9,
+    "tool_calls_success": 9,
+    "verified_facts": 0
+   },
+   "tinyfish": {
+    "paid_spent": 0.0,
+    "agent_runs": 0,
+    "agent_steps": 0,
+    "browser_sessions": 0,
+    "browser_seconds": 46.9690000000046,
+    "active_browser_session_id": "",
+    "active_agent_run_id": ""
+   },
+   "steps": [
+    {
+     "id": "ae24cdf9-9953-4d74-9e90-72cf51027588",
+     "title": "Inspect the request",
+     "description": "Identify the goal and the next safe action.",
+     "status": "COMPLETED",
+     "tool_category": "plan",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDelivery instructions: \n\nSubm",
+     "key": "inspect"
+    },
+    {
+     "id": "1f6295e2-9be3-42ba-b0a3-379d6e6caab5",
+     "title": "Execute required tools",
+     "description": "Call only tools that advance the current step.",
+     "status": "COMPLETED",
+     "tool_category": "execute",
+     "verification_required": false,
+     "attempts": 1,
+     "result_summary": "{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href",
+     "key": "act"
+    },
+    {
+     "id": "36602328-fe3f-463e-86a7-7d10481be976",
+     "title": "Verify the result",
+     "description": "Check that success criteria hold before completing.",
+     "status": "COMPLETED",
+     "tool_category": "verify",
+     "verification_required": true,
+     "attempts": 1,
+     "result_summary": "Confirmed action completed.\nCustomer name: \n\nTelephone: \n\nE-mail address: \n\nPizza Size\n\n Small\n\n Medium\n\n Large\n\nPizza Toppings\n\n Bacon\n\n Extra Cheese\n\n Onion\n\n Mushroom\n\nPreferred delivery time: \n\nDe",
+     "key": "verify"
+    }
+   ]
+  },
+  {
+   "raw": "event: delta"
+  },
+  {
+   "content": "https://httpbin.org/forms/post\n{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href https://httpbin.org/forms/post\nConfirmed action completed. https://httpbin.org/forms/post\nConfirmed action completed. https://httpbin.org/post\nhttps://httpbin.org/forms/post\nhttps://httpbin.org/post\nbrowser navigation failed: not_found status=FAILED"
+  },
+  {
+   "raw": "event: done"
+  },
+  {
+   "message_id": "2c03b84c-adcf-4ef1-88e2-0cb96208688f"
+  }
+ ],
+ "assistant_content": "https://httpbin.org/forms/post\n{\"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"elements\": [{\"index\": 0, \"tag\": \"input\", \"type\": \"\", \"role\": \"\", \"name\": \"custname\", \"id\": \"\", \"text\": \"\", \"value\": \"\", \"placeholder\": \"\", \"href https://httpbin.org/forms/post\nConfirmed action completed. https://httpbin.org/forms/post\nConfirmed action completed. https://httpbin.org/post\nhttps://httpbin.org/forms/post\nhttps://httpbin.org/post\nbrowser navigation failed: not_found status=FAILED",
+ "stream_text_tail": "\": \"C:\\\\Users\\\\Volkr\\\\CanallaLive\\\\git-project\", \"current_step\": \"verify\", \"current_phase\": \"COMPLETED\", \"plan_revision\": 1, \"tool_calls_used\": 11, \"tool_budget\": null, \"files_changed\": 0, \"file_change_budget\": null, \"elapsed_runtime\": 0, \"runtime_budget\": null, \"retry_count\": 1, \"last_error\": null, \"completion_summary\": \"Completed: Fill custname, custtel, comments through the browser; Submit the form and observe the resulting page\", \"pause_requested\": false, \"stop_requested\": false, \"created_at\": \"2026-12-12T07:57:53.406751\", \"updated_at\": \"2026-12-12T07:58:43.592476\", \"started_at\": \"2026-12-12T07:57:53.406751\", \"finished_at\": \"2026-12-12T07:58:43.592476\", \"success_criteria\": {\"all\": [\"Fill custname, custtel, comments through the browser\", \"Submit the form and observe the resulting page\"], \"prompt\": \"Open https://httpbin.org/forms/post in the browser. Fill the text input named custname with \\\"Ada Lovelace\\\", fill the telephone input named custtel with \\\"555-0100\\\", select the size \\\"medium\\\", click the cheese topping, fill the textarea named comments with \\\"Canalla autonomous browser run\\\", then submit the form and report the customer name and comments you actually see in the JSON response.\", \"browser\": {\"fills\": 3, \"fields\": [{\"name\": \"custname\", \"value\": \"Ada Lovelace\", \"clause\": \"Fill the text input named custname with \\\"Ada Lovelace\\\"\"}, {\"name\": \"custtel\", \"value\": \"555-0100\", \"clause\": \"fill the telephone input named custtel with \\\"555-0100\\\"\"}, {\"name\": \"comments\", \"value\": \"Canalla autonomous browser run\", \"clause\": \"fill the textarea named comments with \\\"Canalla autonomous browser run\\\"\"}], \"submit\": true, \"clicks\": 1, \"url\": \"https://httpbin.org/forms/post\", \"criteria\": [\"Fill custname, custtel, comments through the browser\", \"Submit the form and observe the resulting page\"]}}, \"verification\": {\"report\": {\"files\": [], \"system\": [], \"hash\": [], \"process\": [], \"sources\": [{\"kind\": \"BROWSER_PAGE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:57:59.554788+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"2b0275b8-b20c-4053-99f8-3bec572acb65\", \"step_id\": null, \"url\": \"https://httpbin.org/forms/post\", \"title\": \"\", \"source_id\": \"W1\", \"page_index\": 1, \"verified\": true}, {\"kind\": \"RESEARCH_SOURCE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:57:59.554788+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"2b0275b8-b20c-4053-99f8-3bec572acb65\", \"step_id\": null, \"label\": \"W1\", \"url\": \"https://httpbin.org/forms/post\", \"authority\": null}, {\"kind\": \"BROWSER_PAGE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:58:07.323359+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"6caa8373-dca3-4557-ac9b-1cab0731bd5a\", \"step_id\": null, \"url\": \"https://httpbin.org/forms/post\", \"title\": \"{\\\"url\\\": \\\"https://httpbin.org/forms/post\\\", \\\"title\\\": \\\"\\\", \\\"elements\\\": [{\\\"index\\\": 0, \\\"tag\\\": \\\"input\\\", \\\"type\\\": \\\"\\\", \\\"role\\\": \\\"\\\", \\\"name\\\": \\\"custname\\\", \\\"id\\\": \\\"\\\", \\\"text\\\": \\\"\\\", \\\"value\\\": \\\"\\\", \\\"placeholder\\\": \\\"\\\", \\\"href\", \"source_id\": \"W1\", \"page_index\": 2, \"verified\": true}, {\"kind\": \"RESEARCH_SOURCE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:58:07.323359+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"6caa8373-dca3-4557-ac9b-1cab0731bd5a\", \"step_id\": null, \"label\": \"W1\", \"url\": \"https://httpbin.org/forms/post\", \"authority\": null}, {\"kind\": \"BROWSER_PAGE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:58:12.406976+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"64cf0e3a-8fe3-4c7d-8b7a-468f196115e4\", \"step_id\": null, \"url\": \"https://httpbin.org/forms/post\", \"title\": \"Confirmed action completed.\", \"source_id\": \"W1\", \"page_index\": 3, \"verified\": true}, {\"kind\": \"RESEARCH_SOURCE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:58:12.406976+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"64cf0e3a-8fe3-4c7d-8b7a-468f196115e4\", \"step_id\": null, \"label\": \"W1\", \"url\": \"https://httpbin.org/forms/post\", \"authority\": null}, {\"kind\": \"BROWSER_PAGE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:58:37.617437+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"250693aa-5a87-4796-85d1-c464a590c949\", \"step_id\": null, \"url\": \"https://httpbin.org/post\", \"title\": \"Confirmed action completed.\", \"source_id\": \"W2\", \"page_index\": 4, \"verified\": true}, {\"kind\": \"RESEARCH_SOURCE\", \"confidence\": \"verified\", \"timestamp\": \"2026-12-12T07:58:37.617437+00:00\", \"tool\": \"web_browser\", \"source_tool_run_id\": \"250693aa-5a87-4796-85d1-c464a590c949\", \"step_id\": null, \"label\": \"W2\", \"url\": \"https://httpbin.org/post\", \"authority\": null}]}}, \"message\": \"Completed\", \"phase\": \"completed\", \"terminal\": true, \"waiting\": false, \"current_action\": \"verify\", \"current_action_key\": \"\", \"completed_actions\": [\"Inspect the request\", \"Execute required tools\", \"Verify the result\"], \"remaining_actions\": [], \"completed_count\": 3, \"worked_count\": 3, \"remaining_count\": 0, \"last_progress_at\": \"2026-12-12T07:58:43.592476+00:00\", \"idle_seconds\": 0, \"stall_after_seconds\": null, \"stalled\": false, \"stop_reason\": null, \"error_code\": null, \"limit\": null, \"recoverable\": false, \"resume_available\": false, \"budgets\": {\"tools_used\": 11, \"tools_max\": null, \"files_changed\": 0, \"files_max\": null, \"seconds_used\": 0, \"seconds_max\": null}, \"web\": {\"searches\": 0, \"fetches\": 0, \"tor_searches\": 0, \"tor_fetches\": 0, \"pages_requested\": 0, \"pages_opened\": 0, \"pages_failed\": 0, \"by_origin\": {\"model\": 8, \"server_policy\": 3, \"other\": 0}}, \"security\": null, \"security_scope\": null, \"queue_position\": null, \"promoted_from_queue\": false, \"metrics\": {\"tool_calls_total\": 9, \"tool_calls_success\": 9, \"verified_facts\": 0}, \"tinyfish\": {\"paid_spent\": 0.0, \"agent_runs\": 0, \"agent_steps\": 0, \"browser_sessions\": 0, \"browser_seconds\": 46.9690000000046, \"active_browser_session_id\": \"\", \"active_agent_run_id\": \"\"}, \"steps\": [{\"id\": \"ae24cdf9-9953-4d74-9e90-72cf51027588\", \"title\": \"Inspect the request\", \"description\": \"Identify the goal and the next safe action.\", \"status\": \"COMPLETED\", \"tool_category\": \"plan\", \"verification_required\": false, \"attempts\": 1, \"result_summary\": \"\\nCustomer name: \\n\\nTelephone: \\n\\nE-mail address: \\n\\nPizza Size\\n\\n Small\\n\\n Medium\\n\\n Large\\n\\nPizza Toppings\\n\\n Bacon\\n\\n Extra Cheese\\n\\n Onion\\n\\n Mushroom\\n\\nPreferred delivery time: \\n\\nDelivery instructions: \\n\\nSubm\", \"key\": \"inspect\"}, {\"id\": \"1f6295e2-9be3-42ba-b0a3-379d6e6caab5\", \"title\": \"Execute required tools\", \"description\": \"Call only tools that advance the current step.\", \"status\": \"COMPLETED\", \"tool_category\": \"execute\", \"verification_required\": false, \"attempts\": 1, \"result_summary\": \"{\\\"url\\\": \\\"https://httpbin.org/forms/post\\\", \\\"title\\\": \\\"\\\", \\\"elements\\\": [{\\\"index\\\": 0, \\\"tag\\\": \\\"input\\\", \\\"type\\\": \\\"\\\", \\\"role\\\": \\\"\\\", \\\"name\\\": \\\"custname\\\", \\\"id\\\": \\\"\\\", \\\"text\\\": \\\"\\\", \\\"value\\\": \\\"\\\", \\\"placeholder\\\": \\\"\\\", \\\"href\", \"key\": \"act\"}, {\"id\": \"36602328-fe3f-463e-86a7-7d10481be976\", \"title\": \"Verify the result\", \"description\": \"Check that success criteria hold before completing.\", \"status\": \"COMPLETED\", \"tool_category\": \"verify\", \"verification_required\": true, \"attempts\": 1, \"result_summary\": \"Confirmed action completed.\\nCustomer name: \\n\\nTelephone: \\n\\nE-mail address: \\n\\nPizza Size\\n\\n Small\\n\\n Medium\\n\\n Large\\n\\nPizza Toppings\\n\\n Bacon\\n\\n Extra Cheese\\n\\n Onion\\n\\n Mushroom\\n\\nPreferred delivery time: \\n\\nDe\", \"key\": \"verify\"}]}\nevent: delta\ndata: {\"content\": \"https://httpbin.org/forms/post\\n{\\\"url\\\": \\\"https://httpbin.org/forms/post\\\", \\\"title\\\": \\\"\\\", \\\"elements\\\": [{\\\"index\\\": 0, \\\"tag\\\": \\\"input\\\", \\\"type\\\": \\\"\\\", \\\"role\\\": \\\"\\\", \\\"name\\\": \\\"custname\\\", \\\"id\\\": \\\"\\\", \\\"text\\\": \\\"\\\", \\\"value\\\": \\\"\\\", \\\"placeholder\\\": \\\"\\\", \\\"href https://httpbin.org/forms/post\\nConfirmed action completed. https://httpbin.org/forms/post\\nConfirmed action completed. https://httpbin.org/post\\nhttps://httpbin.org/forms/post\\nhttps://httpbin.org/post\\nbrowser navigation failed: not_found status=FAILED\"}\nevent: done\ndata: {\"message_id\": \"2c03b84c-adcf-4ef1-88e2-0cb96208688f\"}\n"
+}

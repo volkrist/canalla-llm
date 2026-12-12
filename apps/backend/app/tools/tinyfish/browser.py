@@ -184,6 +184,7 @@ class BrowserSession:
     links: list | None = None
     context_obj: object = None
     downloads: list | None = None
+    last_click: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -258,6 +259,30 @@ class BrowserController:
       selector: (el.id ? '#' + (window.CSS && CSS.escape ? CSS.escape(el.id) : el.id) : (el.name ? 'iframe[name="' + el.name.replace(/"/g, '\\"') + '"]' : 'iframe:nth-of-type(' + (Array.from(el.parentElement ? el.parentElement.children : []).filter((c) => c.tagName === el.tagName).indexOf(el) + 1) + ')'))
     }));"""
 
+    def _compact(self, items: list[dict]) -> list[dict]:
+        """Keep what the model acts on and drop the empty keys; a snapshot is not a dump."""
+        compact = []
+        for item in (items or [])[:80]:
+            row = {
+                key: item.get(key)
+                for key in ("tag", "type", "role", "name", "id", "text", "value", "selector")
+                if item.get(key)
+            }
+            if item.get("href"):
+                row["href"] = item["href"]
+            if item.get("placeholder"):
+                row["placeholder"] = item["placeholder"]
+            if item.get("tag") in {"input", "button"} or item.get("role") in {"checkbox", "radio"}:
+                row["checked"] = bool(item.get("checked"))
+            for key in ("disabled", "required", "invalid"):
+                if item.get(key):
+                    row[key] = True
+            if item.get("validation_message"):
+                row["validation_message"] = item["validation_message"]
+            if item.get("selector"):
+                compact.append(row)
+        return compact
+
     async def execute(self, session, args, resolver=None, download_dir=None):
         page = session.page
         if not session.active:
@@ -281,13 +306,18 @@ class BrowserController:
                     raise ToolError("invalid_arguments")
                 items = await frame.evaluate(self.SNAPSHOT_JS)
                 return json.dumps(
-                    {"frame": int(args.frame), "url": frame.url, "elements": items},
+                    {"frame": int(args.frame), "url": frame.url, "elements": self._compact(items)},
                     ensure_ascii=False,
                 )
             items = await page.evaluate(self.SNAPSHOT_JS)
             frames = await self._frames(session, resolver)
             return json.dumps(
-                {"url": page.url, "title": await page.title(), "elements": items, "frames": frames},
+                {
+                    "url": page.url,
+                    "title": await page.title(),
+                    "elements": self._compact(items),
+                    "frames": frames,
+                },
                 ensure_ascii=False,
             )
         if args.action == "scroll":
@@ -301,6 +331,29 @@ class BrowserController:
             session.image = await page.screenshot(type="png", full_page=False, timeout=10000)
             return "Screenshot available in the application."
         locator = self._locator(session, args).first
+        session.last_click = {}
+        if args.action in {"click", "press"}:
+            # The element itself is evidence. A radio button and a submit button are both
+            # `click`, but only one of them can finish a form; the goal contract must be able to
+            # tell them apart. Each read is independent: one unsupported attribute must not
+            # discard the whole descriptor.
+            descriptor = {}
+            with suppress(Exception):
+                descriptor["clicked_tag"] = str(
+                    await locator.evaluate("el => el.tagName.toLowerCase()")
+                )[:24]
+            with suppress(Exception):
+                descriptor["clicked_type"] = str(await locator.get_attribute("type") or "")[:24]
+            with suppress(Exception):
+                descriptor["clicked_label"] = " ".join(
+                    str(
+                        await locator.evaluate(
+                            "el => el.innerText || el.value || el.getAttribute('aria-label') || ''"
+                        )
+                        or ""
+                    ).split()
+                )[:120]
+            session.last_click = descriptor
         if args.action == "type":
             attributes = " ".join(
                 [(await locator.get_attribute(key) or "") for key in ("type", "name", "autocomplete")]
@@ -1027,6 +1080,8 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                     "title": title,
                     "page_text_excerpt": page_text[:1500],
                 }
+                if args.operation == "click":
+                    extra.update(getattr(session, "last_click", {}) or {})
                 if args.operation == "download":
                     try:
                         extra["download_path"] = json.loads(text).get("saved_to") or ""

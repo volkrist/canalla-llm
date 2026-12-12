@@ -24,8 +24,39 @@ NAMED = re.compile(
 HASH_NAME = re.compile(r"#([A-Za-z][\w\-.]{0,60})")
 
 WRITE_OPS = {"type", "select"}
-SUBMIT_OPS = {"click", "press"}
+CLICK_OPS = {"click", "press"}
+SUBMIT_WORDS = ("submit", "send", "save", "отправ", "подтверд", "сохран")
 _WORD = re.compile(r"[\w.\-]+")
+
+
+def _is_submit_action(item: dict, before_url: str = "") -> bool:
+    """Was this click a form submission rather than an option inside the form?
+
+    A radio button, a checkbox and the submit button are all `click`. Treating every click as
+    a submit let a run complete after ticking two options without ever sending the form.
+    A click that actually moved the browser is a submission regardless of the element metadata.
+    """
+    current = _norm(item.get("url"))
+    if current and before_url and current != _norm(before_url):
+        return True
+    if str(item.get("operation") or "") == "press":
+        # Enter in a field submits the form it belongs to.
+        return True
+    tag = str(item.get("tag") or "").casefold()
+    kind = str(item.get("type") or "").casefold()
+    label = str(item.get("label") or "").casefold()
+    selector = str(item.get("selector") or "").casefold()
+    if kind in {"submit", "image"}:
+        return True
+    if tag == "button":
+        return kind in {"", "submit"} or any(word in label for word in SUBMIT_WORDS)
+    if tag == "input":
+        return kind in {"submit", "image"}
+    # Older evidence carries no element descriptor: only an explicit submit-like selector counts.
+    if any(word in selector for word in SUBMIT_WORDS):
+        return True
+    final = selector.rsplit(">", 1)[-1].strip()
+    return final.startswith("button")
 
 
 _RESERVED = {
@@ -195,10 +226,31 @@ def _unique(actions: list[dict]) -> list[str]:
 def status(facts: dict) -> dict:
     items = [item for item in _items(facts) if _ok(item)]
     typed = [item for item in items if str(item.get("operation") or "") in WRITE_OPS]
-    submitted = [item for item in items if str(item.get("operation") or "") in SUBMIT_OPS]
+    clicks = [item for item in items if str(item.get("operation") or "") in CLICK_OPS]
+    pages = sorted(
+        (
+            item
+            for item in (facts or {}).get("verified") or []
+            if isinstance(item, dict)
+            and item.get("kind") == "BROWSER_PAGE"
+            and str(item.get("url") or "")
+        ),
+        key=lambda item: str(item.get("timestamp") or ""),
+    )
+    submitted = []
+    for item in clicks:
+        at = str(item.get("timestamp") or "")
+        before = next(
+            (page for page in reversed(pages) if str(page.get("timestamp") or "") < at),
+            None,
+        )
+        if _is_submit_action(item, str((before or {}).get("url") or "")):
+            submitted.append(item)
     return {
         "typed": len(_unique(typed)),
         "typed_actions": typed,
+        "clicked": len(_unique(clicks)),
+        "click_actions": clicks,
         "submitted": len(_unique(submitted)),
         "submit_actions": submitted,
         "actions": items,
@@ -253,8 +305,8 @@ def unmet(facts: dict, goal: dict) -> list[str]:
                     # The same page came back after the click: the form most likely did not
                     # submit. Ask for an observation that proves a transition.
                     missing.append("browser_result_unchanged")
-    elif goal.get("clicks") and state["submitted"] < int(goal["clicks"]):
-        missing.append(f"browser_click:{state['submitted']}/{goal['clicks']}")
+    elif goal.get("clicks") and state["clicked"] < int(goal["clicks"]):
+        missing.append(f"browser_click:{state['clicked']}/{goal['clicks']}")
     return missing
 
 

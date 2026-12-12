@@ -137,6 +137,17 @@ def looks_like_autonomous(prompt: str) -> bool:
 
     if looks_like_coding(prompt) or looks_like_file_task(prompt) or looks_like_greenfield(prompt):
         return True
+    # An explicit browser assignment is a task even when it uses none of the phrases above.
+    # Without this, «open the page, fill the form, submit» never created a LocalTask at all: the
+    # turn ran as plain chat and the model's URL answer was the whole result.
+    from .browser_goal import goal_from_prompt
+
+    if goal_from_prompt(prompt):
+        return True
+    if re.search(r"(?i)(\bbrowser\b|\bбраузер)", prompt or "") and re.search(
+        r"(?i)\b(open|navigate|visit|go to|открой|перейди)\b", prompt or ""
+    ):
+        return True
     return bool(re.search(AUTONOMY_HINT, prompt or ""))
 
 

@@ -139,6 +139,18 @@ def repair_prompt(facts: dict, issue: str) -> str:
     )
 
 
+def _control_name(selector: str) -> str:
+    """A readable control name from a snapshot selector, e.g. `input[name="custname"]`."""
+    match = re.search(r"\[name=[\"']?([^\"'\]]+)", selector or "")
+    if match:
+        return match.group(1)
+    match = re.search(r"#([\w\-]+)", selector or "")
+    if match:
+        return match.group(1)
+    tail = (selector or "").rstrip().rsplit(">", 1)[-1].strip()
+    return tail or "элемент"
+
+
 def fallback_answer(facts: dict, prompt: str) -> str:
     asked = prompt or ""
     lines = []
@@ -187,14 +199,49 @@ def fallback_answer(facts: dict, prompt: str) -> str:
     pages = [item for item in store(facts) if item.get("kind") == "BROWSER_PAGE"]
     remaining = browser_goal_remaining(facts, asked)
     docs_pages = [item for item in pages if _is_docs_page(item)]
+    actions = [item for item in store(facts) if item.get("kind") == "BROWSER_ACTION" and item.get("ok")]
+    if actions:
+        fields = {
+            "type": "Заполнено",
+            "select": "Выбрано",
+            "upload": "Загружено",
+        }
+        for item in actions:
+            if item.get("operation") in fields and (item.get("text") or item.get("file")):
+                name = _control_name(item.get("selector") or "")
+                value = item.get("text") or item.get("file")
+                lines.append(f"{fields[item['operation']]}: {name} = {value}")
+            elif item.get("operation") == "click":
+                lines.append(f"Нажато: {_control_name(item.get('selector') or '')}")
+            elif item.get("operation") == "download" and item.get("file"):
+                lines.append(f"Скачано: {item.get('file')}")
     if pages:
+        seen = set()
         for item in pages:
             title = item.get("title") or ""
             url = item.get("url") or ""
-            if title or url:
+            if (title or url) and url not in seen:
+                seen.add(url)
                 lines.append(f"{title} {url}".strip())
+        result_page = pages[-1]
+        excerpt = str(result_page.get("excerpt") or "").strip()
+        if excerpt and actions:
+            lines.append("Содержимое итоговой страницы: " + excerpt[:700])
+    from .browser_goal import goal_from_prompt as _browser_goal
+    from .browser_goal import unmet as _browser_unmet
+
+    _goal = _browser_goal(asked)
+    _gaps = _browser_unmet(facts, _goal) if _goal else []
+    if _goal:
+        lines.append(
+            "Все запрошенные браузерные действия подтверждены."
+            if not _gaps
+            else "Не завершено: " + ", ".join(_gaps[:6])
+        )
     error = latest(facts, "BROWSER_ERROR")
-    if error:
+    # A failed attempt inside a task that later reached its goal is history, not the result. It
+    # must not appear as “navigation failed” in the final report.
+    if error and (not actions or _gaps or not pages):
         lines.append(
             f"browser navigation failed: {error.get('error_code') or 'browser_error'} "
             f"status={error.get('session_status') or 'FAILED'}"

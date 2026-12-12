@@ -60,12 +60,12 @@ class Settings(BaseSettings):
     # chunk is still bounded by the transport read budget (Gateway queue admission plus
     # prefill), but after that a gap is a stall, not a slow model: without this bound a
     # missing chunk held the turn until the whole 300-450 s read budget expired.
-    llm_stream_stall_seconds: float = Field(default=60, ge=0.05, le=600)
+    llm_stream_stall_seconds: float = Field(default=120, ge=0.05, le=600)
     # How long the first line of an SSE response may take AFTER the headers arrived. A planner's
     # first token is normally 2-7 s; the 25 Oct lost-response class delivered headers and then
     # nothing, so waiting the full 130 s read budget burned most of a scenario. This is a guard,
     # not a queue-admission budget: the headers themselves keep their own bound.
-    llm_stream_first_line_seconds: float = Field(default=20, ge=1, le=120)
+    llm_stream_first_line_seconds: float = Field(default=45, ge=1, le=120)
     runpod_gateway_port: int = Field(default=9000, ge=1024, le=65535)
     # The in-Pod lease. The heartbeat port is published next to the gateway port; the timeout is
     # enforced by the runtime inside the Pod, so it survives a sleeping or dead client computer.

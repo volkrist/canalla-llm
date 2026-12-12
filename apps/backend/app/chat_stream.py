@@ -496,8 +496,25 @@ async def stream_response(
                         tool=source.get("provider") or "web_browser",
                     )
                 if looks_like_browser_task(prompt):
-                    text = fallback_answer(grounded, prompt)
-                    verified = bool((text or "").strip())
+                    from .tools.local.browser_goal import goal_from_prompt
+                    from .tools.local.browser_goal import unmet as browser_unmet
+
+                    goal = goal_from_prompt(prompt)
+                    actions = [
+                        item
+                        for item in (grounded.get("verified") or [])
+                        if item.get("kind") == "BROWSER_ACTION" and item.get("ok")
+                    ]
+                    if goal and actions and not browser_unmet(grounded, goal):
+                        # The controller verified the requested browser actions. The user asked
+                        # for a report of what the page actually showed, and the tool transcript
+                        # carries that page; let the model write the report instead of replacing
+                        # it with a mechanical URL list. The fallback below still guards a model
+                        # that answers with nothing or with a tool echo.
+                        text, verified = "", False
+                    else:
+                        text = fallback_answer(grounded, prompt)
+                        verified = bool((text or "").strip())
                 else:
                     text, verified = "", False
                 if verified:
@@ -548,17 +565,31 @@ async def stream_response(
                     except LLMError as error:
                         if not final_after_halt:
                             raise
-                        # The tools did the work; only the prose request failed. Say what is
-                        # true and leave the task parked for the queue monitor.
+                        # The tools did the work; only the prose request failed. The task's own
+                        # verdict decides what is true: a COMPLETED task gets its grounded report,
+                        # never “the task will continue” while it is already finished.
                         logger.warning(
                             "final_answer_after_halt_failed code=%s task_id=%s",
                             error.code,
                             getattr(tool_context, "task_id", None),
                         )
-                        text = public_assistant_text("", "llm_unavailable", facts)
+                        state_status, state_summary = None, None
+                        with SessionLocal() as state_db:
+                            state_row = LocalTaskController()._row(state_db, tool_context)
+                            if state_row is not None:
+                                state_status = state_row.status
+                                state_summary = state_row.completion_summary
+                        if state_status == "COMPLETED":
+                            text = (
+                                fallback_answer(facts, prompt)
+                                if looks_like_browser_task(prompt)
+                                else completion_summary(facts, state_summary)
+                            )
+                        else:
+                            text = public_assistant_text("", "llm_unavailable", facts)
+                            yield sse("task_status", {"state": "WAITING_LLM", "code": error.code})
                         parts.append(text)
                         yield sse("delta", {"content": text})
-                        yield sse("task_status", {"state": "WAITING_LLM", "code": error.code})
                         status = "complete"
                         answer_failed = True
                     if status == "complete" and buffer_answer and not answer_failed:
@@ -650,7 +681,11 @@ async def stream_response(
                     ):
                         # The controller finished the work and the model answered with one tool
                         # result. Its own report is the honest answer.
-                        report = completion_summary(grounded, task_state.get("summary") or None)
+                        report = (
+                            fallback_answer(grounded, prompt)
+                            if looks_like_browser_task(prompt)
+                            else completion_summary(grounded, task_state.get("summary") or None)
+                        )
                         parts = [report]
                         if joined.strip() and answer_emitted:
                             yield sse("delta", {"content": "\n\n" + report})
@@ -687,8 +722,10 @@ async def stream_response(
                             task_state.get("status") == "COMPLETED"
                             and int(getattr(tool_context, "completed_tool_calls", 0) or 0) > 0
                         ):
-                            controller_report = completion_summary(
-                                grounded, task_state.get("summary") or None
+                            controller_report = (
+                                fallback_answer(grounded, prompt)
+                                if looks_like_browser_task(prompt)
+                                else completion_summary(grounded, task_state.get("summary") or None)
                             )
                         final = (
                             repaired

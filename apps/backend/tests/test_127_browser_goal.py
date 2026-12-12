@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from app.tools.local import facts as factlog
 from app.tools.local.browser_goal import goal_from_prompt, status, unmet
 from app.tools.local.grounding import goal_met
+from app.tools.local.plan import looks_like_autonomous
 from app.tools.local.task import LocalTaskController
 
 PROMPT = (
@@ -21,12 +22,25 @@ PROMPT = (
 )
 
 
-def _action(operation: str, at: str, selector: str = "", text: str = "", ok: bool = True) -> dict:
+def _action(
+    operation: str,
+    at: str,
+    selector: str = "",
+    text: str = "",
+    ok: bool = True,
+    *,
+    tag: str = "",
+    kind: str = "",
+    label: str = "",
+) -> dict:
     return {
         "kind": "BROWSER_ACTION",
         "operation": operation,
         "selector": selector,
         "text": text,
+        "tag": tag,
+        "type": kind,
+        "label": label,
         "ok": ok,
         "timestamp": at,
     }
@@ -102,13 +116,31 @@ def test_two_fills_submit_and_a_changed_page_complete_the_goal():
             _page("2026-12-12T03:00:00"),
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
-            _action("click", "2026-12-12T03:00:04", "#submit"),
+            _action("click", "2026-12-12T03:00:04", "#submit", tag="button", label="Submit"),
             _page("2026-12-12T03:00:05", "https://example.test/result", "Submitted"),
         ]
     }
     assert unmet(facts, goal) == []
     assert status(facts)["typed"] == 2
+    assert status(facts)["submitted"] == 1
     assert goal_met(facts, PROMPT) is True
+
+
+def test_option_clicks_are_not_a_submit():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "x"),
+            _action("click", "2026-12-12T03:00:03", 'input[name="size"]', tag="input", kind="radio", label="Medium"),
+            _action("click", "2026-12-12T03:00:04", 'input[name="topping"]', tag="input", kind="checkbox", label="Cheese"),
+            _page("2026-12-12T03:00:05", "https://example.test/form", "Form"),
+        ]
+    }
+    assert "browser_submit" in unmet(facts, goal)
+    assert status(facts)["submitted"] == 0
+    assert status(facts)["clicked"] == 2
 
 
 def test_submit_without_a_result_page_is_incomplete():
@@ -143,7 +175,32 @@ def test_a_visited_page_is_not_goal_met():
     assert goal_met(facts, PROMPT) is False
 
 
-def test_replay_of_the_real_submitted_form_passes():
+def test_the_report_quotes_the_observed_result_page():
+    from app.tools.local.grounding import fallback_answer
+
+    facts = {
+        "verified": [
+            _page("2026-12-12T07:58:01", "https://example.test/form", "Form"),
+            _action("type", "2026-12-12T07:58:02", 'input[name="custname"]', "Ada Lovelace"),
+            _action("click", "2026-12-12T07:58:03", "form > button", tag="button", label="Submit"),
+            {
+                "kind": "BROWSER_PAGE",
+                "url": "https://example.test/post",
+                "title": "Result",
+                "excerpt": '{"custname": "Ada Lovelace", "comments": "canalla"}',
+                "timestamp": "2026-12-12T07:58:04",
+            },
+        ]
+    }
+    answer = fallback_answer(
+        facts,
+        'Open https://example.test/form in the browser. Fill the field named custname with '
+        '"Ada Lovelace", submit the form and report what you see.',
+    )
+    assert "custname = Ada Lovelace" in answer
+    assert "Ada Lovelace" in answer and "canalla" in answer
+    assert "https://example.test/post" in answer
+    assert "Все запрошенные браузерные действия подтверждены" in answer
     """The 1.2.12 live run did type both fields and submit; only the fact log dropped them.
 
     These are the actions reconstructed from that run, in the same order, ending with the real
@@ -173,6 +230,57 @@ def test_replay_of_the_real_submitted_form_passes():
         ]
     }
     assert unmet(facts, goal) == []
+
+
+def test_a_click_that_navigated_is_a_submit_even_without_element_metadata():
+    """Replay of the failed 1.2.12 httpbin run: the submit click did navigate to /post.
+
+    The fact log had no tag/label for the click, so the earlier classifier treated it as an
+    option click and failed a form that had really been sent. The URL change is the proof.
+    """
+    goal = goal_from_prompt(
+        'Open https://httpbin.org/forms/post in the browser. Fill the field named custname '
+        'with "Ada Lovelace", fill the field named custtel with "555-0100", fill the field '
+        'named comments with "Canalla autonomous browser run", then submit the form.'
+    )
+    facts = {
+        "verified": [
+            _page("2026-12-12T08:06:00", "https://httpbin.org/forms/post", ""),
+            _action("type", "2026-12-12T08:06:01", 'input[name="custname"]', "Ada Lovelace"),
+            _action("type", "2026-12-12T08:06:02", 'input[name="custtel"]', "555-0100"),
+            {
+                **_action("click", "2026-12-12T08:06:03", 'input[name="size"]'),
+                "url": "https://httpbin.org/forms/post",
+            },
+            {
+                **_action("click", "2026-12-12T08:06:04", 'input[name="topping"]'),
+                "url": "https://httpbin.org/forms/post",
+            },
+            _action("type", "2026-12-12T08:06:05", 'textarea[name="comments"]', "Canalla autonomous browser run"),
+            {
+                **_action("click", "2026-12-12T08:06:06", "html > body > form > p:nth-of-type(6) > button"),
+                "url": "https://httpbin.org/post",
+            },
+            _page("2026-12-12T08:06:07", "https://httpbin.org/post", "Confirmed action completed."),
+        ]
+    }
+    assert unmet(facts, goal) == []
+    assert status(facts)["submitted"] == 1
+
+
+# --- an explicit browser goal is a task, not a chat turn --------------------------------
+
+
+def test_a_fill_and_submit_request_opens_a_task():
+    assert looks_like_autonomous(PROMPT) is True
+
+
+def test_open_in_the_browser_opens_a_task():
+    assert looks_like_autonomous("Open https://example.test in the browser and show me the page.") is True
+
+
+def test_a_bare_url_does_not_create_an_execution_task():
+    assert looks_like_autonomous("Summarize https://example.test/article") is False
 
 
 # --- the facts layer must record what really happened -------------------------------------
