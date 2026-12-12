@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM — FINAL PRODUCT COMPLETION AND REAL AUTONOMY</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM — FINAL PRODUCT COMPLETION AND REAL AUTONOMY</h1>
+<h2>Метаданные</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td><strong>Canalla LLM 1.2.12</strong></td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>Коммит кода</td><td><strong><code>f34d2b0</code></strong> (родитель <code>cfd840b</code>)</td></tr>
+<tr><td>Дата</td><td>12–13 декабря 2026</td></tr>
+<tr><td>Модель</td><td><code>orcarouter-qwen38-27b-q5km</code>, llama.cpp, окно 32768</td></tr>
+<tr><td>Gateway</td><td><code>https://gateway.12testers.store</code> — <code>ready:true</code>, version 1.2.3, protocol 1, database ok</td></tr>
+<tr><td>Production updater key</td><td><code>9B328EFF111D1FB2</code> (подпись проверена)</td></tr>
+<tr><td>Баланс RunPod на конец работы</td><td><strong>$2.8987604484</strong>, Pod'ов <strong>0</strong></td></tr>
+<tr><td>VM-взаимодействий в этой сессии</td><td><strong>0</strong></td></tr>
+</tbody></table>
+<hr>
+<h2>1. Что фактически изменилось в интеллекте и автономности</h2>
+<p>Главное изменение — <strong>цель поручения теперь является объектом, который строит модель, а проверяет контроллер</strong>, а не фразой «Original request is addressed».</p>
+<ol>
+<li><strong>Goal Contract.</strong> Продуктовая LLM один раз за задачу вызывает инструмент <code>declare_goal_contract</code> и возвращает структуру `{goal, constraints, deliverables, required_outcomes, verification_requirements, subtasks}`. Она сохраняется в <code>facts["goal_contract"]</code> (переживает compaction), попадает в состояние каждого хода и проверяется контроллером по реальным файлам и живому состоянию браузера. Модуль: <code>apps/backend/app/tools/local/goal_contract.py</code>.</li>
+<li><strong>Завершение больше не принимается на слово.</strong> <code>LocalTaskController.conclude</code> пропускает проверку только для действительно тривиального хода (<code>_trivial</code>: нет инструментов, фактов, контракта и обязательств). Всё остальное проходит <code>final_review</code>. Незакрытые пункты возвращаются модели <strong>конкретным списком действий</strong>, а не общим напоминанием.</li>
+<li><strong>Конец ложного COMPLETED.</strong> Если бюджет подсказок исчерпан, не-кодовая задача паркуется в <code>WAITING_USER</code> с сохранением task_id, фактов, браузерной сессии и точного списка недостающего; кодовая задача по-прежнему честно падает с реальной причиной (<code>tests_not_verified</code>). <code>resume</code> теперь принимает и <code>FAILED</code>, и <code>WAITING_USER</code>.</li>
+<li><strong>Браузерное исполнение стало доказательным.</strong> Submit подтверждается реальным событием страницы (<code>submit</code>), POST-запросом с form-data или навигацией; значения полей сверяются с живым снимком (<code>BROWSER_STATE</code>), а не с историей вызовов; <code>press</code> сам по себе больше не считается submit; <code>my-text</code> не совпадает с <code>my-textarea</code>; значения сравниваются с учётом регистра; обязательные клики проверяются независимо от submit.</li>
+<li><strong>Контроллер разрывает бесполезный цикл.</strong> После двух раундов «open/read/snapshot без записи» он отправляет точный следующий вызов, выведенный из контракта модели и живого снимка (<code>BROWSER_NO_PROGRESS</code>). Для явной браузерной задачи конкурирующий высокоуровневый <code>browser_gui</code> больше не предлагается — остаётся типизированный <code>web_browser</code>.</li>
+<li><strong>Зависания inference устранены на уровне архитектуры.</strong> Живое состояние задачи больше не дописывается в system prompt (это ломало prefix-cache llama.cpp); оно добавляется к последнему сообщению только на один запрос и вычищается из сохранённого транскрипта.</li>
+</ol>
+<hr>
+<h2>2. Первопричина зависаний модели и её устранение</h2>
+<p><strong>Причина.</strong> <code>LocalTaskController.context_prompt()</code> (2–4k символов) дописывался в system-сообщение <strong>на каждом ходу</strong>. Первые токены запроса менялись → llama.cpp терял самый длинный общий префикс → каждый ход заново предзаполнял весь растущий транскрипт. На 20–70 вызовах это давало <code>llm_timeout</code>/<code>llm_stalled</code>/<code>stream_interrupted</code>, а не «медленную модель».</p>
+<p><strong>Что сделано:</strong></p>
+<table><thead><tr>
+<th>Механизм</th>
+<th>Файл</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Стабильный system prompt</td><td><code>orchestrator.py</code></td><td>политика больше не содержит меняющегося состояния</td></tr>
+<tr><td>Состояние как хвост последнего сообщения</td><td><code>_state_tail</code> / <code>_state_scope</code></td><td>меняется только новый суффикс, префикс кэшируется</td></tr>
+<tr><td>Чистка транскрипта</td><td><code>task.save_transcript</code></td><td>эфемерное состояние не замерзает в resume</td></tr>
+<tr><td>Телеметрия хода</td><td><code>providers.py</code>, <code>provenance.py</code></td><td><code>prompt_tokens</code>, <code>completion_tokens</code>, <code>finish_reason</code>, <code>truncated</code>, <code>tool_calls</code>, <code>request_chars</code>, <code>estimated_prompt_tokens</code>, <code>context_window</code>, <code>elapsed_ms</code></td></tr>
+<tr><td>Типизированная диагностика</td><td><code>LLM_DIAGNOSTIC</code> в journal</td><td><code>request_too_large</code>, <code>no_first_token</code>, <code>prefill_too_large</code>, <code>mid_stream_stall</code>, <code>stream_closed_early</code>, <code>tool_schema_refused</code>, <code>adapter_parse_failed</code>, transport</td></tr>
+<tr><td>Автовосстановление</td><td><code>continue_task.py</code>, <code>main.queue_monitor</code></td><td>WAITING_LLM повторяется с backoff; <code>WAITING_CONFIRMATION</code> без живого подтверждения разблокируется; <code>resume</code> принимает <code>FAILED</code></td></tr>
+</tbody></table>
+<p><strong>Живое наблюдение.</strong> В оплачиваемом окне задача дошла до <strong>68 инструментальных вызовов</strong> и несколько раз прошла compaction, <strong>без единого <code>llm_stalled</code>/<code>llm_timeout</code> inference</strong>. Она остановилась из-за таймаутов браузерного подтверждения, а не из-за потери потока модели. Это подтверждает устранение исходного класса зависаний, но не отменяет оставшуюся проблему планирования (раздел 7).</p>
+<hr>
+<h2>3. Состояние исполнительного контроллера</h2>
+<p>Реализован цикл <strong>UNDERSTAND → PLAN → ACT → OBSERVE → EVALUATE → REPLAN → VERIFY → COMPLETE</strong>:</p>
+<table><thead><tr>
+<th>Этап</th>
+<th>Где живёт</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>UNDERSTAND</td><td><code>goal_contract.build</code> (модельный tool call), детерминированный seed</td><td><strong>IMPLEMENTED</strong>, живая модель построила контракт (<code>source: model</code>, 6 deliverables)</td></tr>
+<tr><td>PLAN</td><td><code>default_plan</code>, <code>maybe_revise_plan</code></td><td><strong>IMPLEMENTED</strong> (план может добавлять шаги после падений тестов)</td></tr>
+<tr><td>ACT</td><td><code>ToolOrchestrator</code>, <code>ToolExecutor</code></td><td><strong>MECHANIC_VERIFIED</strong></td></tr>
+<tr><td>OBSERVE</td><td><code>facts</code>, <code>BROWSER_STATE</code>, <code>journal</code></td><td><strong>MECHANIC_VERIFIED</strong></td></tr>
+<tr><td>EVALUATE</td><td><code>final_review</code>, <code>goal_contract.unmet</code>, <code>browser_goal.unmet</code></td><td><strong>MECHANIC_VERIFIED</strong></td></tr>
+<tr><td>REPLAN</td><td><code>completion_intervention</code>, <code>_gap_actions</code>, <code>browser_next_action</code></td><td><strong>MECHANIC_VERIFIED</strong></td></tr>
+<tr><td>VERIFY</td><td><code>verify_result</code>, независимый verifier</td><td><strong>MECHANIC_VERIFIED</strong></td></tr>
+<tr><td>COMPLETE</td><td><code>conclude</code> + <code>_trivial</code></td><td><strong>MECHANIC_VERIFIED</strong></td></tr>
+</tbody></table>
+<p>Ограничение: <strong>модель всё ещё может зациклиться на неверном инструменте</strong>. В живом прогоне она выбрала <code>browser_gui</code> и повторяла <code>open/read/snapshot</code>. Это исправлено (конкурирующий инструмент скрыт, добавлен точный следующий вызов), но исправление <strong>не проверено повторным оплачиваемым прогоном</strong> из-за отсутствия GPU.</p>
+<hr>
+<h2>4. Состояние долговременной памяти</h2>
+<ul>
+<li>Goal Contract, обязательства, факты, незакрытые пункты и recovery-состояние живут в <code>facts</code> задачи и в journal, а не только в транскрипте.</li>
+<li><code>save_transcript</code> сохраняет реальные сообщения (без эфемерного состояния) и переживает <code>llm_unavailable</code>, перезапуск backend и compaction.</li>
+<li><code>BROWSER_STATE</code> хранит живые значения элементов; <code>BROWSER_ACTION</code> — доказательства действий.</li>
+<li><code>workset</code>/<code>STALL_INTERVENTION</code> возвращают модели её собственные прочитанные данные, а не только имена файлов.</li>
+<li>Проверено тестами <code>test_127_working_set.py</code>, <code>test_127_compaction*.py</code>, <code>test_long_autonomy.py</code>. Живая задача пережила переход <code>WAITING_CONFIRMATION → INTERRUPTED → resume</code> с тем же task_id.</li>
+</ul>
+<hr>
+<h2>5. Состояние модели и результаты сравнения</h2>
+<p><strong>Сравнение не выполнено. Статус: <code>NOT_TESTED</code>.</strong> Причина — остаток бюджета и отсутствие подходящего GPU; выдавать план за измерение нельзя.</p>
+<p>Официальные факты (model cards, не наши измерения):</p>
+<table><thead><tr>
+<th></th>
+<th>Текущая</th>
+<th>Кандидат</th>
+</tr></thead><tbody>
+<tr><td>ID</td><td><code>orcarouter-qwen38-27b-q5km</code></td><td><code>Qwen/Qwen3-Coder-30B-A3B-Instruct</code></td></tr>
+<tr><td>Параметры</td><td>27B плотная</td><td>30.5B всего / <strong>3.3B активных</strong> (MoE)</td></tr>
+<tr><td>Контекст</td><td>32768 (продукт)</td><td>262144 нативно</td></tr>
+<tr><td>Tool calling</td><td>да</td><td>да, отдельный function-call format</td></tr>
+<tr><td>Заявлено</td><td>—</td><td>Agentic Coding, <strong>Agentic Browser-Use</strong></td></tr>
+<tr><td>VRAM на 32k</td><td>~16 GB</td><td>~20–24 GB (Q4_K_M)</td></tr>
+</tbody></table>
+<p>План сравнения (4 сценария: браузер, код, диагностика, продолжение после compaction) и расчёт стоимости лежат в <code>docs/model-comparison-1.2.12.md</code> и <code>artifacts/acceptance-127/live/model-comparison-plan-1.2.12.json</code>. Адаптер уже конфигурируемый: модель выбирается через <code>LLM_MODEL</code>, отдельных сборок не нужно.</p>
+<hr>
+<h2>6. Работоспособность Windows Computer Use</h2>
+<ul>
+<li>Tauri host теперь объявляет <code>ui</code> и <code>screenshot</code> в capability negotiation; фактическая реализация <code>uia.ps1</code> уже существовала. Живая проверка через <code>/tools/devices</code> показала <code>["fs","process","registry","credential","system","ui","screenshot"]</code> у online-устройства.</li>
+<li><strong>Свободная нативная проверка:</strong> <code>native_gui_check.py</code> открыл Notepad, нашёл документ через UIA, записал строку, сохранил, закрыл, переоткрыл и прочитал текст — <code>ok: true</code> (<code>artifacts/acceptance-127/live/native-gui.json</code>).</li>
+<li><strong>Установленный продукт:</strong> <code>apps/desktop/e2e/always-ready.mjs</code> — <strong>PASS</strong>: Computer и Tor становятся зелёными сами, без кнопки; pairing переживает перезапуск, не дублируется; sidecar crash recovery возвращает оба чипа; credential изолирован.</li>
+<li><strong>Model-driven UIA-задача не выполнена</strong> (<code>NOT_TESTED</code>): для неё нужен оплачиваемый Pod, которого не было в наличии.</li>
+</ul>
+<hr>
+<h2>7. Работоспособность Browser Computer Use</h2>
+<p><strong>Механика — <code>MECHANIC_VERIFIED</code>:</strong></p>
+<ul>
+<li>локальный Chromium получил тот же route/WebSocket guard, что и облачный браузер (redirects, subresources, iframes, private-адреса, неразрешённые методы);</li>
+<li>snapshot → стабильные селекторы → type/select/click/press/scroll/download/upload;</li>
+<li><code>BROWSER_ACTION</code> теперь несёт <code>url_before</code>, <code>navigated</code>, <code>submit_event</code>, <code>document_requests</code>, <code>submit_requests</code>, <code>form_method</code>, <code>form_action</code>, <code>in_form</code>;</li>
+<li><code>BROWSER_STATE</code> фиксирует живые значения полей;</li>
+<li>поддержана авторизованная сессия через <code>ALEX_BROWSER_STORAGE_STATE</code> (Playwright storage state; модель никогда не читает файл, секреты не логируются);</li>
+<li>свободные проверки <code>browser_local_free.py</code> (Example Domain), <code>browser_snapshot_free.py</code> и <code>browser_contract_free.py</code> прошли.</li>
+</ul>
+<p><strong>Живая модель — <code>PARTIAL / FAILED</code>.</strong> Новая SPA-форма <code>https://demoqa.com/text-box</code> (4 поля + submit), task <code>3efae0dd-e682-49c4-a09f-808bff023c71</code>:</p>
+<table><thead><tr>
+<th>Наблюдение</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Goal Contract</td><td>построен моделью: 6 deliverables, 4 поля с точными значениями</td></tr>
+<tr><td>Первое окно</td><td>27 tool calls, <code>WAITING_CONFIRMATION</code> → <code>FAILED(timeout)</code></td></tr>
+<tr><td>После resume</td><td>68 tool calls, <code>INTERRUPTED(timeout)</code></td></tr>
+<tr><td><code>BROWSER_ACTION</code> фактов</td><td><strong>0</strong></td></tr>
+<tr><td>Значения полей в снимках</td><td>пустые</td></tr>
+<tr><td>Причина</td><td>модель зациклилась на <code>open/read/snapshot</code> + <code>browser_gui</code>; <code>web_browser type</code> было SENSITIVE и ждало подтверждения</td></tr>
+</tbody></table>
+<p><strong>Исправлено после прогона (свободные тесты зелёные, live-повтор не выполнен):</strong></p>
+<ol>
+<li><code>web_browser type/select/click/...</code> → <code>NORMAL_CHANGE</code>; явная браузерная задача в trusted-режиме является авторизацией; пароли/токены по-прежнему отклоняются адаптером.</li>
+<li><code>browser_gui</code> не предлагается для явной внешней браузерной задачи.</li>
+<li>После двух раундов без записи контроллер присылает точный <code>selector</code>+<code>value</code> из контракта и живого снимка.</li>
+<li><code>WAITING_CONFIRMATION</code> без живого подтверждения разблокируется; <code>resume</code> принимает <code>FAILED</code>.</li>
+</ol>
+<p>Повторный оплачиваемый прогон <strong><code>BLOCKED</code></strong>: провайдер ответил «нет совместимого GPU», Pod не создавался, повторных циклов не было.</p>
+<hr>
+<h2>8. Самостоятельный поиск инструментов</h2>
+<p>Механизм остаётся прежним: <code>run_process</code>, <code>run_powershell</code>, <code>list_installed_software</code>, <code>get_known_folders</code>, <code>search_files</code>, <code>search_code</code>, web/Tor tools, <code>verify_result</code>. Модель может читать <code>--help</code>, находить установленные CLI и менять подход. В этой сессии новых инструментальных возможностей не добавлялось; <strong>отдельный сценарий tool discovery не выполнен</strong> (<code>NOT_TESTED</code>).</p>
+<hr>
+<h2>9. Автономное программирование</h2>
+<p>Ранее подтверждённый цикл (task <code>282748e4-21dd-4887-81c3-dedc3b41fbac</code>: 23 вызова, 4 модуля, 9/9 тестов) остаётся историческим доказательством. В этой сессии новый проект не программировался: бюджет ушёл на inference/браузер. Статус: <strong>PARTIAL</strong> (механизм и прошлое доказательство есть, новое доказательство в этой сессии отсутствует).</p>
+<hr>
+<h2>10. Аудит безопасности разрешённого проекта</h2>
+<p>Не выполнялся в этой сессии. Механизм <code>SecurityAssessment</code> (scope, advisories, findings, retest, verdict) покрыт тестами <code>test_security_assessment.py</code> — 22 passed. Аудит 12testers.store <strong><code>NOT_TESTED</code></strong>: авторизованная рабочая копия не предоставлена, а без неё аудит был бы незаконным или фиктивным. Это честный блокер, а не «сделано».</p>
+<hr>
+<h2>11. Deep Research и Tor</h2>
+<ul>
+<li><strong>Tor — <code>MODEL_PROVEN</code> (инфраструктура):</strong> установленный продукт поднял управляемый Tor 0.4.9.16, SOCKS5h <code>127.0.0.1:9050</code>, цепь проверена (<code>verified_chain: true</code>), proof TTL 900 s; after killing the daemon it recovered and turned green again. Это подтверждено всегда-готовым gate дважды.</li>
+<li><strong>Deep Research — <code>NOT_TESTED</code></strong> в этой сессии: оплачиваемый прогон не проводился. Механизм SEARCH → READ → ANALYZE → GAP → RESEARCH → VERIFY → DELIVER реализован в <code>_bounded_research_reads</code>, <code>search</code>, <code>fetch</code>, <code>research</code>, <code>verify</code>.</li>
+</ul>
+<hr>
+<h2>12. Комплексное поручение</h2>
+<p><strong><code>NOT_TESTED</code>.</strong> Единое сквозное поручение (проект + документация + код + запуск + браузер/GUI + отчёт + контролируемое прерывание) не проводилось. Причина: сначала нужно было устранить ложное завершение и браузерный цикл; после исправлений GPU не был доступен. Это следующий шаг, а не заявленный результат.</p>
+<hr>
+<h2>13. Восстановление после прерывания</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td><code>WAITING_CONFIRMATION</code> без живого run</td><td>разблокируется <code>sweep_stalled</code> (новое)</td></tr>
+<tr><td><code>resume</code> из <code>FAILED</code></td><td>работает (новое)</td></tr>
+<tr><td><code>resume</code> из <code>INTERRUPTED</code></td><td>работает</td></tr>
+<tr><td>Тот же task_id</td><td>да: <code>3efae0dd-…</code> прошёл <code>WAITING_CONFIRMATION → INTERRUPTED → resume</code></td></tr>
+<tr><td>Повторное применение изменений</td><td>не наблюдалось; транскрипт очищается от эфемерного состояния</td></tr>
+<tr><td>Inference stall</td><td>в живом окне не возникал после исправления prefix-cache</td></tr>
+</tbody></table>
+<p>Ограничение: живая задача после resume <strong>не завершилась</strong> из-за браузерного цикла; это зафиксировано, а не замаскировано.</p>
+<hr>
+<h2>14. Реальные расходы</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Баланс до live-окна</td><td>$4.7004764066</td></tr>
+<tr><td>Баланс после</td><td><strong>$2.8987604484</strong></td></tr>
+<tr><td>Израсходовано</td><td><strong>$1.8017</strong> (GPU + хранение)</td></tr>
+<tr><td>GPU</td><td>NVIDIA A100-SXM4-80GB, $2.19/ч, US-MO-1</td></tr>
+<tr><td>Pod'ов в конце</td><td><strong>0</strong></td></tr>
+<tr><td>Пополнений</td><td>нет</td></tr>
+<tr><td>Второй live-запуск</td><td><code>BLOCKED</code> провайдером (нет GPU), $0</td></tr>
+</tbody></table>
+<p>Окно было ограничено lease и завершено вручную; Pod подтверждённо terminated.</p>
+<hr>
+<h2>15. Результат очистки собственных VM-артефактов</h2>
+<p>Историческая VM <code>Canalla-127-Acceptance</code> действительно существовала. Удалено 15 целей общим размером <strong>26 334 820 306 байт</strong>; на <code>D:</code> освобождено <strong>26 336 382 976 байт (24.53 ГиБ)</strong>, ошибок 0. Оставлены осознанно host-side бэкапы <code>D:\canalla-vm\{clean-install,host-accept,prod-snapshot}</code> (1 046 480 293 байт), не являющиеся дисками. Запрет закреплён в <code>AGENTS.md</code> и <code>docs/AI-HANDOFF.md</code>. В этой сессии VM-инструменты не запускались; остаточная запись в глобальном конфиге VirtualBox не удалялась, потому что для этого нужен запрещённый <code>VBoxManage</code>.</p>
+<p>Доказательство: <code>artifacts/acceptance-127/live/vm-cleanup-20261212.json</code>.</p>
+<hr>
+<h2>16. Состояние установленной сборки</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Версия</td><td><strong>1.2.12</strong> (<code>ProductVersion</code>/<code>FileVersion</code>)</td></tr>
+<tr><td>Установщик</td><td><code>Canalla LLM_1.2.12_x64-setup.exe</code>, 95 712 204 байт</td></tr>
+<tr><td>SHA256 установщика</td><td><code>f3e39e0934b51c620e726fa8270ba3e7340dd200abdf5041cbb5f95cf87958c9</code></td></tr>
+<tr><td>Подпись</td><td>minisign, key id <strong><code>9B328EFF111D1FB2</code></strong>, Ed25519/BLAKE2b-512</td></tr>
+<tr><td>SHA256 подписи</td><td><code>d02999bb390409649aaa7ba6cc207dcc2192176313f1fad5d3ba450c4a85d051</code></td></tr>
+<tr><td>Sidecar</td><td><code>alex-backend.exe</code>, 24 339 921 байт, SHA256 <code>e5d574fb6f4f57f4f33c5f3a5fa97b769b313558b8a1172ccf4f6afcdfd4ed08</code></td></tr>
+<tr><td>Release gate</td><td><strong>8/8 PASS</strong>, 0 FAIL, 0 BLOCKED</td></tr>
+<tr><td>Установка</td><td>выполнена через NSIS <code>/S</code>, установленный sidecar побайтово совпадает с собранным</td></tr>
+<tr><td>Always-ready gate</td><td><strong>PASS</strong> на финальной сборке (запуск, Computer, Tor, перезапуск, sidecar crash, credential cleanup)</td></tr>
+<tr><td>Изоляция данных</td><td>gate использует собственные <code>ALEX_LLM_DATA_DIR</code>, <code>ALEX_DEVICE_DIR</code>, <code>ALEX_DEVICE_CREDENTIAL_TARGET</code></td></tr>
+</tbody></table>
+<p>Сборка сделана из содержимого коммита <code>f34d2b0</code>; <code>test_sidecar_stamp.py</code> — <strong>11 passed</strong> после финальной пересборки.</p>
+<hr>
+<h2>17. Состояние публикации</h2>
+<p><strong>Не опубликовано.</strong> Установщик собран, подписан production-ключом и установлен локально. Публикация релиза требует отдельной авторизации владельца; кроме того, живая проверка исправленного браузерного пути не завершена (нет GPU). Публиковать продукт, ключевой сценарий которого не подтверждён живой моделью, нельзя. Тег <code>v1.2.11</code> остаётся последним опубликованным; <code>v1.2.12</code> не перезаписывает существующие артефакты.</p>
+<hr>
+<h2>18. Объективные оставшиеся ограничения</h2>
+<table><thead><tr>
+<th>Возможность</th>
+<th>Статус</th>
+<th>Причина</th>
+</tr></thead><tbody>
+<tr><td>Goal Contract</td><td><strong>PARTIAL</strong></td><td>механизм и модельный контракт подтверждены; завершение по контракту live не доказано</td></tr>
+<tr><td>Проверка завершения</td><td><strong>MECHANIC_VERIFIED</strong></td><td>тесты; живой прогон не дошёл до COMPLETED</td></tr>
+<tr><td>Устранение inference-зависаний</td><td><strong>MODEL_PROVEN (наблюдение)</strong></td><td>68 вызовов без LLM-stall; отдельный повтор не проводился</td></tr>
+<tr><td>Browser mechanics</td><td><strong>MECHANIC_VERIFIED</strong></td><td>свободные проверки</td></tr>
+<tr><td>Browser model task</td><td><strong>PARTIAL / FAILED</strong></td><td>живая SPA-форма не завершена; исправления не перепроверены</td></tr>
+<tr><td>Windows UIA mechanics</td><td><strong>MECHANIC_VERIFIED</strong></td><td>Notepad free check</td></tr>
+<tr><td>Windows model task</td><td><strong>NOT_TESTED</strong></td><td>нужен GPU</td></tr>
+<tr><td>Always-ready Computer/Tor</td><td><strong>PASS</strong></td><td>установленный продукт, дважды</td></tr>
+<tr><td>Model comparison</td><td><strong>NOT_TESTED</strong></td><td>бюджет + отсутствие GPU</td></tr>
+<tr><td>Autonomous programming</td><td><strong>PARTIAL</strong></td><td>прошлое доказательство, новое не проводилось</td></tr>
+<tr><td>Security audit</td><td><strong>NOT_TESTED</strong></td><td>нет авторизованной копии</td></tr>
+<tr><td>Deep research</td><td><strong>NOT_TESTED</strong></td><td>оплачиваемый прогон не проводился</td></tr>
+<tr><td>Complex assignment</td><td><strong>NOT_TESTED</strong></td><td>после исправлений GPU недоступен</td></tr>
+<tr><td>Publication</td><td><strong>BLOCKED</strong></td><td>нет авторизации + незавершённая live-проверка</td></tr>
+</tbody></table>
+<hr>
+<h2>19. Воспроизведение</h2>
+<pre><code># Полный набор тестов backend
+apps/backend/.venv/Scripts/python.exe -m pytest -q
+
+# Сборка и подпись установщика
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-desktop.ps1
+
+# Установка (per-user) и always-ready gate
+node apps/desktop/e2e/always-ready.mjs
+
+# Свободная нативная UIA-проверка
+apps/backend/.venv/Scripts/python.exe artifacts/acceptance-127/live/native_gui_check.py
+
+# Баланс и Pod&#x27;ы (ключ читается из Credential Manager, не печатается)
+apps/backend/.venv/Scripts/python.exe artifacts/private/read_balance.py</code></pre>
+<hr>
+<h2>20. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Что доказывает</th>
+</tr></thead><tbody>
+<tr><td><code>apps/backend/app/tools/local/goal_contract.py</code></td><td>модельный контракт и его проверка</td></tr>
+<tr><td><code>apps/backend/tests/test_goal_contract.py</code></td><td>8+ тестов контракта</td></tr>
+<tr><td><code>apps/backend/tests/test_127_browser_goal.py</code></td><td>submit-доказательства, live-значения, точный следующий вызов</td></tr>
+<tr><td><code>apps/backend/tests/test_providers.py</code></td><td>телеметрия планировщика</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/browser-demoqa-1.2.12.json</code></td><td>живой SPA-прогон и его честный провал</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/browser-demoqa-resume*.json</code></td><td>сырые SSE-потоки resume</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/native-gui.json</code></td><td>UIA Notepad flow</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/vm-cleanup-20261212.json</code></td><td>удаление VM-артефактов</td></tr>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс $2.8987604484</td></tr>
+<tr><td><code>docs/model-comparison-1.2.12.md</code></td><td>официальные model cards и план сравнения</td></tr>
+<tr><td><code>docs/engineering-state.md</code></td><td>компактная точка продолжения</td></tr>
+</tbody></table>
+<hr>
+<h2>21. Честный итог</h2>
+<p>Canalla LLM 1.2.12 стала заметно строже к себе: она строит проверяемый контракт, требует доказательств действий, не закрывает задачу по тексту модели, переживает compaction и прерывания, а её установленная сборка сама поднимает Computer и Tor. Это реальный прогресс архитектуры.</p>
+<p>При этом <strong>универсальная автономность ещё не доказана</strong>: живая модель не завершила новую браузерную SPA-форму, а исправления, устраняющие причину (конкурирующий <code>browser_gui</code>, подтверждения на <code>type</code>, отсутствие точного следующего вызова), проверены только бесплатными тестами. Следующий оплачиваемый прогон должен быть один, короткий и направленный именно на этот сценарий — после появления совместимого GPU и с прежним лимитом $2.19/ч.</p>
+</body>
+</html>
