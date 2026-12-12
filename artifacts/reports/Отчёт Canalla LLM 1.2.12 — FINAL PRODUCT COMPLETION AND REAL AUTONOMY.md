@@ -11,7 +11,7 @@
 | Модель | `orcarouter-qwen38-27b-q5km`, llama.cpp, окно 32768 |
 | Gateway | `https://gateway.12testers.store` — `ready:true`, version 1.2.3, protocol 1, database ok |
 | Production updater key | `9B328EFF111D1FB2` (подпись проверена) |
-| Баланс RunPod на конец работы | **$2.8987604484**, Pod'ов **0** |
+| Баланс RunPod на конец работы | **$2.8862604484** (16:12 UTC; хранение продолжается), Pod'ов **0** |
 | VM-взаимодействий в этой сессии | **0** |
 
 ---
@@ -262,8 +262,8 @@ verdict) покрыт тестами `test_security_assessment.py` — 22 passed
 | | |
 |---|---|
 | Баланс до live-окна | $4.7004764066 |
-| Баланс после | **$2.8987604484** |
-| Израсходовано | **$1.8017** (GPU + хранение) |
+| Баланс после | **$2.8862604484** на 16:12 UTC (после live-окна было $2.8987604484; разница — хранение) |
+| Израсходовано | **$1.8142** (GPU + хранение) |
 | GPU | NVIDIA A100-SXM4-80GB, $2.19/ч, US-MO-1 |
 | Pod'ов в конце | **0** |
 | Пополнений | нет |
@@ -370,7 +370,7 @@ apps/backend/.venv/Scripts/python.exe artifacts/private/read_balance.py
 | `artifacts/acceptance-127/live/browser-demoqa-resume*.json` | сырые SSE-потоки resume |
 | `artifacts/acceptance-127/live/native-gui.json` | UIA Notepad flow |
 | `artifacts/acceptance-127/live/vm-cleanup-20261212.json` | удаление VM-артефактов |
-| `artifacts/finance-state.json` | баланс $2.8987604484 |
+| `artifacts/finance-state.json` | баланс $2.8862604484 |
 | `docs/model-comparison-1.2.12.md` | официальные model cards и план сравнения |
 | `docs/engineering-state.md` | компактная точка продолжения |
 

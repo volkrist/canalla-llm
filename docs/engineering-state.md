@@ -93,8 +93,9 @@ Evidence: `artifacts/acceptance-127/live/browser-demoqa-1.2.12.json` plus the tw
 
 ## Money
 
-* RunPod balance after the live window: **$2.8987604484**, 0 Pods, volumes `uwgeaie5b0` /
-  `y92bt25ru8` (50 GB each).
+* RunPod balance: **$2.8862604484** at 16:12 UTC (after the live window it was
+  $2.8987604484; the difference is storage), 0 Pods, volumes `uwgeaie5b0` / `y92bt25ru8`
+  (50 GB each).
 * GPU ceiling: $2.19/h; preferred L40S $1.09/h. Do not top up automatically.
 * The second live attempt was refused by the provider (`no compatible GPU`); the 60-second rule
   was followed, no Pod was created and no retry loop was started.
