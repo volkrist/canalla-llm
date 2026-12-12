@@ -1,6 +1,9 @@
 import asyncio
 import json
+import logging
+import os
 import re
+import secrets
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -17,6 +20,8 @@ from ..contracts import ToolError, ToolProvider, ToolResult
 from ..models import ToolRun
 from ..security import digest, sanitized, validate_url
 from .client import BROWSER, get_tinyfish_client
+
+logger = logging.getLogger(__name__)
 
 UNSAFE_HREF_PREFIXES = ("#", "javascript:", "mailto:", "data:", "file:", "vbscript:")
 DOCS_TEXT = re.compile(r"(?i)^\s*(documentation|docs|python docs|документ(аци[яи])?)\s*$")
@@ -97,26 +102,45 @@ class BrowserStartArgs(BaseModel):
 class BrowserReadArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     session_id: str = Field(max_length=160)
-    action: Literal["navigate", "read", "wait", "screenshot", "extract"]
+    action: Literal["navigate", "read", "wait", "screenshot", "extract", "snapshot", "scroll"]
     url: str | None = Field(default=None, max_length=2048)
     selector: str = Field(default="body", max_length=300)
     seconds: float = Field(default=1, ge=0, le=5)
+    amount: int = Field(default=600, ge=-5000, le=5000)
 
 
 class BrowserWriteArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     session_id: str = Field(max_length=160)
-    action: Literal["click", "type"]
+    action: Literal["click", "type", "press", "select"]
     selector: str = Field(min_length=1, max_length=300)
     text: str = Field(default="", max_length=1000)
 
 
 class WebBrowserArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    operation: Literal["open", "read", "links", "click", "back", "wait", "close"]
+    operation: Literal[
+        "open",
+        "read",
+        "links",
+        "click",
+        "back",
+        "wait",
+        "close",
+        "snapshot",
+        "scroll",
+        "type",
+        "select",
+        "press",
+    ]
     url: str | None = Field(default=None, max_length=2048)
     link_id: str | None = Field(default=None, max_length=8)
     seconds: float = Field(default=1, ge=0, le=5)
+    amount: int = Field(default=600, ge=-5000, le=5000)
+    # A snapshot returns a stable selector for each control; these fields let the model act on it
+    # without a separate hidden `browser_write` tool (which is not in the planner surface).
+    selector: str | None = Field(default=None, max_length=300)
+    text: str | None = Field(default=None, max_length=1000)
 
 
 @dataclass
@@ -139,6 +163,7 @@ class BrowserSession:
     stopped: float | None = None
     task_id: str | None = None
     started_by_alex: bool = True
+    supplier: str = "tinyfish"
     last_activity: float = 0.0
     links: list | None = None
 
@@ -157,6 +182,49 @@ class BrowserTaskState:
 class BrowserController:
     """Typed Playwright only. Page/model input is never evaluated as JavaScript."""
 
+    # The page is inspected with a fixed expression, never with model-supplied JavaScript. Every
+    # element carries a selector the model can pass back to click/type/select.
+    SNAPSHOT_JS = """() => {
+      const esc = (v) => (window.CSS && CSS.escape ? CSS.escape(v) : v);
+      const path = (el) => {
+        if (el.id) return '#' + esc(el.id);
+        const parts = [];
+        while (el && el.nodeType === 1 && parts.length < 6) {
+          let part = el.tagName.toLowerCase();
+          const name = el.getAttribute('name');
+          if (name) part += '[name="' + name.replace(/"/g, '\\"') + '"]';
+          const parent = el.parentElement;
+          if (parent) {
+            const same = Array.from(parent.children).filter((c) => c.tagName === el.tagName);
+            if (same.length > 1) part += ':nth-of-type(' + (same.indexOf(el) + 1) + ')';
+          }
+          parts.unshift(part);
+          el = parent;
+        }
+        return parts.join(' > ');
+      };
+      const sel = 'a[href],button,input,select,textarea,[role="button"],[role="link"],[role="tab"],[role="checkbox"],[contenteditable="true"]';
+      return Array.from(document.querySelectorAll(sel)).slice(0, 150).map((el, index) => {
+        const r = el.getBoundingClientRect();
+        const visible = r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+        const text = (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 140);
+        return {
+          index,
+          tag: el.tagName.toLowerCase(),
+          type: (el.getAttribute('type') || '').slice(0, 24),
+          role: (el.getAttribute('role') || '').slice(0, 24),
+          name: (el.getAttribute('name') || '').slice(0, 80),
+          id: (el.id || '').slice(0, 80),
+          text,
+          href: (el.getAttribute('href') || '').slice(0, 300),
+          checked: Boolean(el.checked),
+          disabled: Boolean(el.disabled),
+          selector: path(el),
+          visible,
+        };
+      }).filter((item) => item.visible);
+    }"""
+
     async def execute(self, session, args, resolver=None):
         page = session.page
         if not session.active:
@@ -171,6 +239,17 @@ class BrowserController:
         if args.action in {"read", "extract"}:
             await validate_url(page.url, resolver)
             return await page.locator(args.selector).first.inner_text(timeout=5000)
+        if args.action == "snapshot":
+            await validate_url(page.url, resolver)
+            items = await page.evaluate(self.SNAPSHOT_JS)
+            return json.dumps(
+                {"url": page.url, "title": await page.title(), "elements": items},
+                ensure_ascii=False,
+            )
+        if args.action == "scroll":
+            await validate_url(page.url, resolver)
+            await page.evaluate("(y) => window.scrollBy(0, y)", args.amount)
+            return f"Scrolled by {args.amount}px."
         if args.action == "wait":
             await asyncio.sleep(args.seconds)
             return "Wait completed."
@@ -191,6 +270,12 @@ class BrowserController:
                 await locator.click(timeout=10000)
             elif args.action == "type":
                 await locator.fill(args.text, timeout=10000)
+            elif args.action == "press":
+                if not args.text:
+                    raise ToolError("invalid_arguments")
+                await locator.press(args.text, timeout=10000)
+            elif args.action == "select":
+                await locator.select_option(args.text, timeout=10000)
             else:
                 raise ToolError("invalid_arguments")
         finally:
@@ -233,6 +318,20 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             factory = async_playwright
         else:
             factory = self.playwright_factory
+        # A local Chromium is the fallback when no TinyFish key is configured (or explicitly
+        # requested). It is the same controller, guards and typed actions; only the browser host
+        # differs, so Browser Computer Use remains usable without paid browser minutes.
+        configured = bool(self.client.settings.tinyfish_api_key.get_secret_value())
+        logger.info(
+            "browser start: local_env=%r configured=%s factory=%s",
+            os.environ.get("ALEX_BROWSER_LOCAL"),
+            configured,
+            bool(self.playwright_factory),
+        )
+        if os.environ.get("ALEX_BROWSER_LOCAL") == "1" or (
+            not configured and self.playwright_factory is None
+        ):
+            return await self._start_local(args, context, factory)
         price = self.client.settings.tinyfish_browser_minute_price
         seconds = min(
             context.settings.agent_max_runtime,
@@ -245,7 +344,16 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             value = await self.client.request(
                 "POST", BROWSER, body={"timeout_seconds": max(5, int(seconds))}, retry=False, timeout=60
             )
-        except (asyncio.CancelledError, ToolError):
+        except ToolError as error:
+            # A supplier outage is not a reason to lose Browser Computer Use. The local Chromium
+            # runs the same controller and guards; the model sees a working browser instead of
+            # repeating a cloud call it cannot fix.
+            if error.code in {"provider_unavailable", "provider_error", "tinyfish_unavailable"}:
+                await context.progress(supplier_state="LOCAL_FALLBACK", supplier_stop_confirmed=True)
+                return await self._start_local(args, context, factory)
+            await context.progress(supplier_state="UNKNOWN", supplier_stop_confirmed=False)
+            raise
+        except asyncio.CancelledError:
             await context.progress(supplier_state="UNKNOWN", supplier_stop_confirmed=False)
             raise
         session_id, cdp_url, base_url = value.get("session_id"), value.get("cdp_url"), value.get("base_url")
@@ -350,6 +458,75 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                         self.sessions.pop(session_id, None)
                         self.locks.pop(session_id, None)
 
+    async def _start_local(self, args: BrowserStartArgs, context, factory):
+        playwright = browser = None
+        attached = False
+        session_id = "local-" + secrets.token_hex(8)
+        seconds = max(30.0, min(float(context.settings.agent_max_runtime), 600.0))
+        try:
+            playwright = await factory().start()
+            browser = await playwright.chromium.launch(
+                headless=True, args=["--disable-dev-shm-usage", "--no-first-run"]
+            )
+            browser_context = await browser.new_context(
+                service_workers="block", accept_downloads=False, ignore_https_errors=False
+            )
+            page = await browser_context.new_page()
+            session = BrowserSession(
+                session_id,
+                context.user_id,
+                context.run_id,
+                "",
+                "",
+                time.monotonic(),
+                seconds,
+                playwright,
+                browser,
+                page,
+                task_id=getattr(context, "task_id", None),
+                last_activity=time.monotonic(),
+                supplier="local",
+            )
+            self.sessions[session_id] = session
+            self.locks[session_id] = asyncio.Lock()
+            await page.goto(args.url, wait_until="domcontentloaded", timeout=20000)
+            await validate_url(page.url, context.resolver)
+            session.task = asyncio.create_task(self.watchdog(session_id, context.user_id, seconds))
+            attached = True
+            await context.progress(
+                event_kind="BROWSER_STARTED",
+                session_id=session_id,
+                supplier_state="LOCAL",
+            )
+            return ToolResult(
+                text="Local Chromium browser session started.",
+                provider_run_id=session_id,
+                metadata={
+                    "session_id": session_id,
+                    "supplier_state": "LOCAL",
+                    "started_by_alex": True,
+                    "session_created": True,
+                    "max_runtime_seconds": int(seconds),
+                    "budget_enforcement": "local",
+                },
+            )
+        except ToolError:
+            raise
+        except Exception as error:
+            logger.exception("local browser could not start")
+            raise ToolError("local_browser_failed", f"{type(error).__name__}: {error}") from None
+        finally:
+            if not attached:
+                with anyio.CancelScope(shield=True):
+                    if browser:
+                        with suppress(Exception):
+                            await browser.close()
+                    if playwright:
+                        with suppress(Exception):
+                            await playwright.stop()
+                    self.sessions.pop(session_id, None)
+                    self.locks.pop(session_id, None)
+
     async def terminate_supplier(self, session_id):
         if not self.client.settings.tinyfish_browser_delete_supported:
             return False
@@ -390,7 +567,10 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                 await session.browser.close()
             with suppress(Exception):
                 await session.playwright.stop()
-            terminated = await self.terminate_supplier(session_id)
+            if session.supplier == "tinyfish":
+                terminated = await self.terminate_supplier(session_id)
+            else:
+                terminated = True
         duration = (session.stopped - session.started) if session.stopped else 0
         cost = duration / 60 * self.client.settings.tinyfish_browser_minute_price
         with suppress(Exception):
@@ -493,7 +673,10 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             current_url=current,
             current_title=title,
             available_links=self._public_links(links),
-            navigation_history=[*(getattr(session.task_state, "navigation_history", None) or []), current]
+            navigation_history=[
+                *(getattr(getattr(session, "task_state", None), "navigation_history", None) or []),
+                current,
+            ]
             if current
             else list(getattr(getattr(session, "task_state", None), "navigation_history", None) or []),
         )
@@ -593,6 +776,51 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             if not session:
                 raise ToolError("browser_session_lost")
         async with self.locks[session.session_id]:
+            if args.operation in {"snapshot", "scroll"}:
+                read = BrowserReadArgs(
+                    session_id=session.session_id,
+                    action="snapshot" if args.operation == "snapshot" else "scroll",
+                    amount=args.amount,
+                )
+                text = await self.controller.execute(session, read, context.resolver)
+                title, page_text, links, url = await self._snapshot(session, context.resolver)
+                return ToolResult(
+                    text=sanitized(text, context.secrets, 12000),
+                    sources=[self._source(url, title, page_text, links, session.session_id)],
+                    provider_run_id=session.session_id,
+                    metadata=self._result_meta(
+                        session,
+                        {
+                            "links": self._public_links(links)[:32],
+                            "current_url": url,
+                            "title": title,
+                            "page_text_excerpt": page_text[:1500],
+                        },
+                    ),
+                )
+            if args.operation in {"type", "select", "press", "click"} and args.selector:
+                write = BrowserWriteArgs(
+                    session_id=session.session_id,
+                    action=args.operation,
+                    selector=args.selector,
+                    text=args.text or "",
+                )
+                text = await self.controller.execute(session, write, context.resolver)
+                title, page_text, links, url = await self._snapshot(session, context.resolver)
+                return ToolResult(
+                    text=sanitized(f"{text}\n{page_text}", context.secrets, 8000),
+                    sources=[self._source(url, title, page_text, links, session.session_id)],
+                    provider_run_id=session.session_id,
+                    metadata=self._result_meta(
+                        session,
+                        {
+                            "links": self._public_links(links)[:32],
+                            "current_url": url,
+                            "title": title,
+                            "page_text_excerpt": page_text[:1500],
+                        },
+                    ),
+                )
             method, target = "click", ""
             if args.operation == "wait":
                 await asyncio.sleep(args.seconds)

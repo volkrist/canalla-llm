@@ -445,6 +445,15 @@ class ToolOrchestrator:
                     "a temporary transport state, not missing capability."
                 )
         unseen = []
+        browser_help = ""
+        if any(getattr(item, "capability", "") == "browser" for item in definitions):
+            browser_help = (
+                " BROWSER WORKFLOW: after web_browser snapshot, act with browser_write using the "
+                "returned selector (type/click/select/press). Snapshot again after the page "
+                "changes and verify the requested result in the page text. Opening a page or "
+                "closing the session is not completion: if the user asked to fill or submit, do "
+                "it and read the confirmation. Close only after the goal is verified. "
+            )
         for item in context.tor_candidates:
             url = item.get("url") or ""
             key = normalize_http_url(url)
@@ -502,6 +511,14 @@ class ToolOrchestrator:
             "tests, README) before verifying; a package __init__ alone is not the project. Then "
             "run the exact CLI and test commands the user named and report their real output. "
             "Never invent tool results or citations. "
+            "EXECUTIVE CONTRACT: treat the user's message as a deliverable contract. Name every "
+            "required output and every input that must not change; after each observation ask "
+            "what is still missing, not only what to do next. Do not finish while a required "
+            "output is absent or a check lists missing items. "
+            "When a tool fails, read its error, change the approach (different tool, arguments, "
+            "path or plan) and retry only after a change. For an unfamiliar program, read its "
+            "--help or documentation before inventing flags; a missing dependency may be "
+            "installed through the approved tool flow, never silently. "
             "Never request external writes or login through a read tool. "
             "Prefer search then fetch unless the controller already opened a browser or agent result. "
             "After enough evidence, return no tool calls. "
@@ -512,6 +529,7 @@ class ToolOrchestrator:
             "For live/current verification use fetch fresh=true. Tool limits are enforced by the server. "
             + previous
             + computer_help
+            + browser_help
             + coding
         )
         with SessionLocal() as db:
@@ -1178,7 +1196,19 @@ class ToolOrchestrator:
         ):
             return False
         if mode == "auto":
-            return False
+            # `auto` used to hide the browser unconditionally, so a user who said "open this page
+            # in the browser" was left with web_fetch and could not interact at all. An explicit
+            # browser request is not an implicit one: make the tool visible and let the typed
+            # controller operate it.
+            explicit = bool(
+                re.search(
+                    r"(?i)(\bбраузер|\bbrowser\b|open\s+https?://|открой\s+https?://|"
+                    r"заполни\s+форм|submit\s+the\s+form|нажми\s+на|click\s+the)",
+                    prompt or "",
+                )
+            )
+            if not explicit:
+                return False
         if looks_like_coding(prompt) and not classify_web(prompt, context.mode).required:
             return False
         decision = select_tinyfish_route(prompt, context)
@@ -1839,7 +1869,14 @@ class ToolOrchestrator:
 
     async def _run(self, name, arguments, context, notes, origin):
         from ..database import SessionLocal
-        from .local.progress import apply_block, novelty_from_output, recommended, remember, should_block
+        from .local.progress import (
+            apply_block,
+            novelty_from_output,
+            recommended,
+            remember,
+            replan_context,
+            should_block,
+        )
         from .local.scope import assert_scope
         from .local.task import LocalTaskController
         from .web_router import select_tinyfish_route, sources_need_browser
@@ -1916,6 +1953,7 @@ class ToolOrchestrator:
                             "tool": name,
                             "status": block,
                             "recommended_next_action": recommended(block),
+                            "diagnosis": replan_context(row.facts, name),
                             "text": f"tool={name} status={block} recommended_next_action={recommended(block)}",
                             "origin": origin,
                         }

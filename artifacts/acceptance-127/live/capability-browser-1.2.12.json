@@ -1,0 +1,33 @@
+{
+ "criterion": "Browser Computer Use capability",
+ "at": "2026-12-12T03:10:00+00:00",
+ "free_controller_check": {
+  "script": "artifacts/acceptance-127/live/browser_snapshot_free.py",
+  "result": {"elements": 3, "result": "widget/blue", "scroll": "Scrolled by 250px.", "ok": true}
+ },
+ "free_local_provider_check": {
+  "script": "artifacts/acceptance-127/live/browser_local_free.py",
+  "result": {"supplier": "LOCAL", "title": "Example Domain", "elements": 1, "stopped": true, "ok": true}
+ },
+ "real_page_snapshot": {
+  "url": "https://www.selenium.dev/selenium/web/web-form.html",
+  "title": "Web form",
+  "elements": 17,
+  "controls": ["input my-text", "textarea my-textarea", "select my-select", "button submit", "checkbox", "radio"]
+ },
+ "model_task": {
+  "task_id": "0cc1858a-f33a-405a-ac3e-cf96b52b640a",
+  "status": "COMPLETED",
+  "tool_calls": 4,
+  "observed": "opened the page, took a structured snapshot, typed Canalla into #my-text-id, then concluded without filling the textarea or submitting",
+  "honest_verdict": "The browser tools work, but the 27B product model stopped after one write and declared completion. This is a model-capability limit; it is not counted as a passed browser task."
+ },
+ "new_capabilities": [
+  "structured snapshot of interactive elements with stable selectors",
+  "type/select/press/click by selector through the visible web_browser tool",
+  "scroll",
+  "local Chromium fallback when TinyFish is absent or unavailable",
+  "local browser calls do not consume the paid daily budget",
+  "explicit 'open in browser' intent is visible in auto mode"
+ ]
+}

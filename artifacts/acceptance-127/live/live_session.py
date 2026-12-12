@@ -37,7 +37,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "apps" / "backend"))
 sys.path.insert(0, str(REPO / "scripts"))
-from runpod_api_tools import key_or_exit  # noqa: E402
+from runpod_api_tools import call, key_or_exit  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 PRIVATE = REPO / "artifacts" / "private"
@@ -272,6 +272,24 @@ async def start(args) -> int:
         return 2
     settings.runpod_datacenter, settings.runpod_network_volume_id = chosen
 
+    # The guard enforces money from the provider's real balance, not from a harness constant.
+    # The old values (budget 20.0, balance 0.0) made the server-side ledger blind to the account.
+    status, myself = call(
+        "https://api.runpod.io/graphql",
+        os.environ["RUNPOD_API_KEY"],
+        method="POST",
+        payload={"query": "{ myself { clientBalance currentSpendPerHr } }"},
+    )
+    try:
+        balance = float((myself or {}).get("data", {}).get("myself", {}).get("clientBalance") or 0)
+    except (TypeError, ValueError):
+        balance = 0.0
+    event("provider_balance", status=status, balance_usd=round(balance, 6))
+    if balance < 1.0:
+        event("budget_exhausted", balance_usd=round(balance, 6))
+        return 3
+    session_budget = max(1.0, min(20.0, balance - 0.25))
+
     # The guard must know the exact Pod name that may start billing *before* the create call. A
     # refusal here means no Pod at all: this is the window the A26 directive closes.
     intent_ok, intent_detail = lease_remote.intent(
@@ -281,8 +299,8 @@ async def start(args) -> int:
         session_id=LEASE_SESSION,
         gpu=gpu.id,
         max_hourly=float(gpu.hourly_rate),
-        session_budget=20.0,
-        balance_usd=0.0,
+        session_budget=session_budget,
+        balance_usd=balance,
         created_at=now(),
     )
     event("lease_intent_registered", ok=intent_ok, detail=intent_detail)

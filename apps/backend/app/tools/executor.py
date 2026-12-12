@@ -351,6 +351,25 @@ class ToolExecutor:
         self.registry = registry
         self.policy = policy or ToolPolicy()
 
+    @staticmethod
+    def _local_browser(definition, context) -> bool:
+        """A browser call that will run on local Chromium, not a paid supplier.
+
+        The registry cost class is static, but the actual provider is not: with no TinyFish key
+        (or an explicit local request) the same `web_browser` call launches local Chromium. It
+        must not reserve the paid daily budget, or the model is told `daily_budget` after a few
+        retries even though no supplier was called.
+        """
+        if definition.provider != "tinyfish" or definition.capability != "browser":
+            return False
+        import os
+
+        from ..config import get_settings
+
+        if os.environ.get("ALEX_BROWSER_LOCAL") == "1":
+            return True
+        return not bool(get_settings().tinyfish_api_key.get_secret_value())
+
     def _run_metadata(self, definition, args, context, reservation):
         metadata = {"origin": getattr(context, "origin", "model") or "model"}
         channel = network_channel(definition)
@@ -471,7 +490,7 @@ class ToolExecutor:
                         decision = "allowed"
                         authorized_by = "grant"
             reservation = 0
-            if definition.cost_class == "paid":
+            if definition.cost_class == "paid" and not self._local_browser(definition, context):
                 reservation = prefs.agent_run_budget
                 midnight = now().replace(hour=0, minute=0, second=0, microsecond=0)
                 runs = db.scalars(
@@ -878,7 +897,9 @@ class ToolExecutor:
                         raise ToolError("confirmation_required")
                     if definition.cost_class == "paid" and fresh.agent_run_budget < prefs.agent_run_budget:
                         raise ToolError("budget_changed")
-                    if definition.cost_class == "paid":
+                    if definition.cost_class == "paid" and not self._local_browser(
+                        definition, context
+                    ):
                         midnight = now().replace(hour=0, minute=0, second=0, microsecond=0)
                         ledger = db.scalars(
                             select(ToolRun).where(
@@ -913,7 +934,11 @@ class ToolExecutor:
                     )
                     db.commit()
                     await context.emit("tool", public_run(row))
-                if definition.provider == "tinyfish" and definition.cost_class == "paid":
+                if (
+                    definition.provider == "tinyfish"
+                    and definition.cost_class == "paid"
+                    and not self._local_browser(definition, context)
+                ):
                     self._preflight_tinyfish(definition, args, context)
                 if definition.provider == "local_device":
                     await self.wait_host(run_id, context)
@@ -1060,6 +1085,11 @@ class ToolExecutor:
                         row.cancelled_at = now()
                     if not started_provider:
                         row.result_metadata = {**row.result_metadata, "reserved_budget": 0}
+                    if not isinstance(error, ToolError):
+                        row.result_metadata = {
+                            **row.result_metadata,
+                            "exception": f"{type(error).__name__}: {error}"[:300],
+                        }
                     db.commit()
                     if not isinstance(error, asyncio.CancelledError):
                         await context.emit("tool", public_run(row))

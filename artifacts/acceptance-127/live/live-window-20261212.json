@@ -1,0 +1,34 @@
+{
+ "criterion": "Paid capability window 12 Dec 2026",
+ "at": "2026-12-12T03:11:00+00:00",
+ "pod": {
+  "id": "i5srhw69cd574y",
+  "gpu": "NVIDIA L40S",
+  "rate_usd_per_hour": "1.09",
+  "datacenter": "US-TX-3",
+  "volume": "uwgeaie5b0",
+  "created_at": "2026-12-12T02:42:56+00:00",
+  "terminated_at": "2026-12-12T03:11:03+00:00",
+  "billed_seconds": 1687
+ },
+ "money": {
+  "balance_before_usd": "10.3827981397",
+  "balance_after_usd": "9.9206201869",
+  "delta_usd": "0.4621779528",
+  "gpu_computed_usd": "0.5109",
+  "note": "provider billing is per second and the ledger lags a stop; the balance delta is authoritative"
+ },
+ "tasks": [
+  {"id": "282748e4-21dd-4887-81c3-dedc3b41fbac", "status": "COMPLETED", "calls": 23, "result": "git coding: 9/9 tests pass, diff reviewed"},
+  {"id": "be09ef9a-c3ff-432c-8d46-d35f990440de", "status": "FAILED", "calls": 38, "result": "browser tool hidden by auto routing; web_fetch loop"},
+  {"id": "7344b879-4713-475a-9397-c279bf5d6669", "status": "INTERRUPTED", "calls": 37, "result": "browser routing fix in progress"},
+  {"id": "e4a0f696-a641-4cd5-b481-19511204b046", "status": "FAILED", "calls": 29, "result": "TinyFish cloud unavailable; local fallback not yet reached"},
+  {"id": "fd9c95ac-e52f-459e-af2a-f2a0ec95386c", "status": "READY", "calls": 33, "result": "paid daily budget blocked the local browser"},
+  {"id": "2172e488-b920-4064-af15-239c1db0aad0", "status": "FAILED", "calls": 7, "result": "stale backend listener served old code"},
+  {"id": "0e14d4ef-d468-481e-96d5-dff4dd1a45ac", "status": "FAILED", "calls": 9, "result": "same stale listener"},
+  {"id": "19f6570d-08c2-4a92-9e12-3673edb59cdd", "status": "FAILED", "calls": 18, "result": "BrowserSession.task_state AttributeError, fixed"},
+  {"id": "79ee63bb-0e55-4534-90ee-6799da251cc4", "status": "COMPLETED", "calls": 4, "result": "browser opened/snapshot/closed without acting; false completion"},
+  {"id": "0cc1858a-f33a-405a-ac3e-cf96b52b640a", "status": "COMPLETED", "calls": 4, "result": "typed one field then concluded; browser tools worked, model did not finish"}
+ ],
+ "after": {"pods": 0, "volumes_intact": ["uwgeaie5b0", "y92bt25ru8"]}
+}

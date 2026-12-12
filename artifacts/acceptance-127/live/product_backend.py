@@ -92,6 +92,7 @@ def start() -> int:
         "JWT_SECRET": "product-backend-live-0123456789abcdef0123456",
         "ALEX_BACKEND_HOST": "127.0.0.1",
         "ALEX_BACKEND_OWNED": "0",
+        "ALEX_BROWSER_LOCAL": "1",
         "APP_ENV": "development",
         **lease_guard(),
     }

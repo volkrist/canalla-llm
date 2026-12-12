@@ -184,6 +184,30 @@ def apply_block(facts: dict, code: str) -> dict:
     return payload
 
 
+def replan_context(facts: dict, name: str) -> dict:
+    """What was already tried when the controller blocks a repeat.
+
+    A bare `no_progress` tells the model nothing it can act on. This returns the recent tools and
+    whether they produced novelty, plus an explicit instruction to change the method. It is
+    derived only from the task's own action history, never from a scenario fixture.
+    """
+    history = list((facts or {}).get("action_signatures") or [])
+    recent = [
+        {"tool": str(item.get("tool") or ""), "novelty": bool(item.get("novelty"))}
+        for item in history[-8:]
+    ]
+    failed = sorted({item["tool"] for item in recent if not item["novelty"]})
+    return {
+        "blocked_tool": name,
+        "recent_actions": recent,
+        "failed_tools": failed,
+        "instruction": (
+            "Do not repeat this call. Use a different tool, different arguments, a smaller "
+            "scope, or a different plan; if the same check fails twice, change the strategy."
+        ),
+    }
+
+
 def recommended(code: str) -> str:
     if code in {"duplicate_readonly", "already_applied"}:
         return "reuse_verified_fact"

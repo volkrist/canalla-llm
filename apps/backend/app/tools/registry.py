@@ -80,8 +80,10 @@ def make_registry():
     registry.register(
         ToolDefinition(
             "web_browser",
-            "Alex-controlled cloud browser. Operations: open, read, links, click L-ids, back, wait, close. "
-            "WHEN TO USE: JS page or explicit browser open. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+            "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot "
+            "(interactive elements with stable selectors), click L-ids or a selector, type/select/"
+            "press with a selector, scroll, back, wait, close. "
+            "WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
             WebBrowserArgs,
             "browser",
             RiskLevel.READ,
@@ -105,7 +107,8 @@ def make_registry():
         registry.register(
             ToolDefinition(
                 name,
-                "Advanced typed Browser action; explicit user operation only.",
+                "Advanced typed Browser action (snapshot returns selectors; click/type/press/select). "
+                "Explicit user operation only.",
                 schema,
                 "browser",
                 risk,

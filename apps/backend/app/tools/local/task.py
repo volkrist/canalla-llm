@@ -1750,24 +1750,21 @@ class LocalTaskController:
 
     @staticmethod
     def _has_git_workspace(row) -> bool:
-        """Is there a repository a git review could actually run in?
+        """Is the workspace itself a repository a git review could describe?
 
-        A build into a plain folder (the H1 acceptance sandbox, a user's new project
-        directory) has no `git status` to review. Requiring one failed a completed, tested
-        project with `git_not_reviewed` after every file was written and pytest passed.
+        A build into a plain folder has no `git status` to review. So does a file task whose
+        workspace happens to sit inside someone else's checkout: walking up to the parent made
+        every acceptance folder look like a git project and failed a correct task with
+        `git_not_reviewed`. Only a `.git` at the workspace root (or in the project the user
+        opened) makes the review mandatory; the model may still use git tools anywhere.
         """
         facts = row.facts or {}
         root = str((facts.get("scope") or {}).get("primary_root") or "")
         if not root:
             return False
-        current = os.path.abspath(root)
-        while True:
-            if os.path.exists(os.path.join(current, ".git")):
-                return True
-            parent = os.path.dirname(current)
-            if parent == current:
-                return False
-            current = parent
+        return os.path.isdir(os.path.join(os.path.abspath(root), ".git")) or os.path.isfile(
+            os.path.join(os.path.abspath(root), ".git")
+        )
 
     def final_review(self, row) -> dict:
         facts = row.facts or {}
@@ -2014,6 +2011,13 @@ class LocalTaskController:
             f"Use only paths inside the primary workspace ({scope.get('primary_root') or row.workspace}); "
             "for run_process pass cwd=<primary workspace> and a relative argv, and never search or "
             "write outside that root. "
+            "COMPLETENESS: derive a list or count from the actual source with a deterministic tool "
+            "(Python/CSV/JSON), verify the item count before writing it, and never reconstruct a "
+            "long list from memory. If an independent check names missing items, repair exactly "
+            "those items and rerun the check instead of rewriting from scratch or claiming success. "
+            "TOOL CHOICE: prefer one batch script over dozens of separate reads; use browser "
+            "snapshot (interactive elements and selectors) before clicking an unfamiliar page; "
+            "search documentation before guessing an API or a CLI flag. "
             "Do not write helper files on the Desktop." + continuation
         )
 

@@ -372,10 +372,19 @@ def _csv_data_rows(path: Path) -> int | None:
     """
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            rows = [row for row in csv.reader(handle) if any(cell.strip() for cell in row)]
+            reader = csv.reader(handle)
+            first = True
+            data_rows = 0
+            for row in reader:
+                if not any(cell.strip() for cell in row):
+                    continue
+                if first:
+                    first = False
+                    continue
+                data_rows += 1
     except (OSError, UnicodeError, csv.Error):
         return None
-    return max(0, len(rows) - 1)
+    return data_rows
 
 
 def digest_path(path: Path) -> str:

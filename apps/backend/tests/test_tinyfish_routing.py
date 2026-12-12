@@ -129,6 +129,11 @@ def test_web_browser_schema_has_no_script_surface():
         "back",
         "wait",
         "close",
+        "snapshot",
+        "scroll",
+        "type",
+        "select",
+        "press",
     }
 
 
@@ -209,6 +214,18 @@ def test_local_computer_and_math_never_select_paid():
         ),
     )
     assert local.paid is None and local.reason == "local_computer_only"
+
+
+def test_an_explicit_browser_request_is_not_swallowed_by_computer_mode():
+    prompt = (
+        "Open https://www.selenium.dev/selenium/web/web-form.html in the browser, "
+        "fill the form and submit it."
+    )
+    decision = select_tinyfish_route(
+        prompt,
+        _context(prompt, mode="auto", computer_mode="trusted", browser_mode="auto"),
+    )
+    assert decision.paid == "browser", decision.reason
 
 
 def test_server_injects_browser_and_agent_before_model():

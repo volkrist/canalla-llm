@@ -305,7 +305,7 @@ def test_browser_intent_before_planner_and_tor_excludes():
         ),
     )
     assert blocked.paid is None and blocked.classification == "SIDE_EFFECT"
-    assert "web_browser" not in names
+    assert "web_browser" in names
 
 
 def test_browser_prepare_injects_when_planner_surface_empty(setup):
@@ -381,7 +381,7 @@ def test_browser_prepare_injects_when_planner_surface_empty(setup):
 
     names = {item.name for item in orchestrator.planner_definitions(context)}
     assert "web_search" not in names
-    assert "web_browser" not in names
+    assert "web_browser" in names
     # The registry answers behind the ToolProvider interface; browser_start is the
     # concrete browser provider whose session hook this test replaces.
     browser = cast("TinyFishBrowserProvider", orchestrator.registry.get("browser_start")[1])

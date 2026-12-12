@@ -210,7 +210,11 @@ def select_tinyfish_route(prompt: str, context) -> TinyFishDecision:
         return TinyFishDecision(None, "tor_stack_only", classified.kind, url)
     if looks_like_simple_math(text) or CHITCHAT.match((text or "").strip()):
         return TinyFishDecision(None, "no_web_needed", classified.kind, url)
-    if (looks_like_coding(text) or looks_like_computer(text)) and not classify_web(text, "auto").required:
+    if (
+        (looks_like_coding(text) or looks_like_computer(text))
+        and not classify_web(text, "auto").required
+        and not (looks_like_browser_task(text) and browser_mode != "off")
+    ):
         return TinyFishDecision(None, "local_computer_only", classified.kind, url)
     if classified.kind != "READ_ONLY":
         if (
