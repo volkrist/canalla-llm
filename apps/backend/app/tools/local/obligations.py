@@ -387,6 +387,25 @@ def _csv_data_rows(path: Path) -> int | None:
     return data_rows
 
 
+def _directory_contents(path: Path, prefix: str = "") -> dict[str, str]:
+    """Content digest of every file that exists now, keyed relative to the task root."""
+    skip_dirs = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git"}
+    skip_suffixes = {".pyc", ".pyo"}
+    contents: dict[str, str] = {}
+    base = prefix.strip("/")
+    for item in sorted(path.rglob("*")):
+        if not item.is_file():
+            continue
+        relative = item.relative_to(path)
+        if any(part in skip_dirs for part in relative.parts):
+            continue
+        if item.suffix.lower() in skip_suffixes:
+            continue
+        key = relative.as_posix()
+        contents[f"{base}/{key}" if base else key] = hashlib.sha256(item.read_bytes()).hexdigest()
+    return contents
+
+
 def digest_path(path: Path) -> str:
     """A content digest of a file or a whole directory tree (empty when it does not exist).
 
@@ -462,7 +481,17 @@ def collect(
     if base is not None:
         for item in obligations:
             if item.kind == "constraint":
-                item.baseline = digest_path(base / item.target)
+                target_path = base / item.target
+                if target_path.is_dir():
+                    # A protected *directory* means its existing files must stay intact. Adding a
+                    # new file (a test the request also asked for) is not a change to them; the
+                    # old whole-tree digest counted the new entry and failed a legitimate task
+                    # with `changed:tests`.
+                    item.baseline = json.dumps(
+                        _directory_contents(target_path, prefix=item.target), sort_keys=True
+                    )
+                else:
+                    item.baseline = digest_path(target_path)
             elif item.kind == "artifact" and item.target and record_baseline:
                 # A file that already existed is not automatically this task's result. Its digest is
                 # recorded before any work, so `unmet` can tell "produced now" from "was already
@@ -616,12 +645,35 @@ def unmet(obligations: list[dict], root: str | Path, *, request: str = "") -> li
                 if current == baseline:
                     missing.append(f"pre_existing:{target}")
         elif kind == "constraint":
-            try:
-                current = digest_path(base / target) if base else ""
-            except OSError:
-                current = ""
-            if item.get("baseline") and current != item["baseline"]:
-                missing.append(f"changed:{target}")
+            baseline = str(item.get("baseline") or "")
+            if not baseline:
+                continue
+            if baseline.startswith("{"):
+                try:
+                    expected = json.loads(baseline)
+                except ValueError:
+                    expected = {}
+                changed = []
+                for relative, wanted in (expected or {}).items():
+                    key = str(relative).replace("\\", "/")
+                    target_prefix = target.strip("/") + "/"
+                    candidate = (
+                        base / key
+                        if base and key.startswith(target_prefix)
+                        else (base / target / key if base else None)
+                    )
+                    current = digest_path(candidate) if candidate is not None else ""
+                    if current != wanted:
+                        changed.append(relative)
+                if changed:
+                    missing.append(f"changed:{target}")
+            else:
+                try:
+                    current = digest_path(base / target) if base else ""
+                except OSError:
+                    current = ""
+                if current != baseline:
+                    missing.append(f"changed:{target}")
     return missing
 
 

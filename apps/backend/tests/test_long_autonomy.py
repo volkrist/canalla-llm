@@ -222,7 +222,7 @@ def test_a_twenty_step_mixed_cycle_is_not_stopped_early(setup):
             {"argv": ["-c", "import app; print(app.add(2, 2))"], "cwd": str(root), "purpose": "smoke"},
             "s17",
         ),
-        _call("read_file", {"path": str(notes), "purpose": "final read"}, "s18"),
+        _call("read_file", {"path": str(root / "test_app.py"), "purpose": "final read of the tests"}, "s18"),
         _call("search_code", {"root": str(root), "query": "def add", "purpose": "find source"}, "s19"),
         _call("list_directory", {"path": str(root), "purpose": "final listing"}, "s20"),
         _call(

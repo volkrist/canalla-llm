@@ -1267,6 +1267,16 @@ class LocalTaskController:
                     )
             if getattr(context, "computer_mode", "off") == "off":
                 return None
+            # A coding task whose suite is green still owes a review of the final diff. The model
+            # may stop after `git_status`; the controller runs the one read that proves the change.
+            if (
+                context.coding_task
+                and tests_ok
+                and self._has_git_workspace(row)
+                and not (row.verification or {}).get("git_reviewed")
+                and last_tool != "git_diff"
+            ):
+                return ("git_diff", {"purpose": "Review the final diff before completion"})
             conflict_path = (facts or {}).get("conflict_path")
             if conflict_path and int(facts.get("conflict_retries") or 0) <= 3 and last_tool != "read_file":
                 return (
@@ -2065,6 +2075,25 @@ class LocalTaskController:
         checkpoint = checkpoint_of(row)
         current = next((step.title for step in steps if step.status == "RUNNING"), row.current_step or "none")
         criteria = "; ".join((row.success_criteria or {}).get("all") or [])
+        browser_state = ""
+        browser = (row.success_criteria or {}).get("browser")
+        if browser:
+            from .browser_goal import status as browser_status
+            from .browser_goal import unmet as browser_unmet
+
+            live = browser_status(facts)
+            gaps = browser_unmet(facts, browser)
+            done = "; ".join(
+                f"{item.get('selector')}={item.get('text')}"
+                for item in live["typed_actions"][-6:]
+            )
+            browser_state = (
+                f" BROWSER GOAL STATE: filled={live['typed']}/{browser.get('fills')} "
+                f"submitted={live['submitted']} observed_pages={len([f for f in facts.get('verified') or [] if f.get('kind') == 'BROWSER_PAGE'])} "
+                f"open_gaps={gaps or 'none'}. Already written: {done or 'nothing'}. "
+                "A field is done only when its selector and value were written successfully; "
+                "submit is done only after a click and an observed result page. "
+            )
         verified = public_block(facts)
         continuation = (
             " This is TASK CONTINUATION after restart or pause, not token-stream continuation. "
@@ -2076,6 +2105,7 @@ class LocalTaskController:
             f" TASK GOAL: {(row.original_user_request or '')[:500]}. "
             f"CURRENT STEP: {current}. "
             f"SUCCESS CRITERIA: {criteria or 'Original request is addressed'}. "
+            f"{browser_state}"
             f"WORKSPACE SCOPE: primary={scope.get('primary_root') or row.workspace} "
             f"scratch={scope.get('scratch') or ''} write_outside=false. "
             f"{verified + ' ' if verified else ''}"

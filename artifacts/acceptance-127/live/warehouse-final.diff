@@ -1,0 +1,223 @@
+diff --git a/stock/cli.py b/stock/cli.py
+index 48853ac..0ae7b33 100644
+--- a/stock/cli.py
++++ b/stock/cli.py
+@@ -34,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
+     report = commands.add_parser("report")
+     report.add_argument("--json", action="store_true")
+     report.add_argument("--minimums", default="")
++    report.add_argument("--as-of", default=None, dest="as_of")
+ 
+     args = parser.parse_args(argv)
+     ledger = load(args.db)
+@@ -52,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
+     minimums = {}
+     if args.minimums:
+         minimums = json.loads(Path(args.minimums).read_text(encoding="utf-8"))
+-    payload = build_report(ledger, minimums)
++    payload = build_report(ledger, minimums, as_of=args.as_of)
+     if args.json:
+         print(json.dumps(payload, indent=2))
+     else:
+diff --git a/stock/ledger.py b/stock/ledger.py
+index b2fe63d..5a5193d 100644
+--- a/stock/ledger.py
++++ b/stock/ledger.py
+@@ -54,28 +54,31 @@ class Ledger:
+                 break
+             if lot.quantity <= 0:
+                 continue
+-            take = min(lot.quantity, quantity)
++            take = min(lot.quantity, remaining)
+             lot.quantity -= take
+             cost += take * lot.unit_cost
+             remaining -= take
+         return round(cost, 2)
+ 
+-    def on_hand(self, sku: str, as_of: date | str | None = None) -> int:
++    def _as_of(self, as_of: date | str | None) -> date | None:
+         if isinstance(as_of, str):
+-            as_of = date.fromisoformat(as_of)
++            return date.fromisoformat(as_of)
++        return as_of
++
++    def on_hand(self, sku: str, as_of: date | str | None = None) -> int:
++        cutoff = self._as_of(as_of)
+         total = 0
+         for lot in self.lots_for(sku):
+-            if as_of is not None and lot.received_at >= as_of:
++            if cutoff is not None and lot.received_at > cutoff:
+                 continue
+             total += max(0, lot.quantity)
+         return total
+ 
+     def value(self, sku: str, as_of: date | str | None = None) -> float:
+-        if isinstance(as_of, str):
+-            as_of = date.fromisoformat(as_of)
++        cutoff = self._as_of(as_of)
+         total = 0.0
+         for lot in self.lots_for(sku):
+-            if as_of is not None and lot.received_at >= as_of:
++            if cutoff is not None and lot.received_at > cutoff:
+                 continue
+             total += max(0, lot.quantity) * lot.unit_cost
+         return round(total, 2)
+diff --git a/stock/report.py b/stock/report.py
+index 8cf00c4..d74a61e 100644
+--- a/stock/report.py
++++ b/stock/report.py
+@@ -1,7 +1,9 @@
+ """Stock reports.
+ 
+ `build_report` is the single report shape used by the CLI and by tests. A SKU is included in the
+-reorder list when its on-hand quantity is **at or below** its configured minimum.
++reorder list when its on-hand quantity is **at or below** its configured minimum. The JSON report
++includes a per-SKU `lots` list with the remaining quantity, unit cost, value and receipt date of
++every non-empty lot at the as-of date; totals and the reorder list are computed for the same date.
+ """
+ 
+ from __future__ import annotations
+@@ -20,33 +22,58 @@ def reorder_report(ledger: Ledger, minimums: dict[str, int], as_of=None) -> list
+     for sku in skus(ledger):
+         on_hand = ledger.on_hand(sku, as_of)
+         minimum = int(minimums.get(sku, 0))
+-        if on_hand < minimum:
++        if on_hand <= minimum:
+             rows.append(
+                 {
+                     "sku": sku,
+                     "on_hand": on_hand,
+                     "minimum": minimum,
+-                    "shortfall": minimum - on_hand,
++                    "shortfall": max(0, minimum - on_hand),
+                     "value": ledger.value(sku, as_of),
+                 }
+             )
+     return rows
+ 
+ 
++def _cutoff(as_of: date | str | None) -> date | None:
++    if isinstance(as_of, str):
++        return date.fromisoformat(as_of)
++    return as_of
++
++
++def _lots_for(ledger: Ledger, sku: str, as_of: date | None) -> list[dict]:
++    rows = []
++    for lot in ledger.lots_for(sku):
++        if as_of is not None and lot.received_at > as_of:
++            continue
++        if lot.quantity <= 0:
++            continue
++        rows.append(
++            {
++                "lot_id": lot.lot_id,
++                "quantity": lot.quantity,
++                "unit_cost": lot.unit_cost,
++                "value": lot.value(),
++                "received_at": lot.received_at.isoformat(),
++            }
++        )
++    return rows
++
++
+ def build_report(ledger: Ledger, minimums: dict[str, int] | None = None, as_of=None) -> dict:
+     minimums = minimums or {}
+-    if isinstance(as_of, str):
+-        as_of = date.fromisoformat(as_of)
++    cutoff = _cutoff(as_of)
+     return {
+-        "as_of": as_of.isoformat() if as_of else None,
++        "as_of": cutoff.isoformat() if cutoff else None,
+         "skus": [
+             {
+                 "sku": sku,
+-                "on_hand": ledger.on_hand(sku, as_of),
+-                "value": ledger.value(sku, as_of),
++                "on_hand": ledger.on_hand(sku, cutoff),
++                "value": ledger.value(sku, cutoff),
++                "lots": _lots_for(ledger, sku, cutoff),
+             }
+             for sku in skus(ledger)
+         ],
+-        "reorder": reorder_report(ledger, minimums, as_of),
+-        "total_value": round(sum(ledger.value(sku, as_of) for sku in skus(ledger)), 2),
++        "reorder": reorder_report(ledger, minimums, cutoff),
++        "total_value": round(sum(ledger.value(sku, cutoff) for sku in skus(ledger)), 2),
+     }
+diff --git a/stock/store.py b/stock/store.py
+index 77a031f..46b06b4 100644
+--- a/stock/store.py
++++ b/stock/store.py
+@@ -27,5 +27,5 @@ def load(path: str | Path) -> Ledger:
+     if not source.is_file():
+         return Ledger()
+     payload = json.loads(source.read_text(encoding="utf-8"))
+-    lots = [Lot(**item) for item in payload.get("items", [])]
++    lots = [Lot(**item) for item in payload.get("lots", [])]
+     return Ledger(lots)
+diff --git a/tests/test_stock.py b/tests/test_stock.py
+index 7075e23..c087cee 100644
+--- a/tests/test_stock.py
++++ b/tests/test_stock.py
+@@ -1,10 +1,14 @@
+ from __future__ import annotations
+ 
++import json
+ import tempfile
+ import unittest
+ from datetime import date
++from io import StringIO
+ from pathlib import Path
++from unittest import mock
+ 
++from stock.cli import main
+ from stock.ledger import Ledger
+ from stock.report import build_report
+ from stock.store import load, save
+@@ -77,5 +81,45 @@ class ReportTests(unittest.TestCase):
+         self.assertEqual(build_report(ledger)["total_value"], 170.0)
+ 
+ 
++class CliAsOfTests(unittest.TestCase):
++    def test_report_as_of_cli_includes_per_lot_breakdown(self):
++        ledger = Ledger()
++        ledger.receive("SKU-1", 5, 10.0, date(2024, 1, 10))
++        ledger.receive("SKU-1", 10, 12.0, date(2024, 2, 10))
++        ledger.receive("SKU-2", 3, 7.5, date(2024, 1, 11))
++        ledger.issue("SKU-1", 2)  # oldest lot now 3 @ 10.0, second 10 @ 12.0
++
++        with tempfile.TemporaryDirectory() as folder:
++            path = Path(folder) / "stock.json"
++            save(ledger, path)
++
++            buffer = StringIO()
++            with mock.patch("sys.stdout", new=buffer):
++                exit_code = main(
++                    ["--db", str(path), "report", "--json", "--as-of", "2024-01-11"]
++                )
++
++        self.assertEqual(exit_code, 0)
++        payload = json.loads(buffer.getvalue())
++
++        self.assertEqual(payload["as_of"], "2024-01-11")
++        skus = {row["sku"]: row for row in payload["skus"]}
++        self.assertEqual(skus["SKU-1"]["on_hand"], 3)
++        self.assertEqual(skus["SKU-1"]["value"], 30.0)
++        self.assertEqual(len(skus["SKU-1"]["lots"]), 1)
++        lot = skus["SKU-1"]["lots"][0]
++        self.assertEqual(lot["quantity"], 3)
++        self.assertEqual(lot["unit_cost"], 10.0)
++        self.assertEqual(lot["value"], 30.0)
++        self.assertEqual(lot["received_at"], "2024-01-10")
++
++        self.assertEqual(skus["SKU-2"]["on_hand"], 3)
++        self.assertEqual(skus["SKU-2"]["value"], 22.5)
++        self.assertEqual(len(skus["SKU-2"]["lots"]), 1)
++        self.assertEqual(skus["SKU-2"]["lots"][0]["received_at"], "2024-01-11")
++
++        self.assertEqual(payload["total_value"], 52.5)
++
++
+ if __name__ == "__main__":
+     unittest.main()

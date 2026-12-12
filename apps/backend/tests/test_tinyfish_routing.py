@@ -134,6 +134,10 @@ def test_web_browser_schema_has_no_script_surface():
         "type",
         "select",
         "press",
+        "tabs",
+        "tab",
+        "download",
+        "upload",
     }
 
 

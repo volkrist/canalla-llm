@@ -2,10 +2,31 @@
 
 from __future__ import annotations
 
-from app.tools.local.progress import replan_context
+from app.tools.local.progress import replan_context, should_block, signature
 
 
-def test_the_diagnosis_names_recent_tools_and_failed_ones():
+def test_repeating_the_same_test_command_is_no_progress():
+    args = {"argv": ["python", "-m", "unittest", "discover", "-v"], "cwd": "C:/Work"}
+    digest = signature("run_process", args)
+    facts = {
+        "action_signatures": [
+            {"tool": "run_process", "digest": digest, "novelty": False},
+            {"tool": "run_process", "digest": digest, "novelty": False},
+        ]
+    }
+    assert should_block(facts, "run_process", args) == "no_progress"
+
+
+def test_a_changed_test_output_stays_novel():
+    args = {"argv": ["python", "-m", "unittest"], "cwd": "C:/Work"}
+    digest = signature("run_process", args)
+    facts = {
+        "action_signatures": [
+            {"tool": "run_process", "digest": digest, "novelty": False},
+            {"tool": "run_process", "digest": digest, "novelty": True},
+        ]
+    }
+    assert should_block(facts, "run_process", args) is None
     facts = {
         "action_signatures": [
             {"tool": "read_file", "digest": "a", "novelty": False},

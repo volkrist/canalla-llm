@@ -968,7 +968,13 @@ class ToolOrchestrator:
                     context.stall_rounds = 0
                 from .local.compaction import content_chars
 
-                too_long = content_chars(planning[2:]) > context.limits.max_chars * 2
+                # `max_chars` caps one tool output, not the transcript. Treating twice that value
+                # as a hard transcript limit ended a real 22-call repair at 24 000 characters while
+                # the served window held ~98 000, so the model never got the turn in which it would
+                # have reviewed the diff. A known window is the only budget that may stop the loop;
+                # the character rule remains the fallback for a provider that declares none.
+                window = int(getattr(provider, "context_window", 0) or 0)
+                too_long = (not window) and content_chars(planning[2:]) > context.limits.max_chars * 2
                 if self._compact_if_needed(planning, context, notes, provider=provider, tools=tools):
                     # The same task continues on its own summary; the loop re-plans immediately.
                     continue
@@ -1546,6 +1552,12 @@ class ToolOrchestrator:
                 checked = bool(verification.get("evidence_ok")) or verification.get("tests") == "passed"
                 if not checked:
                     return False
+            review = controller.final_review(row)
+            if int(row.files_changed or 0) > 0 and "git_not_reviewed" in (review.get("missing") or []):
+                # The loop and `conclude` must agree on this one gate. Without it a repair that
+                # passed its tests could stop and then fail at completion without ever being
+                # asked for the diff. A task that changed no file owes no diff.
+                return False
             return bool(goal_met(row.facts, prompt))
 
     async def _close_tinyfish_browser(self, context=None, notes=None):

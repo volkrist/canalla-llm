@@ -158,12 +158,22 @@ def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | N
     }:
         return "duplicate_readonly"
     stale = [item for item in history if item.get("tool") == name and not item.get("novelty")]
+    if name in {"run_process", "run_python"}:
+        # Only the *same* command repeated with no new output is a loop. Two different commands
+        # that each produced nothing new are a strategy, not necessarily a stall; the long-cycle
+        # acceptance has twenty distinct steps and blocking the nineteenth is not progress.
+        same_stale = [
+            item
+            for item in history
+            if item.get("tool") == name and item.get("digest") == digest and not item.get("novelty")
+        ]
+        if len(same_stale) >= 2:
+            return "no_progress"
     if len(stale) >= 2 and name in {
         "list_directory",
         "search_files",
         "search_code",
         "run_powershell",
-        "run_python",
     }:
         return "no_progress"
     return None

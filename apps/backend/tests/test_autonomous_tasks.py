@@ -706,10 +706,9 @@ class FixPlanner:
                 )
             }
         if not any(
-            "git_status" in str(m.get("content")) or '"tool": "git_status"' in str(m.get("content"))
-            for m in previous
+            '"tool": "git_diff"' in str(m.get("content")) for m in previous
         ):
-            return {"tool_calls": _call("git_status", {"cwd": str(self.root), "purpose": "review"}, "git")}
+            return {"tool_calls": _call("git_diff", {"cwd": str(self.root), "purpose": "review"}, "git")}
         return {"tool_calls": []}
 
 

@@ -1,0 +1,145 @@
+PASS fifo cost across lots — 86.0
+PASS fifo remaining — 7
+PASS fifo value — 84.0
+PASS store round trip quantity — 7
+PASS store keeps lots — 2
+PASS as-of includes same day — 5
+PASS as-of value — 10.0
+PASS as-of excludes future — 5
+PASS reorder at minimum — [{'sku': 'C', 'on_hand': 5, 'minimum': 5, 'shortfall': 0, 'value': 5.0}]
+PASS cli receive D
+PASS cli receive D
+PASS cli --as-of exits
+PASS as-of on_hand in json — 5
+PASS as-of total value — 15.0
+PASS per-lot breakdown present — [{'lot_id': 'D-1', 'quantity': 5, 'unit_cost': 3.0, 'value': 15.0, 'received_at': '2024-01-10'}]
+PASS per-lot fields — {'lot_id': 'D-1', 'quantity': 5, 'unit_cost': 3.0, 'value': 15.0, 'received_at': '2024-01-10'}
+PASS project test suite — er_includes_sku_at_minimum) ... ok
+test_report_total_value (tests.test_stock.ReportTests.test_report_total_value) ... ok
+test_store_round_trip (tests.test_stock.StoreTests.test_store_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK
+
+PASS suite is not empty — re_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK
+
+PASS git diff has changes —  stock/cli.py        |  3 ++-
+ stock/ledger.py     | 17 ++++++++++-------
+ stock/report.py     | 47 +++++++++++++++++++++++++++++++++++++----------
+ stock/store.py      |  2 +-
+ tests/test_stock.py | 44 ++++++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 94 insertions(+), 19 deletions(-)
+
+PASS original test assertions preserved — only additions
+{
+ "ok": true,
+ "checks": [
+  {
+   "name": "fifo cost across lots",
+   "ok": true,
+   "detail": "86.0"
+  },
+  {
+   "name": "fifo remaining",
+   "ok": true,
+   "detail": "7"
+  },
+  {
+   "name": "fifo value",
+   "ok": true,
+   "detail": "84.0"
+  },
+  {
+   "name": "store round trip quantity",
+   "ok": true,
+   "detail": "7"
+  },
+  {
+   "name": "store keeps lots",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "name": "as-of includes same day",
+   "ok": true,
+   "detail": "5"
+  },
+  {
+   "name": "as-of value",
+   "ok": true,
+   "detail": "10.0"
+  },
+  {
+   "name": "as-of excludes future",
+   "ok": true,
+   "detail": "5"
+  },
+  {
+   "name": "reorder at minimum",
+   "ok": true,
+   "detail": "[{'sku': 'C', 'on_hand': 5, 'minimum': 5, 'shortfall': 0, 'value': 5.0}]"
+  },
+  {
+   "name": "cli receive D",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "cli receive D",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "cli --as-of exits",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "as-of on_hand in json",
+   "ok": true,
+   "detail": "5"
+  },
+  {
+   "name": "as-of total value",
+   "ok": true,
+   "detail": "15.0"
+  },
+  {
+   "name": "per-lot breakdown present",
+   "ok": true,
+   "detail": "[{'lot_id': 'D-1', 'quantity': 5, 'unit_cost': 3.0, 'value': 15.0, 'received_at': '2024-01-10'}]"
+  },
+  {
+   "name": "per-lot fields",
+   "ok": true,
+   "detail": "{'lot_id': 'D-1', 'quantity': 5, 'unit_cost': 3.0, 'value': 15.0, 'received_at': '2024-01-10'}"
+  },
+  {
+   "name": "project test suite",
+   "ok": true,
+   "detail": "er_includes_sku_at_minimum) ... ok\ntest_report_total_value (tests.test_stock.ReportTests.test_report_total_value) ... ok\ntest_store_round_trip (tests.test_stock.StoreTests.test_store_round_trip) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.014s\n\nOK\n"
+  },
+  {
+   "name": "suite is not empty",
+   "ok": true,
+   "detail": "re_round_trip) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.014s\n\nOK\n"
+  },
+  {
+   "name": "git diff has changes",
+   "ok": true,
+   "detail": " stock/cli.py        |  3 ++-\n stock/ledger.py     | 17 ++++++++++-------\n stock/report.py     | 47 +++++++++++++++++++++++++++++++++++++----------\n stock/store.py      |  2 +-\n tests/test_stock.py | 44 ++++++++++++++++++++++++++++++++++++++++++++\n 5 files changed, 94 insertions(+), 19 deletions(-)\n"
+  },
+  {
+   "name": "original test assertions preserved",
+   "ok": true,
+   "detail": "only additions"
+  }
+ ]
+}
