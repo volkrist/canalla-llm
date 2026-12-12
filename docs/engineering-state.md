@@ -7,10 +7,13 @@ This file is the compact continuation point. It is not a report; the full eviden
 
 ## Current stage
 
-Stages 0–2 and 5 are implemented in code; stage 9 (build/install/publish) is not started yet.
+Stages 0–2 and 5 are implemented in code; the final installer is built, signed, installed and
+passes the always-ready gate. Code commit **`f34d2b0`**, report commit **`8befcb0`**; the remote
+branch is at `8befcb0`.
 Model comparison (stage 3) is **NOT_TESTED** by an explicit budget decision; the plan and the
 official model-card facts are in `docs/model-comparison-1.2.12.md`.
-Windows UI Automation is **MECHANIC_VERIFIED** on this host (free run), not yet model-proven.
+Windows UI Automation is **MECHANIC_VERIFIED** on this host (free run); the model-driven UIA task
+is **NOT_TESTED**. The live browser model task **did not complete**; see below.
 
 ## What was done in this session
 
@@ -55,11 +58,13 @@ Windows UI Automation is **MECHANIC_VERIFIED** on this host (free run), not yet 
 
 ## Tests
 
-`apps/backend/.venv/Scripts/python.exe -m pytest -q`:
-**1792 passed, 4 skipped, 1 failed** before the final browser/policy fixes; after the rebuild the
-sidecar stamp passed, and the focused suites are green. Re-run the full suite after the last
-policy/controller changes; the expected state is 0 failed. New tests: `tests/test_goal_contract.py`
-and the added cases in `tests/test_127_browser_goal.py` and `tests/test_providers.py`.
+`apps/backend/.venv/Scripts/python.exe -m pytest -q`: **1799 passed, 4 skipped, 1 failed** — the
+only failure was `test_sidecar_stamp` (`BACKEND_SIDECAR_STALE`) before the final rebuild. After the
+final sidecar build the stamp test is **11 passed**, so the staged sidecar matches the source.
+Focused suites after the last type-only edits: `test_goal_contract.py`,
+`test_127_browser_goal.py`, `test_127_autonomous_e2e.py` — 46 passed.
+New tests: `tests/test_goal_contract.py` and the added cases in `tests/test_127_browser_goal.py`
+and `tests/test_providers.py`.
 
 ## Live browser run (12 Dec 2026, stage 5/7)
 
@@ -94,18 +99,25 @@ Evidence: `artifacts/acceptance-127/live/browser-demoqa-1.2.12.json` plus the tw
 * The second live attempt was refused by the provider (`no compatible GPU`); the 60-second rule
   was followed, no Pod was created and no retry loop was started.
 
+## Installed build (final)
+
+| | |
+|---|---|
+| Installer | `Canalla LLM_1.2.12_x64-setup.exe`, 95 712 204 bytes, SHA256 `f3e39e0934b51c620e726fa8270ba3e7340dd200abdf5041cbb5f95cf87958c9` |
+| Signature | key id `9B328EFF111D1FB2`, SHA256 `d02999bb390409649aaa7ba6cc207dcc2192176313f1fad5d3ba450c4a85d051` |
+| Sidecar | `alex-backend.exe`, 24 339 921 bytes, SHA256 `e5d574fb6f4f57f4f33c5f3a5fa97b769b313558b8a1172ccf4f6afcdfd4ed08` |
+| Release gate | 8/8 PASS |
+| Installation | NSIS `/S`, installed sidecar byte-identical |
+| Always-ready | PASS on the final build (launch, Computer, Tor, relaunch, sidecar crash) |
+
 ## Next step (in order)
 
-1. Rebuild the backend sidecar/installer after the last policy/controller changes (the current
-   installed 1.2.12 was built before them): `powershell -File scripts/build-desktop.ps1`.
-2. Run `scripts/release-gate.py verify-artifact` for the installer and updater signature.
-3. Native install with isolated user data; launch; verify Computer + Tor readiness from the
-   installed product; run one short real assignment from the installed product.
-4. Only if a compatible GPU appears and the owner authorises it: one economical live run to prove
-   the fixed browser path (no `browser_gui`, exact next-call hint, no confirmation); keep it
-   bounded (one Pod, ≤60 s capacity wait). The previous attempt is BLOCKED by capacity.
-5. Write the single final report (RU, MD+HTML) on the Desktop and in `artifacts/reports/`,
-   commit and push, verify the remote branch contains the changes.
+1. When a compatible GPU is available and the owner authorises it: **one** short live run of the
+   fixed browser path on a new SPA form (no `browser_gui`, exact next-call hint, browser writes
+   allowed in trusted mode). Bound it (one Pod, ≤60 s capacity wait, ≤600 s task).
+2. If that run passes, one compact complex assignment with a controlled backend interruption.
+3. Publish 1.2.12 only after the owner's release authorisation and the live evidence above.
+4. Keep `docs/model-comparison-1.2.12.md` as the comparison plan; do not claim it was run.
 
 ## Known open items
 
