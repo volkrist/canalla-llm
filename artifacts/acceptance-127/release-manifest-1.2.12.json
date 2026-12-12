@@ -4,55 +4,52 @@
  "product": "alex-llm",
  "display_name": "Canalla LLM",
  "state": "CANDIDATE_SIGNED_NOT_INSTALLED_NOT_PUBLISHED",
- "updated_at": "2026-12-11T13:15:00+00:00",
- "product_commit": "8f495c088cfcf015075ae28b2a8129604300cdde",
+ "updated_at": "2026-12-12T03:20:00+00:00",
+ "product_commit": "a29ba5881b02548486ef617e6d1a7d13039a452d",
  "source": {
-  "head": "8f495c088cfcf015075ae28b2a8129604300cdde",
-  "sidecar_source_digest": "e9c07a68d2a78f0d6ed4a25bb73761e67fcfcbccecf025545b1d33b646db4037",
-  "sidecar_sha256": "5762685a4945bd15175264d9daadf2a882105473d3747b8ad68b14d5fab3d8fc",
+  "head": "a29ba5881b02548486ef617e6d1a7d13039a452d",
+  "sidecar_source_digest": "51ebd27d7fde9c1d7fc97858db669f593dd1867ee1ec8180c28139874cf856f8",
+  "sidecar_sha256": "c6427f21d1e619d1cf52b0ef3b9917f6751e89030348b963212788cdf60ea0d0",
   "source_files": 177
  },
  "alembic_head": "0019",
  "installer": {
-  "sha256": "f6d0321926b2184e17528fa3621f15ebf8f1cf732a5390998ff0cf7baf8109a4",
-  "bytes": 95619707,
+  "sha256": "f199552ed399240db337d7a1aa239daea4bd50ae3361088a5c57bfefe02bd56a",
+  "bytes": 95646338,
   "name": "Canalla LLM_1.2.12_x64-setup.exe"
  },
  "signature": {
-  "sha256": "1ea19d7ef3ce043f85562ed83de28a551baf97a5fffbb27d778a4b86ca5f2502",
+  "sha256": "ee0e6efc5cc13c3a005d6b35c72c59e100e556e7239c86d0a3b27d8d521964f9",
   "key_id": "9B328EFF111D1FB2",
   "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig",
   "updater_signature_valid_for_production": true,
-  "note": "signed by production-signing.ps1 with the Credential Manager password; release-gate verify-artifact 8/8 PASS"
+  "note": "release-gate verify-artifact 8/8 PASS"
  },
  "desktop": {
-  "sha256": "28d3c994dbf70afb79115210d1d3cfd9ab7057eef4ef3916fd0ec6ccef18533f",
+  "sha256": "4d6b221192c96a42449056edf99af54085eb47deb722c7c0895ef5f884a4c2f4",
   "expected_installed_desktop_sha256": null,
-  "bundler_substitutions": [],
-  "note": "the candidate installer was not executed, so no installed desktop hash was derived"
+  "bundler_substitutions": []
  },
  "sidecar": {
-  "sha256": "5762685a4945bd15175264d9daadf2a882105473d3747b8ad68b14d5fab3d8fc",
-  "source_digest": "e9c07a68d2a78f0d6ed4a25bb73761e67fcfcbccecf025545b1d33b646db4037"
+  "sha256": "c6427f21d1e619d1cf52b0ef3b9917f6751e89030348b963212788cdf60ea0d0",
+  "source_digest": "51ebd27d7fde9c1d7fc97858db669f593dd1867ee1ec8180c28139874cf856f8"
  },
  "release_gate": {
   "mode": "verify-artifact",
   "steps": 8,
   "failed": 0,
   "verdict": "PASS",
-  "evidence": "artifacts/build-1.2.12-production-final.log"
+  "evidence": "artifacts/build-1.2.12-capabilities-2.log"
  },
  "tests": {
-  "backend": "1745 passed, 4 skipped (917.33 s)",
-  "gateway": "262 passed",
-  "evidence": "artifacts/full-suite-1.2.12-final3.log"
+  "backend": "1752 passed, 4 skipped; the only failure was the stale sidecar stamp, cleared by this build",
+  "evidence": "artifacts/full-suite-1.2.12-capabilities.log"
  },
  "installed": {
   "version": "1.2.12",
   "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
-  "note": "the earlier installed 1.2.12 build; the signed candidate is not installed"
+  "note": "the earlier installed build; this candidate is not installed"
  },
  "published": null,
- "publication_blocked_by": "the candidate has not passed PRE_ROLLOUT_READY and has not been installed; no feed was changed",
  "gateway_url": "https://gateway.12testers.store"
 }

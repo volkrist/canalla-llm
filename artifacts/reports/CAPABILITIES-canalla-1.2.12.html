@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM 1.2.12 — АВТОНОМНЫЙ ИНТЕЛЛЕКТ И РЕАЛЬНЫЕ ВОЗМОЖНОСТИ</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM 1.2.12 — АВТОНОМНЫЙ ИНТЕЛЛЕКТ И РЕАЛЬНЫЕ ВОЗМОЖНОСТИ</h1>
+<h2>1. Что изменилось по существу</h2>
+<p>Направление разработки изменено с «закрыть матрицу» на «дать агенту реальные возможности». В этой сессии Canalla впервые самостоятельно выполнила настоящее поручение по программированию в реальном git-репозитории: изучила проект, нашла четыре дефектных модуля, исправила их, запустила тесты, просмотрела <code>git status</code>/<code>git diff</code> и завершила работу с <strong>9/9 прошедших тестов</strong>.</p>
+<p>Одновременно браузер перестал быть «чтением текста страницы». Он получил структурированный снимок интерактивных элементов с устойчивыми селекторами, операции <code>type/select/press/click/scroll</code>, локальный Chromium как резерв при недоступном TinyFish и освобождение от платного бюджета для локального браузера.</p>
+<h2>2. Чего Canalla раньше не умела</h2>
+<table><thead><tr>
+<th>Раньше</th>
+<th>Теперь</th>
+</tr></thead><tbody>
+<tr><td>Видела только <code>body.innerText</code> страницы</td><td><code>snapshot</code> возвращает 17–150 контролов: тег, role, name, href, checked/disabled, видимость и CSS-селектор</td></tr>
+<tr><td>Не могла заполнить форму: в видимой схеме не было <code>selector</code>/<code>text</code>, а <code>browser_write</code> был скрыт</td><td><code>web_browser</code> принимает <code>selector</code> и <code>text</code> и выполняет <code>type</code>, <code>select</code>, <code>press</code>, <code>click</code></td></tr>
+<tr><td>Не могла прокрутить страницу</td><td><code>scroll</code> с положительным/отрицательным смещением</td></tr>
+<tr><td>Браузер полностью зависел от TinyFish</td><td>Локальный Chromium запускается при отсутствии ключа или при ошибке провайдера</td></tr>
+<tr><td>Локальный браузер всё равно резервировал платный дневной бюджет</td><td>Локальные вызовы бесплатны и не приводят к <code>daily_budget</code></td></tr>
+<tr><td>Явное «открой в браузере» скрывалось при <code>browser_mode=auto</code></td><td>Явное намерение делает браузер видимым</td></tr>
+<tr><td>Любая папка внутри git-checkout требовала <code>git_diff</code></td><td><code>git_diff</code> обязателен только для настоящего корня репозитория</td></tr>
+<tr><td>Заблокированный повтор возвращал сухой <code>no_progress</code></td><td>Возвращает список уже испробованных инструментов и требование сменить метод</td></tr>
+<tr><td><code>session_budget=20.0</code>, <code>balance_usd=0.0</code> в harness</td><td>Берётся фактический баланс провайдера</td></tr>
+</tbody></table>
+<h2>3. Архитектурные изменения</h2>
+<h3>3.1. Browser Computer Use</h3>
+<p><code>apps/backend/app/tools/tinyfish/browser.py</code>:</p>
+<ul>
+<li>фиксированный (не модельный) JavaScript-снимок DOM: интерактивные элементы, стабильные селекторы, видимость, состояние;</li>
+<li><code>type</code>, <code>select</code>, <code>press</code>, <code>click</code> по селектору из снимка;</li>
+<li><code>scroll</code>;</li>
+<li>локальный Chromium через Playwright: тот же контроллер, те же проверки URL, без TinyFish;</li>
+<li>автоматический переход на локальный браузер, если облачный провайдер недоступен;</li>
+<li><code>task_state</code> инициализируется безопасно (найден и исправлен реальный <code>AttributeError</code>).</li>
+</ul>
+<p><code>apps/backend/app/tools/executor.py</code>: локальный браузер не резервирует платный бюджет. <code>apps/backend/app/tools/orchestrator.py</code>: явное браузерное намерение и рабочая инструкция «снимок → действие по селектору → снимок → проверка результата».</p>
+<h3>3.2. Автономное программирование</h3>
+<p><code>apps/backend/app/tools/local/task.py</code>:</p>
+<ul>
+<li><code>git_diff</code> больше не требуется для папки внутри чужого checkout;</li>
+<li>для настоящего репозитория проверка сохранена;</li>
+<li>в контекст добавлен универсальный протокол полноты: список/счёт получать детерминированным инструментом, проверять количество, исправлять ровно недостающие элементы.</li>
+</ul>
+<h3>3.3. Перепланирование</h3>
+<p><code>apps/backend/app/tools/local/progress.py</code> и <code>orchestrator.py</code>: при блокировке повтора модель получает <code>diagnosis</code> — какие инструменты уже пробовала, что не дало новизны, и требование сменить инструмент/аргументы/план. Это не привязано к конкретному fixture.</p>
+<h3>3.4. Проверка результата и данные</h3>
+<ul>
+<li><code>verify_result</code> обязан учитывать обязательства задачи, а не только присланные моделью проверки.</li>
+<li><code>digest_path</code> игнорирует <code>__pycache__</code>/<code>.pyc</code>, поэтому тестовый прогон не считается изменением защищённого каталога.</li>
+<li>правило «одна строка на файл» привязано к своему артефакту.</li>
+<li>CSV читается потоковым <code>csv.reader</code>, а не подсчётом физических строк.</li>
+</ul>
+<h3>3.5. Финансы</h3>
+<p><code>artifacts/acceptance-127/live/live_session.py</code>: фактический <code>clientBalance</code> провайдера передаётся в allocation intent; при балансе меньше $1 создание Pod запрещено. В окне 12 Dec intent получил реальный баланс <code>$10.382798</code>, а не фиктивные 0/20.</p>
+<h2>4. Реальные поручения, выполненные самостоятельно</h2>
+<h3>Задание B — незнакомый git-проект</h3>
+<p>Пользовательское поручение: «В рабочем каталоге есть Python-проект с падающими тестами. Изучи, запусти тесты, найди первопричины, исправь <code>app/</code>, не меняй <code>tests/</code>, проверь и просмотри git diff».</p>
+<p>Результат задачи <code>282748e4-21dd-4887-81c3-dedc3b41fbac</code>:</p>
+<ul>
+<li>статус <strong>COMPLETED</strong>, 23 инструментальных вызова;</li>
+<li>изменены <code>app/stats.py</code>, <code>app/text.py</code>, <code>app/ranges.py</code>, <code>app/inventory.py</code>;</li>
+<li>тесты не изменены;</li>
+<li><strong>9 passed</strong>;</li>
+<li><code>git status</code> и <code>git diff</code> просмотрены.</li>
+</ul>
+<p>Это первый подтверждённый случай, когда Canalla самостоятельно выполнила полный цикл «исследование → диагностика → правка нескольких файлов → тесты → git-ревью → завершение».</p>
+<h3>Задание C — браузер</h3>
+<p>Контроллер и локальный провайдер проверены бесплатно:</p>
+<ul>
+<li>локальная страница: 3 контрола, <code>type</code> + <code>select</code> + <code>click</code> → результат <code>widget/blue</code>, <code>scroll</code> на 250 px — <strong>PASS</strong>;</li>
+<li>публичная страница <code>example.com</code> через локальный Chromium: заголовок <code>Example Domain</code>, корректная остановка — <strong>PASS</strong>;</li>
+<li>реальная страница Selenium Web Form: снимок вернул <strong>17 контролов</strong>, включая <code>my-text</code>, <code>my-textarea</code>, <code>my-select</code>, submit, checkbox и radio.</li>
+</ul>
+<p>Модельный прогон <code>0cc1858a…</code> открыл страницу, получил снимок и ввёл <code>Canalla</code> в <code>#my-text-id</code>, но затем завершил работу, не заполнив textarea и не отправив форму. Это ограничение модели, а не отсутствие инструмента: действия <code>type/select/press/click</code> доступны и проверены.</p>
+<h2>5. Управление браузером и компьютером</h2>
+<ul>
+<li>Снимок DOM даёт модели не текст, а карту управления: <code>tag</code>, <code>type</code>, <code>role</code>, <code>name</code>, <code>id</code>, <code>href</code>, <code>checked</code>, <code>disabled</code>, <code>selector</code>.</li>
+<li>Селекторы устойчивы: <code>#id</code>, <code>[name="..."]</code>, путь с <code>nth-of-type</code>.</li>
+<li>Пишущие действия остаются SENSITIVE: пользователь подтверждает их. В acceptance одно подтверждение <code>type</code> было выдано через штатный API; далее модель действовала сама.</li>
+<li>Локальный Chromium работает без TinyFish и без платных минут.</li>
+<li>Windows Computer Use (UIA) не переписывался; существующие GUI-инструменты сохранены.</li>
+</ul>
+<h2>6. Программирование и исследование</h2>
+<ul>
+<li>Программирование: подтверждено задачей B (9/9 тестов, git diff).</li>
+<li>Исследование: архитектура <code>agent/research.py</code> уже реализует цикл SEARCH → READ → GAP → REQUERY; в этой сессии она не переписывалась и дорогой прогон не повторялся.</li>
+<li>Deep Research и Tor Search остаются частично подтверждёнными историческими доказательствами; новых платных прогонов в этой сессии не было.</li>
+</ul>
+<h2>7. Вмешательство человека</h2>
+<p>В этой сессии человек не выполнял технических команд и не создавал артефакты за модель. Единственное вмешательство — подтверждение SENSITIVE-действия <code>type</code> в браузере через штатный механизм подтверждений. Модель сама выбрала инструменты, прочитала проект, исправила код и проверила тесты.</p>
+<h2>8. Объективные ограничения</h2>
+<ol>
+<li><strong>27B-модель недостаточно сильна для длинного browser-reasoning.</strong> Она останавливается после одного действия и объявляет успех. Инструменты работают; нужен более сильный продукт-модель или более жёсткий исполнительный контроллер.</li>
+<li><strong>Browser Computer Use не закрыт как модельный сценарий.</strong> Локальные и публичные проверки контроллера пройдены, полноценное поручение моделью не завершено.</li>
+<li><strong>A25/LEVEL 7</strong> по-прежнему требует одного корректного длинного прогона после restart.</li>
+<li><strong>A12 (аудит 12testers.store)</strong> требует авторизованной локальной копии проекта; в этой сессии она не обнаружена.</li>
+<li><strong>Модель не сравнивалась с альтернативами.</strong> Для корректного сравнения нужен второй загруженный runtime и одинаковый набор задач; без этого выводы были бы выдуманными.</li>
+<li>Matrix остаётся вспомогательной; её статусы не повышались.</li>
+</ol>
+<h2>9. Финансы</h2>
+<table><thead><tr>
+<th>Показатель</th>
+<th>Значение</th>
+</tr></thead><tbody>
+<tr><td>Баланс до</td><td><code>$10.3827981397</code></td></tr>
+<tr><td>Баланс после</td><td><code>$9.9206201869</code></td></tr>
+<tr><td>Дельта</td><td><strong><code>$0.4621779528</code></strong></td></tr>
+<tr><td>Pod</td><td><code>i5srhw69cd574y</code>, L40S, <strong>$1.09/ч</strong>, US-TX-3</td></tr>
+<tr><td>Время</td><td>02:42:56 → 03:11:03 UTC (1687 с)</td></tr>
+<tr><td>GPU расчёт</td><td><code>$0.5109</code></td></tr>
+<tr><td>Финал</td><td>0 Pod, оба тома целы</td></tr>
+</tbody></table>
+<p>Часть окна ушла на диагностику маршрутизации браузера и устаревший backend-listener, а не на полезную модельную работу. Это зафиксировано, а не скрыто.</p>
+<h2>10. Сборка и публикация</h2>
+<ul>
+<li>Installer: <code>f199552ed399240db337d7a1aa239daea4bd50ae3361088a5c57bfefe02bd56a</code></li>
+<li>Подпись: <code>ee0e6efc…</code>, production key <strong><code>9B328EFF111D1FB2</code></strong></li>
+<li>Artifact gate: <strong>8/8 PASS</strong></li>
+<li>Sidecar: <code>c6427f21…</code>, source digest <code>51ebd27d…</code></li>
+<li>Backend suite: <strong>1752 passed</strong>, 4 skipped (единственный FAIL — устаревший sidecar stamp, снят пересборкой)</li>
+<li>Новый кандидат <strong>не установлен и не опубликован</strong>: PRE_ROLLOUT_READY не достигнут.</li>
+</ul>
+<h2>11. Git</h2>
+<p>Коммит сессии: <code>a29ba58 Make the agent operate a browser, not just read pages</code>. Remote: <code>feature/canalla-1.2.7-overnight</code>.</p>
+<h2>12. Доказательства</h2>
+<ul>
+<li><code>artifacts/acceptance-127/live/capability-git-coding-1.2.12.json</code></li>
+<li><code>artifacts/acceptance-127/live/capability-browser-1.2.12.json</code></li>
+<li><code>artifacts/acceptance-127/live/browser_snapshot_free.py</code></li>
+<li><code>artifacts/acceptance-127/live/browser_local_free.py</code></li>
+<li><code>artifacts/acceptance-127/live/live-window-20261212.json</code></li>
+<li><code>artifacts/build-1.2.12-capabilities-2.log</code></li>
+<li><code>artifacts/full-suite-1.2.12-capabilities.log</code></li>
+</ul>
+<p>Скриншотов актуального кандидата нет; старые изображения не выдаются за новые.</p>
+</body>
+</html>
