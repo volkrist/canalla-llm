@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANALLA LLM — REAL AUTONOMOUS AGENT COMPLETION</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>CANALLA LLM — REAL AUTONOMOUS AGENT COMPLETION</h1>
+<p><strong>Отчёт о доведении Canalla LLM 1.2.12 до работающего автономного агента</strong> Дата: 13 декабря 2026 · Ветка: <code>feature/canalla-1.2.7-overnight</code> · Продукт: Canalla LLM 1.2.12</p>
+<hr>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Продукт</td><td>Canalla LLM 1.2.12 (product id <code>alex-llm</code>)</td></tr>
+<tr><td>Репозиторий</td><td><code>volkrist/canalla-llm</code>, ветка <code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>HEAD на входе сессии</td><td><code>6ed7f6b3987689c04809f73a5b58328056956f46</code></td></tr>
+<tr><td>Модель</td><td><code>orcarouter-qwen38-27b-q5km</code>, llama.cpp, контекст 32768</td></tr>
+<tr><td>Gateway</td><td><code>https://gateway.12testers.store</code> — версия 1.2.3, <code>ready: true</code>, БД <code>ok</code></td></tr>
+<tr><td>Production updater key</td><td><code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>VM</td><td><strong>взаимодействий 0</strong> (запрет соблюдён, проверок виртуализации не выполнялось)</td></tr>
+</tbody></table>
+<h2>2. Резюме</h2>
+<p>Сессия началась с трёх архитектурных P0 (Goal Contract, безопасная автономность, доказательства браузерных действий) и закончилась <strong>реальным оплачиваемым прогоном настоящей модели на новом проекте</strong>. Модель действительно выполнила поручение: нашла настоящую причину падения тестов (регистрозависимое сравнение категории), изменила код приложения (не тесты) и подтвердила, что все тесты проходят.</p>
+<p>Но задача не завершилась состоянием <code>COMPLETED</code>, и причина — <strong>в контроллере, а не в работе модели</strong>: контракт содержал требования, которые модель не могла выразить проверяемым способом, а инструмента исправить собственный контракт не существовало. Это и ещё три подтверждённых дефекта исправлены в этой сессии, покрыты бесплатными тестами, и из них собран новый подписанный и установленный установщик.</p>
+<p>Ключевой честный вывод: <strong>интеллект модели на этом прогоне сработал; исполнительная архитектура мешала ему завершиться.</strong> Именно исполнительная часть теперь исправлена.</p>
+<h2>3. Что было поставлено</h2>
+<ol>
+<li>Устранить потерю обязательств и слабую проверку в Goal Contract.</li>
+<li>Сделать риск контекстным (не «explicit OR trusted»).</li>
+<li>Устранить первопричину зависаний inference, не увеличивая таймауты вслепую.</li>
+<li>Настоящее перепланирование: <code>WAITING_USER</code> — только при объективной необходимости владельца.</li>
+<li>Доказать, что модель сама пользуется Windows Computer Use и браузером.</li>
+<li>Довести самостоятельный поиск инструментов, Deep Research, аудит проекта.</li>
+<li>Одно экономное live-окно: A браузерный smoke → B нативное Windows → C комплексное поручение.</li>
+<li>Исправить недостоверную отчётность, собрать, установить, проверить, подготовить публикацию.</li>
+<li>Один итоговый отчёт, commit и push.</li>
+</ol>
+<h2>4. Что сделано</h2>
+<h3>4.1. Доказательства браузерных действий (P0, §4.4)</h3>
+<p><strong>Требование:</strong> <code>browser_submit</code> не должен подтверждаться любым кликом, <code>browser_result</code> — любым непустым фрагментом, а значение поля — историческим вводом.</p>
+<p><strong>Результат:</strong> при первом же бесплатном end-to-end тесте (настоящий Chromium, локальная SPA-форма) обнаружилось, что <strong>доказательство submit физически не доходило до фактов</strong>: <code>compact_tool_output</code> и allowlist метаданных в оркестраторе вырезали <code>submit_event</code>, <code>clicked_*</code>, <code>elements</code>, <code>form_method</code>, <code>url_before</code>, <code>navigated</code>. Клик был настоящим, страница действительно отправляла форму — а контроллер этого не видел.</p>
+<p><strong>Исправление:</strong> оба allowlist сохраняют браузерные доказательства; добавлен регрессионный тест <code>test_browser_evidence_survives_compaction_and_reaches_facts</code>.</p>
+<p><strong>Доказательство:</strong> <code>apps/backend/tests/test_127_browser_exec_loop.py</code> — скриптовый планировщик намеренно отказывается писать, пока контроллер не назовёт точный вызов; реальный Chromium, реальный <code>submit</code>, живая проверка значений, финал <code>COMPLETED</code>.</p>
+<h3>4.2. Бюджет подсказок браузера (P0, §7)</h3>
+<p><strong>Требование:</strong> прекращать бесполезные циклы, не прекращая полезную работу.</p>
+<p><strong>Результат:</strong> тот же тест показал второй дефект — контроллер тратил подсказки на «сделай snapshot, чтобы найти кнопку submit» ещё до появления первого snapshot, затем у него не оставалось бюджета на реальную запись поля, и цикл шёл до лимита вызовов (в live-прогоне 12.12 — 68 вызовов).</p>
+<p><strong>Исправление:</strong> <code>browser_next_action</code> возвращает только выполнимый сейчас вызов; бюджет считается по <strong>продвижению</strong> (<code>browser_progress</code>) и сбрасывается, когда поле реально записано; после четырёх точных указаний без прогресса задача завершается типизированным <code>browser_no_progress</code>, а не сжигает весь бюджет вызовов.</p>
+<h3>4.3. Goal Contract: потеря обязательств и тупик (P0, §4.1–4.3)</h3>
+<p><strong>Требование:</strong> не терять обязательства, не ослаблять требования, позволять уточнять план.</p>
+<p><strong>Результат live-прогона:</strong> модель объявила <code>code-fix</code> / <code>no-test-edit</code> / <code>rc</code> как <code>custom</code> требования без проверяемого <code>check</code>, затем честно выполнила работу и <strong>не смогла завершиться</strong>: контроллер справедливо отказывал, а инструмента исправить контракт у модели не было. Это подтверждено журналом (<code>COMPLETION_BLOCKED</code>, <code>contract_custom_unverified:code-fix</code>).</p>
+<p><strong>Исправление:</strong></p>
+<ul>
+<li><code>declare_goal_contract</code> стал настоящим инструментом, доступным в любом режиме: модель может исправить свои записи (<code>merge</code>/<code>replace</code>), исходная цель пользователя и seed-обязательства сохраняются навсегда;</li>
+<li>проверки нормализуются к шести реализованным видам (<code>file_exists</code>, <code>file_contains</code>, <code>file_sha256</code>, <code>browser_value</code>, <code>tests_passed</code>, <code>answer_contains</code>); невыразимая проверка становится <strong>отсутствующей</strong>, а не фиктивной;</li>
+<li>добавлен <code>file_sha256</code> — проверка целостности (тесты не изменены), а не только существования;</li>
+<li>у каждого gap теперь есть конкретная инструкция (<code>_gap_actions</code>).</li>
+</ul>
+<p><strong>Доказательство:</strong> <code>apps/backend/tests/test_127_contract_revision.py</code> — 2 теста, включая негативный: <code>replace</code> не может стереть seed-обязательство и не может подменить цель пользователя.</p>
+<h3>4.4. <code>WAITING_USER</code> только для владельца (§7)</h3>
+<p><code>park_incomplete</code> различает объективную причину (нет scope, host offline, логин, подтверждение) и незавершённую работу агента. Второе теперь завершается <code>FAILED</code> с названными gap'ами и остаётся возобновляемым, а не просит владельца доделать работу модели.</p>
+<h3>4.5. Разрыв потока не уничтожает работу (§7.4)</h3>
+<p>Если клиент отключился, а инструментальная фаза ещё идёт, ход <strong>отсоединяется</strong> (тот же путь, что уже был в цикле) вместо отмены и пометки <code>INTERRUPTED</code>. В live-прогоне именно это скрыло готовую работу.</p>
+<h3>4.6. Доступность инструментов не по словарю (§10)</h3>
+<p><code>web_browser</code> выбирается по URL + действию на странице и по разобранной browser-цели, а не только по слову «браузер». Добавлен тест на промпт без слова «browser».</p>
+<h3>4.7. Телеметрия inference (§6)</h3>
+<p>К наблюдаемым метрикам добавлена <code>completion_tokens_per_second</code> (только из реально полученных чисел), и она попадает в <code>LLM_DIAGNOSTIC</code>. Метрики не выдумываются: при отсутствии данных поле отсутствует.</p>
+<h2>5. Факты об артефактах и хеши</h2>
+<p>Всё получено заново из файлов и провайдера, а не скопировано из прошлых отчётов.</p>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA256</th>
+</tr></thead><tbody>
+<tr><td>Установщик <code>Canalla LLM_1.2.12_x64-setup.exe</code></td><td>95 719 172</td><td><code>2ebec81829a09e2a916650137dec52fff786dd5efd7678f71badddb529807eae</code></td></tr>
+<tr><td>Подпись <code>.sig</code></td><td>424</td><td>проверена: Ed25519 over BLAKE2b-512, key <code>9B328EFF111D1FB2</code></td></tr>
+<tr><td>Собранный <code>alex-backend.exe</code> (sidecar)</td><td>24 357 628</td><td><code>d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b</code></td></tr>
+<tr><td><strong>Установленный</strong> <code>alex-backend.exe</code></td><td>24 357 628</td><td><code>d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b</code></td></tr>
+<tr><td>Установленный <code>alex-llm.exe</code></td><td>6 075 904</td><td><code>35849530e60f46de57f737984d1ac96b6d80c1893e5f19d962e60b631bfcb1ec</code> (после NSIS-патча Tauri)</td></tr>
+<tr><td><code>alex-host-loop.exe</code> (в установке)</td><td>2 259 456</td><td><code>82f4249ef377219afa700733a4176837b5ef5852f8f16f4e86e8eca3478bdba9</code></td></tr>
+<tr><td><code>tor.exe</code> (в установке)</td><td>10 248 704</td><td><code>da22856f95ee24f8ace4ad1ab04acbd818fd6c3042bc3cf8f1d7cc3fa3edcb2b</code></td></tr>
+<tr><td>source digest sidecar</td><td>180 файлов</td><td><code>bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7</code></td></tr>
+</tbody></table>
+<p>Установленный backend <strong>побайтово совпадает</strong> с собранным. Установленный <code>alex-llm.exe</code> отличается от вывода сборки, потому что Tauri патчит exe метаданными бандла перед упаковкой — это штатное поведение, а не расхождение.</p>
+<h2>6. Проверки с фактическими числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Полный backend suite</td><td><strong>1814 passed, 4 skipped, 0 failed</strong> — 1065 с (17:45)</td></tr>
+<tr><td>Бесплатный e2e типизированного браузера (реальный Chromium)</td><td><strong>1 passed</strong> — запись полей, реальный submit, live-значения, <code>COMPLETED</code></td></tr>
+<tr><td>Регрессия потери браузерных доказательств</td><td><strong>1 passed</strong></td></tr>
+<tr><td>Goal Contract + browser goal + routing</td><td><strong>116 passed</strong></td></tr>
+<tr><td>Контракт-ревизия</td><td><strong>2 passed</strong></td></tr>
+<tr><td>Release gate <code>verify-artifact</code></td><td><strong>8 шагов · 0 FAIL · 0 BLOCKED — PASS</strong></td></tr>
+<tr><td>Native install (NSIS <code>/S</code>)</td><td>exit <strong>0</strong></td></tr>
+<tr><td>Данные после установки</td><td>users 2, chats 56, messages 135, tasks 31, tool_runs 506, memories 2, alembic 0019 — <strong>без изменений</strong></td></tr>
+<tr><td>Always-ready (запуск, Computer, Tor, перезапуск, падение sidecar)</td><td><strong>PASS</strong> — 41 проверка, включая восстановление после реального убийства sidecar; единственный пропуск — сценарий убийства Tor-демона, потому что доказанный endpoint принадлежит Tor Browser владельца (<code>source: external</code>, pid нет), а чужой процесс убивать нельзя</td></tr>
+<tr><td>Gateway <code>/health</code></td><td><strong>200</strong>, версия 1.2.3, <code>ready:true</code>, <code>database:ok</code>, <code>provider_configured:true</code></td></tr>
+<tr><td>RunPod после прогона</td><td><strong><code>pods: []</code></strong></td></tr>
+<tr><td><code>ruff</code> по <code>apps/backend/app</code></td><td>All checks passed</td></tr>
+<tr><td><code>basedpyright apps/backend/app</code></td><td>11 ошибок, все вне изменённого кода (см. §11)</td></tr>
+</tbody></table>
+<h2>7. Деньги и инфраструктура</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Баланс до live-окна</td><td><strong>$2.6112604484</strong> (13.12, 15:23 UTC)</td></tr>
+<tr><td>Баланс после</td><td><strong>$1.7665904539</strong></td></tr>
+<tr><td>Потрачено</td><td><strong>≈ $0.84</strong> (24 минуты A100 80GB PCIe по $2.09/час, включая загрузку модели)</td></tr>
+<tr><td>Pod</td><td><code>bn6615anupn3bp</code>, US-MO-1, volume <code>y92bt25ru8</code>; <strong>уничтожен</strong>, подтверждено <code>pods: []</code></td></tr>
+<tr><td>Network Volume</td><td><code>uwgeaie5b0</code> (US-TX-3) и <code>y92bt25ru8</code> (US-MO-1), 50 ГБ — <strong>сохранены</strong></td></tr>
+<tr><td>Хранение</td><td>≈ $0.30/сутки → ≈ 5.9 суток до нуля при простое</td></tr>
+<tr><td>Пополнения / сертификаты / новое хранилище</td><td><strong>нет</strong></td></tr>
+</tbody></table>
+<p>Провайдер предложил только A100 80 GB по $2.09/час (в пределах разрешённых $2.19); L40S по $1.09 в этот момент отсутствовал. Это и стало причиной, по которой сравнение моделей не проводилось: второе полноценное окно в бюджет не помещается.</p>
+<h2>8. Целостность продакшена</h2>
+<ul>
+<li>Установщик подписан production updater key; <code>.sig</code> проверен (minisign ED, BLAKE2b-512).</li>
+<li>Sidecar в установке побайтово равен собранному; <code>build-stamp.json</code> несёт source digest текущего дерева.</li>
+<li>Пользовательские данные и alembic-версия не изменились.</li>
+<li>Gateway доступен и отвечает <code>ready:true</code>; запрос без продуктового User-Agent получает Cloudflare 403 (код 1010) — это защита периметра, а не сбой сервиса.</li>
+<li>Публикация <strong>не выполнялась</strong>: в сессии нет действующей авторизации владельца на релиз. Состояние: <strong>READY_FOR_PUBLICATION</strong>.</li>
+</ul>
+<h2>9. Честные уровни зрелости</h2>
+<table><thead><tr>
+<th>Возможность</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>Goal Contract v2 (ID, иерархия, проверки, ревизия, merge)</td><td><strong>IMPLEMENTED</strong></td></tr>
+<tr><td>Проверка браузерных доказательств (submit/поля/результат)</td><td><strong>MECHANIC_VERIFIED</strong></td></tr>
+<tr><td>Типизированный браузерный путь модель → инструмент → наблюдение</td><td><strong>MECHANIC_VERIFIED</strong> (реальный Chromium)</td></tr>
+<tr><td>Память, восстановление после падения sidecar, always-ready</td><td><strong>PASS</strong> (установленная сборка)</td></tr>
+<tr><td>Windows UIA механика (Notepad через UIA)</td><td><strong>MECHANIC_VERIFIED</strong> (прошлая сессия)</td></tr>
+<tr><td>Задача Windows, выбранная моделью сама</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Реальная модель исправляет незнакомый проект</td><td><strong>PARTIAL</strong> — работа выполнена и проверена, финал <code>INTERRUPTED</code> из-за дефекта контроллера, который исправлен и покрыт тестами</td></tr>
+<tr><td>Реальная модель завершает браузерную SPA-задачу</td><td><strong>NOT_TESTED</strong> после исправлений</td></tr>
+<tr><td>Сравнение моделей</td><td><strong>NOT_TESTED</strong> (не помещается в бюджет)</td></tr>
+<tr><td>Аудит безопасности 12testers.store силами Canalla</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Deep Research силами Canalla</td><td><strong>NOT_TESTED</strong></td></tr>
+<tr><td>Публикация</td><td><strong>READY_FOR_PUBLICATION</strong> (нет авторизации)</td></tr>
+</tbody></table>
+<h2>10. Исправленные дефекты</h2>
+<ol>
+<li><strong>D1</strong> Потеря браузерных доказательств в двух allowlist → submit был непроверяем в принципе.</li>
+<li><strong>D2</strong> Бюджет браузерных подсказок не сходился → цикл до лимита вызовов.</li>
+<li><strong>D3</strong> Невыразимое требование контракта не имело легального выхода → тупик и <code>INTERRUPTED</code> при фактически выполненной работе.</li>
+<li><strong>D4</strong> <code>WAITING_USER</code> использовался как реакция на неудачу модели.</li>
+<li><strong>D5</strong> Отключение клиента отменяло инструментальную фазу и уничтожало результат.</li>
+<li><strong>D6</strong> <code>web_browser</code> скрывался от браузерной задачи без слова «browser» в промпте.</li>
+<li><strong>D7</strong> Недостоверный release manifest (прошлые commit/хеши) — заменён фактическими данными.</li>
+<li><strong>D8</strong> Гейт always-ready убивал Tor-демон, которым не владел. На этом хосте доказанный endpoint — Tor Browser владельца (<code>source: external</code>), и <code>process.kill(null)</code> ронял гейт. Гейт теперь убивает только собственный managed-процесс, а внешний endpoint фиксирует как легитимное состояние готовности. Это дефект проверки, не продукта.</li>
+</ol>
+<h2>11. Что осталось и почему</h2>
+<ul>
+<li><strong>Подтверждающий live-прогон исправленного пути не выполнен.</strong> Баланс $1.77 и тариф $2.09/час позволяют ещё одно короткое окно, но сессия уже израсходовала бюджет на прогон, который дал наибольшую информацию. Это следующее действие, и оно не блокируется ничем, кроме денег.</li>
+<li><strong>Сравнение моделей</strong> не проводилось: одно окно стоит ≈ $0.8–1.0, сравнение требует второго. Подготовлен план и официальные факты в <code>docs/model-comparison-1.2.12.md</code>; заявлять его выполненным нельзя.</li>
+<li><strong>Windows-задача силами модели, аудит 12testers.store, Deep Research</strong> — требуют модели и бюджета; механика готова.</li>
+<li><strong>11 ошибок basedpyright</strong> — все в файлах, не изменённых в этой сессии (<code>compute/controller.py</code>, <code>compute/remote_runtime.py</code>, <code>schemas.py</code>, <code>tools/executor.py</code>, <code>tools/local/obligations.py</code>, <code>tools/local/task.py:2459</code>, <code>tools/orchestrator.py:186</code>, <code>tools/tinyfish/browser.py:1188</code>). Это не регрессии этой сессии; они не исправлялись, чтобы не смешивать изменения.</li>
+</ul>
+<h2>12. Воспроизведение</h2>
+<pre><code># тесты
+cd apps/backend
+.venv/Scripts/python.exe -m pytest -q
+
+# бесплатный end-to-end браузерного пути (нужен установленный Chromium Playwright)
+.venv/Scripts/python.exe -m pytest tests/test_127_browser_exec_loop.py -q
+
+# сборка + подпись + gate
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-desktop.ps1
+
+# установка
+&quot;apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe&quot; /S
+
+# always-ready
+cd apps/desktop; node e2e/always-ready.mjs
+
+# баланс и поды (read-only)
+apps/backend/.venv/Scripts/python.exe artifacts/private/read_balance.py</code></pre>
+<h2>13. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Содержание</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/acceptance-127/live/live-evidence-1.2.13.json</code></td><td>live-прогон 13.12: pod, задача, последовательность инструментов, дефекты, деньги</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/inventory-task-1.2.12.json</code></td><td>сырой поток задачи</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/ws/desk/</code></td><td>проект-фикстура и фактическое исправление модели</td></tr>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс и пересчитанные производные</td></tr>
+<tr><td><code>artifacts/acceptance-127/release-manifest-1.2.12.json</code></td><td>фактические хеши и состояние артефакта</td></tr>
+<tr><td><code>apps/backend/tests/test_127_browser_exec_loop.py</code></td><td>доказательство браузерного пути и регрессия</td></tr>
+<tr><td><code>apps/backend/tests/test_127_contract_revision.py</code></td><td>доказательство ревизии контракта</td></tr>
+<tr><td><code>docs/engineering-state.md</code></td><td>точка продолжения</td></tr>
+</tbody></table>
+<h2>14. Правило отчётности</h2>
+<p>Этот отчёт создан по правилу владельца: после существенного блока работы — полный отчёт на рабочий стол и в <code>artifacts/reports/</code>, Markdown + автономный HTML, только наблюдаемые данные, без повышения <code>BLOCKED</code>/<code>NOT_TESTED</code>/<code>UNKNOWN</code> до <code>PASS</code>.</p>
+</body>
+</html>
