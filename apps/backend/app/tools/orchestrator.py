@@ -670,6 +670,10 @@ class ToolOrchestrator:
                     self._compact_if_needed(planning, context, notes, provider=provider, tools=tools)
                     try:
                         async with asyncio.timeout(context.limits.remaining):
+                            # A turn that is prefilling a full window writes no journal event until it
+                            # answers, and the stall sweep used that silence to interrupt live work.
+                            # This heartbeat records that a turn is really in flight.
+                            self._record_turn_started(context, provider, planning, tools)
                             decision = await provider.plan_tools(planning, tools, usage)
                             context.plan_truncated = bool(decision.get("_truncated"))
                             self._record_model_response(context, provider, decision)
@@ -2124,6 +2128,36 @@ class ToolOrchestrator:
                 target["content"] = original
             else:
                 target.pop("content", None)
+
+    def _record_turn_started(self, context, provider, planning, tools):
+        """A non-secret heartbeat: this turn exists and is waiting on the model."""
+        if not getattr(context, "task_id", None):
+            return
+        from ..database import SessionLocal
+        from .local.journal import append_event
+
+        estimate = 0
+        try:
+            estimate = int(provider.estimate_prompt_tokens(planning, tools) or 0)
+        except Exception:
+            estimate = 0
+        try:
+            with SessionLocal() as db:
+                append_event(
+                    db,
+                    context.task_id,
+                    "LLM_TURN_STARTED",
+                    {
+                        "step": int(getattr(context, "provenance_step", 0) or 0) + 1,
+                        "estimated_prompt_tokens": estimate or None,
+                        "context_window": int(getattr(provider, "context_window", 0) or 0) or None,
+                        "tool_calls_used": int(getattr(context, "completed_tool_calls", 0) or 0),
+                    },
+                    getattr(context, "secrets", ()),
+                )
+                db.commit()
+        except Exception:
+            logger.debug("llm_turn_started_failed task=%s", getattr(context, "task_id", None))
 
     def _record_model_response(self, context, provider, decision):
         """Seal what the provider said about this planning turn into the task journal.

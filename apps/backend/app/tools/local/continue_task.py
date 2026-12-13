@@ -28,6 +28,19 @@ logger = logging.getLogger(__name__)
 # live turn can never be mistaken for a stall. The verdict is INTERRUPTED — recoverable, honest
 # and resumable — never a silent "working" that can last forever.
 STALL_SECONDS = 360
+# A whole-window prompt is not a stall. On this runtime prefill measured ~10.5 ms/token, so a
+# 32k-token request legitimately keeps the model busy for ~6 minutes before the first byte — and a
+# live run was interrupted at 361 s while it was still prefilling. The sweep therefore allows the
+# prefill a window can cost, plus a full provider timeout, before it calls the task dead.
+PREFILL_MS_PER_TOKEN = 15.0
+STALL_ALLOWANCE_SECONDS = 180
+
+
+def stall_threshold(context_window: int | None = None) -> int:
+    window = int(context_window or 0)
+    if window <= 0:
+        return STALL_SECONDS
+    return max(STALL_SECONDS, int(window * PREFILL_MS_PER_TOKEN / 1000) + STALL_ALLOWANCE_SECONDS)
 # A task that has already started (or requested) paid compute may not sit in WAITING_DEVICE while
 # the Pod bills. The host had its chance at the start; after this bounded recovery window the task
 # is stopped, not revived, so a missing host cannot repeat the 47-minute paid wait.
@@ -46,11 +59,19 @@ DRIVEN_PHASES = {
 }
 
 
-def sweep_stalled(threshold_seconds: int = STALL_SECONDS) -> list[str]:
+def sweep_stalled(threshold_seconds: int | None = None) -> list[str]:
     """Mark tasks that stopped making progress as interrupted, so they can be resumed."""
     from sqlalchemy import func
 
     from ..models import TaskEvent
+
+    if threshold_seconds is None:
+        try:
+            from ...config import get_settings
+
+            threshold_seconds = stall_threshold(get_settings().llm_context_window)
+        except Exception:
+            threshold_seconds = STALL_SECONDS
 
     stalled: list[str] = []
     cutoff = now() - timedelta(seconds=threshold_seconds)

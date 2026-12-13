@@ -60,7 +60,7 @@ a { color: #0b62d6; }
 </tbody></table>
 <h2>2. Резюме</h2>
 <p>Сессия началась с трёх архитектурных P0 (Goal Contract, безопасная автономность, доказательства браузерных действий) и закончилась <strong>реальным оплачиваемым прогоном настоящей модели на новом проекте</strong>. Модель действительно выполнила поручение: нашла настоящую причину падения тестов (регистрозависимое сравнение категории), изменила код приложения (не тесты) и подтвердила, что все тесты проходят.</p>
-<p>Но задача не завершилась состоянием <code>COMPLETED</code>, и причина — <strong>в контроллере, а не в работе модели</strong>: контракт содержал требования, которые модель не могла выразить проверяемым способом, а инструмента исправить собственный контракт не существовало. Это и ещё три подтверждённых дефекта исправлены в этой сессии, покрыты бесплатными тестами, и из них собран новый подписанный и установленный установщик.</p>
+<p>Но задача не завершилась состоянием <code>COMPLETED</code> и в первом прогоне, и во втором — но по <strong>разным</strong> причинам, и обе найдены в контроллере, а не в работе модели. Первый прогон: контракт содержал требования, которые модель не могла выразить проверяемым способом, а инструмента исправить собственный контракт не существовало. Второй прогон (после исправления) показал, что модель <strong>сама исправила свой контракт через новый инструмент — дважды</strong>, а затем задача была прервана сторожем <code>stalled</code> во время законного длинного prefill. Оба дефекта исправлены; второй покрыт юнит-тестом.</p>
 <p>Ключевой честный вывод: <strong>интеллект модели на этом прогоне сработал; исполнительная архитектура мешала ему завершиться.</strong> Именно исполнительная часть теперь исправлена.</p>
 <h2>3. Что было поставлено</h2>
 <ol>
@@ -94,30 +94,33 @@ a { color: #0b62d6; }
 <li>добавлен <code>file_sha256</code> — проверка целостности (тесты не изменены), а не только существования;</li>
 <li>у каждого gap теперь есть конкретная инструкция (<code>_gap_actions</code>).</li>
 </ul>
-<p><strong>Доказательство:</strong> <code>apps/backend/tests/test_127_contract_revision.py</code> — 2 теста, включая негативный: <code>replace</code> не может стереть seed-обязательство и не может подменить цель пользователя.</p>
+<p><strong>Доказательство:</strong> <code>apps/backend/tests/test_127_contract_revision.py</code> — 2 теста, включая негативный: <code>replace</code> не может стереть seed-обязательство и не может подменить цель пользователя. <strong>Live-подтверждение:</strong> во втором прогоне модель вызвала новый инструмент дважды (<code>CONTRACT_REVISED</code>, режимы <code>merge</code> и <code>replace</code>) и продолжила работу — именно тот путь, которого раньше не существовало.</p>
 <h3>4.4. <code>WAITING_USER</code> только для владельца (§7)</h3>
 <p><code>park_incomplete</code> различает объективную причину (нет scope, host offline, логин, подтверждение) и незавершённую работу агента. Второе теперь завершается <code>FAILED</code> с названными gap'ами и остаётся возобновляемым, а не просит владельца доделать работу модели.</p>
 <h3>4.5. Разрыв потока не уничтожает работу (§7.4)</h3>
 <p>Если клиент отключился, а инструментальная фаза ещё идёт, ход <strong>отсоединяется</strong> (тот же путь, что уже был в цикле) вместо отмены и пометки <code>INTERRUPTED</code>. В live-прогоне именно это скрыло готовую работу.</p>
 <h3>4.6. Доступность инструментов не по словарю (§10)</h3>
 <p><code>web_browser</code> выбирается по URL + действию на странице и по разобранной browser-цели, а не только по слову «браузер». Добавлен тест на промпт без слова «browser».</p>
-<h3>4.7. Телеметрия inference (§6)</h3>
+<h3>4.7. Сторож «stalled» убивал живой ход (P0, §6/§7)</h3>
+<p><strong>Результат второго прогона:</strong> модель исправила контракт (<code>CONTRACT_REVISED</code> дважды), прошла проверку (<code>VERIFY_PASSED</code>) и снова запустила тесты. Затем задача была помечена <code>INTERRUPTED {reason: stalled}</code> ровно через <strong>361 с</strong> после последнего события — в тот момент, когда планировщик ещё делал prefill промпта полного окна. Измеренная на этом runtime скорость prefill — ≈10.5 мс/токен, то есть 32k токенов — это ≈6 минут до первого байта. Комментарий в коде («HTTP timeout 120 с, поэтому живой ход не может выглядеть зависшим») был просто неверен.</p>
+<p><strong>Исправление:</strong> порог сторожа выводится из окна (<code>window × 15 мс/токен + 180 с</code> = 671 с при 32768), а каждый ход планировщика пишет событие-сердцебиение <code>LLM_TURN_STARTED</code> с оценкой токенов. <strong>Доказательство:</strong> <code>tests/test_127_stall_sweep.py::test_a_long_prefill_is_not_a_stall</code>.</p>
+<h3>4.8. Телеметрия inference (§6)</h3>
 <p>К наблюдаемым метрикам добавлена <code>completion_tokens_per_second</code> (только из реально полученных чисел), и она попадает в <code>LLM_DIAGNOSTIC</code>. Метрики не выдумываются: при отсутствии данных поле отсутствует.</p>
 <h2>5. Факты об артефактах и хеши</h2>
-<p>Всё получено заново из файлов и провайдера, а не скопировано из прошлых отчётов.</p>
+<p>Всё получено заново из файлов и провайдера, а не скопировано из прошлых отчётов. Значения ниже — финальная сборка (третья за сессию), установленная поверх предыдущей.</p>
 <table><thead><tr>
 <th>Артефакт</th>
 <th>Размер</th>
 <th>SHA256</th>
 </tr></thead><tbody>
-<tr><td>Установщик <code>Canalla LLM_1.2.12_x64-setup.exe</code></td><td>95 719 172</td><td><code>2ebec81829a09e2a916650137dec52fff786dd5efd7678f71badddb529807eae</code></td></tr>
+<tr><td>Установщик <code>Canalla LLM_1.2.12_x64-setup.exe</code></td><td>95 721 004</td><td><code>c4aa163218d7ffcbe88fdb6d1ece569e717400aacc13222baf9000d660500197</code></td></tr>
 <tr><td>Подпись <code>.sig</code></td><td>424</td><td>проверена: Ed25519 over BLAKE2b-512, key <code>9B328EFF111D1FB2</code></td></tr>
-<tr><td>Собранный <code>alex-backend.exe</code> (sidecar)</td><td>24 357 628</td><td><code>d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b</code></td></tr>
-<tr><td><strong>Установленный</strong> <code>alex-backend.exe</code></td><td>24 357 628</td><td><code>d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b</code></td></tr>
-<tr><td>Установленный <code>alex-llm.exe</code></td><td>6 075 904</td><td><code>35849530e60f46de57f737984d1ac96b6d80c1893e5f19d962e60b631bfcb1ec</code> (после NSIS-патча Tauri)</td></tr>
+<tr><td>Собранный <code>alex-backend.exe</code> (sidecar)</td><td>24 358 679</td><td><code>654b37bae9bed7bc679dd44bf25ad6d6905be8690f227af063837ea13b25fb0f</code></td></tr>
+<tr><td><strong>Установленный</strong> <code>alex-backend.exe</code></td><td>24 358 679</td><td><code>654b37bae9bed7bc679dd44bf25ad6d6905be8690f227af063837ea13b25fb0f</code></td></tr>
+<tr><td>Установленный <code>alex-llm.exe</code></td><td>6 075 904</td><td><code>268504fea49653a3b5c191ff5893cd888f471545012ccd9696618f8d8d9b3dc5</code> (после NSIS-патча Tauri)</td></tr>
 <tr><td><code>alex-host-loop.exe</code> (в установке)</td><td>2 259 456</td><td><code>82f4249ef377219afa700733a4176837b5ef5852f8f16f4e86e8eca3478bdba9</code></td></tr>
 <tr><td><code>tor.exe</code> (в установке)</td><td>10 248 704</td><td><code>da22856f95ee24f8ace4ad1ab04acbd818fd6c3042bc3cf8f1d7cc3fa3edcb2b</code></td></tr>
-<tr><td>source digest sidecar</td><td>180 файлов</td><td><code>bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7</code></td></tr>
+<tr><td>source digest sidecar</td><td>180 файлов</td><td><code>60a7b460ab67ed889c891ebc1de1d1f00d4b1475516025d1e6595d68d3bacf45</code></td></tr>
 </tbody></table>
 <p>Установленный backend <strong>побайтово совпадает</strong> с собранным. Установленный <code>alex-llm.exe</code> отличается от вывода сборки, потому что Tauri патчит exe метаданными бандла перед упаковкой — это штатное поведение, а не расхождение.</p>
 <h2>6. Проверки с фактическими числами</h2>
@@ -125,7 +128,7 @@ a { color: #0b62d6; }
 <th>Проверка</th>
 <th>Результат</th>
 </tr></thead><tbody>
-<tr><td>Полный backend suite</td><td><strong>1814 passed, 4 skipped, 0 failed</strong> — 1065 с (17:45)</td></tr>
+<tr><td>Полный backend suite</td><td><strong>1815 passed, 4 skipped, 0 failed</strong> — 1013 с (16:53)</td></tr>
 <tr><td>Бесплатный e2e типизированного браузера (реальный Chromium)</td><td><strong>1 passed</strong> — запись полей, реальный submit, live-значения, <code>COMPLETED</code></td></tr>
 <tr><td>Регрессия потери браузерных доказательств</td><td><strong>1 passed</strong></td></tr>
 <tr><td>Goal Contract + browser goal + routing</td><td><strong>116 passed</strong></td></tr>
@@ -135,7 +138,8 @@ a { color: #0b62d6; }
 <tr><td>Данные после установки</td><td>users 2, chats 56, messages 135, tasks 31, tool_runs 506, memories 2, alembic 0019 — <strong>без изменений</strong></td></tr>
 <tr><td>Always-ready (запуск, Computer, Tor, перезапуск, падение sidecar)</td><td><strong>PASS</strong> — 41 проверка, включая восстановление после реального убийства sidecar; единственный пропуск — сценарий убийства Tor-демона, потому что доказанный endpoint принадлежит Tor Browser владельца (<code>source: external</code>, pid нет), а чужой процесс убивать нельзя</td></tr>
 <tr><td>Gateway <code>/health</code></td><td><strong>200</strong>, версия 1.2.3, <code>ready:true</code>, <code>database:ok</code>, <code>provider_configured:true</code></td></tr>
-<tr><td>RunPod после прогона</td><td><strong><code>pods: []</code></strong></td></tr>
+<tr><td>RunPod после прогонов</td><td><strong><code>pods: []</code></strong></td></tr>
+<tr><td>Сторож stalled: 361 с тишины при окне 32k</td><td>не прерывает (<code>stall_threshold(32768)=671</code>) — <strong>4 passed</strong> в <code>test_127_stall_sweep.py</code></td></tr>
 <tr><td><code>ruff</code> по <code>apps/backend/app</code></td><td>All checks passed</td></tr>
 <tr><td><code>basedpyright apps/backend/app</code></td><td>11 ошибок, все вне изменённого кода (см. §11)</td></tr>
 </tbody></table>
@@ -144,12 +148,13 @@ a { color: #0b62d6; }
 <th></th>
 <th></th>
 </tr></thead><tbody>
-<tr><td>Баланс до live-окна</td><td><strong>$2.6112604484</strong> (13.12, 15:23 UTC)</td></tr>
-<tr><td>Баланс после</td><td><strong>$1.7665904539</strong></td></tr>
-<tr><td>Потрачено</td><td><strong>≈ $0.84</strong> (24 минуты A100 80GB PCIe по $2.09/час, включая загрузку модели)</td></tr>
-<tr><td>Pod</td><td><code>bn6615anupn3bp</code>, US-MO-1, volume <code>y92bt25ru8</code>; <strong>уничтожен</strong>, подтверждено <code>pods: []</code></td></tr>
+<tr><td>Баланс до live-окон</td><td><strong>$2.6112604484</strong> (13.12, 15:23 UTC)</td></tr>
+<tr><td>Баланс после двух окон</td><td><strong>$0.8693458706</strong></td></tr>
+<tr><td>Потрачено</td><td><strong>≈ $1.66</strong> — окно 1: $0.845 (24 мин), окно 2: $0.815 (23 мин), A100 80GB PCIe по $2.09/час</td></tr>
+<tr><td>Третья попытка</td><td><strong>BLOCKED_BY_BALANCE</strong> — preflight самого harness отказывается создавать Pod при балансе ниже $1.00; Pod не создавался, GPU не тратился. В этот момент <strong>был доступен L40S по $1.09</strong> — единственный блокер — порог баланса, который не обходился</td></tr>
+<tr><td>Pods</td><td><code>bn6615anupn3bp</code>, затем <code>cza5aad7qp7hn1</code>; <strong>оба уничтожены</strong>, подтверждено <code>pods: []</code></td></tr>
 <tr><td>Network Volume</td><td><code>uwgeaie5b0</code> (US-TX-3) и <code>y92bt25ru8</code> (US-MO-1), 50 ГБ — <strong>сохранены</strong></td></tr>
-<tr><td>Хранение</td><td>≈ $0.30/сутки → ≈ 5.9 суток до нуля при простое</td></tr>
+<tr><td>Хранение</td><td>≈ $0.30/сутки → ≈ 2.9 суток до нуля при простое</td></tr>
 <tr><td>Пополнения / сертификаты / новое хранилище</td><td><strong>нет</strong></td></tr>
 </tbody></table>
 <p>Провайдер предложил только A100 80 GB по $2.09/час (в пределах разрешённых $2.19); L40S по $1.09 в этот момент отсутствовал. Это и стало причиной, по которой сравнение моделей не проводилось: второе полноценное окно в бюджет не помещается.</p>
@@ -172,7 +177,8 @@ a { color: #0b62d6; }
 <tr><td>Память, восстановление после падения sidecar, always-ready</td><td><strong>PASS</strong> (установленная сборка)</td></tr>
 <tr><td>Windows UIA механика (Notepad через UIA)</td><td><strong>MECHANIC_VERIFIED</strong> (прошлая сессия)</td></tr>
 <tr><td>Задача Windows, выбранная моделью сама</td><td><strong>NOT_TESTED</strong></td></tr>
-<tr><td>Реальная модель исправляет незнакомый проект</td><td><strong>PARTIAL</strong> — работа выполнена и проверена, финал <code>INTERRUPTED</code> из-за дефекта контроллера, который исправлен и покрыт тестами</td></tr>
+<tr><td>Реальная модель исправляет незнакомый проект</td><td><strong>PARTIAL (два прогона)</strong> — работа выполнена и проверена; финалы <code>INTERRUPTED</code>, но обе причины — дефекты контроллера, которые исправлены (D3 и D9)</td></tr>
+<tr><td>Ревизия контракта моделью во время задачи</td><td><strong>MODEL_PROVEN</strong> — <code>CONTRACT_REVISED</code> дважды в live-прогоне</td></tr>
 <tr><td>Реальная модель завершает браузерную SPA-задачу</td><td><strong>NOT_TESTED</strong> после исправлений</td></tr>
 <tr><td>Сравнение моделей</td><td><strong>NOT_TESTED</strong> (не помещается в бюджет)</td></tr>
 <tr><td>Аудит безопасности 12testers.store силами Canalla</td><td><strong>NOT_TESTED</strong></td></tr>
@@ -189,10 +195,11 @@ a { color: #0b62d6; }
 <li><strong>D6</strong> <code>web_browser</code> скрывался от браузерной задачи без слова «browser» в промпте.</li>
 <li><strong>D7</strong> Недостоверный release manifest (прошлые commit/хеши) — заменён фактическими данными.</li>
 <li><strong>D8</strong> Гейт always-ready убивал Tor-демон, которым не владел. На этом хосте доказанный endpoint — Tor Browser владельца (<code>source: external</code>), и <code>process.kill(null)</code> ронял гейт. Гейт теперь убивает только собственный managed-процесс, а внешний endpoint фиксирует как легитимное состояние готовности. Это дефект проверки, не продукта.</li>
+<li><strong>D9</strong> Сторож <code>stalled</code> прерывал живой ход во время длинного prefill (361 с тишины при окне 32k). Порог теперь выводится из окна, а ход пишет <code>LLM_TURN_STARTED</code>.</li>
 </ol>
 <h2>11. Что осталось и почему</h2>
 <ul>
-<li><strong>Подтверждающий live-прогон исправленного пути не выполнен.</strong> Баланс $1.77 и тариф $2.09/час позволяют ещё одно короткое окно, но сессия уже израсходовала бюджет на прогон, который дал наибольшую информацию. Это следующее действие, и оно не блокируется ничем, кроме денег.</li>
+<li><strong>Подтверждающий прогон до <code>COMPLETED</code> всё ещё не выполнен.</strong> Два окна ($1.66) дали диагноз и доказали исправление контракта. Третья попытка <strong>заблокирована балансом</strong>: harness не создаёт Pod ниже $1.00, а на счету $0.869 — и этот порог сознательно не обходился. Нужно пополнение владельцем либо отдельное решение о пороге.</li>
 <li><strong>Сравнение моделей</strong> не проводилось: одно окно стоит ≈ $0.8–1.0, сравнение требует второго. Подготовлен план и официальные факты в <code>docs/model-comparison-1.2.12.md</code>; заявлять его выполненным нельзя.</li>
 <li><strong>Windows-задача силами модели, аудит 12testers.store, Deep Research</strong> — требуют модели и бюджета; механика готова.</li>
 <li><strong>11 ошибок basedpyright</strong> — все в файлах, не изменённых в этой сессии (<code>compute/controller.py</code>, <code>compute/remote_runtime.py</code>, <code>schemas.py</code>, <code>tools/executor.py</code>, <code>tools/local/obligations.py</code>, <code>tools/local/task.py:2459</code>, <code>tools/orchestrator.py:186</code>, <code>tools/tinyfish/browser.py:1188</code>). Это не регрессии этой сессии; они не исправлялись, чтобы не смешивать изменения.</li>

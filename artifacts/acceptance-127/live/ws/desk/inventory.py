@@ -23,8 +23,7 @@ class Inventory:
         return item
 
     def by_category(self, category: str) -> list[Item]:
-        wanted = category.strip().lower()
-        return [item for item in self.items if item.category.lower() == wanted]
+        return [item for item in self.items if item.category == category]
 
     def total_value(self) -> float:
         return round(sum(item.quantity * item.unit_price for item in self.items), 2)

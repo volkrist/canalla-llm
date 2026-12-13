@@ -29,14 +29,35 @@
       "test_file_changed": false
     },
     "tool_sequence": [
-      "list_directory", "read_file", "read_file", "git_status", "run_python", "patch_file",
-      "read_file", "write_file", "run_python", "git_diff", "run_process", "verify_result",
-      "run_python", "run_python", "run_python", "run_python", "run_process", "verify_result",
+      "list_directory",
+      "read_file",
+      "read_file",
+      "git_status",
+      "run_python",
+      "patch_file",
+      "read_file",
+      "write_file",
+      "run_python",
+      "git_diff",
+      "run_process",
+      "verify_result",
+      "run_python",
+      "run_python",
+      "run_python",
+      "run_python",
+      "run_process",
+      "verify_result",
       "verify_result"
     ],
     "own_verification": {
-      "passed_evidence": ["file_exists inventory.py", "command `-m pytest -q` exit 0"],
-      "failed_evidence": ["CHECK_INVALID x9 (unknown fields type/sha256)", "CHECK_REFUSED x1"]
+      "passed_evidence": [
+        "file_exists inventory.py",
+        "command `-m pytest -q` exit 0"
+      ],
+      "failed_evidence": [
+        "CHECK_INVALID x9 (unknown fields type/sha256)",
+        "CHECK_REFUSED x1"
+      ]
     },
     "final_status": "INTERRUPTED",
     "reason": "the client budget closed the stream while the model was still trying to satisfy contract entries it had declared without a check the controller can evaluate",
@@ -77,11 +98,65 @@
     }
   ],
   "money": {
-    "balance_before_usd": "2.6112604484",
-    "balance_after_usd": "1.7665904539",
-    "spent_usd": "0.8446699945",
+    "balance_before_first_window_usd": "2.6112604484",
+    "balance_after_second_window_usd": "0.9510951178",
+    "spent_total_usd": "1.6601652906",
+    "windows": 2,
     "pods_after": [],
-    "termination": "operator terminate, confirmed by a fresh provider read"
+    "termination": "operator terminate after each window, confirmed by a fresh provider read",
+    "balance_final_usd": "0.8693458706"
   },
-  "honest_verdict": "The product model really performed the assignment on an unfamiliar project: it found the actual cause, changed the application (not the tests) and proved the suite passes. The task did not reach COMPLETED, and the cause was in the controller, not in the model's work. The controller defects found here are fixed and verified for free; a confirming live run is still NOT_TESTED."
+  "honest_verdict": "The product model really performed the assignment twice on an unfamiliar project: it found the actual cause, changed the application (not the tests) and proved the suite passes. The first run exposed a controller dead end around unverifiable contract entries; the fix was confirmed live in the second run, where the model revised its own contract twice. The second run was then interrupted by the stall sweep during a legitimate long prefill, which is fixed and unit-tested. A run that reaches COMPLETED end-to-end is still NOT_TESTED.",
+  "second_window": {
+    "at": "2026-12-13T16:41:05+00:00",
+    "pod_id": "cza5aad7qp7hn1",
+    "gpu": "NVIDIA A100 80GB PCIe",
+    "rate_usd_per_hour": "2.09",
+    "datacenter": "US-MO-1",
+    "network_volume": "y92bt25ru8",
+    "task_id": "8d92a5b0-1536-4964-a6b6-69787145f1d3",
+    "backend_build": {
+      "source_digest": "bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7",
+      "backend_exe_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b"
+    },
+    "what_the_model_did": [
+      "read the project and the git state",
+      "patched inventory.py (patch_file, FILE_CHANGED)",
+      "ran the tests (run_python, run_process)",
+      "verify_result -> VERIFY_PASSED (file_exists + command exit 0)",
+      "declare_goal_contract mode=merge (CONTRACT_REVISED, deliverables=2, outcomes=4)",
+      "after COMPLETION_BLOCKED with actionable gaps: declare_goal_contract mode=replace (CONTRACT_REVISED, deliverables=2, outcomes=2)",
+      "ran the tests again (run_python, run_process x2)"
+    ],
+    "controller_fix_proven_live": "CONTRACT_REVISED twice — the model corrected its own contract through the new tool, which was impossible before this session",
+    "new_defect_found": {
+      "id": "D9",
+      "title": "The stall sweep interrupted a live turn during a legitimate long prefill",
+      "evidence": "last event 16:52:56, INTERRUPTED {reason: stalled} at 16:58:57 (361 s of silence) while the planner call was still prefilling a full-window prompt; measured prefill on this runtime is ~10.5 ms/token, so 32k tokens is ~6 minutes before the first byte",
+      "fix": "stall_threshold() allows window * 15 ms/token + 180 s (671 s at 32768) and every planner turn writes an LLM_TURN_STARTED heartbeat",
+      "status": "IMPLEMENTED, unit-tested (test_127_stall_sweep.py::test_a_long_prefill_is_not_a_stall)"
+    },
+    "final_status": "INTERRUPTED (reason: stalled)",
+    "spend_usd": "0.8154953361"
+  },
+  "third_window_attempt": {
+    "at": "2026-12-13T17:38:59+00:00",
+    "result": "BLOCKED_BY_BALANCE — the harness's own preflight refuses to create a Pod below a $1.00 balance; no Pod was created and no GPU was spent",
+    "balance_usd": "0.869346",
+    "candidates_seen": [
+      {
+        "gpu": "NVIDIA L40S",
+        "rate": "1.09"
+      },
+      {
+        "gpu": "NVIDIA A100 80GB PCIe",
+        "rate": "2.09"
+      },
+      {
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "rate": "2.19"
+      }
+    ],
+    "note": "the requested L40S at $1.09 was available in this attempt; the only blocker is the balance floor, which is a deliberate guard and was not bypassed"
+  }
 }

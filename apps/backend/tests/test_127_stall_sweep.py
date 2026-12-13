@@ -76,6 +76,29 @@ def test_a_task_that_is_still_working_is_left_alone():
         assert stored.status == machine.EXECUTING, stored.status
 
 
+def test_a_long_prefill_is_not_a_stall():
+    """Live evidence (13 Dec 2026): a turn was killed at 361 s while it was prefilling a full window.
+
+    Prefill on this runtime measured ~10.5 ms/token, so 32k tokens is ~6 minutes before the first
+    byte and the journal has no event during it. The threshold must cover that, not assume the
+    90 s HTTP timeout is the longest silence a live turn can produce.
+    """
+    from app.tools.local.continue_task import stall_threshold
+
+    assert stall_threshold(32768) > 360
+    assert stall_threshold(32768) > 420
+    assert stall_threshold(0) == 360
+
+    with SessionLocal() as db:
+        user = _user(db)
+        row = _task(db, user, machine.EXECUTING, last_event_age_seconds=361)
+    sweep_stalled(threshold_seconds=stall_threshold(32768))
+    with SessionLocal() as db:
+        stored = db.get(LocalTask, row.id)
+        assert stored is not None
+        assert stored.status == machine.EXECUTING, stored.status
+
+
 def test_a_terminal_task_is_never_reopened():
     with SessionLocal() as db:
         user = _user(db)

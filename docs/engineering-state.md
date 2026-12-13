@@ -8,10 +8,10 @@ This file is the compact continuation point. It is not a report; the full eviden
 ## Current stage
 
 The 1.2.12 installer is rebuilt from the current source, signed with the production updater key,
-installed over the previous 1.2.12 and passes the always-ready gate. The code carries the fixes for
-the defects a **real live model run** exposed on 13 Dec 2026 (one A100 window, one task). The model
-did the real work; the controller then failed to let it conclude, which is fixed and covered by new
-free tests.
+installed over the previous 1.2.12 and passes the always-ready gate. Two **real live model runs**
+(13 Dec 2026) did the actual work on an unfamiliar project; both were stopped by controller defects
+that are now fixed. The second run proved the contract-repair fix live, then exposed a false `stalled`
+interrupt during a long prefill, which is fixed and unit-tested.
 
 Model comparison (stage 3) is **NOT_TESTED**: the only offer was an A100 at $2.09/h and the balance
 does not cover a second full window *and* the comparison. Windows UIA mechanics are
@@ -55,24 +55,29 @@ does not cover a second full window *and* the comparison. Windows UIA mechanics 
    interaction and for a parsed browser goal, not only for the literal word “browser”.
 8. **Inference telemetry** gained an observed `completion_tokens_per_second` (derived only when the
    provider reported real counts), included in `LLM_DIAGNOSTIC`.
+9. **A live turn is no longer killed by the stall sweep.** The second run was interrupted at 361 s of
+   silence while the planner was prefilling a full-window prompt (prefill ≈10.5 ms/token → ~6 min for
+   32k). `stall_threshold()` now allows `window × 15 ms/token + 180 s` (671 s at 32768) and every turn
+   writes an `LLM_TURN_STARTED` heartbeat.
 
-## Live run (13 Dec 2026) — real model, real project
+## Live runs (13 Dec 2026) — real model, real project
 
-* Pod `bn6615anupn3bp`, NVIDIA A100 80GB PCIe, **$2.09/h**, US-MO-1 on volume `y92bt25ru8`
-  (the secondary volume did hold the model; readiness in ~3 min).
-* Task `10afe906-4b59-4070-8e6f-bd1b4739cad9`, a small inventory project with one real failing test.
-* **The model found the real cause** (`by_category` compared category strings case-sensitively),
-  patched `inventory.py`, ran the tests (`4 passed`), reviewed `git_diff`, and passed its own
-  `verify_result` (`file_exists` + `command` exit 0).
-* It then could not conclude: its contract carried `code-fix` / `no-test-edit` / `rc` with no
-  usable check, so the controller kept reporting `contract_custom_unverified`; the model retried
-  `verify_result` with a foreign schema (`type`, `sha256`) → `CHECK_INVALID`; the client budget
-  closed the stream and the task was marked `INTERRUPTED`.
-* Money: balance before the window **$2.6112604484**, after **$1.7665904539**; Pod terminated and
-  confirmed `pods: []`. Cost ≈ **$0.84** (≈24 min at $2.09/h, including model load).
+**Window 1** — Pod `bn6615anupn3bp`, A100 80GB PCIe, $2.09/h, US-MO-1 on `y92bt25ru8`.
+Task `10afe906-…`: the model found the real cause (case-sensitive category lookup), patched
+`inventory.py`, ran the tests (`4 passed`), reviewed `git_diff` and passed its own `verify_result`.
+It could not conclude because its contract carried entries with no usable check and no tool existed
+to repair them.
 
-Evidence: `artifacts/acceptance-127/live/inventory-task-1.2.12.json`,
-`artifacts/acceptance-127/live/live-evidence-1.2.13.json`.
+**Window 2** — Pod `cza5aad7qp7hn1`, same GPU/volume. Task `8d92a5b0-…`: the model fixed the code
+again, passed `verify_result`, then called the new `declare_goal_contract` **twice**
+(`CONTRACT_REVISED`, merge then replace) — the exact path that did not exist before. The task was
+then interrupted by `sweep_stalled` at 361 s of journal silence during a long prefill.
+
+Money: $2.6112604484 → **$0.8693458706** (≈ $1.66 over two windows, 47 minutes of A100). Both Pods
+terminated and confirmed `pods: []`. A third attempt was **BLOCKED_BY_BALANCE**: the harness refuses
+to create a Pod below $1.00; an L40S at $1.09 was available at that moment.
+
+Evidence: `artifacts/acceptance-127/live/live-evidence-1.2.13.json`.
 
 ## Tests
 
@@ -83,19 +88,19 @@ browser-visibility case in `tests/test_tinyfish_routing.py`.
 
 ## Money
 
-* RunPod balance: **$1.7665904539** (13 Dec 2026, provider GraphQL), 0 Pods, both volumes kept
+* RunPod balance: **$0.8693458706** (13 Dec 2026, provider GraphQL), 0 Pods, both volumes kept
   (`uwgeaie5b0` US-TX-3, `y92bt25ru8` US-MO-1, 50 GB each).
-* Storage burn ≈ $0.30/day → ≈ 5.9 days at storage only; GPU ceiling $2.19/h.
+* Storage burn ≈ $0.30/day → ≈ 2.9 days at storage only; GPU ceiling $2.19/h.
 * No top-up, no certificate, no new storage.
 
 ## Installed build
 
 | | |
 |---|---|
-| Installer | `Canalla LLM_1.2.12_x64-setup.exe`, 95 719 172 bytes, SHA256 `2ebec81829a09e2a916650137dec52fff786dd5efd7678f71badddb529807eae` |
+| Installer | `Canalla LLM_1.2.12_x64-setup.exe`, 95 721 004 bytes, SHA256 `c4aa163218d7ffcbe88fdb6d1ece569e717400aacc13222baf9000d660500197` |
 | Signature | key id `9B328EFF111D1FB2`, Ed25519 over BLAKE2b-512, gate 8/8 PASS |
-| Sidecar | `alex-backend.exe`, SHA256 `d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b` |
-| Source digest | `bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7` (180 files) |
+| Sidecar | `alex-backend.exe`, SHA256 `654b37bae9bed7bc679dd44bf25ad6d6905be8690f227af063837ea13b25fb0f` |
+| Source digest | `60a7b460ab67ed889c891ebc1de1d1f00d4b1475516025d1e6595d68d3bacf45` (180 files) |
 | Installed backend | byte-identical to the built sidecar |
 | Data | preserved: 2 users, 56 chats, 135 messages, 31 tasks, 506 tool runs, alembic 0019 |
 | Always-ready | PASS (launch, Computer, Tor, relaunch, sidecar crash) |

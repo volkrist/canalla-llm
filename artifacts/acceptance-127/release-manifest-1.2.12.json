@@ -4,7 +4,7 @@
   "product": "alex-llm",
   "display_name": "Canalla LLM",
   "state": "READY_FOR_PUBLICATION",
-  "updated_at": "2026-12-13T16:45:00+00:00",
+  "updated_at": "2026-12-13T17:45:00+00:00",
   "note": "Every value below was read from the files or the provider in this session. The previous revision of this file described commit a2eea2c and installer 76e5c707…, which did not match the product commit f34d2b0 / the installed build; that discrepancy is corrected here.",
   "product_commit": "cadf33f",
   "git": {
@@ -14,37 +14,37 @@
     "source_tree_state": "working tree at build time; the commit named above is the one that contains those changes"
   },
   "source": {
-    "sidecar_source_digest": "bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7",
-    "sidecar_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b",
+    "sidecar_source_digest": "60a7b460ab67ed889c891ebc1de1d1f00d4b1475516025d1e6595d68d3bacf45",
+    "sidecar_sha256": "654b37bae9bed7bc679dd44bf25ad6d6905be8690f227af063837ea13b25fb0f",
     "source_files": 180
   },
   "alembic_head": "0019",
   "installer": {
-    "sha256": "2ebec81829a09e2a916650137dec52fff786dd5efd7678f71badddb529807eae",
-    "bytes": 95719172,
+    "sha256": "c4aa163218d7ffcbe88fdb6d1ece569e717400aacc13222baf9000d660500197",
+    "bytes": 95721004,
     "name": "Canalla LLM_1.2.12_x64-setup.exe",
     "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe"
   },
   "signature": {
-    "sha256": "c21f40b71b9911b570d9308b644320ede1a5813a00c87c51ea309e6806f98989",
+    "sha256": "380a10f7ad12b0786aa12491bce9928e6fd7b57d0c4f3e1e5530f3b3676171ca",
     "key_id": "9B328EFF111D1FB2",
     "verified": "Ed25519 over BLAKE2b-512 (minisign ED)",
     "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig"
   },
   "desktop": {
-    "built_sha256": "d34cc89cf13cd0e6e8d309a2965637cf5c13f639ce0c5d7fa4686d5e204e3605",
-    "installed_sha256": "35849530e60f46de57f737984d1ac96b6d80c1893e5f19d962e60b631bfcb1ec",
+    "built_sha256": "8d1bc305c1cd9356f85431573ed762be8488db694ff93a6c7ff9c394b0d056ce",
+    "installed_sha256": "268504fea49653a3b5c191ff5893cd888f471545012ccd9696618f8d8d9b3dc5",
     "note": "the installed exe differs from the build output because Tauri patches the binary with bundle metadata before NSIS packaging; the sidecar, which carries the product behaviour, is byte-identical"
   },
   "sidecar": {
-    "built_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b",
-    "installed_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b",
-    "source_digest": "bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7",
+    "built_sha256": "654b37bae9bed7bc679dd44bf25ad6d6905be8690f227af063837ea13b25fb0f",
+    "installed_sha256": "654b37bae9bed7bc679dd44bf25ad6d6905be8690f227af063837ea13b25fb0f",
+    "source_digest": "60a7b460ab67ed889c891ebc1de1d1f00d4b1475516025d1e6595d68d3bacf45",
     "installed_build_stamp": {
       "product_version": "1.2.12",
-      "source_digest": "bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7",
+      "source_digest": "60a7b460ab67ed889c891ebc1de1d1f00d4b1475516025d1e6595d68d3bacf45",
       "source_files": 180,
-      "backend_exe_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b"
+      "backend_exe_sha256": "654b37bae9bed7bc679dd44bf25ad6d6905be8690f227af063837ea13b25fb0f"
     }
   },
   "release_gate": {
@@ -56,10 +56,11 @@
     "commit_check": "skipped (no --expect-commit)"
   },
   "tests": {
-    "backend": "1814 passed, 4 skipped, 0 failed (1065 s)",
+    "backend": "1815 passed, 4 skipped, 0 failed (1013 s)",
     "browser_e2e": "tests/test_127_browser_exec_loop.py — 2 passed (real Chromium, real submit, controller steering)",
     "contract_revision": "tests/test_127_contract_revision.py — 2 passed",
-    "always_ready": "apps/desktop/e2e/always-ready.mjs — PASS (launch, Computer, Tor, relaunch, owned-sidecar crash recovery)"
+    "always_ready": "apps/desktop/e2e/always-ready.mjs — PASS (launch, Computer, Tor, relaunch, owned-sidecar crash recovery)",
+    "stall_threshold": "tests/test_127_stall_sweep.py — 4 passed (a 361 s silence at a 32k window is not a stall)"
   },
   "installed": {
     "version": "1.2.12",
@@ -77,9 +78,14 @@
   },
   "live_evidence": {
     "file": "artifacts/acceptance-127/live/live-evidence-1.2.13.json",
-    "task": "10afe906-4b59-4070-8e6f-bd1b4739cad9",
-    "result": "the model performed the assignment (real fix, real tests) but the controller could not let it conclude; the controller defects are fixed and covered by free tests. A confirming live run is NOT_TESTED.",
-    "spend_usd": "0.8446699945",
+    "windows": 2,
+    "tasks": [
+      "10afe906-4b59-4070-8e6f-bd1b4739cad9",
+      "8d92a5b0-1536-4964-a6b6-69787145f1d3"
+    ],
+    "result": "the product model performed the assignment twice on an unfamiliar project (real fix, real tests). Run 1 exposed an unrepairable contract dead end; run 2 proved the fix live (CONTRACT_REVISED twice) and then exposed a false stall during a long prefill, which is fixed and unit-tested. A run that reaches COMPLETED end-to-end is NOT_TESTED.",
+    "spend_usd": "1.6601652906",
+    "third_attempt": "BLOCKED_BY_BALANCE ($0.869 < the harness's $1.00 preflight floor); no Pod created",
     "pods_after": []
   },
   "published": null,

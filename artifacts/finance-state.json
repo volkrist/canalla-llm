@@ -1,69 +1,75 @@
 {
- "read_at": "2026-12-13T14:40:00+00:00",
- "source": "provider GraphQL myself { clientBalance pods } — read-only, no spend",
- "balance_usd": "2.6112604484",
- "previous_recorded": {
-  "balance_usd": "2.8862604484",
-  "read_at": "2026-12-12T16:12:21+00:00",
-  "note": "the delta (-0.275) is storage billing only; no Pod existed in either reading"
- },
- "reserve_usd": "0.00",
- "reserve_waived_by_owner": true,
- "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
- "above_reserve_usd": "2.6112604484",
- "volume_count": 2,
- "volumes": [
-  {
-   "id": "uwgeaie5b0",
-   "name": "orcarouter-storage",
-   "size_gb": 50,
-   "type": "STANDARD",
-   "datacenter": "US-TX-3"
+  "read_at": "2026-12-13T17:42:00+00:00",
+  "source": "provider GraphQL myself { clientBalance pods } — read-only, no spend",
+  "balance_usd": "0.8693458706",
+  "previous_recorded": {
+    "balance_usd": "2.8862604484",
+    "read_at": "2026-12-12T16:12:21+00:00",
+    "note": "the delta (-0.275) is storage billing only; no Pod existed in either reading"
   },
-  {
-   "id": "y92bt25ru8",
-   "name": "orcarouter-storage-mo1",
-   "size_gb": 50,
-   "type": "STANDARD",
-   "datacenter": "US-MO-1"
+  "reserve_usd": "0.00",
+  "reserve_waived_by_owner": true,
+  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
+  "above_reserve_usd": "0.8693458706",
+  "volume_count": 2,
+  "volumes": [
+    {
+      "id": "uwgeaie5b0",
+      "name": "orcarouter-storage",
+      "size_gb": 50,
+      "type": "STANDARD",
+      "datacenter": "US-TX-3"
+    },
+    {
+      "id": "y92bt25ru8",
+      "name": "orcarouter-storage-mo1",
+      "size_gb": 50,
+      "type": "STANDARD",
+      "datacenter": "US-MO-1"
+    }
+  ],
+  "storage": {
+    "per_volume_per_day_usd": "0.15000000223517418",
+    "per_hour_usd": "0.012500",
+    "measured_30d_total_usd": "7.213889127597213",
+    "provider_current_spend_per_hr": "0.013",
+    "measured_burn_between_readings_usd_per_day": "0.275",
+    "note": "the API reports size but not used bytes; whether y92bt25ru8 holds a model cannot be proven without mounting it (a paid Pod)"
+  },
+  "projection": "hours_to_zero_balance",
+  "hours_left_at_storage_only": "69.55",
+  "days_left_at_storage_only": "2.90",
+  "max_gpu_hours_at_authorized_ceiling": "0.40",
+  "max_hourly_price_usd": "2.19",
+  "l40s_reference_price_usd_per_hour": "1.09",
+  "l40s_hours_at_current_balance": "0.80",
+  "billing": {
+    "gpu_today_usd": "1.6601652906",
+    "storage_30d_total_usd": "7.213889127597213",
+    "note": "provider records, not a balance delta; no Pod was created on 13 Dec 2026"
+  },
+  "options": {
+    "A_keep_both": {
+      "daily_usd": "0.3000",
+      "hours_left": "69.55",
+      "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
+    },
+    "B_keep_one": {
+      "daily_usd": "0.1500",
+      "hours_left": "139.10",
+      "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
+    },
+    "C_top_up": {
+      "daily_usd": "0.3000",
+      "note": "owner action; not performed and not requested"
+    }
+  },
+  "pods_active": 0,
+  "pods": [],
+  "session_spend": {
+    "window_1_usd": "0.8446699945",
+    "window_2_usd": "0.8154953361",
+    "total_usd": "1.6601652906",
+    "note": "two A100 80GB windows at $2.09/h; both pods terminated and confirmed absent"
   }
- ],
- "storage": {
-  "per_volume_per_day_usd": "0.15000000223517418",
-  "per_hour_usd": "0.012500",
-  "measured_30d_total_usd": "7.213889127597213",
-  "provider_current_spend_per_hr": "0.013",
-  "measured_burn_between_readings_usd_per_day": "0.275",
-  "note": "the API reports size but not used bytes; whether y92bt25ru8 holds a model cannot be proven without mounting it (a paid Pod)"
- },
- "projection": "hours_to_zero_balance",
- "hours_left_at_storage_only": "208.90",
- "days_left_at_storage_only": "8.70",
- "max_gpu_hours_at_authorized_ceiling": "1.19",
- "max_hourly_price_usd": "2.19",
- "l40s_reference_price_usd_per_hour": "1.09",
- "l40s_hours_at_current_balance": "2.40",
- "billing": {
-  "gpu_today_usd": "0.000000",
-  "storage_30d_total_usd": "7.213889127597213",
-  "note": "provider records, not a balance delta; no Pod was created on 13 Dec 2026"
- },
- "options": {
-  "A_keep_both": {
-   "daily_usd": "0.3000",
-   "hours_left": "208.90",
-   "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
-  },
-  "B_keep_one": {
-   "daily_usd": "0.1500",
-   "hours_left": "417.80",
-   "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
-  },
-  "C_top_up": {
-   "daily_usd": "0.3000",
-   "note": "owner action; not performed and not requested"
-  }
- },
- "pods_active": 0,
- "pods": []
 }
