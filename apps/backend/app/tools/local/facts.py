@@ -429,46 +429,46 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
                 tool=name,
                 tool_run_id=tool_run_id,
             )
-        if operation == "snapshot":
-            # The field values a snapshot observed are the *current* state, not the history of
-            # what a `type` call once claimed. The goal contract verifies the live values here so
-            # an edit or a reset after the write cannot be mistaken for a filled field.
+        observed: dict = {}
+        elements = meta.get("elements")
+        if not isinstance(elements, list) and operation == "snapshot":
+            # A snapshot's tool text is its JSON. A write carries the same elements in metadata.
             try:
                 observed = json.loads(text) if text.strip().startswith("{") else {}
             except ValueError:
                 observed = {}
             elements = observed.get("elements") if isinstance(observed, dict) else None
-            if isinstance(elements, list):
-                payload = record(
-                    payload,
-                    "BROWSER_STATE",
-                    {
-                        "url": str(observed.get("url") or meta.get("current_url") or "")[:2048],
-                        "title": str(observed.get("title") or meta.get("title") or "")[:200],
-                        "frame": observed.get("frame"),
-                        "elements": [
-                            {
-                                key: item[key]
-                                for key in (
-                                    "tag",
-                                    "type",
-                                    "role",
-                                    "name",
-                                    "id",
-                                    "value",
-                                    "selector",
-                                    "text",
-                                    "checked",
-                                )
-                                if key in item
-                            }
-                            for item in elements[:60]
-                            if isinstance(item, dict) and item.get("selector")
-                        ],
-                    },
-                    tool=name,
-                    tool_run_id=tool_run_id,
-                )
+        if isinstance(elements, list):
+            payload = record(
+                payload,
+                "BROWSER_STATE",
+                {
+                    "url": str(observed.get("url") or meta.get("current_url") or "")[:2048],
+                    "title": str(observed.get("title") or meta.get("title") or "")[:200],
+                    "frame": observed.get("frame"),
+                    "elements": [
+                        {
+                            key: item[key]
+                            for key in (
+                                "tag",
+                                "type",
+                                "role",
+                                "name",
+                                "id",
+                                "value",
+                                "selector",
+                                "text",
+                                "checked",
+                            )
+                            if key in item
+                        }
+                        for item in elements[:60]
+                        if isinstance(item, dict) and item.get("selector")
+                    ],
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
         title = str(meta.get("title") or source.get("title") or (text.split("\n", 1)[0] if text else ""))[
             :200
         ]

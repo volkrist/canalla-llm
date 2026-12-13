@@ -1202,6 +1202,20 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                     "title": title,
                     "page_text_excerpt": page_text[:1500],
                 }
+                # A write is only proven by the *current* state it leaves behind. Record a
+                # compact snapshot with the result so the controller does not have to trust the
+                # attempt or wait for a second model turn to inspect it.
+                try:
+                    observed = await self.controller.execute(
+                        session,
+                        BrowserReadArgs(session_id=session.session_id, action="snapshot"),
+                        context.resolver,
+                    )
+                    parsed = json.loads(observed)
+                    if isinstance(parsed, dict) and isinstance(parsed.get("elements"), list):
+                        extra["elements"] = parsed["elements"]
+                except Exception:
+                    pass
                 if args.operation in {"click", "press"}:
                     # Enter can submit a form; the page event is the evidence for either verb.
                     extra.update(getattr(session, "last_click", {}) or {})

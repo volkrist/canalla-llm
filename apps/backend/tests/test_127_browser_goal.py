@@ -51,6 +51,16 @@ def _page(at: str, url: str = "https://example.test/form", title: str = "Form") 
     return {"kind": "BROWSER_PAGE", "url": url, "title": title, "timestamp": at}
 
 
+def _state(at: str, values: dict[str, str], url: str = "https://example.test/form") -> dict:
+    return {
+        "kind": "BROWSER_STATE",
+        "url": url,
+        "title": "Form",
+        "timestamp": at,
+        "elements": [{"selector": selector, "value": value} for selector, value in values.items()],
+    }
+
+
 def test_the_request_becomes_two_named_fields_and_a_submit():
     goal = goal_from_prompt(PROMPT)
     assert [item["name"] for item in goal["fields"]] == ["my-text", "my-textarea"]
@@ -82,6 +92,7 @@ def test_one_fill_is_still_incomplete():
         "verified": [
             _page("2026-12-12T03:00:00"),
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _state("2026-12-12T03:00:01.5", {"#my-text-id": "Canalla"}),
         ]
     }
     assert "browser_field:my-textarea" in unmet(facts, goal)
@@ -105,6 +116,7 @@ def test_a_write_to_a_similarly_named_control_does_not_satisfy_the_field():
     facts = {
         "verified": [
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            _state("2026-12-12T03:00:02.5", {"[name=my-textarea]": "autonomous browser check"}),
         ]
     }
     missing = unmet(facts, goal)
@@ -118,6 +130,10 @@ def test_the_requested_value_is_compared_case_sensitively():
         "verified": [
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            _state(
+                "2026-12-12T03:00:02.5",
+                {"#my-text-id": "canalla", "[name=my-textarea]": "autonomous browser check"},
+            ),
         ]
     }
     assert "browser_field:my-text" in unmet(facts, goal)
@@ -129,6 +145,7 @@ def test_a_failed_action_does_not_satisfy_the_field():
         "verified": [
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla", ok=False),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            _state("2026-12-12T03:00:02.5", {"[name=my-textarea]": "autonomous browser check"}),
         ]
     }
     assert "browser_field:my-text" in unmet(facts, goal)
@@ -141,6 +158,10 @@ def test_two_fills_submit_and_a_changed_page_complete_the_goal():
             _page("2026-12-12T03:00:00"),
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            _state(
+                "2026-12-12T03:00:02.5",
+                {"#my-text-id": "Canalla", "[name=my-textarea]": "autonomous browser check"},
+            ),
             _action("click", "2026-12-12T03:00:04", "#submit", tag="button", label="Submit"),
             _page("2026-12-12T03:00:05", "https://example.test/result", "Submitted"),
         ]
@@ -158,6 +179,7 @@ def test_option_clicks_are_not_a_submit():
             _page("2026-12-12T03:00:00"),
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "x"),
+            _state("2026-12-12T03:00:02.5", {"#my-text-id": "Canalla", "[name=my-textarea]": "x"}),
             _action("click", "2026-12-12T03:00:03", 'input[name="size"]', tag="input", kind="radio", label="Medium"),
             _action("click", "2026-12-12T03:00:04", 'input[name="topping"]', tag="input", kind="checkbox", label="Cheese"),
             _page("2026-12-12T03:00:05", "https://example.test/form", "Form"),
@@ -175,7 +197,8 @@ def test_submit_without_a_result_page_is_incomplete():
             _page("2026-12-12T03:00:00"),
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "x"),
-            _action("click", "2026-12-12T03:00:04", "#submit"),
+            _state("2026-12-12T03:00:02.5", {"#my-text-id": "Canalla", "[name=my-textarea]": "x"}),
+            _action("click", "2026-12-12T03:00:04", "#submit", tag="button", label="Submit"),
         ]
     }
     assert "browser_result_unobserved" in unmet(facts, goal)
@@ -188,7 +211,8 @@ def test_a_click_that_leaves_the_page_unchanged_is_not_a_result():
             _page("2026-12-12T03:00:00"),
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "x"),
-            _action("click", "2026-12-12T03:00:04", "#submit"),
+            _state("2026-12-12T03:00:02.5", {"#my-text-id": "Canalla", "[name=my-textarea]": "x"}),
+            _action("click", "2026-12-12T03:00:04", "#submit", tag="button", label="Submit"),
             _page("2026-12-12T03:00:05", "https://example.test/form", "Form"),
         ]
     }
@@ -207,6 +231,7 @@ def test_the_report_quotes_the_observed_result_page():
         "verified": [
             _page("2026-12-12T07:58:01", "https://example.test/form", "Form"),
             _action("type", "2026-12-12T07:58:02", 'input[name="custname"]', "Ada Lovelace"),
+            _state("2026-12-12T07:58:02.5", {'input[name="custname"]': "Ada Lovelace"}),
             _action("click", "2026-12-12T07:58:03", "form > button", tag="button", label="Submit"),
             {
                 "kind": "BROWSER_PAGE",
@@ -246,7 +271,11 @@ def test_the_report_quotes_the_observed_result_page():
             ),
             _action("type", "2026-12-12T06:53:09", "#my-text-id", "Canalla"),
             _action("type", "2026-12-12T06:53:57", "[name=my-textarea]", "autonomous browser check"),
-            _action("click", "2026-12-12T06:54:04", "#submit"),
+            _state(
+                "2026-12-12T06:53:57.5",
+                {"#my-text-id": "Canalla", "[name=my-textarea]": "autonomous browser check"},
+            ),
+            _action("click", "2026-12-12T06:54:04", "#submit", tag="button", label="Submit"),
             _page(
                 "2026-12-12T06:54:05",
                 "https://www.selenium.dev/selenium/web/submitted-form.html",
@@ -282,6 +311,14 @@ def test_a_click_that_navigated_is_a_submit_even_without_element_metadata():
                 "url": "https://httpbin.org/forms/post",
             },
             _action("type", "2026-12-12T08:06:05", 'textarea[name="comments"]', "Canalla autonomous browser run"),
+            _state(
+                "2026-12-12T08:06:05.5",
+                {
+                    'input[name="custname"]': "Ada Lovelace",
+                    'input[name="custtel"]': "555-0100",
+                    'textarea[name="comments"]': "Canalla autonomous browser run",
+                },
+            ),
             {
                 **_action("click", "2026-12-12T08:06:06", "html > body > form > p:nth-of-type(6) > button"),
                 "url": "https://httpbin.org/post",
@@ -328,6 +365,28 @@ def test_a_successful_type_is_recorded_as_a_browser_action():
     assert actions[0]["text"] == "Canalla"
 
 
+def test_a_link_click_that_changes_the_url_is_not_a_submit():
+    goal = goal_from_prompt(PROMPT)
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
+            _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            _state(
+                "2026-12-12T03:00:02.5",
+                {"#my-text-id": "Canalla", "[name=my-textarea]": "autonomous browser check"},
+            ),
+            {
+                **_action("click", "2026-12-12T03:00:03", "a[href='/next']", tag="a"),
+                "url": "https://example.test/next",
+            },
+            _page("2026-12-12T03:00:04", "https://example.test/next", "Next"),
+        ]
+    }
+    assert status(facts)["submitted"] == 0
+    assert "browser_submit" in unmet(facts, goal)
+
+
 def test_a_press_without_a_submit_event_is_not_a_submission():
     """Escape, Tab or an arrow key is also `press`. Only the form event proves a submit."""
     goal = goal_from_prompt(PROMPT)
@@ -353,6 +412,10 @@ def test_an_spa_submit_event_counts_without_a_url_change():
             _page("2026-12-12T03:00:00"),
             _action("type", "2026-12-12T03:00:01", "#my-text-id", "Canalla"),
             _action("type", "2026-12-12T03:00:02", "[name=my-textarea]", "autonomous browser check"),
+            _state(
+                "2026-12-12T03:00:02.5",
+                {"#my-text-id": "Canalla", "[name=my-textarea]": "autonomous browser check"},
+            ),
             {
                 **_action("click", "2026-12-12T03:00:03", "#send", tag="button", label="Send"),
                 "submit_event": True,
@@ -497,8 +560,17 @@ def test_browser_field_writes_are_normal_changes_not_sensitive():
     from app.tools.policy import RiskLevel, effective_risk
 
     definition = SimpleNamespace(name="web_browser", risk_level=RiskLevel.READ)
-    for operation in ("type", "select", "click", "press", "upload", "download"):
+    for operation in ("type", "select", "press", "download"):
         assert effective_risk(definition, SimpleNamespace(operation=operation)) == RiskLevel.NORMAL_CHANGE
+    assert (
+        effective_risk(definition, SimpleNamespace(operation="click", selector="#submit"))
+        == RiskLevel.NORMAL_CHANGE
+    )
+    assert (
+        effective_risk(definition, SimpleNamespace(operation="click", selector="#delete-account"))
+        == RiskLevel.SENSITIVE
+    )
+    assert effective_risk(definition, SimpleNamespace(operation="upload")) == RiskLevel.SENSITIVE
     assert effective_risk(definition, SimpleNamespace(operation="snapshot")) == RiskLevel.READ
 
 

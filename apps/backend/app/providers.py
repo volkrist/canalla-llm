@@ -677,6 +677,13 @@ class LlamaCppProvider(LLMProvider):
                             "estimated_prompt_tokens": self.estimate_prompt_tokens(messages, tools),
                             "context_window": self.context_window,
                             "elapsed_ms": elapsed_ms,
+                            # A derived, observed rate — no invented timing. It distinguishes "the
+                            # model is slow" from "the model stopped" on the next investigation.
+                            "completion_tokens_per_second": (
+                                round(int(call_limits.get("completion_tokens") or 0) / (elapsed_ms / 1000), 2)
+                                if elapsed_ms > 0 and call_limits.get("completion_tokens")
+                                else None
+                            ),
                         },
                     },
                 }

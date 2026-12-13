@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-BROWSER = re.compile(r"(?i)(\bbrowser\b|\bбраузер|https?://)")
+BROWSER = re.compile(r"(?i)(\bbrowser\b|\bбраузер|https?://|\bсайт|\bстраниц\w*|\bsite\b|\bpage\b)")
 FILL_VERB = re.compile(r"(?i)\b(fill|type|enter|input|set|введ\w*|заполн\w*)\b")
 SUBMIT = re.compile(r"(?i)\b(submit|отправ\w*|подтверд\w*)\b")
 CLICK = re.compile(r"(?i)\b(click|press|нажм\w*)\b")
@@ -37,32 +37,40 @@ def _is_submit_action(item: dict, before_url: str = "") -> bool:
     Enter presses alike. Without such evidence a click counts only when the element *is* a submit
     control. `press` alone is never a submission: pressing Escape or Tab is not sending a form.
     """
-    if item.get("submit_event") or item.get("submit_requests") or item.get("navigated"):
+    # A form event or a POST with form data is direct proof. A submit event can only come from a
+    # form, so it does not need a descriptor.
+    if item.get("submit_event") or item.get("submit_requests"):
         return True
     current = _norm(item.get("url"))
     before = _norm(before_url) or _norm(item.get("url_before"))
-    if current and before and current != before:
-        return True
+    changed_url = bool(current and before and current != before)
     tag = str(item.get("tag") or "").casefold()
     kind = str(item.get("type") or "").casefold()
     label = str(item.get("label") or "").casefold()
     selector = str(item.get("selector") or "").casefold()
-    if kind in {"submit", "image"}:
-        return True
-    if tag == "button":
-        return kind in {"", "submit"} and (
+    # A selector path that passes through a `<form>` is form context even when older evidence
+    # did not carry `in_form`. A bare button/link outside a form is not.
+    in_form = bool(item.get("in_form")) or bool(
+        re.search(r"(?:^|>)\s*form\s*(?:>|$)", selector)
+    )
+    submit_control = kind in {"submit", "image"} or (
+        tag == "button"
+        and kind in {"", "submit"}
+        and (
             any(word in label for word in SUBMIT_WORDS)
             or any(word in selector for word in SUBMIT_WORDS)
         )
+    )
+    if submit_control:
+        return True
+    if changed_url or item.get("navigated"):
+        # A link click also changes the URL. It is a submission only when the action happened
+        # inside a form (or the element itself is a submit control, handled above).
+        return in_form
     if tag == "input":
         return kind in {"submit", "image"}
-    # Older evidence carries no element descriptor and no page event: only an explicit
-    # submit-like selector is left as a hint. A press with no evidence is still not a submit.
-    if str(item.get("operation") or "") in CLICK_OPS:
-        if any(word in selector for word in SUBMIT_WORDS):
-            return True
-        final = selector.rsplit(">", 1)[-1].strip()
-        return final.startswith("button")
+    if str(item.get("operation") or "") in CLICK_OPS and any(word in selector for word in SUBMIT_WORDS):
+        return in_form or submit_control
     return False
 
 
@@ -276,34 +284,19 @@ def _selector_matches(selector: str, name: str) -> bool:
 
 
 def _fields_done(items: list[dict], fields: list[dict], state: dict | None = None) -> list[dict]:
-    """Which requested controls are filled *now*, not merely typed at some point.
+    """Which requested controls hold their value *now*, not merely once.
 
-    When a snapshot of the same page exists, its live `value` is authoritative: a later edit,
-    reset or re-render can undo a write, and the action history alone would still claim success.
-    Without a matching snapshot the write history is the best available evidence.
+    The live snapshot is the only accepted source for the current value. A `type` call proves an
+    attempt; it does not prove that the field still holds the value after a re-render, a reset or
+    a validation failure.
     """
+    del items
     done: list[dict] = []
     for field in fields:
         live = _state_value(state or {}, field["name"])
-        if live is not None:
-            if not field.get("value") or live.strip() == str(field["value"]).strip():
-                done.append(field)
-            continue
-        match = next(
-            (
-                item
-                for item in items
-                if _ok(item)
-                and str(item.get("operation") or "") in WRITE_OPS
-                and _selector_matches(str(item.get("selector") or ""), field["name"])
-                and (
-                    not field.get("value")
-                    or str(item.get("text") or "").strip() == str(field["value"]).strip()
-                )
-            ),
-            None,
-        )
-        if match:
+        if live is not None and (
+            not field.get("value") or live.strip() == str(field["value"]).strip()
+        ):
             done.append(field)
     return done
 

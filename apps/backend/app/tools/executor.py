@@ -274,6 +274,10 @@ class ExecutionContext:
     # Consecutive turns that executed only reads whose content the task already had. Two of them
     # mean the model is re-reading instead of producing, and the working set is sent again.
     stall_rounds: int = 0
+    # The browser equivalent, kept separate: a coding stall and a browser no-op must not spend one
+    # another's budget. `browser_progress` resets it whenever the browser goal actually advances.
+    browser_reminders: int = 0
+    browser_progress: str = ""
 
     async def progress(self, **values):
         # Providers pass only documented, allowlisted metadata, never raw responses.

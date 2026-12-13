@@ -1,0 +1,93 @@
+"""The model may correct its own goal contract while the task runs.
+
+A contract declared once, before the model has inspected anything, can contain a requirement it
+then discovers it cannot express observably. With no way to revise it, the controller legitimately
+refuses to finish and the model has no legal move: a live run declared `code-fix` with no check,
+was told the requirement was unverified on every turn, retried `verify_result` with the wrong
+schema and ended without a result.
+
+Revision never weakens the user's goal: the goal sentence and every seeded obligation are kept, and
+`replace` only swaps the model's own entries. The controller still decides whether the merged
+contract is satisfied.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..contracts import ToolError, ToolProvider, ToolResult
+
+
+class ContractArgs(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    mode: Literal["merge", "replace"] = "merge"
+    goal: str | None = None
+    constraints: list[dict[str, Any]] = Field(default_factory=list)
+    deliverables: list[dict[str, Any]] = Field(default_factory=list)
+    required_outcomes: list[dict[str, Any]] = Field(default_factory=list)
+    verification_requirements: list[dict[str, Any]] = Field(default_factory=list)
+    subtasks: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ContractProvider(ToolProvider[ContractArgs]):
+    async def execute(self, args: ContractArgs, context) -> ToolResult:
+        from ...database import SessionLocal
+        from ..models import LocalTask
+        from . import goal_contract
+        from .journal import append_event
+
+        task_id = getattr(context, "task_id", None)
+        if not task_id:
+            raise ToolError("no_task", "a goal contract can only be revised inside a task")
+        payload = args.model_dump(mode="json", exclude_none=True)
+        with SessionLocal() as db:
+            row = db.get(LocalTask, task_id)
+            if row is None:
+                raise ToolError("no_task")
+            facts = dict(row.facts or {})
+            current = facts.get("goal_contract") or {}
+            seed = facts.get("goal_contract_seed") or None
+            root = str((facts.get("scope") or {}).get("primary_root") or row.workspace or "")
+            model_contract = goal_contract.from_model(payload, root)
+            if model_contract is None:
+                raise ToolError("invalid_arguments", "the contract declared no goal and no deliverables")
+            model_contract["source"] = "model"
+            base = seed if args.mode == "replace" else current
+            merged = goal_contract.merge(base, model_contract)
+            # The user's own goal sentence is never replaced by a later restatement.
+            merged["goal"] = str(current.get("goal") or merged.get("goal") or "")[:800]
+            merged["observations"] = list(current.get("observations") or [])
+            merged["recovery_state"] = dict(current.get("recovery_state") or {})
+            unresolved = [str(item) for item in current.get("unresolved_obligations") or []]
+            merged["unresolved_obligations"] = [
+                *unresolved,
+                *[
+                    str(item)
+                    for item in model_contract.get("unresolved_obligations") or []
+                    if item not in unresolved
+                ],
+            ]
+            row.facts = {**facts, "goal_contract": merged}
+            append_event(
+                db,
+                row.id,
+                "CONTRACT_REVISED",
+                {
+                    "mode": args.mode,
+                    "deliverables": len(merged.get("deliverables") or []),
+                    "outcomes": len(merged.get("required_outcomes") or []),
+                },
+                getattr(context, "secrets", ()),
+            )
+            row.updated_at = datetime.now(timezone.utc)
+            db.commit()
+        return ToolResult(
+            text=goal_contract.render(merged, limit=12),
+            metadata={
+                "origin": getattr(context, "origin", "model"),
+                "deliverables": len(merged.get("deliverables") or []),
+            },
+        )

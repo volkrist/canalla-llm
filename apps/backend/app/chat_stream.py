@@ -854,6 +854,27 @@ async def stream_response(
                 return
             with anyio.CancelScope(shield=True):
                 if tool_task and not tool_task.done():
+                    # A closed client is not a Stop. The work (and the money already spent on it)
+                    # must not be discarded because the reader went away: the same task continues
+                    # detached and writes its answer into the same message. `stop_requested` is the
+                    # user's own Stop and is handled by the controller, not here.
+                    client_gone = False
+                    try:
+                        client_gone = await request.is_disconnected()
+                    except Exception:
+                        client_gone = False
+                    if (
+                        client_gone
+                        and getattr(tool_context, "task_id", None)
+                        and not getattr(tool_context, "skip_final_stream", False)
+                    ):
+                        logger.info(
+                            "tool_phase_detached_after_client_close task_id=%s chat_id=%s",
+                            getattr(tool_context, "task_id", None),
+                            chat_id,
+                        )
+                        asyncio.create_task(finish_detached(tool_task, tool_context))
+                        return
                     tool_task.cancel()
                     try:
                         await tool_task

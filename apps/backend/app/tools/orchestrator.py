@@ -82,6 +82,11 @@ class ToolOrchestrator:
                 if capability == "tor_browser" and not self._tor_browser_allowed(context, prompt):
                     continue
                 selected.append(definition)
+            elif capability == "contract":
+                # The goal contract is the controller's own state, not a per-prompt heuristic: a
+                # task whose contract contains an entry the model cannot express observably must
+                # always be able to correct it, whatever the mode.
+                selected.append(definition)
             elif capability in EXTERNAL_CAPABILITIES and self._external_visible(prompt):
                 selected.append(definition)
             elif capability in {"verify", "research", "queue", "gui", "security_active"}:
@@ -845,14 +850,23 @@ class ToolOrchestrator:
                             exit_reason = "planner_silent"
                             break
                         # For any other assignment, preserve the task (id, facts, browser state,
-                        # exact gaps) so a later continue resumes the same work instead of a
-                        # terminal failure.
+                        # exact gaps). WAITING_USER only when the owner must actually do something;
+                        # otherwise a named, resumable failure — never a request for the owner to
+                        # finish the agent's own work.
                         with SessionLocal() as park_db:
                             parked = controller.park_incomplete(park_db, context, gaps)
-                        if parked:
+                        if parked == "waiting_user":
                             await context.emit(
                                 "task_status",
                                 {"state": "WAITING_USER", "code": "completion_blocked"},
+                            )
+                            context.skip_final_stream = True
+                            context.task_halt = "completion_blocked"
+                            exit_reason = "completion_blocked"
+                        elif parked == "failed":
+                            await context.emit(
+                                "task_status",
+                                {"state": "FAILED", "code": "completion_blocked"},
                             )
                             context.skip_final_stream = True
                             context.task_halt = "completion_blocked"
@@ -969,8 +983,15 @@ class ToolOrchestrator:
                 controller_after = LocalTaskController()
                 # A browser page that receives only open/read/snapshot calls is not advancing the
                 # model's own contract. Two such rounds get the exact selector+value that the live
-                # snapshot supports, and the loop continues with that call. This is bounded by the
-                # same reminder counter as the other interventions, never an infinite loop.
+                # snapshot supports, and the loop continues with that call. The budget belongs to
+                # the *advance*, not to the task: each field that becomes real resets it, while a
+                # loop that changes nothing uses it up and then ends honestly instead of spinning
+                # through the whole call budget.
+                progress = controller_after.browser_progress(context)
+                if progress and progress != getattr(context, "browser_progress", ""):
+                    context.browser_progress = progress
+                    context.browser_reminders = 0
+                    context.browser_noop_rounds = 0
                 browser_hint = controller_after.browser_next_action(context)
                 if browser_hint:
                     progressed = False
@@ -1000,11 +1021,11 @@ class ToolOrchestrator:
                         context.browser_noop_rounds = int(
                             getattr(context, "browser_noop_rounds", 0) or 0
                         ) + 1
-                        reminders = int(getattr(context, "promise_reminders", 0) or 0)
-                        if context.browser_noop_rounds >= 2 and reminders < 3:
+                        reminders = int(getattr(context, "browser_reminders", 0) or 0)
+                        if context.browser_noop_rounds >= 2 and reminders < 4:
                             from .local.journal import append_event as append_browser_event
 
-                            context.promise_reminders = reminders + 1
+                            context.browser_reminders = reminders + 1
                             context.browser_noop_rounds = 0
                             planning.append(
                                 {
@@ -1025,6 +1046,7 @@ class ToolOrchestrator:
                                     {
                                         "next": browser_hint[:300],
                                         "round": reminders + 1,
+                                        "progress": progress,
                                     },
                                     getattr(context, "secrets", ()),
                                 )
@@ -1035,6 +1057,13 @@ class ToolOrchestrator:
                                     transcript_db, context, planning
                                 )
                             continue
+                        if context.browser_noop_rounds >= 2 and reminders >= 4:
+                            # Four precise instructions produced no write and no submit: this is a
+                            # useless cycle, not long useful work. Ending it is honest and keeps
+                            # the remaining budget for the next request.
+                            notes.append("Browser goal made no progress after four instructions.")
+                            exit_reason = "browser_no_progress"
+                            break
                 pending_after = controller_after.pending_promises(context)
                 if pending_after:
                     fresh = [path for path in read_paths if path not in known_paths]
@@ -1344,15 +1373,22 @@ class ToolOrchestrator:
             return False
         if mode == "auto":
             # `auto` used to hide the browser unconditionally, so a user who said "open this page
-            # in the browser" was left with web_fetch and could not interact at all. An explicit
-            # browser request is not an implicit one: make the tool visible and let the typed
-            # controller operate it.
+            # in the browser" was left with web_fetch and could not interact at all. The request is
+            # explicit when it names a browser, gives a URL, describes a page interaction or parses
+            # into a browser goal — a literal "browser" word is only one of those forms.
+            from .local.browser_goal import goal_from_prompt as _goal_from_prompt
+            from .tinyfish.classify import looks_like_browser_task as _looks_browser
+
+            text = prompt or ""
             explicit = bool(
                 re.search(
-                    r"(?i)(\bбраузер|\bbrowser\b|open\s+https?://|открой\s+https?://|"
-                    r"заполни\s+форм|submit\s+the\s+form|нажми\s+на|click\s+the)",
-                    prompt or "",
+                    r"(?i)(\bбраузер|\bbrowser\b|\bсайт|\bстраниц|https?://|"
+                    r"заполн\w*|введи|введите|type\s+into|fill\s+(?:in|out|the|a)\b|"
+                    r"submit|нажми|click\s+the|открой\s+https?://)",
+                    text,
                 )
+                or _goal_from_prompt(text)
+                or _looks_browser(text)
             )
             if not explicit:
                 return False
@@ -1651,11 +1687,18 @@ class ToolOrchestrator:
             root = str((facts.get("scope") or {}).get("primary_root") or "")
             titles = [step.title for step in controller.steps(db, row.id)]
         contract = await goal_contract.build(provider, prompt, root, usage, titles)
+        seed = goal_contract.seed(prompt, root)
         with SessionLocal() as db:
             row = controller._row(db, context)
             if row is None:
                 return contract
-            row.facts = {**dict(row.facts or {}), "goal_contract": contract}
+            row.facts = {
+                **dict(row.facts or {}),
+                "goal_contract": contract,
+                # Kept separately so a later model revision can replace its own entries without
+                # ever discarding an obligation the user's own request produced.
+                "goal_contract_seed": seed,
+            }
             append_event(
                 db,
                 row.id,
@@ -1713,7 +1756,45 @@ class ToolOrchestrator:
             if isinstance(contract, dict):
                 from .local.goal_contract import unmet as unmet_contract
 
-                if unmet_contract(contract, obligation_root, facts, verification=row.verification or {}):
+                scope = facts.get("scope") or {}
+                roots = [
+                    str(item)
+                    for item in [*(scope.get("allowed_roots") or []), row.workspace]
+                    if item
+                ]
+                if unmet_contract(
+                    contract,
+                    obligation_root,
+                    facts,
+                    verification=row.verification or {},
+                    roots=roots,
+                ):
+                    return False
+                from .local.goal_contract import has_enforced as contract_has_enforced
+
+                verified_kinds = {
+                    str(item.get("kind") or "")
+                    for item in facts.get("verified") or []
+                    if isinstance(item, dict)
+                }
+                execution = bool(
+                    (row.success_criteria or {}).get("browser")
+                    or coding
+                    or verified_kinds
+                    & {
+                        "FILE_CREATED",
+                        "FILE_WRITTEN",
+                        "DIRECTORY_CREATED",
+                        "BROWSER_ACTION",
+                        "BROWSER_PAGE",
+                        "PROCESS_STARTED",
+                    }
+                )
+                if (
+                    execution
+                    and str(contract.get("source") or "") == "model"
+                    and not contract_has_enforced(contract)
+                ):
                     return False
             if facts.get("verification_stale") and facts.get("plan_has_verification"):
                 return False
@@ -1779,6 +1860,14 @@ class ToolOrchestrator:
                             str(((row.facts or {}).get("scope") or {}).get("primary_root") or ""),
                             row.facts or {},
                             verification=row.verification or {},
+                            roots=[
+                                str(item)
+                                for item in [
+                                    *(((row.facts or {}).get("scope") or {}).get("allowed_roots") or []),
+                                    row.workspace,
+                                ]
+                                if item
+                            ],
                         )
                     ):
                         # A model-built contract is a goal too: `success_criteria.browser` is not
@@ -2128,6 +2217,7 @@ class ToolOrchestrator:
                     "request_chars",
                     "elapsed_ms",
                     "tool_calls",
+                    "completion_tokens_per_second",
                 )
                 if telemetry.get(key) is not None
             },
@@ -2519,6 +2609,27 @@ class ToolOrchestrator:
                     "delete_status",
                     "registry_removed",
                     "session_created",
+                    # The browser evidence the goal contract verifies. It used to be dropped here
+                    # (and in compact.py), so a real submit event never reached the facts and a
+                    # browser task could not be proven complete.
+                    "elements",
+                    "frame",
+                    "frames",
+                    "tabs",
+                    "clicked_tag",
+                    "clicked_type",
+                    "clicked_label",
+                    "clicked_form",
+                    "submit_event",
+                    "submit_requests",
+                    "document_requests",
+                    "navigated",
+                    "url_before",
+                    "form_method",
+                    "form_action",
+                    "download_path",
+                    "page_text_excerpt",
+                    "screenshot_available",
                 )
                 if result.metadata and key in result.metadata
             }

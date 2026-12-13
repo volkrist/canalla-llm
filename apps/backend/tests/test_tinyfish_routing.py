@@ -80,6 +80,20 @@ def test_planner_hides_paid_tools_in_auto():
     assert "web_agent" not in coding and "web_browser" not in coding
 
 
+def test_browser_is_visible_for_a_url_and_an_action_without_the_word_browser():
+    """A real browser task must not depend on the literal word "browser" in the prompt."""
+    orch = ToolOrchestrator(make_registry(), None)
+    prompt = (
+        'Перейди на https://example.org/registry и введи в поле named full_name значение "Ada", '
+        "затем submit форму."
+    )
+    names = [
+        item.name
+        for item in orch.planner_definitions(_context(prompt, mode="on", settings=WebSettings(browser_mode="auto")))
+    ]
+    assert "web_browser" in names, names
+
+
 def test_budget_preflight_blocks_before_paid_call():
     settings = SimpleNamespace(
         tinyfish_paid_hard_usd=2.0,

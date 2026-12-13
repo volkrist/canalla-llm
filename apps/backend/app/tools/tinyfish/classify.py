@@ -43,6 +43,12 @@ SIMPLE_MATH = re.compile(
     r"(?i)^\s*((сколько будет|what('?s| is)|compute|посчитай)\s*)?\d+\s*[\+\-\×x\*\/]\s*\d+\s*[?.!]?\s*$"
 )
 HTTP_URL = re.compile(r"https?://[^\s<>\"']+")
+# A page the user names by URL whose content must be *acted on* is a browser task even when the
+# sentence never says "browser": a URL plus a page interaction is the signal, not a keyword list.
+PAGE_INTERACTION = re.compile(
+    r"(?i)(введи|введите|заполн\w*|нажм\w*|выбери|submit|fill\s+(?:in|out|the|a|this)\b|"
+    r"type\s+into|click\s+(?:the|on)|отправ\w*\s+форм)"
+)
 PYTHON_SITE = re.compile(r"(?i)(официальн\w+\s+сайт\s+python|python\.org|official python (site|website))")
 
 
@@ -73,7 +79,10 @@ def looks_like_agent_task(prompt: str) -> bool:
 
 
 def looks_like_browser_task(prompt: str) -> bool:
-    return bool(BROWSER_TASK.search(prompt or ""))
+    text = prompt or ""
+    if BROWSER_TASK.search(text):
+        return True
+    return bool(HTTP_URL.search(text) and PAGE_INTERACTION.search(text))
 
 
 def looks_like_simple_math(prompt: str) -> bool:

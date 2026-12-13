@@ -536,6 +536,27 @@ def register_agent_tools(registry) -> None:
         ),
         VerifyProvider(),
     )
+    # The model can correct a contract entry it cannot express observably. Without this the
+    # controller's own honest refusal became an unresolvable dead end (a live run declared
+    # `code-fix` with no check and then had no legal move).
+    from .local.contract_tool import ContractArgs, ContractProvider
+
+    registry.register(
+        ToolDefinition(
+            "declare_goal_contract",
+            "Declare or correct the task's goal contract. Use it once the plan is clear, or when "
+            "the controller reports an unverifiable requirement and you need a check it can "
+            "evaluate: file_exists, file_contains, file_sha256, tests_passed, browser_value, "
+            "answer_contains. It never overrides the user's own goal sentence.",
+            ContractArgs,
+            "contract",
+            RiskLevel.NORMAL_CHANGE,
+            "free",
+            30,
+            "agent",
+        ),
+        ContractProvider(),
+    )
     registry.register(
         ToolDefinition(
             "deep_research",

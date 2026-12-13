@@ -1,13 +1,12 @@
 """A universal, model-built contract for what an assignment must actually deliver.
 
-The deterministic parsers in `browser_goal` and `obligations` are useful, but an arbitrary
-request is not a list of known phrases. This module stores a structured goal that the product
-model itself proposes (goal, constraints, deliverables, required outcomes, verification) and
-that the controller — not the model — checks before a task may be called complete.
+The model proposes the contract; the controller checks it. Every check is a real observation
+(a file on disk, a live browser state, a recorded action, a recorded test result) or a value in
+the final answer. A prose claim can never satisfy a deliverable.
 
-The model may *propose* the contract; it may never *satisfy* it by writing prose. Every check
-below is either a real observation (a file on disk, a live browser state, a recorded action) or
-a value that must appear in a final answer.
+Contract v2 adds stable obligation ids, hierarchical subtasks, explicit checks for required
+outcomes, and no silent truncation. A list too large for one prompt is *decomposed* in rendering,
+never dropped from storage; an overflow is reported as an unresolved obligation.
 """
 
 from __future__ import annotations
@@ -17,7 +16,10 @@ import os
 import re
 from pathlib import Path
 
-VERSION = 1
+VERSION = 2
+# A hard physical bound, not a product limit. Exceeding it is surfaced as an unresolved obligation
+# instead of silently discarding the user's requirements.
+MAX_ENTRIES = 500
 
 DELIVERABLE_KINDS = {
     "file",
@@ -37,7 +39,8 @@ CONTRACT_TOOL = {
         "name": "declare_goal_contract",
         "description": (
             "Record the user's assignment as a checkable contract. Call this once, before acting. "
-            "Name only outcomes the user actually asked for; do not invent extra requirements."
+            "Name only outcomes the user actually asked for; do not invent extra requirements. "
+            "Every required outcome should carry a `check` the controller can observe."
         ),
         "parameters": {
             "type": "object",
@@ -45,41 +48,76 @@ CONTRACT_TOOL = {
                 "goal": {"type": "string", "description": "One sentence restating the end result."},
                 "constraints": {
                     "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Limits the user stated: paths, formats, things not to touch.",
-                },
-                "deliverables": {
-                    "type": "array",
-                    "description": "Concrete, observable outputs.",
+                    "description": "Limits the user stated. `check` is optional but preferred.",
                     "items": {
                         "type": "object",
                         "properties": {
+                            "id": {"type": "string"},
+                            "text": {"type": "string"},
+                            "check": {"type": "object"},
+                        },
+                        "required": ["text"],
+                    },
+                },
+                "deliverables": {
+                    "type": "array",
+                    "description": "Concrete, observable outputs. Use stable ids when re-declaring.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
                             "kind": {"type": "string", "enum": sorted(DELIVERABLE_KINDS)},
                             "description": {"type": "string"},
                             "path": {"type": "string"},
                             "target": {"type": "string"},
                             "value": {"type": "string"},
                             "must_contain": {"type": "array", "items": {"type": "string"}},
-                            "min_bytes": {"type": "integer"},
                             "must_mention": {"type": "array", "items": {"type": "string"}},
+                            "min_bytes": {"type": "integer"},
+                            "subtask_id": {"type": "string"},
+                            "check": {"type": "object"},
                         },
                         "required": ["kind"],
                     },
                 },
                 "required_outcomes": {
                     "type": "array",
-                    "items": {"type": "string"},
-                    "description": "What must be true when the task ends.",
+                    "description": (
+                        "What must be true when the task ends. A `check` is required for the "
+                        "controller to prove it: file_exists, file_contains, browser_value, "
+                        "tests_passed, answer_contains. Without a check the outcome stays "
+                        "unverified and is reported as such."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
+                            "text": {"type": "string"},
+                            "check": {"type": "object"},
+                        },
+                        "required": ["text"],
+                    },
                 },
                 "verification_requirements": {
                     "type": "array",
-                    "items": {"type": "string"},
-                    "description": "How the result can be checked independently.",
+                    "items": {
+                        "type": "object",
+                        "properties": {"id": {"type": "string"}, "text": {"type": "string"}},
+                        "required": ["text"],
+                    },
                 },
                 "subtasks": {
                     "type": "array",
-                    "items": {"type": "string"},
                     "description": "The first decomposition; it may change later.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
+                            "title": {"type": "string"},
+                            "parent_id": {"type": "string"},
+                        },
+                        "required": ["title"],
+                    },
                 },
             },
             "required": ["goal", "deliverables"],
@@ -93,9 +131,13 @@ Rules:
 - The contract must describe the user's end result, not a sequence of tool names.
 - Every deliverable must be observable: a file, a directory, a browser field value, a click,
   a form submission, an observed page result, a required answer value, or a test outcome.
+- Every required outcome should carry a check the controller can observe:
+  file_exists {path}, file_contains {path,text}, browser_value {target,value},
+  tests_passed, answer_contains {text}.
 - Use relative paths for files; they are resolved inside the workspace.
 - Name a constraint only when the user stated one.
 - Do not add requirements the user did not ask for. Do not omit a stated requirement.
+- If the assignment has many parts, add subtasks; do not drop a part.
 - Reply with the `declare_goal_contract` tool call only.
 """
 
@@ -104,21 +146,76 @@ def _text(value, limit: int = 400) -> str:
     return " ".join(str(value or "").split())[:limit]
 
 
-def _list(value, limit: int = 12) -> list[str]:
+def _items(value) -> list[dict]:
+    """Accept the old string form and the structured form without losing anything."""
     if isinstance(value, str):
         value = [value]
     if not isinstance(value, list):
         return []
-    result = []
-    for item in value[:limit]:
-        text = _text(item, 300)
+    result: list[dict] = []
+    for item in value:
+        if isinstance(item, str):
+            text = _text(item, 500)
+            if text:
+                result.append({"text": text})
+        elif isinstance(item, dict):
+            result.append(dict(item))
+    return result
+
+
+def _strings(value, limit: int = 500) -> list[str]:
+    result: list[str] = []
+    for item in _items(value):
+        text = _text(item.get("text") or item.get("title") or item.get("description"), limit)
         if text and text not in result:
             result.append(text)
     return result
 
 
+def _assign_ids(entries: list[dict], prefix: str) -> list[dict]:
+    seen: set[str] = set()
+    result: list[dict] = []
+    for index, entry in enumerate(entries):
+        token = re.sub(r"[^A-Za-z0-9_.-]+", "", str(entry.get("id") or ""))
+        if not token or token in seen:
+            token = f"{prefix}{index + 1}"
+        while token in seen:
+            token = f"{prefix}{index + 1}_{len(seen)}"
+        seen.add(token)
+        result.append({**entry, "id": token})
+    return result
+
+
+def _check(value) -> dict | None:
+    """A check the controller can actually evaluate, or None.
+
+    A model may invent a check kind (`no-test-edit`, `rc`, a raw sha256 field) that no verifier
+    implements. Keeping it would block completion forever with a gap the model cannot resolve;
+    dropping it silently would lose the user's requirement. It is therefore normalised here and a
+    check the controller cannot evaluate becomes a *missing* check, which the intervention names
+    and tells the model how to express.
+    """
+    if not isinstance(value, dict):
+        return None
+    kind = str(value.get("kind") or "").strip().lower()
+    required = {
+        "file_exists": ("path",),
+        "file_contains": ("path", "text"),
+        "file_sha256": ("path",),
+        "browser_value": ("target", "value"),
+        "tests_passed": (),
+        "answer_contains": ("text",),
+    }.get(kind)
+    if required is None:
+        return None
+    if any(not str(value.get(key) or "").strip() for key in required):
+        return None
+    if kind == "file_sha256" and not str(value.get("sha256") or value.get("expected") or "").strip():
+        return None
+    return {**value, "kind": kind}
+
+
 def _safe_relative(path: str, root: str) -> str:
-    """A workspace-relative path, or "" when the model named something outside the root."""
     value = str(path or "").strip().replace("\\", "/")
     if not value or "\x00" in value:
         return ""
@@ -138,72 +235,135 @@ def _deliverable(item: dict, root: str) -> dict | None:
     kind = _text(item.get("kind"), 32).lower()
     if kind not in DELIVERABLE_KINDS:
         return None
-    entry: dict = {"kind": kind, "description": _text(item.get("description"), 300)}
+    entry: dict = {
+        "id": str(item.get("id") or ""),
+        "kind": kind,
+        "description": _text(item.get("description"), 300),
+        "subtask_id": _text(item.get("subtask_id"), 64),
+    }
     if kind in {"file", "directory"}:
         raw_path = str(item.get("path") or item.get("target") or "")
         path = _safe_relative(raw_path, root)
         if not path:
-            return None
+            # Keep it as an explicitly unresolved deliverable rather than dropping the user's
+            # requirement. The controller can then ask for a scope instead of pretending it is done.
+            entry["path"] = _text(raw_path, 500)
+            entry["unscoped"] = True
+            return entry
         entry["path"] = path
-        entry["min_bytes"] = max(0, min(int(item.get("min_bytes") or 0), 10_000_000))
-        entry["must_contain"] = _list(item.get("must_contain"))
+        entry["min_bytes"] = max(0, min(int(item.get("min_bytes") or 0), 100_000_000))
+        entry["must_contain"] = _strings(item.get("must_contain"))
     elif kind in {"browser_fill", "browser_click"}:
-        target = _text(item.get("target"), 120)
+        target = _text(item.get("target"), 160)
         if not target:
             return None
         entry["target"] = target
         if kind == "browser_fill":
-            entry["value"] = _text(item.get("value"), 300)
+            entry["value"] = _text(item.get("value"), 500)
     elif kind == "answer":
-        entry["must_mention"] = _list(item.get("must_mention"))
+        entry["must_mention"] = _strings(item.get("must_mention"))
         if not entry["must_mention"]:
             return None
+    elif kind == "browser_result":
+        # The user's “report the confirmation you see” is a value the observed page must contain.
+        entry["must_mention"] = _strings(item.get("must_mention"))
     elif kind == "tests":
         entry["description"] = entry["description"] or "the project's own tests pass"
+        # `tests_passed` only satisfies an explicitly requested test check.
+        entry["required"] = bool(item.get("required", True))
+    elif kind == "custom":
+        entry["check"] = _check(item.get("check"))
+    if item.get("check"):
+        entry["check"] = _check(item.get("check"))
     return entry
 
 
 def from_model(payload: dict, root: str) -> dict | None:
     if not isinstance(payload, dict):
         return None
-    goal = _text(payload.get("goal"))
-    deliverables = payload.get("deliverables")
-    if not isinstance(deliverables, list):
-        return None
-    cleaned = [
+    goal = _text(payload.get("goal"), 800)
+    raw_deliverables = [
         item
-        for item in (_deliverable(raw, root) for raw in deliverables[:16] if isinstance(raw, dict))
+        for item in (_deliverable(raw, root) for raw in (payload.get("deliverables") or []) if isinstance(raw, dict))
         if item
     ]
-    if not goal and not cleaned:
+    if not goal and not raw_deliverables:
         return None
+    overflow = max(0, len(raw_deliverables) - MAX_ENTRIES)
+    deliverables = _assign_ids(raw_deliverables[:MAX_ENTRIES], "d")
+    constraints = _assign_ids(
+        [
+            {
+                **item,
+                "text": _text(item.get("text") or item.get("description"), 500),
+                "check": _check(item.get("check")),
+            }
+            for item in _items(payload.get("constraints"))
+            if _text(item.get("text") or item.get("description"), 500)
+        ][:MAX_ENTRIES],
+        "c",
+    )
+    outcomes = _assign_ids(
+        [
+            {
+                **item,
+                "text": _text(item.get("text") or item.get("description"), 500),
+                "check": _check(item.get("check")),
+            }
+            for item in _items(payload.get("required_outcomes"))
+            if _text(item.get("text") or item.get("description"), 500)
+        ][:MAX_ENTRIES],
+        "o",
+    )
+    verification = _assign_ids(
+        [
+            {"text": _text(item.get("text") or item.get("description"), 500)}
+            for item in _items(payload.get("verification_requirements"))
+            if _text(item.get("text") or item.get("description"), 500)
+        ][:MAX_ENTRIES],
+        "v",
+    )
+    subtasks = _assign_ids(
+        [
+            {
+                "title": _text(item.get("title") or item.get("text"), 300),
+                "parent_id": _text(item.get("parent_id"), 64),
+                "status": _text(item.get("status") or "pending", 24),
+            }
+            for item in _items(payload.get("subtasks"))
+            if _text(item.get("title") or item.get("text"), 300)
+        ][:MAX_ENTRIES],
+        "s",
+    )
+    unresolved = [f"contract_overflow:{overflow}"] if overflow else []
     return {
         "version": VERSION,
         "source": "model",
         "goal": goal,
-        "constraints": _list(payload.get("constraints")),
-        "deliverables": cleaned,
-        "required_outcomes": _list(payload.get("required_outcomes")),
-        "verification_requirements": _list(payload.get("verification_requirements")),
-        "subtasks": _list(payload.get("subtasks"), limit=16),
+        "constraints": constraints,
+        "deliverables": deliverables,
+        "required_outcomes": outcomes,
+        "verification_requirements": verification,
+        "subtasks": subtasks,
         "observations": [],
-        "unresolved_obligations": [],
+        "unresolved_obligations": unresolved,
         "recovery_state": {},
     }
 
 
 def from_browser_goal(goal: dict | None, root: str) -> list[dict]:
+    del root
     if not goal:
         return []
     result: list[dict] = []
     for field in goal.get("fields") or []:
-        target = _text(field.get("name"), 120)
+        target = _text(field.get("name"), 160)
         if target:
             result.append(
                 {
                     "kind": "browser_fill",
                     "target": target,
-                    "value": _text(field.get("value"), 300),
+                    "value": _text(field.get("value"), 500),
                     "description": f"fill {target}",
                 }
             )
@@ -214,21 +374,20 @@ def from_browser_goal(goal: dict | None, root: str) -> list[dict]:
             result.append(
                 {"kind": "browser_click", "target": f"requested control {index + 1}", "description": "click"}
             )
-    return result
+    return _assign_ids(result, "d")
 
 
 def seed(prompt: str, root: str) -> dict:
-    """A deterministic contract from the parsers, used alone when no model is available."""
     from .browser_goal import goal_from_prompt
 
     browser = goal_from_prompt(prompt)
     return {
         "version": VERSION,
         "source": "deterministic",
-        "goal": _text(prompt),
+        "goal": _text(prompt, 800),
         "constraints": [],
         "deliverables": from_browser_goal(browser, root),
-        "required_outcomes": _list((browser or {}).get("criteria")),
+        "required_outcomes": [],
         "verification_requirements": [],
         "subtasks": [],
         "observations": [],
@@ -237,80 +396,302 @@ def seed(prompt: str, root: str) -> dict:
     }
 
 
+def _deliverable_key(item: dict) -> tuple:
+    return (
+        str(item.get("kind") or ""),
+        str(item.get("path") or ""),
+        str(item.get("target") or ""),
+        str(item.get("value") or ""),
+        tuple(item.get("must_contain") or []),
+        tuple(item.get("must_mention") or []),
+    )
+
+
+def _merge_list(base: list[dict], extra: list[dict], key) -> list[dict]:
+    seen = {key(item) for item in base}
+    merged = list(base)
+    for item in extra:
+        token = key(item)
+        if token not in seen:
+            seen.add(token)
+            merged.append(item)
+    return merged
+
+
 def merge(*contracts: dict | None) -> dict:
-    """Combine a deterministic seed with the model's contract without losing either."""
+    """Combine contracts without dropping an obligation. Stable ids are preserved."""
     valid = [item for item in contracts if isinstance(item, dict)]
     if not valid:
         return seed("", "")
-    base = dict(valid[0])
-    base["deliverables"] = list(base.get("deliverables") or [])
+    base = {**valid[0]}
+    for key in (
+        "deliverables",
+        "constraints",
+        "required_outcomes",
+        "verification_requirements",
+        "subtasks",
+        "unresolved_obligations",
+    ):
+        base[key] = list(base.get(key) or [])
     for extra in valid[1:]:
         if extra.get("source") == "model":
             base["source"] = "model"
             base["goal"] = extra.get("goal") or base.get("goal") or ""
-        for key in ("constraints", "required_outcomes", "verification_requirements", "subtasks"):
-            merged = list(base.get(key) or [])
-            for item in extra.get(key) or []:
-                if item not in merged:
-                    merged.append(item)
-            base[key] = merged[:16]
-        for deliverable in extra.get("deliverables") or []:
-            if deliverable not in base["deliverables"]:
-                base["deliverables"].append(deliverable)
-    base["deliverables"] = base["deliverables"][:24]
+        base["deliverables"] = _merge_list(base["deliverables"], extra.get("deliverables") or [], _deliverable_key)
+        base["constraints"] = _merge_list(
+            base["constraints"], extra.get("constraints") or [], lambda item: str(item.get("text") or "")
+        )
+        base["required_outcomes"] = _merge_list(
+            base["required_outcomes"], extra.get("required_outcomes") or [], lambda item: str(item.get("text") or "")
+        )
+        base["verification_requirements"] = _merge_list(
+            base["verification_requirements"],
+            extra.get("verification_requirements") or [],
+            lambda item: str(item.get("text") or ""),
+        )
+        base["subtasks"] = _merge_list(
+            base["subtasks"], extra.get("subtasks") or [], lambda item: str(item.get("title") or "")
+        )
+        base["unresolved_obligations"] = list(
+            dict.fromkeys([*base["unresolved_obligations"], *(extra.get("unresolved_obligations") or [])])
+        )
+    base["version"] = VERSION
+    base["deliverables"] = _assign_ids(base["deliverables"], "d")
+    base["constraints"] = _assign_ids(base["constraints"], "c")
+    base["required_outcomes"] = _assign_ids(base["required_outcomes"], "o")
+    base["verification_requirements"] = _assign_ids(base["verification_requirements"], "v")
+    base["subtasks"] = _assign_ids(base["subtasks"], "s")
     base.setdefault("observations", [])
-    base.setdefault("unresolved_obligations", [])
     base.setdefault("recovery_state", {})
     return base
 
 
-def render(contract: dict, limit: int = 20) -> str:
-    """The compact text the model sees. It is state, not a second system prompt."""
+def _describe(item: dict) -> str:
+    kind = item.get("kind")
+    if kind in {"file", "directory"}:
+        return f"{kind}: {item.get('path')} {item.get('description') or ''}".rstrip()
+    if kind == "browser_fill":
+        return f"browser_fill: {item.get('target')} = {item.get('value')}"
+    if kind in {"browser_click", "browser_submit"}:
+        return f"{kind}: {item.get('description') or item.get('target') or ''}".rstrip()
+    if kind == "answer":
+        return "answer must mention: " + ", ".join(item.get("must_mention") or [])
+    return f"{kind}: {item.get('description') or ''}".rstrip()
+
+
+def render(contract: dict, limit: int = 24, unmet: list[str] | None = None) -> str:
+    """The compact state the model sees: unresolved obligations first, never silently dropped."""
     if not contract:
         return ""
+    gaps = set(unmet or [])
     lines = ["GOAL CONTRACT (authoritative; the controller checks these, not your prose):"]
     if contract.get("goal"):
-        lines.append("goal: " + _text(contract["goal"], 400))
+        lines.append("goal: " + _text(contract["goal"], 800))
     for key in ("constraints", "required_outcomes", "verification_requirements"):
         values = contract.get(key) or []
         if values:
-            lines.append(f"{key}: " + "; ".join(str(item) for item in values[:8]))
+            rendered = []
+            for item in values[:12]:
+                token = str(item.get("text") or item)
+                status = "unverified" if str(item.get("id") or "") and any(
+                    gap.endswith(str(item.get("id"))) for gap in gaps
+                ) else "required"
+                rendered.append(f"{token} [{status}]")
+            suffix = f" … and {len(values) - 12} more (stored/checked)" if len(values) > 12 else ""
+            lines.append(f"{key}: " + "; ".join(rendered) + suffix)
     deliverables = contract.get("deliverables") or []
     if deliverables:
+        # Unmet items are never the ones cut off by the prompt budget.
+        ordered = sorted(
+            deliverables,
+            key=lambda item: 0
+            if any(str(item.get("id") or "") in gap for gap in gaps)
+            else 1,
+        )
         lines.append("deliverables:")
-        for item in deliverables[:limit]:
-            kind = item.get("kind")
-            if kind in {"file", "directory"}:
-                lines.append(f"- {kind}: {item.get('path')} {item.get('description') or ''}".rstrip())
-            elif kind == "browser_fill":
-                lines.append(f"- browser_fill: {item.get('target')} = {item.get('value')}")
-            elif kind in {"browser_click", "browser_submit"}:
-                lines.append(f"- {kind}: {item.get('description') or item.get('target') or ''}".rstrip())
-            elif kind == "answer":
-                lines.append("- answer must mention: " + ", ".join(item.get("must_mention") or []))
-            else:
-                lines.append(f"- {kind}: {item.get('description') or ''}".rstrip())
+        for item in ordered[:limit]:
+            lines.append(f"- [{item.get('id') or '?'}] {_describe(item)}")
+        if len(ordered) > limit:
+            lines.append(f"- … and {len(ordered) - limit} more stored and checked")
     unresolved = contract.get("unresolved_obligations") or []
     if unresolved:
-        lines.append("unresolved: " + ", ".join(str(item) for item in unresolved[:8]))
+        lines.append("unresolved: " + ", ".join(str(item) for item in unresolved[:12]))
     return "\n".join(lines)
 
 
-def _resolve(path: str, root: str) -> Path | None:
-    if not root:
-        # Without a workspace boundary a relative path has no trustworthy meaning; checking it
-        # against the process cwd would be a different directory than the user meant.
+def _inside(candidate: Path, roots: list[str]) -> bool:
+    for root in roots:
+        if not root:
+            continue
+        try:
+            candidate.resolve().relative_to(Path(root).resolve())
+            return True
+        except (ValueError, OSError):
+            continue
+    return False
+
+
+def _resolve(path: str, root: str, roots: list[str] | None = None) -> Path | None:
+    value = str(path or "").strip()
+    if not value:
         return None
-    relative = _safe_relative(path, root)
-    if not relative:
-        return None
-    base = Path(root or os.getcwd())
-    candidate = (base / relative).resolve()
+    scope = [item for item in [root, *(roots or [])] if item]
+    absolute = Path(os.path.normpath(value))
+    if absolute.is_absolute():
+        return absolute if not scope or _inside(absolute, scope) else None
+    for base in scope:
+        candidate = Path(os.path.normpath(os.path.join(base, value)))
+        if _inside(candidate, [base]):
+            return candidate
+    return None
+
+
+def _file_gap(item: dict, roots: list[str]) -> str | None:
+    path = _resolve(item.get("path") or "", "", roots)
+    if path is None:
+        return f"contract_file_scope_unknown:{item.get('id') or item.get('path')}:{item.get('path')}"
+    if not path.is_file():
+        return f"contract_file_missing:{item.get('id') or ''}:{item.get('path')}".replace("::", ":")
     try:
-        candidate.relative_to(base.resolve())
-    except (ValueError, OSError):
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return f"contract_file_unreadable:{item.get('id') or ''}:{item.get('path')}".replace("::", ":")
+    if item.get("min_bytes") and path.stat().st_size < int(item["min_bytes"]):
+        return f"contract_file_too_small:{item.get('id') or ''}:{item.get('path')}".replace("::", ":")
+    absent = [needle for needle in item.get("must_contain") or [] if needle not in content]
+    if absent:
+        return f"contract_file_content:{item.get('id') or ''}:{item.get('path')}:{','.join(absent[:3])}".replace(
+            "::", ":"
+        )
+    return None
+
+
+def _browser_matches(value: str, target: str) -> bool:
+    from .browser_goal import _selector_matches
+
+    return _selector_matches(str(value or ""), str(target or ""))
+
+
+def _live_value(facts: dict, target: str) -> tuple[str, str]:
+    """The value in the control that matches `target`, and the selector that held it."""
+    from .browser_goal import _selector_matches
+
+    for entry in reversed((facts or {}).get("verified") or []):
+        if not isinstance(entry, dict) or entry.get("kind") != "BROWSER_STATE":
+            continue
+        for element in entry.get("elements") or []:
+            selector = str(element.get("selector") or "")
+            label = " ".join(
+                str(element.get(key) or "") for key in ("name", "id", "text")
+            )
+            if _selector_matches(selector, target) or any(
+                word and word.casefold() in label.casefold()
+                for word in re.findall(r"[A-Za-z]{3,}", str(target))
+            ):
+                return str(element.get("value") or ""), selector
+    return "", ""
+
+
+def _browser_fill_gap(item: dict, facts: dict) -> str | None:
+    target = str(item.get("target") or "")
+    expected = str(item.get("value") or "").strip()
+    live, selector = _live_value(facts, target)
+    if selector:
+        return (
+            None
+            if live.strip() == expected
+            else f"contract_browser_fill:{item.get('id') or ''}:{target}".replace("::", ":")
+        )
+    # No live state for this control: a typed action is not proof of the current value.
+    return f"contract_browser_fill:{item.get('id') or ''}:{target}".replace("::", ":")
+
+
+def _browser_click_gap(item: dict, facts: dict) -> str | None:
+    from .browser_goal import status as browser_status
+
+    target = str(item.get("target") or "")
+    clicks = browser_status(facts or {})["click_actions"]
+    if not clicks:
+        return f"contract_browser_click:{item.get('id') or ''}:{target}".replace("::", ":")
+    if target.startswith("requested control"):
         return None
-    return candidate
+    for action in clicks:
+        if _browser_matches(str(action.get("selector") or ""), target) or _browser_matches(
+            str(action.get("label") or ""), target
+        ):
+            return None
+    return f"contract_browser_click:{item.get('id') or ''}:{target}".replace("::", ":")
+
+
+def _browser_result_gap(item: dict, facts: dict) -> str | None:
+    from .browser_goal import status as browser_status
+
+    verified = (facts or {}).get("verified") or []
+    pages = [entry for entry in verified if isinstance(entry, dict) and entry.get("kind") == "BROWSER_PAGE"]
+    states = [entry for entry in verified if isinstance(entry, dict) and entry.get("kind") == "BROWSER_STATE"]
+    if not pages and not states:
+        return f"contract_browser_result:{item.get('id') or ''}"
+    submit = browser_status(facts or {})["submit_actions"]
+    if not submit:
+        return f"contract_browser_result:{item.get('id') or ''}:not_submitted"
+    at = max(str(action.get("timestamp") or "") for action in submit)
+    after_pages = [entry for entry in pages if str(entry.get("timestamp") or "") >= at]
+    after_states = [entry for entry in states if str(entry.get("timestamp") or "") >= at]
+    if not after_pages and not after_states:
+        return f"contract_browser_result:{item.get('id') or ''}:unobserved"
+    expected = [str(value) for value in item.get("must_mention") or [] if str(value).strip()]
+    if expected:
+        blob = " ".join(
+            str(entry.get("excerpt") or "")
+            + " "
+            + " ".join(str(element.get("text") or "") + " " + str(element.get("value") or "") for element in entry.get("elements") or [])
+            for entry in [*after_pages, *after_states]
+        ).casefold()
+        absent = [value for value in expected if value.casefold() not in blob]
+        if absent:
+            return f"contract_browser_result:{item.get('id') or ''}:missing:{','.join(absent[:3])}"
+    return None
+
+
+def _check_gap(check: dict, facts: dict, roots: list[str], verification: dict | None) -> str | None:
+    kind = str(check.get("kind") or "").lower()
+    if kind == "file_exists":
+        item = {"path": check.get("path"), "id": check.get("id")}
+        return _file_gap(item, roots)
+    if kind == "file_contains":
+        item = {
+            "path": check.get("path"),
+            "id": check.get("id"),
+            "must_contain": [str(check.get("text") or "")],
+        }
+        return _file_gap(item, roots)
+    if kind == "file_sha256":
+        # Proven integrity of a file the task must leave untouched (for example the test suite).
+        import hashlib
+
+        path = _resolve(str(check.get("path") or ""), "", roots)
+        label = check.get("id") or check.get("path")
+        if path is None:
+            return f"contract_file_sha256:{label}:{check.get('path')}"
+        if not path.is_file():
+            return f"contract_file_sha256:{label}:{check.get('path')}"
+        try:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            return f"contract_file_sha256:{label}:{check.get('path')}"
+        expected = str(check.get("sha256") or check.get("expected") or "").strip().lower()
+        return None if digest == expected else f"contract_file_sha256:{label}:{check.get('path')}"
+    if kind == "browser_value":
+        return _browser_fill_gap(
+            {"target": check.get("target"), "value": check.get("value"), "id": check.get("id")},
+            facts,
+        )
+    if kind == "tests_passed":
+        return None if (verification or {}).get("tests") == "passed" else "contract_tests_not_verified"
+    if kind == "answer_contains":
+        # Checked after the answer exists; at conclusion time it is not yet observable.
+        return None
+    return f"contract_check_unverified:{check.get('id') or kind or 'unknown'}"
 
 
 def unmet(
@@ -320,69 +701,42 @@ def unmet(
     *,
     verification: dict | None = None,
     final_text: str | None = None,
+    roots: list[str] | None = None,
 ) -> list[str]:
     """Everything the contract still requires, named individually."""
     if not isinstance(contract, dict):
         return []
-    from .browser_goal import status as browser_status
-
+    scope = [item for item in [root, *(roots or [])] if item]
     missing: list[str] = []
-    browser = browser_status(facts or {})
     for item in contract.get("deliverables") or []:
         kind = item.get("kind")
-        if kind in {"file", "directory"} and not root:
-            # There is no workspace boundary to resolve a relative path against. Reporting a
-            # permanent gap would make an otherwise correct task impossible; the file does not
-            # belong to a task scope at all.
-            continue
         if kind == "file":
-            path = _resolve(item.get("path") or "", root)
-            if path is None:
-                missing.append(f"contract_file_outside_scope:{item.get('path')}")
-                continue
-            if not path.is_file():
-                missing.append(f"contract_file_missing:{item.get('path')}")
-                continue
-            try:
-                content = path.read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                content = ""
-            if item.get("min_bytes") and path.stat().st_size < int(item["min_bytes"]):
-                missing.append(f"contract_file_too_small:{item.get('path')}")
-                continue
-            absent = [needle for needle in item.get("must_contain") or [] if needle not in content]
-            if absent:
-                missing.append(
-                    f"contract_file_content:{item.get('path')}:{','.join(absent[:3])}"
-                )
+            gap = _file_gap(item, scope)
+            if gap:
+                missing.append(gap)
         elif kind == "directory":
-            path = _resolve(item.get("path") or "", root)
-            if path is None or not path.is_dir():
-                missing.append(f"contract_directory_missing:{item.get('path')}")
+            path = _resolve(item.get("path") or "", "", scope)
+            if path is None:
+                missing.append(f"contract_directory_scope_unknown:{item.get('id') or item.get('path')}")
+            elif not path.is_dir():
+                missing.append(f"contract_directory_missing:{item.get('id') or item.get('path')}")
         elif kind == "browser_fill":
-            target = item.get("target") or ""
-            goal = {"fields": [{"name": target, "value": item.get("value") or ""}]}
-            gaps = _missing_browser(facts, goal)
-            if gaps and not _value_was_typed(facts, item.get("value") or ""):
-                # A user-facing label (“Full Name”) is not an HTML id. When the exact requested
-                # value was written into the page, the label does not need to match a selector;
-                # the value is the stronger, label-agnostic proof.
-                missing.append(f"contract_browser_fill:{target}")
+            gap = _browser_fill_gap(item, facts)
+            if gap:
+                missing.append(gap)
         elif kind == "browser_click":
-            target = item.get("target") or ""
-            if not browser["click_actions"]:
-                missing.append(f"contract_browser_click:{target}")
+            gap = _browser_click_gap(item, facts)
+            if gap:
+                missing.append(gap)
         elif kind == "browser_submit":
-            if not browser["submitted"]:
-                missing.append("contract_browser_submit")
+            from .browser_goal import status as browser_status
+
+            if not browser_status(facts or {})["submitted"]:
+                missing.append(f"contract_browser_submit:{item.get('id') or ''}".rstrip(":"))
         elif kind == "browser_result":
-            pages = [
-                entry
-                for entry in (facts or {}).get("verified") or []
-                if isinstance(entry, dict) and entry.get("kind") == "BROWSER_PAGE"
-            ]
-            if not pages or not str(pages[-1].get("excerpt") or "").strip():
-                missing.append("contract_browser_result")
+            gap = _browser_result_gap(item, facts)
+            if gap:
+                missing.append(gap)
         elif kind == "answer" and final_text is not None:
             absent = [
                 needle
@@ -393,45 +747,55 @@ def unmet(
                 missing.append("contract_answer:" + ",".join(absent[:3]))
         elif kind == "tests":
             state = (verification or {}).get("tests")
-            if state not in {"passed", "not_required"}:
+            if item.get("required", True) and state != "passed":
                 missing.append("contract_tests_not_verified")
-    # `required_outcomes` are the model's semantic restatement. They are context for the model
-    # and are not turned into permanent gaps: a controller cannot honestly prove a sentence. The
-    # observable deliverables above are the gate, which is what stops a prose-only completion.
+        elif kind == "custom":
+            check = item.get("check")
+            if not check:
+                label = str(item.get("description") or "")[:80]
+                missing.append(
+                    f"contract_custom_unverified:{item.get('id') or ''}" + (f":{label}" if label else "")
+                )
+            else:
+                gap = _check_gap(check, facts, scope, verification)
+                if gap:
+                    missing.append(f"{gap}:{item.get('id') or ''}".rstrip(":"))
+    for item in contract.get("constraints") or []:
+        check = item.get("check")
+        if check:
+            gap = _check_gap({**check, "id": item.get("id")}, facts, scope, verification)
+            if gap:
+                missing.append(gap)
+    for item in contract.get("required_outcomes") or []:
+        check = item.get("check")
+        if not check:
+            # The user's requirement stays explicit and unverified; it is never silently dropped.
+            label = str(item.get("text") or "")[:80]
+            missing.append(
+                f"contract_outcome_unverified:{item.get('id') or ''}" + (f":{label}" if label else "")
+            )
+        else:
+            gap = _check_gap({**check, "id": item.get("id")}, facts, scope, verification)
+            if gap:
+                missing.append(gap)
     return missing
 
 
-def _missing_browser(facts: dict, goal: dict) -> list[str]:
-    from .browser_goal import unmet as browser_unmet
-
-    return browser_unmet(facts or {}, goal)
-
-
-def _value_was_typed(facts: dict, value: str) -> bool:
-    """Was this exact value written into the live page, whatever the control is called?"""
-    needle = str(value or "").strip()
-    if not needle:
+def has_enforced(contract: dict) -> bool:
+    """Does the contract contain anything the controller can actually observe?"""
+    if not isinstance(contract, dict):
         return False
-    from .browser_goal import status as browser_status
-
-    state = browser_status(facts or {})
-    if any(str(item.get("text") or "").strip() == needle for item in state["typed_actions"]):
-        return True
-    for entry in (facts or {}).get("verified") or []:
-        if not isinstance(entry, dict) or entry.get("kind") != "BROWSER_STATE":
-            continue
-        for element in entry.get("elements") or []:
-            if str(element.get("value") or "").strip() == needle:
-                return True
-    return False
+    return bool(
+        contract.get("deliverables")
+        or any(item.get("check") for item in contract.get("required_outcomes") or [])
+        or any(item.get("check") for item in contract.get("constraints") or [])
+        or contract.get("verification_requirements")
+    )
 
 
 def answer_gaps(contract: dict, text: str) -> list[str]:
-    """Values the user asked to be told, which the final answer does not contain."""
-    if not isinstance(contract, dict):
-        return []
     value = str(text or "").casefold()
-    gaps = []
+    gaps: list[str] = []
     for item in contract.get("deliverables") or []:
         if item.get("kind") != "answer":
             continue
@@ -441,22 +805,17 @@ def answer_gaps(contract: dict, text: str) -> list[str]:
             if str(needle).casefold() not in value
         ]
         if absent:
-            gaps.append("contract_answer:" + ",".join(absent[:3]))
+            gaps.append(f"contract_answer:{item.get('id') or ''}:{','.join(absent[:3])}".replace("::", ":"))
+    for item in contract.get("required_outcomes") or []:
+        check = item.get("check") or {}
+        if str(check.get("kind") or "") == "answer_contains":
+            needle = str(check.get("text") or "")
+            if needle and needle.casefold() not in value:
+                gaps.append(f"contract_answer:{item.get('id') or ''}:{needle}".replace("::", ":"))
     return gaps
 
 
-def unmet_outcomes_only(contract: dict, satisfied: list[str]) -> list[str]:
-    """Outcomes the model itself listed, minus the ones the controller observed as done."""
-    done = {str(item).casefold() for item in satisfied or []}
-    return [
-        f"contract_outcome:{_text(item, 160)}"
-        for item in contract.get("required_outcomes") or []
-        if _text(item, 160).casefold() not in done
-    ]
-
-
 def from_tool_calls(decision: dict) -> dict | None:
-    """Read the contract from the model's forced tool call, or from JSON content."""
     for call in (decision or {}).get("tool_calls") or []:
         if not isinstance(call, dict):
             continue
@@ -485,17 +844,15 @@ def from_tool_calls(decision: dict) -> dict | None:
 async def build(provider, prompt: str, root: str, usage: dict, plan_titles=()) -> dict:
     """Ask the product model for the contract once; fall back to the deterministic seed."""
     seeded = seed(prompt, root)
-    # A scripted or mock planner is not a model: asking it for the contract would consume the
-    # scripted tool call meant for the task itself (and a mock has no opinion to offer).
     if provider is None or not getattr(provider, "live_model", False):
         return seeded
-    plan = "; ".join(str(item) for item in (plan_titles or [])[:16])
+    plan = "; ".join(str(item) for item in (plan_titles or [])[:32])
     messages = [
         {"role": "system", "content": CONTRACT_POLICY},
         {
             "role": "user",
             "content": "ASSIGNMENT\n"
-            + str(prompt or "")[:4000]
+            + str(prompt or "")[:8000]
             + (f"\n\nINITIAL PLAN\n{plan}" if plan else "")
             + (f"\n\nWORKSPACE ROOT\n{root}" if root else ""),
         },

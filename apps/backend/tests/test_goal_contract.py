@@ -34,7 +34,12 @@ CONTRACT_PAYLOAD = {
         },
         {"kind": "answer", "must_mention": ["42"]},
     ],
-    "required_outcomes": ["totals.json exists and is valid JSON"],
+    "required_outcomes": [
+        {
+            "text": "totals.json exists and is valid JSON",
+            "check": {"kind": "file_exists", "path": "out/totals.json"},
+        }
+    ],
     "verification_requirements": ["read the file back"],
 }
 
@@ -52,14 +57,17 @@ def test_a_model_contract_is_sanitised_and_paths_stay_in_scope(tmp_path):
     }
     contract = from_model(payload, root)
     assert contract["source"] == "model"
-    paths = [item["path"] for item in contract["deliverables"] if item["kind"] == "file"]
-    assert paths == ["out/totals.json"]
+    files = [item for item in contract["deliverables"] if item["kind"] == "file"]
+    assert files[0]["path"] == "out/totals.json"
+    # An out-of-scope requirement is kept and reported, never silently dropped.
+    unscoped = [item for item in files if item.get("unscoped")]
+    assert len(unscoped) == 2
 
 
 def test_a_missing_file_is_a_gap(tmp_path):
     contract = from_model(CONTRACT_PAYLOAD, str(tmp_path))
     gaps = unmet(contract, str(tmp_path), {"verified": []})
-    assert "contract_file_missing:out/totals.json" in gaps
+    assert any(g.startswith("contract_file_missing:") and "out/totals.json" in g for g in gaps)
 
 
 def test_an_empty_or_wrong_file_is_a_gap(tmp_path):
@@ -68,7 +76,12 @@ def test_an_empty_or_wrong_file_is_a_gap(tmp_path):
     (target / "totals.json").write_text("{}", encoding="utf-8")
     contract = from_model(CONTRACT_PAYLOAD, str(tmp_path))
     gaps = unmet(contract, str(tmp_path), {"verified": []})
-    assert "contract_file_content:out/totals.json:\"total\": 42" in gaps
+    assert any(
+        g.startswith("contract_file_content:")
+        and "out/totals.json" in g
+        and '"total": 42' in g
+        for g in gaps
+    )
 
 
 def test_the_real_file_satisfies_the_deliverable(tmp_path):
@@ -91,8 +104,8 @@ def test_a_browser_deliverable_uses_the_live_action_evidence(tmp_path):
         str(tmp_path),
     )
     gaps = unmet(contract, str(tmp_path), {"verified": []})
-    assert "contract_browser_fill:email" in gaps
-    assert "contract_browser_submit" in gaps
+    assert any(g.startswith("contract_browser_fill:") and "email" in g for g in gaps)
+    assert any(g.startswith("contract_browser_submit") for g in gaps)
     facts = {
         "verified": [
             {
@@ -102,6 +115,14 @@ def test_a_browser_deliverable_uses_the_live_action_evidence(tmp_path):
                 "text": "owner@example.test",
                 "ok": True,
                 "timestamp": "2026-12-12T03:00:01",
+            },
+            {
+                "kind": "BROWSER_STATE",
+                "url": "https://example.test/form",
+                "timestamp": "2026-12-12T03:00:01.5",
+                "elements": [
+                    {"selector": "#email", "name": "email", "value": "owner@example.test"}
+                ],
             },
             {
                 "kind": "BROWSER_ACTION",
@@ -143,18 +164,161 @@ def test_a_label_target_is_satisfied_by_the_exact_value_in_the_page(tmp_path):
                 "text": "Canalla Agent",
                 "ok": True,
                 "timestamp": "2026-12-12T03:00:01",
-            }
+            },
+            {
+                "kind": "BROWSER_STATE",
+                "url": "https://example.test/form",
+                "timestamp": "2026-12-12T03:00:02",
+                "elements": [
+                    {"selector": "#userName", "text": "Full Name", "value": "Canalla Agent"}
+                ],
+            },
         ]
     }
     assert unmet(contract, str(tmp_path), facts) == []
-    facts["verified"][0]["text"] = "someone else"
-    assert "contract_browser_fill:Full Name" in unmet(contract, str(tmp_path), facts)
+    facts["verified"][1]["elements"][0]["value"] = "someone else"
+    assert any(g.startswith("contract_browser_fill:") for g in unmet(contract, str(tmp_path), facts))
+
+
+def test_no_silent_truncation_and_stable_ids(tmp_path):
+    payload = {
+        "goal": "many files",
+        "deliverables": [
+            {"kind": "file", "path": f"out/file-{index}.txt", "must_contain": ["x"]}
+            for index in range(30)
+        ],
+    }
+    contract = from_model(payload, str(tmp_path))
+    assert len(contract["deliverables"]) == 30
+    assert contract["deliverables"][0]["id"] == "d1"
+    assert contract["deliverables"][-1]["id"] == "d30"
+    merged = merge(contract, contract)
+    assert len(merged["deliverables"]) == 30
+    assert [item["id"] for item in merged["deliverables"]][:3] == ["d1", "d2", "d3"]
+
+
+def test_a_file_outside_the_workspace_is_a_scope_blocker_not_a_pass(tmp_path):
+    contract = from_model(
+        {
+            "goal": "outside",
+            "deliverables": [{"kind": "file", "path": "C:/Windows/System32/drivers/etc/hosts"}],
+        },
+        str(tmp_path),
+    )
+    gaps = unmet(contract, "", {"verified": []}, roots=[str(tmp_path)])
+    assert any("scope_unknown" in gap or "outside_scope" in gap for gap in gaps)
+
+
+def test_an_absolute_file_inside_an_allowed_root_is_checked(tmp_path):
+    target = tmp_path / "result.json"
+    target.write_text('{"ok": true}', encoding="utf-8")
+    contract = from_model(
+        {
+            "goal": "absolute",
+            "deliverables": [{"kind": "file", "path": str(target), "must_contain": ['"ok": true']}],
+        },
+        "",
+    )
+    assert unmet(contract, "", {"verified": []}, roots=[str(tmp_path)]) == []
+
+
+def test_not_required_tests_do_not_satisfy_a_requested_test(tmp_path):
+    contract = from_model(
+        {"goal": "tests", "deliverables": [{"kind": "tests"}]},
+        str(tmp_path),
+    )
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification={"tests": "not_required"})
+    assert "contract_tests_not_verified" in gaps
+
+
+def test_an_empty_contract_has_no_enforced_obligation():
+    from app.tools.local.goal_contract import has_enforced
+
+    assert has_enforced({"goal": "x", "deliverables": []}) is False
+    assert has_enforced({"goal": "x", "deliverables": [{"kind": "file", "path": "a.txt"}]}) is True
+
+
+def test_a_browser_result_must_be_observed_after_a_real_submit(tmp_path):
+    contract = from_model(
+        {
+            "goal": "result",
+            "deliverables": [{"kind": "browser_result", "must_mention": ["Thanks"]}],
+        },
+        str(tmp_path),
+    )
+    facts = {
+        "verified": [
+            {"kind": "BROWSER_PAGE", "url": "https://x/form", "title": "Form", "timestamp": "1"},
+            {
+                "kind": "BROWSER_ACTION",
+                "operation": "click",
+                "selector": "#submit",
+                "tag": "button",
+                "label": "Submit",
+                "in_form": True,
+                "ok": True,
+                "timestamp": "2",
+            },
+            {
+                "kind": "BROWSER_PAGE",
+                "url": "https://x/form",
+                "title": "Form",
+                "excerpt": "Nope",
+                "timestamp": "3",
+            },
+        ]
+    }
+    gaps = unmet(contract, str(tmp_path), facts)
+    assert any("contract_browser_result" in gap for gap in gaps)
+
+
+def test_a_value_typed_in_another_field_does_not_satisfy_a_fill(tmp_path):
+    contract = from_model(
+        {
+            "goal": "fill email",
+            "deliverables": [{"kind": "browser_fill", "target": "email", "value": "a@b.test"}],
+        },
+        str(tmp_path),
+    )
+    facts = {
+        "verified": [
+            {
+                "kind": "BROWSER_STATE",
+                "timestamp": "1",
+                "elements": [{"selector": "#nickname", "value": "a@b.test"}],
+            }
+        ]
+    }
+    assert any("contract_browser_fill" in gap for gap in unmet(contract, str(tmp_path), facts))
+
+
+def test_a_required_click_must_match_its_target(tmp_path):
+    contract = from_model(
+        {
+            "goal": "click save",
+            "deliverables": [{"kind": "browser_click", "target": "Save"}],
+        },
+        str(tmp_path),
+    )
+    facts = {
+        "verified": [
+            {
+                "kind": "BROWSER_ACTION",
+                "operation": "click",
+                "selector": "#cancel",
+                "label": "Cancel",
+                "ok": True,
+                "timestamp": "1",
+            }
+        ]
+    }
+    assert any("contract_browser_click" in gap for gap in unmet(contract, str(tmp_path), facts))
 
 
 def test_an_answer_requirement_is_checked_against_the_final_text(tmp_path):
     contract = from_model(CONTRACT_PAYLOAD, str(tmp_path))
     assert answer_gaps(contract, "Готово: 42") == []
-    assert answer_gaps(contract, "Готово") == ["contract_answer:42"]
+    assert any("42" in gap for gap in answer_gaps(contract, "Готово"))
 
 
 def test_the_deterministic_seed_keeps_browser_obligations():

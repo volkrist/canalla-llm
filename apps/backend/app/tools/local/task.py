@@ -205,6 +205,31 @@ def _gap_actions(gaps: list[str]) -> list[str]:
             actions.append("Create the missing directory and put the requested output inside it.")
         elif text.startswith("contract_browser"):
             actions.append("Complete the remaining browser deliverable through the browser tools.")
+        elif text.startswith("contract_custom_unverified") or text.startswith(
+            "contract_outcome_unverified"
+        ):
+            actions.append(
+                "This requirement has no check the controller can evaluate. Re-declare the goal "
+                "contract with a supported check for it: file_exists {path}, file_contains "
+                "{path,text}, file_sha256 {path,sha256}, tests_passed, browser_value {target,value}, "
+                "or answer_contains {text}. If it is not a requirement the user actually stated, "
+                "remove it instead of inventing evidence."
+            )
+        elif text.startswith("contract_check_unverified"):
+            actions.append(
+                "Re-declare this requirement with one of the supported check kinds: file_exists, "
+                "file_contains, file_sha256, tests_passed, browser_value, answer_contains."
+            )
+        elif text.startswith("contract_file_sha256"):
+            actions.append(
+                "The named file's content does not match the expected digest: restore the required "
+                "content, then verify the sha256 again."
+            )
+        elif text.startswith("contract_file_scope_unknown"):
+            actions.append(
+                "The deliverable is outside the granted workspace. Produce it inside the workspace "
+                "root, or report that this scope was not granted."
+            )
         elif text.startswith("contract_answer:"):
             actions.append("Include the requested observed value in the final answer.")
         elif text == "contract_tests_not_verified":
@@ -1742,20 +1767,36 @@ class LocalTaskController:
         row.updated_at = now()
         db.commit()
 
-    def park_incomplete(self, db, context, gaps) -> bool:
-        """Stop spending turns on a goal the controller still refuses, without losing it.
+    # Gaps a model cannot fix on its own: they need the owner to grant a scope, reconnect a host or
+    # answer a question. Only these justify WAITING_USER; the rest are the agent's own unfinished
+    # work and end as a named failure that keeps its task, facts and browser state for a resume.
+    OWNER_GAPS = (
+        "contract_file_scope_unknown",
+        "contract_directory_scope_unknown",
+        "host_offline",
+        "waiting_device",
+        "workspace_scope",
+        "login_required",
+        "credentials_required",
+        "confirmation_required",
+    )
 
-        A bounded nudge budget must end somewhere. Ending as FAILED would destroy the live state
-        and force the user to start over; COMPLETED would be a lie. WAITING_USER keeps the task,
-        its browser state and its own list of missing obligations, and `resume` continues it.
+    @staticmethod
+    def needs_owner(gaps) -> bool:
+        return any(str(gap).startswith(LocalTaskController.OWNER_GAPS) for gap in gaps or [])
 
-        A task that already sits in its own parked state (a stale patch is a CONFLICT, an open
-        dialog is WAITING_CONFIRMATION) keeps that state: replacing it with a generic “not
-        finished” would hide the real reason the user must act on.
+    def park_incomplete(self, db, context, gaps) -> str:
+        """End a task the controller still refuses, honestly and without losing it.
+
+        `WAITING_USER` is reserved for an *objective* owner action: a scope the user has not
+        granted, a host that is offline, a login. When the model simply failed to finish its own
+        work, the honest terminal state is `FAILED` with the named gaps — parking it as “waiting
+        for you” hid an agent failure behind a request for the owner to intervene. The row keeps
+        its facts, contract and browser state either way, so `resume` continues the same task.
         """
         row = self._row(db, context)
         if not row or row.status in machine.TERMINAL:
-            return False
+            return ""
         if row.status in {
             machine.CONFLICT,
             machine.WAITING_CONFIRMATION,
@@ -1766,23 +1807,39 @@ class LocalTaskController:
             machine.INTERRUPTED,
             machine.STOPPED,
         }:
-            return False
-        machine.transition(row, machine.WAITING_USER)
-        row.last_error = "completion_blocked"
+            return ""
         facts = dict(row.facts or {})
         facts["completion_missing"] = list(gaps)[:16]
-        facts["waiting_user_since"] = now().isoformat()
         row.facts = facts
+        self._finish_open_steps(db, row, success=False)
+        if self.needs_owner(gaps):
+            machine.transition(row, machine.WAITING_USER)
+            row.last_error = "completion_blocked"
+            facts["waiting_user_since"] = now().isoformat()
+            row.facts = facts
+            append_event(
+                db,
+                row.id,
+                "COMPLETION_PARKED",
+                {"missing": list(gaps)[:8], "needs_owner": True},
+                getattr(context, "secrets", ()),
+            )
+            row.updated_at = now()
+            db.commit()
+            return "waiting_user"
+        machine.transition(row, machine.FAILED)
+        row.last_error = "completion_blocked"
         append_event(
             db,
             row.id,
-            "COMPLETION_PARKED",
-            {"missing": list(gaps)[:8]},
+            "COMPLETION_BLOCKED_TERMINAL",
+            {"missing": list(gaps)[:8], "needs_owner": False},
             getattr(context, "secrets", ()),
         )
         row.updated_at = now()
         db.commit()
-        return True
+        release(db, row.id)
+        return "failed"
 
     def waiting_llm(self, db, context, code="llm_unavailable"):
         row = self._row(db, context)
@@ -2031,16 +2088,57 @@ class LocalTaskController:
         # model's claim that the request was addressed.
         contract = facts.get("goal_contract")
         if isinstance(contract, dict):
+            from .goal_contract import has_enforced as contract_has_enforced
             from .goal_contract import unmet as unmet_contract
 
+            scope = facts.get("scope") or {}
+            roots = [
+                str(item)
+                for item in [*(scope.get("allowed_roots") or []), row.workspace]
+                if item
+            ]
             missing.extend(
                 unmet_contract(
                     contract,
                     obligation_root,
                     facts,
                     verification=row.verification or {},
+                    roots=roots,
                 )
             )
+            # An execution task with a contract that promises nothing observable is not a
+            # completed task: the model may not simplify the user's assignment into an empty
+            # contract. A plain informational answer never reaches this branch.
+            verified_kinds = {
+                str(item.get("kind") or "")
+                for item in facts.get("verified") or []
+                if isinstance(item, dict)
+            }
+            execution = bool(
+                (row.success_criteria or {}).get("browser")
+                or coding
+                or facts.get("security_scope")
+                or facts.get("security_scope_error")
+                or verified_kinds
+                & {
+                    "FILE_CREATED",
+                    "FILE_WRITTEN",
+                    "DIRECTORY_CREATED",
+                    "BROWSER_ACTION",
+                    "BROWSER_PAGE",
+                    "PROCESS_STARTED",
+                }
+            )
+            # Only a *model-declared* contract is subject to this rule: the guard exists so the
+            # model cannot simplify the user's assignment into an empty contract. A deterministic
+            # seed that found no browser verbs is not a claim about the task, and a coding task is
+            # already verified by its plan, tests and independent evidence.
+            if (
+                execution
+                and str(contract.get("source") or "") == "model"
+                and not contract_has_enforced(contract)
+            ):
+                missing.append("contract_empty")
         # The browser goal, the contract and the obligations can name the same gap. The model
         # should receive it once, and the completion summary should not repeat it.
         missing = list(dict.fromkeys(str(item) for item in missing if item))
@@ -2145,6 +2243,11 @@ class LocalTaskController:
             for item in contract.get("deliverables") or []
             if item.get("kind") == "browser_fill"
         ]
+        # A hint is only worth the reminder budget when it names a call the model can issue right
+        # now. "Snapshot again to find the control" was issued before any snapshot existed, spent
+        # every reminder on a no-op, and then left the real field write with no budget at all.
+        if not elements:
+            return ""
         for item in fills:
             value = str(item.get("value") or "").strip()
             target = str(item.get("target") or "")
@@ -2164,13 +2267,64 @@ class LocalTaskController:
         if submit_missing:
             for element in elements:
                 text = str(element.get("text") or "").casefold()
-                if str(element.get("tag") or "") == "button" and any(
-                    word in text for word in ("submit", "send", "save", "отправ", "сохран")
-                ):
-                    selector = str(element.get("selector") or "")
-                    if selector:
-                        return f"web_browser operation=click selector={json.dumps(selector)}  # submit"
-            return "web_browser operation=snapshot  # find the submit control, then click it"
+                selector = str(element.get("selector") or "")
+                if not selector:
+                    continue
+                # Only a control the policy would treat as a submit is offered: the hint must not
+                # push the model into a SENSITIVE click it would then have to ask about.
+                submit_like = any(
+                    word in text or word in selector.casefold()
+                    for word in ("submit", "send", "save", "отправ", "сохран")
+                ) or str(element.get("type") or "").casefold() == "submit"
+                if submit_like and str(element.get("tag") or "") in {"button", "input"}:
+                    return f"web_browser operation=click selector={json.dumps(selector)}  # submit"
+        return ""
+
+    def browser_progress(self, context) -> str:
+        """A signature of how much of the browser goal is actually done.
+
+        The reminder budget is per *advance*, not per task: writing the first field earns the
+        controller the right to ask for the second, while a loop that changes nothing consumes
+        its budget and stops.
+        """
+        task_id = getattr(context, "task_id", None)
+        if not task_id:
+            return ""
+        from ...database import SessionLocal
+
+        with SessionLocal() as db:
+            row = db.get(LocalTask, task_id)
+            if not row:
+                return ""
+            facts = dict(row.facts or {})
+            contract = facts.get("goal_contract") or {}
+            browser = (row.success_criteria or {}).get("browser") or {}
+            scope = facts.get("scope") or {}
+            roots = [str(item) for item in [*(scope.get("allowed_roots") or []), row.workspace] if item]
+        deliverables = [
+            item
+            for item in contract.get("deliverables") or []
+            if str(item.get("kind") or "").startswith("browser_")
+        ]
+        if deliverables:
+            from .goal_contract import unmet as unmet_contract
+
+            gaps = [
+                gap
+                for gap in unmet_contract(
+                    contract, "", facts, verification=row.verification or {}, roots=roots
+                )
+                if "browser" in gap
+            ]
+            return f"{len(deliverables) - len(gaps)}/{len(deliverables)}"
+        if browser:
+            from .browser_goal import unmet as browser_unmet
+
+            total = len(browser.get("fields") or []) + (1 if browser.get("submit") else 0) + int(
+                browser.get("clicks") or 0
+            )
+            gaps = browser_unmet(facts, browser)
+            return f"{max(0, total - len(gaps))}/{total}"
         return ""
 
     def completion_intervention(self, context, prompt: str) -> tuple[str, list[str]]:

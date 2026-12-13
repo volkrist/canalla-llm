@@ -1,3 +1,4 @@
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Literal
@@ -408,19 +409,24 @@ def effective_risk(definition, args=None):
     name = getattr(definition, "name", "")
     if name == "git_push" and getattr(args, "force", False):
         return RiskLevel.CRITICAL
-    if name == "web_browser" and getattr(args, "operation", None) in {
-        "type",
-        "select",
-        "click",
-        "press",
-        "upload",
-        "download",
-    }:
-        # Typing into a visible form is not an irreversible local change, and the adapter already
-        # refuses password/token fields. A task that explicitly asks to fill and submit this page
-        # is the authorization; asking for a separate click per field stopped a correct browser
-        # assignment for ten minutes.
-        return RiskLevel.NORMAL_CHANGE
+    if name == "web_browser":
+        operation = str(getattr(args, "operation", None) or "")
+        if operation in {"type", "select", "press", "download"}:
+            # Typing into a visible form is not an irreversible local change, and the adapter
+            # already refuses password/token fields.
+            return RiskLevel.NORMAL_CHANGE
+        if operation == "click":
+            selector = str(getattr(args, "selector", None) or "")
+            # A submit/save/send control is the action the assignment itself describes. Any other
+            # click may delete data, change an account, send a message or buy something, so it
+            # keeps the confirmation unless the user's permission already covers it.
+            if re.search(r"(?i)(submit|send|save|отправ|сохран)", selector):
+                return RiskLevel.NORMAL_CHANGE
+            return RiskLevel.SENSITIVE
+        if operation == "upload":
+            # An upload can transmit a private document to a third party. It is never implied by
+            # “fill the form”; it needs a permission that names the upload.
+            return RiskLevel.SENSITIVE
     if name == "git_reset" and getattr(args, "mode", None) == "hard":
         return RiskLevel.CRITICAL
     if name == "git_branch" and getattr(args, "delete", False):
@@ -551,13 +557,16 @@ class ToolPolicy:
                 return "allowed"
             return "allowed" if confirmed else "confirmation_required"
         if capability == "browser" and risk == RiskLevel.NORMAL_CHANGE:
-            # Browser interaction is only offered for an explicit browser task (`_tinyfish_visible`).
-            # That request is the authorization for filling/submitting the page it named; the
-            # secret-field refusal and the route guard still apply. A non-explicit browser call or
-            # an untrusted computer mode still needs the confirmation.
+            # A form write or a submit/save click is covered by the explicit browser assignment.
+            # Arbitrary clicks and uploads are SENSITIVE above and still need confirmation.
             if confirmed or explicit or computer_mode == "trusted":
                 return "allowed"
             return "confirmation_required"
+        if capability == "contract":
+            # Revising the controller's own goal contract writes no user data: it is merged into the
+            # task facts and the user's own goal sentence is preserved. It must never need a click,
+            # or the only way out of an unverifiable requirement would be unavailable.
+            return "allowed"
         if capability in EXTERNAL_CAPABILITIES:
             if risk == RiskLevel.READ or definition.name == "fill_form_field":
                 return "allowed"
