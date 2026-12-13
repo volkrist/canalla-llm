@@ -6,12 +6,13 @@
   "state": "READY_FOR_PUBLICATION",
   "updated_at": "2026-12-13T17:45:00+00:00",
   "note": "Every value below was read from the files or the provider in this session. The previous revision of this file described commit a2eea2c and installer 76e5c707…, which did not match the product commit f34d2b0 / the installed build; that discrepancy is corrected here.",
-  "product_commit": "cadf33f",
+  "product_commit": "b305558",
   "git": {
     "branch": "feature/canalla-1.2.7-overnight",
     "head_at_build": "6ed7f6b3987689c04809f73a5b58328056956f46",
     "build_includes_uncommitted_changes": true,
-    "source_tree_state": "working tree at build time; the commit named above is the one that contains those changes"
+    "source_tree_state": "working tree at build time; the commit named above is the one that contains those changes",
+    "product_changes_commit": "b305558"
   },
   "source": {
     "sidecar_source_digest": "60a7b460ab67ed889c891ebc1de1d1f00d4b1475516025d1e6595d68d3bacf45",
