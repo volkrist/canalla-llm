@@ -173,7 +173,7 @@ prefill — ≈10.5 мс/токен, то есть 32k токенов — это
 | Release gate `verify-artifact` | **8 шагов · 0 FAIL · 0 BLOCKED — PASS** |
 | Native install (NSIS `/S`) | exit **0** |
 | Данные после установки | users 2, chats 56, messages 135, tasks 31, tool_runs 506, memories 2, alembic 0019 — **без изменений** |
-| Always-ready (запуск, Computer, Tor, перезапуск, падение sidecar) | **PASS** — 41 проверка, включая восстановление после реального убийства sidecar; единственный пропуск — сценарий убийства Tor-демона, потому что доказанный endpoint принадлежит Tor Browser владельца (`source: external`, pid нет), а чужой процесс убивать нельзя |
+| Always-ready (запуск, Computer, Tor, перезапуск, падение sidecar) | **PASS** — все проверки зелёные, включая восстановление после реального убийства sidecar; единственный `SKIP` — убийство Tor-демона, потому что доказанный endpoint принадлежит Tor Browser владельца (`source: external`, pid нет), а чужой процесс убивать нельзя |
 | Gateway `/health` | **200**, версия 1.2.3, `ready:true`, `database:ok`, `provider_configured:true` |
 | RunPod после прогонов | **`pods: []`** |
 | Сторож stalled: 361 с тишины при окне 32k | не прерывает (`stall_threshold(32768)=671`) — **4 passed** в `test_127_stall_sweep.py` |
@@ -253,7 +253,9 @@ prefill — ≈10.5 мс/токен, то есть 32k токенов — это
   Подготовлен план и официальные факты в `docs/model-comparison-1.2.12.md`; заявлять его
   выполненным нельзя.
 * **Windows-задача силами модели, аудит 12testers.store, Deep Research** — требуют модели и
-  бюджета; механика готова.
+  бюджета; механика готова. Сценарии A (браузерный smoke) и B (нативное Windows-поручение
+  силами модели) в этой сессии **не запускались**; единственное оплаченное окно было отдано
+  комплексному поручению (C), как и требовал приоритет владельца.
 * **11 ошибок basedpyright** — все в файлах, не изменённых в этой сессии
   (`compute/controller.py`, `compute/remote_runtime.py`, `schemas.py`, `tools/executor.py`,
   `tools/local/obligations.py`, `tools/local/task.py:2459`, `tools/orchestrator.py:186`,
