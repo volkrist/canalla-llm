@@ -1,56 +1,95 @@
 {
- "version": "1.2.12",
- "product_version": "1.2.12",
- "product": "alex-llm",
- "display_name": "Canalla LLM",
- "state": "CANDIDATE_SIGNED_NOT_INSTALLED_NOT_PUBLISHED",
- "updated_at": "2026-12-12T10:32:00+00:00",
- "product_commit": "a2eea2cd0e685fbae015aa3fe459a99b7dc7ca42",
- "source": {
-  "head": "a2eea2cd0e685fbae015aa3fe459a99b7dc7ca42",
-  "sidecar_source_digest": "25912f8578a4dc5a7ebeab4e5fa1d2b221049ad1adb9982e424106e2df195cc7",
-  "sidecar_sha256": "51f375d91b82da3d495f73174227e89bce56bced596664b39d2cc89f72ea8daa",
-  "source_files": 178
- },
- "alembic_head": "0019",
- "installer": {
-  "sha256": "76e5c7077c458d1209801f7f61c8b434c1276ca894a81b2c2a6c6cfb6ee17211",
-  "bytes": 95693838,
-  "name": "Canalla LLM_1.2.12_x64-setup.exe"
- },
- "signature": {
-  "sha256": "9925aee15d051445f7b7dc1f50d401f11cd53341fae802feb15ab9afc6b44cb2",
-  "key_id": "9B328EFF111D1FB2",
-  "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig",
-  "updater_signature_valid_for_production": true,
-  "note": "release-gate verify-artifact 8/8 PASS with --expect-commit"
- },
- "desktop": {
-  "sha256": "f6587ce8e617d2badf5193e6eea624cfb8711beadb0b5adcb4ed5ff5a9932de0",
-  "expected_installed_desktop_sha256": null,
-  "bundler_substitutions": []
- },
- "sidecar": {
-  "sha256": "51f375d91b82da3d495f73174227e89bce56bced596664b39d2cc89f72ea8daa",
-  "source_digest": "25912f8578a4dc5a7ebeab4e5fa1d2b221049ad1adb9982e424106e2df195cc7",
-  "source_files": 178
- },
- "release_gate": {
-  "mode": "verify-artifact",
-  "steps": 8,
-  "failed": 0,
-  "verdict": "PASS",
-  "evidence": "artifacts/acceptance-127/live/release-gate-1.2.12-final.log"
- },
- "tests": {
-  "backend": "1766 passed, 4 skipped (sidecar stamp excluded while the tree was dirty); after the build the sidecar stamp test passed (11 passed)",
-  "evidence": "the full-suite run of this session (15 min, 1766 passed)"
- },
- "installed": {
   "version": "1.2.12",
-  "source_digest": "8ee102b48c3794f557178753a33b4b2bde335c03e15cecdb261393e7f335c0af",
-  "note": "the earlier installed build; this candidate is not installed"
- },
- "published": null,
- "gateway_url": "https://gateway.12testers.store"
+  "product_version": "1.2.12",
+  "product": "alex-llm",
+  "display_name": "Canalla LLM",
+  "state": "READY_FOR_PUBLICATION",
+  "updated_at": "2026-12-13T16:45:00+00:00",
+  "note": "Every value below was read from the files or the provider in this session. The previous revision of this file described commit a2eea2c and installer 76e5c707…, which did not match the product commit f34d2b0 / the installed build; that discrepancy is corrected here.",
+  "product_commit": "cadf33f",
+  "git": {
+    "branch": "feature/canalla-1.2.7-overnight",
+    "head_at_build": "6ed7f6b3987689c04809f73a5b58328056956f46",
+    "build_includes_uncommitted_changes": true,
+    "source_tree_state": "working tree at build time; the commit named above is the one that contains those changes"
+  },
+  "source": {
+    "sidecar_source_digest": "bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7",
+    "sidecar_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b",
+    "source_files": 180
+  },
+  "alembic_head": "0019",
+  "installer": {
+    "sha256": "2ebec81829a09e2a916650137dec52fff786dd5efd7678f71badddb529807eae",
+    "bytes": 95719172,
+    "name": "Canalla LLM_1.2.12_x64-setup.exe",
+    "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe"
+  },
+  "signature": {
+    "sha256": "c21f40b71b9911b570d9308b644320ede1a5813a00c87c51ea309e6806f98989",
+    "key_id": "9B328EFF111D1FB2",
+    "verified": "Ed25519 over BLAKE2b-512 (minisign ED)",
+    "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.12_x64-setup.exe.sig"
+  },
+  "desktop": {
+    "built_sha256": "d34cc89cf13cd0e6e8d309a2965637cf5c13f639ce0c5d7fa4686d5e204e3605",
+    "installed_sha256": "35849530e60f46de57f737984d1ac96b6d80c1893e5f19d962e60b631bfcb1ec",
+    "note": "the installed exe differs from the build output because Tauri patches the binary with bundle metadata before NSIS packaging; the sidecar, which carries the product behaviour, is byte-identical"
+  },
+  "sidecar": {
+    "built_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b",
+    "installed_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b",
+    "source_digest": "bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7",
+    "installed_build_stamp": {
+      "product_version": "1.2.12",
+      "source_digest": "bedb0aee497b7b9a941308182700547d3c5d9e336aee307ee3ce2d8b816520f7",
+      "source_files": 180,
+      "backend_exe_sha256": "d0323818e51dbccbdc683d4b9e59542144d6f3614055fb2e168a0e87c9375b2b"
+    }
+  },
+  "release_gate": {
+    "mode": "verify-artifact",
+    "steps": 8,
+    "failed": 0,
+    "blocked": 0,
+    "verdict": "PASS",
+    "commit_check": "skipped (no --expect-commit)"
+  },
+  "tests": {
+    "backend": "1814 passed, 4 skipped, 0 failed (1065 s)",
+    "browser_e2e": "tests/test_127_browser_exec_loop.py — 2 passed (real Chromium, real submit, controller steering)",
+    "contract_revision": "tests/test_127_contract_revision.py — 2 passed",
+    "always_ready": "apps/desktop/e2e/always-ready.mjs — PASS (launch, Computer, Tor, relaunch, owned-sidecar crash recovery)"
+  },
+  "installed": {
+    "version": "1.2.12",
+    "installation": "NSIS /S over 1.2.12",
+    "data_preserved": {
+      "root": "%LOCALAPPDATA%\\Alex LLM",
+      "users": 2,
+      "chats": 56,
+      "messages": 135,
+      "local_tasks": 31,
+      "tool_runs": 506,
+      "memories": 2,
+      "alembic": "0019"
+    }
+  },
+  "live_evidence": {
+    "file": "artifacts/acceptance-127/live/live-evidence-1.2.13.json",
+    "task": "10afe906-4b59-4070-8e6f-bd1b4739cad9",
+    "result": "the model performed the assignment (real fix, real tests) but the controller could not let it conclude; the controller defects are fixed and covered by free tests. A confirming live run is NOT_TESTED.",
+    "spend_usd": "0.8446699945",
+    "pods_after": []
+  },
+  "published": null,
+  "publication_blocker": "no owner release authorisation in this session; not a technical blocker",
+  "gateway_url": "https://gateway.12testers.store",
+  "gateway_health": {
+    "http": 200,
+    "version": "1.2.3",
+    "ready": true,
+    "database": "ok",
+    "provider_configured": true
+  }
 }

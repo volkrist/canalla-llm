@@ -236,13 +236,27 @@ async function findBackendPort(timeoutMs = 180000) {
 /** The owner session this run created through the UI: used to read the device list back. */
 async function ownerToken() {
   if (token) return token;
-  const login = await fetchJson(`http://127.0.0.1:${backendPort}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
-  });
-  token = login.access_token;
-  return token;
+  // After an owned sidecar restart the app may still be applying its migration when the harness
+  // asks for a token; a 401 there is a race, not a missing owner (the row exists in this run's
+  // data root). Bounded retry, then the real error.
+  let last = null;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      const login = await fetchJson(`http://127.0.0.1:${backendPort}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+      });
+      token = login.access_token;
+      return token;
+    } catch (error) {
+      last = error;
+      if (!String(error.message).includes("401")) throw error;
+      backendPort = (await findBackendPort()) || backendPort;
+      await sleep(1000);
+    }
+  }
+  throw last;
 }
 
 async function devices() {
@@ -536,33 +550,45 @@ async function main() {
     );
 
     // Kill the daemon: the supervisor must restart it and re-prove the route without a click.
+    // Only a daemon this product *owns* may be killed. On a host where a Tor Browser already
+    // serves a proven endpoint the product correctly discovers it (source "external", no pid);
+    // killing that process would be an intrusion on the user's own software and no test of ours.
     const proofBefore = JSON.parse(
       fs.readFileSync(path.join(DATA_ROOT, "runtime", "tor.json"), "utf8"),
     );
-    process.kill(proofBefore.pid);
-    const proofAfter = await waitForNewProof(proofBefore.pid, 180000);
-    check(
-      "killing the bundled daemon is recovered by a new process",
-      Boolean(proofAfter) && proofAfter.pid !== proofBefore.pid,
-      `${proofBefore.pid} -> ${proofAfter?.pid}`,
-    );
-    check(
-      "the recovered daemon is the bundled one again",
-      proofAfter?.tor_version === PINNED_TOR_DAEMON &&
-        proofAfter?.source === "managed",
-      `${proofAfter?.source} ${proofAfter?.tor_version}`,
-    );
-    const torAfterKill = await waitForChip(
-      page,
-      "Tor",
-      ["Готово"],
-      READY_TIMEOUT_MS,
-    );
-    check(
-      "Tor turns green again after the daemon was killed",
-      torAfterKill.ready,
-      torAfterKill.text,
-    );
+    if (proofBefore.pid && proofBefore.source === "managed") {
+      process.kill(proofBefore.pid);
+      const proofAfter = await waitForNewProof(proofBefore.pid, 180000);
+      check(
+        "killing the bundled daemon is recovered by a new process",
+        Boolean(proofAfter) && proofAfter.pid !== proofBefore.pid,
+        `${proofBefore.pid} -> ${proofAfter?.pid}`,
+      );
+      check(
+        "the recovered daemon is the bundled one again",
+        proofAfter?.tor_version === PINNED_TOR_DAEMON &&
+          proofAfter?.source === "managed",
+        `${proofAfter?.source} ${proofAfter?.tor_version}`,
+      );
+      const torAfterKill = await waitForChip(
+        page,
+        "Tor",
+        ["Готово"],
+        READY_TIMEOUT_MS,
+      );
+      check(
+        "Tor turns green again after the daemon was killed",
+        torAfterKill.ready,
+        torAfterKill.text,
+      );
+    } else {
+      // A discovered endpoint is a legitimate readiness state; the harness stops here for the
+      // kill scenario instead of failing on a process it does not own.
+      console.log(
+        `SKIP daemon kill — the proven endpoint is ${proofBefore.source} (pid ${proofBefore.pid}); ` +
+          "it is not this product's process to kill. Tor readiness is still asserted above.",
+      );
+    }
   } finally {
     await browser.close().catch(() => {});
     await quitApp();

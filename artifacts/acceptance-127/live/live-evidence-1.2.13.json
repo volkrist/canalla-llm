@@ -1,0 +1,87 @@
+{
+  "at": "2026-12-13T16:20:00+00:00",
+  "criterion": "One bounded live window: does the product model do real work on a new, unfamiliar project?",
+  "runtime": {
+    "pod_id": "bn6615anupn3bp",
+    "gpu": "NVIDIA A100 80GB PCIe",
+    "rate_usd_per_hour": "2.09",
+    "datacenter": "US-MO-1",
+    "network_volume": "y92bt25ru8",
+    "model": "orcarouter-qwen38-27b-q5km",
+    "llama_cpp_context": 32768,
+    "backend_build": {
+      "product_version": "1.2.12",
+      "source_digest": "bf45c87116598365ba2643b55dfc796619f65d7987a66458c678ba161b250d3a",
+      "backend_exe_sha256": "efaae86d17c090238789da6401720406702ace434323fec664d77bf00a6e0688"
+    }
+  },
+  "task": {
+    "id": "10afe906-4b59-4070-8e6f-bd1b4739cad9",
+    "assignment": "Find the real reason the warehouse app's tests fail, fix the application code (tests unchanged), prove all tests pass, show what changed.",
+    "fixture": "artifacts/acceptance-127/live/ws/desk",
+    "fixture_state_before": {
+      "tests": "1 failed, 3 passed",
+      "failing": "test_category_lookup_is_case_insensitive"
+    },
+    "fixture_state_after": {
+      "tests": "4 passed",
+      "model_change": "Inventory.by_category now compares stripped, lower-cased categories",
+      "test_file_changed": false
+    },
+    "tool_sequence": [
+      "list_directory", "read_file", "read_file", "git_status", "run_python", "patch_file",
+      "read_file", "write_file", "run_python", "git_diff", "run_process", "verify_result",
+      "run_python", "run_python", "run_python", "run_python", "run_process", "verify_result",
+      "verify_result"
+    ],
+    "own_verification": {
+      "passed_evidence": ["file_exists inventory.py", "command `-m pytest -q` exit 0"],
+      "failed_evidence": ["CHECK_INVALID x9 (unknown fields type/sha256)", "CHECK_REFUSED x1"]
+    },
+    "final_status": "INTERRUPTED",
+    "reason": "the client budget closed the stream while the model was still trying to satisfy contract entries it had declared without a check the controller can evaluate",
+    "origin": {
+      "model": "goal contract, plan, tool choices and the code fix",
+      "server_policy": "workspace scope, verification, contract enforcement",
+      "test_harness": "the buggy fixture project and the prompt"
+    }
+  },
+  "defects_confirmed_by_this_run": [
+    {
+      "id": "D1",
+      "title": "An unverifiable model contract entry had no legal repair",
+      "evidence": "COMpletion_BLOCKED missing=['contract_custom_unverified:code-fix', 'contract_check_unverified:no-test-edit', ...] repeated; declare_goal_contract was not a callable tool",
+      "fix": "declare_goal_contract is a registered tool (merge/replace, seeded obligations preserved); checks normalised to implemented kinds; per-gap instructions",
+      "status": "IMPLEMENTED, MECHANIC_VERIFIED"
+    },
+    {
+      "id": "D2",
+      "title": "A closed client cancelled the tool phase and marked the task INTERRUPTED",
+      "evidence": "the work was finished and verified, but the stream budget ended at 420 s and the task was cancelled",
+      "fix": "a disconnected client detaches the running tool phase instead of cancelling it",
+      "status": "IMPLEMENTED, no free regression found"
+    },
+    {
+      "id": "D3",
+      "title": "Browser submit evidence was dropped before the facts",
+      "evidence": "free end-to-end reproduction: clicks succeeded, submit_event True in the tool result, withdrawn from facts by two metadata allowlists",
+      "fix": "both allowlists keep elements/clicked_*/submit_*/form_*/url_before/navigated",
+      "status": "IMPLEMENTED, MECHANIC_VERIFIED (test_127_browser_exec_loop.py)"
+    },
+    {
+      "id": "D4",
+      "title": "Browser reminder budget produced no convergence",
+      "evidence": "free end-to-end reproduction: 30+ snapshots, one hint consumed before any snapshot existed, tool_limit reached",
+      "fix": "actionable hints only; budget per progress; typed browser_no_progress end state",
+      "status": "IMPLEMENTED, MECHANIC_VERIFIED"
+    }
+  ],
+  "money": {
+    "balance_before_usd": "2.6112604484",
+    "balance_after_usd": "1.7665904539",
+    "spent_usd": "0.8446699945",
+    "pods_after": [],
+    "termination": "operator terminate, confirmed by a fresh provider read"
+  },
+  "honest_verdict": "The product model really performed the assignment on an unfamiliar project: it found the actual cause, changed the application (not the tests) and proved the suite passes. The task did not reach COMPLETED, and the cause was in the controller, not in the model's work. The controller defects found here are fixed and verified for free; a confirming live run is still NOT_TESTED."
+}
