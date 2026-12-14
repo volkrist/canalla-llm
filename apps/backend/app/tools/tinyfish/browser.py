@@ -4,10 +4,12 @@ import logging
 import os
 import re
 import secrets
+import sys
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal, cast
 from urllib.parse import quote, urljoin, urlsplit
 
@@ -566,6 +568,31 @@ class BrowserController:
         return frames
 
 
+def local_playwright_browsers() -> str:
+    """The per-user Playwright browser cache a frozen sidecar must use.
+
+    Playwright's Python transport forces `PLAYWRIGHT_BROWSERS_PATH=0` when `sys.frozen` is true
+    (PyInstaller/Nuitka), which makes the driver look inside the sidecar's own `_internal` folder.
+    The installed 1.2.15 build then failed every local browser call with `local_browser_failed`: an
+    executable that does not exist inside the package. The standard per-user cache is where the
+    browser actually lives, so set the variable before the driver starts (setdefault in the
+    transport then leaves it alone).
+    """
+    existing = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if existing:
+        return existing
+    if not getattr(sys, "frozen", False):
+        return ""
+    local = os.environ.get("LOCALAPPDATA", "").strip()
+    if not local:
+        return ""
+    candidate = Path(local) / "ms-playwright"
+    if candidate.is_dir():
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(candidate)
+        return str(candidate)
+    return ""
+
+
 class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
     def __init__(self, client=None, playwright_factory=None):
         self.client = client or get_tinyfish_client()
@@ -747,6 +774,7 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
         session_id = "local-" + secrets.token_hex(8)
         seconds = float(BROWSER_SESSION_HARD_SECONDS)
         try:
+            local_playwright_browsers()
             playwright = await factory().start()
             browser = await playwright.chromium.launch(
                 headless=True, args=["--disable-dev-shm-usage", "--no-first-run"]

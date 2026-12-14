@@ -1,10 +1,10 @@
 {
- "read_at": "2026-12-14T11:40:13+00:00",
- "balance_usd": "8.2446927013",
+ "read_at": "2026-12-14T12:41:13+00:00",
+ "balance_usd": "7.6285645263",
  "reserve_usd": "5.00",
  "reserve_waived_by_owner": false,
  "authorization": "owner directive 14 Dec 2026: at most $4.00 of new GPU spend, protected balance >= $5.00, first paid stage <= $1.00, tariff <= $2.19/hour",
- "above_reserve_usd": "3.2446927013",
+ "above_reserve_usd": "2.6285645263",
  "volume_count": 2,
  "volumes": [
   {
@@ -25,26 +25,26 @@
  "storage": {
   "per_volume_per_day_usd": "0.15000000223517418",
   "per_hour_usd": "0.012500",
-  "measured_30d_total_usd": "7.409722453914583",
+  "measured_30d_total_usd": "7.422222454100847",
   "provider_current_spend_per_hr": "0.013"
  },
  "projection": "hours_to_reserve",
- "hours_left_at_storage_only": "259.58",
- "days_left_at_storage_only": "10.82",
+ "hours_left_at_storage_only": "210.29",
+ "days_left_at_storage_only": "8.76",
  "billing": {
-  "gpu_today_usd": "2.399653",
-  "storage_30d_total_usd": "7.409722453914583",
+  "gpu_today_usd": "2.404444",
+  "storage_30d_total_usd": "7.422222454100847",
   "note": "provider records, not a balance delta"
  },
  "options": {
   "A_keep_both": {
    "daily_usd": "0.3000",
-   "hours_left": "259.58",
+   "hours_left": "210.29",
    "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
   },
   "B_keep_one": {
    "daily_usd": "0.1500",
-   "hours_left": "519.15",
+   "hours_left": "420.57",
    "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
   },
   "C_top_up": {
@@ -56,8 +56,8 @@
  "pods": [],
  "directive": {
   "cap_usd": "4.00",
-  "gpu_spent_usd": "2.38645870704203846",
-  "remaining_usd": "1.61354129295796154",
+  "gpu_spent_usd": "2.3912493321113288596",
+  "remaining_usd": "1.6087506678886711404",
   "first_stage_cap_usd": "1.00",
   "windows": [
    {
@@ -89,9 +89,19 @@
     "pod_id": "1xjh1f65zmoxlz",
     "gpu_usd": "0.1861153207719326",
     "seeded": true
+   },
+   {
+    "pod_id": "p50uvhrnkmyufa",
+    "gpu_usd": "0.0047906250692903996",
+    "seeded": false
+   },
+   {
+    "pod_id": "83ktj9xc9fwe2z",
+    "gpu_usd": "0",
+    "seeded": false
    }
   ]
  },
- "max_gpu_hours_at_authorized_ceiling": "1.48",
+ "max_gpu_hours_at_authorized_ceiling": "1.20",
  "max_hourly_price_usd": "2.19"
 }

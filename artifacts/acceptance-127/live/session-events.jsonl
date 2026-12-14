@@ -1019,3 +1019,19 @@
 {"at": "2026-12-14T12:06:22+00:00", "kind": "terminated_by_operator", "pod_id": "83ktj9xc9fwe2z", "before": ["83ktj9xc9fwe2z"], "after": []}
 {"at": "2026-12-14T12:06:37+00:00", "kind": "pod_gone_from_provider", "pod_id": "83ktj9xc9fwe2z", "beats": 63}
 {"at": "2026-12-14T12:06:37+00:00", "kind": "keeper_exit_pod_already_gone", "pod_id": "83ktj9xc9fwe2z"}
+{"at": "2026-12-14T12:41:35+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 0.4}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-14T12:41:40+00:00", "kind": "allocation", "candidates": [], "chosen": null, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-14T12:41:40+00:00", "kind": "capacity_unavailable", "placements": [["US-TX-3", "uwgeaie5b0"], ["US-MO-1", "y92bt25ru8"]]}
+{"at": "2026-12-14T12:47:41+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 3.2}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-14T12:47:44+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-14T12:47:45+00:00", "kind": "provider_balance", "status": 200, "balance_usd": 7.628565}
+{"at": "2026-12-14T12:47:46+00:00", "kind": "budget_state", "balance_usd": "7.6285645263", "hourly_usd": "2.19", "estimated_usd": "0.5475", "spent_usd": "2.3912493321113288596", "remaining_usd": "1.6087506678886711404", "protected_usd": "5.0", "session_budget_usd": "1.6087506678886711404", "ok": true, "reasons": [], "windows": [{"pod_id": "7cbrtwo4jn1ops", "gpu_usd": "0.30499138589948416", "seeded": true}, {"pod_id": "pmo58vrg6w0ad5", "gpu_usd": "0.3056449145078659", "seeded": true}, {"pod_id": "bi7lknrraiu9sp", "gpu_usd": "0.1729469671845436", "seeded": true}, {"pod_id": "gawnihnhktkdt3", "gpu_usd": "0.8996372539550066", "seeded": true}, {"pod_id": "5dlyeg0prs1qqe", "gpu_usd": "0.5171228647232056", "seeded": true}, {"pod_id": "1xjh1f65zmoxlz", "gpu_usd": "0.1861153207719326", "seeded": true}, {"pod_id": "p50uvhrnkmyufa", "gpu_usd": "0.0047906250692903996", "seeded": false}, {"pod_id": "83ktj9xc9fwe2z", "gpu_usd": "0", "seeded": false}]}
+{"at": "2026-12-14T12:47:46+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1797252459", "pod_name": "alex-llm-live-1797252459", "expires_at": "2026-12-14T12:52:46+00:00", "max_hourly": 2.19}}
+{"at": "2026-12-14T12:47:49+00:00", "kind": "pod_created", "pod_id": "ni19vpu0twhs6c", "gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 900}
+{"at": "2026-12-14T12:47:50+00:00", "kind": "lease_registered", "confirmed": true, "status": 200}
+{"at": "2026-12-14T12:47:50+00:00", "kind": "lease_keeper_armed", "pid": 8412}
+{"at": "2026-12-14T12:48:09+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-14T12:50:23+00:00", "kind": "ready", "startup_heartbeats": 8, "models_status": 200}
+{"at": "2026-12-14T12:53:21+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-14T12:58:42+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-14T12:59:22+00:00", "kind": "terminated_by_operator", "pod_id": "ni19vpu0twhs6c", "before": ["ni19vpu0twhs6c"], "after": []}
