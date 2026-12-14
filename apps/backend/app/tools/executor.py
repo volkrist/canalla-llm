@@ -244,6 +244,11 @@ class ExecutionContext:
     resume_task_id: str | None = None
     task_title: str = ""
     completed_digests: list = field(default_factory=list)
+    # `(tool, args_digest) -> result_digest` for read-only observations this task already made.
+    # Repeating an identical observation that returned the identical result is not new evidence;
+    # sending the full payload again is pure prefill cost (a live Notepad run sent the same UIA
+    # tree five times, ~5 500 characters each).
+    observation_digests: dict = field(default_factory=dict)
     # The tool transcript of a task that was interrupted by a model outage. Restored on resume
     # so a completed tool call is never executed twice for lack of its result.
     resume_transcript: list = field(default_factory=list)

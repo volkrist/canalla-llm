@@ -19,6 +19,7 @@ Checks are declarative so a plan can carry them and a resumed task can re-run th
 from __future__ import annotations
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -78,7 +79,21 @@ CHECK_FIELDS = (
     "at_least",
     "exit_code",
 )
-ALIASES = {"path": "target", "file": "target", "cmd": "argv", "command": "argv"}
+ALIASES = {
+    "path": "target",
+    "file": "target",
+    "filepath": "target",
+    "cmd": "argv",
+    "command": "argv",
+    # The contract and the verifier name the same value differently. Both spellings are the same
+    # intention, and a live run lost real checks as CHECK_INVALID over exactly this.
+    "sha256": "expected",
+    "digest": "expected",
+    "text": "expected",
+}
+# Descriptive keys a model adds out of habit. They carry no requirement, so dropping them is not
+# weakening a check; rejecting them turned a correct intention into a retry loop.
+IGNORED_FIELDS = frozenset({"description", "label", "note", "id", "reason", "purpose"})
 
 
 def normalise_check(spec: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -88,7 +103,8 @@ def normalise_check(spec: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     for key, value in (spec or {}).items():
         name = ALIASES.get(str(key), str(key))
         if name not in CHECK_FIELDS:
-            unknown.append(str(key))
+            if str(key) not in IGNORED_FIELDS:
+                unknown.append(str(key))
             continue
         if name == "command":
             # `command` as a key is an alias for argv, not for the kind of the check.
@@ -265,8 +281,10 @@ class Verifier:
             if kind == "file_sha256":
                 import hashlib
 
-                expected = str(spec.get("expected") or "").lower()
-                if not expected:
+                expected = str(
+                    spec.get("expected") or spec.get("sha256") or spec.get("digest") or ""
+                ).lower()
+                if not re.fullmatch(r"[0-9a-f]{64}", expected):
                     # A digest check without a digest is malformed, not a failed requirement: it
                     # used to outlive the task and force `evidence_failed` after the real checks
                     # had passed.
@@ -282,7 +300,21 @@ class Verifier:
                 return Evidence(kind, target, digest == expected, expected, digest, source, detail=detail)
 
             if kind == "file_contains":
-                needle = str(spec.get("expected") or "")
+                # An empty needle is contained in every file. Accepting it turned a mistyped field
+                # (`contains` instead of `expected`) into an unconditional PASS.
+                needle = str(
+                    spec.get("expected") or spec.get("contains") or spec.get("text") or ""
+                )
+                if not needle:
+                    return Evidence(
+                        "CHECK_INVALID",
+                        target,
+                        False,
+                        "expected",
+                        "missing text",
+                        source,
+                        detail={**detail, "example": example_for("file_contains")},
+                    )
                 try:
                     text = open(target, encoding="utf-8", errors="replace").read(500_000)
                 except OSError as error:

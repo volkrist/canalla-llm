@@ -1,16 +1,16 @@
 {
-  "read_at": "2026-12-13T17:42:00+00:00",
-  "source": "provider GraphQL myself { clientBalance pods } — read-only, no spend",
-  "balance_usd": "0.8693458706",
-  "previous_recorded": {
-    "balance_usd": "2.8862604484",
-    "read_at": "2026-12-12T16:12:21+00:00",
-    "note": "the delta (-0.275) is storage billing only; no Pod existed in either reading"
-  },
-  "reserve_usd": "0.00",
-  "reserve_waived_by_owner": true,
-  "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
-  "above_reserve_usd": "0.8693458706",
+  "read_at": "2026-12-14T04:43:13+00:00",
+  "source": "provider GraphQL myself { clientBalance currentSpendPerHr } + pods — read-only, no spend",
+  "balance_usd": "9.9440959317",
+  "reserve_usd": "5.00",
+  "reserve_source": "owner directive 14 Dec 2026 (§3): protected balance must stay >= $5.00",
+  "authorization": "owner directive 14 Dec 2026: at most $4.00 of NEW GPU spend in this session, protected balance >= $5.00, first paid stage <= $1.00, tariff <= $2.19/hour",
+  "supersedes": "the 26 Nov 2026 'whole positive balance' authorization is replaced for this session",
+  "above_reserve_usd": "4.9440959317",
+  "session_gpu_budget_usd": "4.00",
+  "session_gpu_spent_usd": "0.73",
+  "session_gpu_remaining_usd": "3.27",
+  "first_stage_ceiling_usd": "1.00",
   "volume_count": 2,
   "volumes": [
     {
@@ -18,58 +18,52 @@
       "name": "orcarouter-storage",
       "size_gb": 50,
       "type": "STANDARD",
-      "datacenter": "US-TX-3"
+      "datacenter": "US-TX-3",
+      "datacenter_source": "previous provider read (13 Dec 2026); the 14 Dec GraphQL response returned null for this field and it was not inferred"
     },
     {
       "id": "y92bt25ru8",
       "name": "orcarouter-storage-mo1",
       "size_gb": 50,
       "type": "STANDARD",
-      "datacenter": "US-MO-1"
+      "datacenter": "US-MO-1",
+      "datacenter_source": "previous provider read (13 Dec 2026); the 14 Dec GraphQL response returned null for this field and it was not inferred"
     }
   ],
   "storage": {
     "per_volume_per_day_usd": "0.15000000223517418",
     "per_hour_usd": "0.012500",
-    "measured_30d_total_usd": "7.213889127597213",
+    "measured_30d_total_usd": "7.322222452610731",
     "provider_current_spend_per_hr": "0.013",
-    "measured_burn_between_readings_usd_per_day": "0.275",
     "note": "the API reports size but not used bytes; whether y92bt25ru8 holds a model cannot be proven without mounting it (a paid Pod)"
   },
   "projection": "hours_to_zero_balance",
-  "hours_left_at_storage_only": "69.55",
-  "days_left_at_storage_only": "2.90",
-  "max_gpu_hours_at_authorized_ceiling": "0.40",
-  "max_hourly_price_usd": "2.19",
-  "l40s_reference_price_usd_per_hour": "1.09",
-  "l40s_hours_at_current_balance": "0.80",
+  "hours_left_at_storage_only": "795.53",
+  "days_left_at_storage_only": "33.15",
   "billing": {
-    "gpu_today_usd": "1.6601652906",
-    "storage_30d_total_usd": "7.213889127597213",
-    "note": "provider records, not a balance delta; no Pod was created on 13 Dec 2026"
+    "gpu_today_usd": "0.000000",
+    "storage_30d_total_usd": "7.322222452610731",
+    "note": "provider records, not a balance delta"
   },
   "options": {
     "A_keep_both": {
       "daily_usd": "0.3000",
-      "hours_left": "69.55",
+      "hours_left": "795.53",
       "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
     },
     "B_keep_one": {
       "daily_usd": "0.1500",
-      "hours_left": "139.10",
+      "hours_left": "1591.06",
       "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
-    },
-    "C_top_up": {
-      "daily_usd": "0.3000",
-      "note": "owner action; not performed and not requested"
     }
   },
   "pods_active": 0,
   "pods": [],
-  "session_spend": {
-    "window_1_usd": "0.8446699945",
-    "window_2_usd": "0.8154953361",
-    "total_usd": "1.6601652906",
-    "note": "two A100 80GB windows at $2.09/h; both pods terminated and confirmed absent"
-  }
+  "max_gpu_hours_at_authorized_ceiling": "1.49",
+  "max_hourly_price_usd": "2.19",
+  "l40s_reference_price_usd_per_hour": "1.09",
+  "no_top_up": true,
+  "no_new_subscriptions": true,
+  "no_authenticode": true,
+  "volumes_must_be_kept": ["uwgeaie5b0", "y92bt25ru8"]
 }

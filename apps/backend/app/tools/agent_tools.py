@@ -34,9 +34,21 @@ MAX_CHECKS = 20
 MAX_RESEARCH_PAGES = 20
 
 
+CHECK_SHAPE = (
+    "One object per check. Fields: kind (required), target, expected, min_bytes, argv, cwd, "
+    "status, contains, query, at_least, exit_code. Common shapes: "
+    '{"kind":"file_exists","target":"<abs path>"}, '
+    '{"kind":"file_contains","target":"<abs path>","expected":"<text>"}, '
+    '{"kind":"file_sha256","target":"<abs path>","expected":"<64 hex>"}, '
+    '{"kind":"command","argv":["python","-m","pytest","-q"],"cwd":"<abs dir>"}, '
+    '{"kind":"window_present","target":"<window title>"}. '
+    "Do not invent other field names."
+)
+
+
 class VerifyArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    checks: list[dict[str, Any]] = Field(min_length=1, max_length=MAX_CHECKS)
+    checks: list[dict[str, Any]] = Field(min_length=1, max_length=MAX_CHECKS, description=CHECK_SHAPE)
     purpose: str = Field(default="", max_length=300)
 
 

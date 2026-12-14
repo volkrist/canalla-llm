@@ -285,8 +285,10 @@ class LocalTaskController:
         context.workspace = workspace
         context.files_changed = getattr(context, "files_changed", 0)
         context.task_commands = getattr(context, "task_commands", [])
+        # Tools the model enabled with `find_tools`; restored from the task's facts on resume.
+        context.discovered_tools = list(getattr(context, "discovered_tools", ()) or ())
         prompt = getattr(context, "user_prompt", "") or ""
-        context.coding_task = looks_like_coding(prompt)
+        context.coding_task = is_coding_request(prompt)
         from ...security_assessment.scope import looks_like_security
 
         context.security_task = looks_like_security(prompt)
@@ -570,6 +572,7 @@ class LocalTaskController:
         from .targets import last_file_target
 
         context.verified_facts = facts
+        context.discovered_tools = list(facts.get("discovered_tools") or [])
         transcript = checkpoint_of(row).get("tool_transcript")
         context.resume_transcript = list(transcript) if isinstance(transcript, list) else []
         context.llm_retry_at = facts.get("llm_retry_at")
@@ -2019,10 +2022,16 @@ class LocalTaskController:
         # the gate that matters here.
         security_task = bool(facts.get("security_scope") or facts.get("security_scope_error"))
         coding = is_coding_request(row.original_user_request) and not security_task
+        # `verification["tests"] == "not_applicable"` is the runtime's own statement that this task
+        # never carried a test deliverable (`context.coding_task` was false when it ran). The task
+        # verdict and that recorder must agree: in the 14 Dec 2026 live run a Notepad file task was
+        # planned as a code scaffold (greenfield false positive) and then blocked forever with
+        # `tests_not_verified` while its own verification said the tests were not applicable.
+        tests_required = coding and verification.get("tests") != "not_applicable"
         missing = []
         if row.original_user_request and not (row.tool_calls_used or facts):
             missing.append("no_actions")
-        if coding and verification.get("tests") != "passed":
+        if tests_required and verification.get("tests") != "passed":
             missing.append(
                 "verification_required"
                 if (facts.get("verification_stale") or verification.get("tests") == "stale")

@@ -1,101 +1,66 @@
 {
- "started_at": "2026-12-14T03:46:11+00:00",
- "pod_id": "7cbrtwo4jn1ops",
+ "started_at": "2026-12-14T04:32:30+00:00",
+ "pod_id": "bi7lknrraiu9sp",
  "ttl_seconds": 300,
  "interval_seconds": 60.0,
  "refreshes": [
   {
-   "at": "2026-12-14T03:46:11+00:00",
+   "at": "2026-12-14T04:32:31+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:46:11+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:32:31+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:47:13+00:00",
+   "at": "2026-12-14T04:33:32+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:47:12+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:33:32+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:48:14+00:00",
+   "at": "2026-12-14T04:34:34+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:48:14+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:34:33+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:49:16+00:00",
+   "at": "2026-12-14T04:35:35+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:49:16+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:35:35+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:50:18+00:00",
+   "at": "2026-12-14T04:36:37+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:50:18+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:36:37+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:51:20+00:00",
+   "at": "2026-12-14T04:37:39+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:51:20+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:37:38+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:52:21+00:00",
+   "at": "2026-12-14T04:38:40+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:52:21+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:38:40+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:53:22+00:00",
+   "at": "2026-12-14T04:39:42+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:53:22+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:39:41+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:54:24+00:00",
+   "at": "2026-12-14T04:40:43+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:54:23+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:40:43+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:55:25+00:00",
+   "at": "2026-12-14T04:41:44+00:00",
    "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:55:25+00:00\"}"
+   "body": "{\"pod_id\": \"bi7lknrraiu9sp\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:41:44+00:00\"}"
   },
   {
-   "at": "2026-12-14T03:56:27+00:00",
-   "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:56:26+00:00\"}"
-  },
-  {
-   "at": "2026-12-14T03:57:28+00:00",
-   "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:57:28+00:00\"}"
-  },
-  {
-   "at": "2026-12-14T03:58:30+00:00",
-   "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:58:29+00:00\"}"
-  },
-  {
-   "at": "2026-12-14T03:59:31+00:00",
-   "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T03:59:31+00:00\"}"
-  },
-  {
-   "at": "2026-12-14T04:00:33+00:00",
-   "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:00:32+00:00\"}"
-  },
-  {
-   "at": "2026-12-14T04:01:34+00:00",
-   "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:01:34+00:00\"}"
-  },
-  {
-   "at": "2026-12-14T04:02:36+00:00",
-   "status": 200,
-   "body": "{\"pod_id\": \"7cbrtwo4jn1ops\", \"ttl_seconds\": 300, \"max_hourly\": 1.09, \"renewed_at\": \"2026-12-14T04:02:36+00:00\"}"
-  },
-  {
-   "at": "2026-12-14T04:03:38+00:00",
+   "at": "2026-12-14T04:42:46+00:00",
    "status": 409,
-   "body": "{\"error\": \"lease_closed\", \"pod_id\": \"7cbrtwo4jn1ops\"}"
+   "body": "{\"error\": \"lease_closed\", \"pod_id\": \"bi7lknrraiu9sp\"}"
   }
  ],
  "stopped": "lease_terminated",
- "finished_at": "2026-12-14T04:03:39+00:00",
- "total_refreshes": 18
+ "finished_at": "2026-12-14T04:42:47+00:00",
+ "total_refreshes": 11
 }

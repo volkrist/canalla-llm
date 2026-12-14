@@ -151,10 +151,41 @@ COMPUTER_CORE_TOOLS = frozenset(
 )
 
 
-def computer_planner_tools(prompt: str) -> set[str]:
+# The default surface of a computer/file task that is *not* a coding task. The full
+# `COMPUTER_CORE_TOOLS` plus every coding tool was 29 schemas / ~23 000 characters on every turn of
+# a Notepad task (14 Dec 2026 live run); this is the part that task could actually use. The rest is
+# one `find_tools` call away, and anything the user names is added by `computer_planner_tools`.
+NON_CODING_PLANNER_TOOLS = frozenset(
+    {
+        "get_known_folders",
+        "list_directory",
+        "read_file",
+        "write_file",
+        "create_directory",
+        "copy_file",
+        "move_file",
+        "search_files",
+        "hash_file",
+        "run_process",
+        "run_python",
+        "process_status",
+        "stop_process",
+        "window_inspect",
+        "window_act",
+    }
+)
+
+
+def computer_prompt_tools(prompt: str) -> set[str]:
+    """Only the tools the user's own words ask for, never the always-available core.
+
+    The distinction matters now that the default surface is narrow: subtracting the core from
+    `computer_planner_tools()` would also drop a prompt-named tool that happens to be in it
+    (`install_software` on «Установи jq»), which silently made an explicit request impossible.
+    """
     import re
 
-    allowed = set(COMPUTER_CORE_TOOLS)
+    allowed: set[str] = set()
     text = prompt or ""
     if re.search(r"(?i)powershell|ps1|командн(ая|ую) строк", text):
         # The PowerShell escape hatch stays explicit: run_process/run_python cover the general
@@ -168,7 +199,23 @@ def computer_planner_tools(prompt: str) -> set[str]:
         allowed.update({"windows_service_status", "windows_service_control"})
     if re.search(r"(?i)\bgit\b|закоммить|commit|push", text):
         allowed.update({"git_status", "git_diff", "git_log", "git_add", "git_commit"})
+    if re.search(r"(?i)верси|свободн\w* мест|сколько мест|сколько памяти|характеристик", text):
+        allowed.add("get_system_info")
+    if re.search(r"(?i)установи|установлен|найди программ|which\b|\bcli\b|команд\w* строк", text):
+        allowed.update(
+            {
+                "which_program",
+                "list_installed_software",
+                "install_software",
+                "python_environment",
+            }
+        )
     return allowed
+
+
+def computer_planner_tools(prompt: str) -> set[str]:
+    """The complete computer surface for a prompt: core plus what the user's words ask for."""
+    return set(COMPUTER_CORE_TOOLS) | computer_prompt_tools(prompt)
 
 
 NETWORK_DIRECT = WEB_CAPABILITIES

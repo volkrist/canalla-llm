@@ -39,10 +39,16 @@ COMMIT_HINT = r"(?i)(\bgit\s+commit\b|\bcommit\b|закоммить|сделай
 PUSH_HINT = r"(?i)(\bgit\s+push\b|\bpush\b|запуш|отправь.*(remote|репозитор))"
 GREENFIELD_HINT = (
     r"(?i)("
-    r"(создай|сделай|create|build|scaffold|напиши).{0,120}"
-    r"(проект|project|cli|пакет|package|программ|program|приложен|app)"
+    r"(создай|создайте|сделай|сделайте|create|build|scaffold|напиши|write)"
     r")"
 )
+GREENFIELD_NOUN = (
+    r"(?i)(проект|project|cli|пакет|package|программ|program|приложени|application|\bapp\b)"
+)
+# «Создай в папке проекта файл notes.txt» is a file task: the word «проект» names where the file
+# goes, not the thing being built. A file/folder noun between the verb and the project noun means
+# the sentence is not greenfield, and treating it as one put an unrelated scaffold+test plan (and
+# `tests_not_verified`) on a Notepad task in the 14 Dec 2026 live run.
 REPAIR_HINT = r"(?i)(исправ|fix|refactor|рефактор|debug|найди (причин|ошиб)|failing test|почини)"
 # A request that both creates a project and fixes a defect in it is a build task, not a repair of
 # somebody else's repository. Only these phrases say the work is an existing codebase.
@@ -129,7 +135,17 @@ def looks_like_greenfield(prompt: str) -> bool:
     import re
 
     text = prompt or ""
-    return bool(re.search(GREENFIELD_HINT, text)) and not re.search(REPAIR_SCOPE_HINT, text)
+    if re.search(REPAIR_SCOPE_HINT, text):
+        return False
+    location = r"(?i)(файл|file|папк|folder|каталог|директор|directory|документ|document)"
+    for match in re.finditer(GREENFIELD_HINT, text):
+        window = text[match.end() : match.end() + 120]
+        cut = re.search(location, window)
+        if cut:
+            window = window[: cut.start()]
+        if re.search(GREENFIELD_NOUN, window):
+            return True
+    return False
 
 
 def looks_like_autonomous(prompt: str) -> bool:

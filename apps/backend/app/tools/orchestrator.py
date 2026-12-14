@@ -17,11 +17,12 @@ from .local.plan import (
 from .local.workspace import looks_like_coding
 from .policy import (
     CODING_PLANNER_TOOLS,
-    COMPUTER_CORE_TOOLS,
     EXTERNAL_CAPABILITIES,
     LOCAL_CAPABILITIES,
+    NON_CODING_PLANNER_TOOLS,
     TOR_CAPABILITIES,
     computer_planner_tools,
+    computer_prompt_tools,
 )
 from .security import sanitized
 from .tor.router import (
@@ -36,6 +37,15 @@ from .tor.router import (
 from .web_router import canonical_url, classify_web, pick_fetch_urls
 
 logger = logging.getLogger(__name__)
+
+
+def _looks_like_security(prompt: str) -> bool:
+    try:
+        from ..security_assessment.scope import looks_like_security as classify
+
+        return bool(classify(prompt or ""))
+    except Exception:  # noqa: BLE001 - a missing classifier must not widen the surface
+        return False
 
 # How far the controller reads on its own: two batches of three pages, then the model thinks.
 RESEARCH_MAX_BATCHES = 2
@@ -81,6 +91,12 @@ RESEARCH_BATCH_SIZE = 3
 # is useful once, in the workspace; repeating it in every later prompt is pure context cost and can
 # push the next request past the served window. Small calls are echoed verbatim.
 MAX_ECHO_ARGUMENT_CHARS = 8000
+# Read-only calls where an identical repeat with an identical result proves nothing new. The full
+# result stays in the journal and in the facts; the model is told it is unchanged instead of being
+# sent the same tree, listing or status again.
+REPEATED_OBSERVATION_TOOLS = frozenset(
+    {"window_inspect", "list_directory", "search_files", "process_status"}
+)
 
 
 class ToolOrchestrator:
@@ -127,28 +143,58 @@ class ToolOrchestrator:
                 selected.append(definition)
             elif capability in EXTERNAL_CAPABILITIES and self._external_visible(prompt):
                 selected.append(definition)
-            elif capability in {"verify", "research", "queue", "gui", "security_active"}:
-                # The 1.2.7 core is not a per-prompt heuristic: an autonomous task always needs to
-                # prove its result, keep its queue and research a gap. The computer permission
-                # boundary still applies, and every tool is bounded by its own budget.
-                if capability == "gui" and browser_task:
-                    continue
+            elif capability == "discovery":
+                # How the rest of the registry stays reachable without paying for its schema on
+                # every turn. Always available inside the computer permission boundary.
                 if context.computer_mode != "off":
                     selected.append(definition)
+            elif capability in {"verify", "research", "queue", "gui", "security_active"}:
+                # The 1.2.7 core stays, but only when this task can use it. A Notepad task used
+                # to receive `deep_research`, `browser_gui`, `security_active` and `agent_queue`
+                # on every turn: ~3 900 characters of schema for four tools it never called.
+                if context.computer_mode == "off":
+                    continue
+                if capability == "gui" and (browser_task or not coding):
+                    continue
+                if capability == "research" and not (coding or needs_research(prompt)):
+                    continue
+                if capability == "security_active" and not _looks_like_security(prompt):
+                    continue
+                if capability == "queue" and not re.search(
+                    r"(?i)(очеред|queue|параллельн|несколько задач|\bworker\b)", prompt
+                ):
+                    continue
+                selected.append(definition)
             elif capability in LOCAL_CAPABILITIES and context.computer_mode != "off":
                 # Computer mode is the permission boundary; the prompt is not. A tool the model
                 # may legitimately need (run_process, run_python, read_file) must not disappear
                 # because the user phrased the task in a way no heuristic anticipated.
-                allowed = set(CODING_PLANNER_TOOLS) | {
-                    "run_process",
-                    "run_python",
-                    "install_software",
-                    "list_installed_software",
-                    # Desktop verification is part of the build loop: a task that starts a real
-                    # application must be able to see and drive its window.
-                    "window_inspect",
-                    "window_act",
-                }
+                discovered = set(getattr(context, "discovered_tools", ()) or ())
+                if coding:
+                    # A coding task keeps the coding surface plus its desktop/verification tools.
+                    allowed = set(CODING_PLANNER_TOOLS) | {
+                        "run_process",
+                        "run_python",
+                        "install_software",
+                        "list_installed_software",
+                        "window_inspect",
+                        "window_act",
+                    }
+                else:
+                    # A file/Windows task is not a codebase: its own core, whatever the request
+                    # names, and whatever the model discovered. The 29-tool coding surface was
+                    # ~23 000 characters on every turn of a Notepad task (14 Dec 2026).
+                    allowed = set(NON_CODING_PLANNER_TOOLS) | discovered
+                    if not re.search(
+                        r"(?i)(окн|window|блокнот|notepad|прилож|меню|нажми|введи|клавиш|"
+                        r"диалог|\bgui\b|ui automation|скриншот|screenshot|проводник|"
+                        r"excel|word|\bpdf\b|браузер|browser)",
+                        prompt,
+                    ):
+                        # The two GUI schemas are the largest in the product (~4 200 chars).
+                        # A plain file task does not need them, and `find_tools` can add them.
+                        allowed -= {"window_inspect", "window_act"}
+                allowed |= computer_prompt_tools(prompt)
                 workspace = getattr(context, "workspace", None)
                 if workspace and getattr(workspace, "test_via", "") == "run_process":
                     allowed.add("run_process")
@@ -178,14 +224,14 @@ class ToolOrchestrator:
                 elif coding and definition.name not in allowed:
                     continue
                 elif browser_task and definition.name not in BROWSER_TASK_LOCAL | (
-                    set(computer_planner_tools(prompt)) - COMPUTER_CORE_TOOLS
-                ):
+                    computer_prompt_tools(prompt)
+                ) | discovered:
                     # An external browser assignment needs a browser and a few file reads, not the
                     # registry, service control or volume tools. Sending all of them cost ~10 800
                     # tokens of schema on every turn of a page task, and widened the surface for
                     # no reason. Anything the user explicitly names is still added below.
                     continue
-                elif not coding and definition.name not in allowed | set(computer_planner_tools(prompt)):
+                elif not coding and definition.name not in allowed:
                     continue
                 settings = getattr(context, "settings", None)
                 if looks_like_commit_request(prompt) or getattr(settings, "auto_commit", False):
@@ -501,6 +547,19 @@ class ToolOrchestrator:
                     )
                 )
             )
+            if any(item.name in {"window_inspect", "window_act"} for item in definitions):
+                computer_help += (
+                    " DESKTOP APPS: when the user asks to open or use an application window "
+                    "(Notepad, Excel, a menu, a Save dialog), drive it with window_inspect then "
+                    "window_act and prove the outcome with window_inspect or a screenshot. Do not "
+                    "replace a requested GUI action with write_file. Inspect once, act, then "
+                    "re-inspect; an `unchanged` observation means the state did not move — act or "
+                    "change the approach instead of looking again."
+                )
+            computer_help += (
+                " If no listed tool fits, call find_tools with what you need; it enables the real "
+                "tool for the rest of this task."
+            )
             if not context.host_online:
                 computer_help += (
                     " The host heartbeat is missing right now. Local calls may wait briefly and "
@@ -641,11 +700,18 @@ class ToolOrchestrator:
                 or getattr(context, "tinyfish_agent_done", False)
                 or not tools
             )
+            # `find_tools` grows the surface inside the same task. Recompute only when that set
+            # actually changed, so an ordinary turn never rebuilds the schema.
+            tool_state = tuple(sorted(getattr(context, "discovered_tools", ()) or ()))
             while (
                 not skip_planner
                 and context.limits.calls < context.limits.max_calls
                 and context.limits.remaining > 0
             ):
+                discovered_now = tuple(sorted(getattr(context, "discovered_tools", ()) or ()))
+                if discovered_now != tool_state:
+                    tool_state = discovered_now
+                    tools = [d.llm_schema() for d in self.planner_definitions(context)]
                 halt = LocalTaskController().blocked(context)
                 if halt == "task_paused":
                     with SessionLocal() as db:
@@ -1013,6 +1079,9 @@ class ToolOrchestrator:
                         )
                     finally:
                         context.current_tool_call_id = ""
+                    output = self._collapse_unchanged_observation(
+                        context, function, output
+                    )
                     planning.append(
                         {
                             "role": "tool",
@@ -2190,6 +2259,59 @@ class ToolOrchestrator:
                 target["content"] = original
             else:
                 target.pop("content", None)
+
+    @staticmethod
+    def _collapse_unchanged_observation(context, function: dict, output: dict) -> dict:
+        """An identical observation with an identical result is not new evidence.
+
+        The 14 Dec 2026 live Notepad task called `window_inspect` five times; each result was the
+        same ~5 500-character UIA tree and each turn re-sent it. Nothing is dropped from the task:
+        the full result is still in the tool run and in the facts, and the model already has it in
+        its transcript. It is told, compactly, that the state did not change.
+        """
+        import hashlib
+
+        name = str((function or {}).get("name") or "")
+        if name not in REPEATED_OBSERVATION_TOOLS or not isinstance(output, dict):
+            return output
+        if output.get("error"):
+            return output
+        try:
+            arguments = json.loads((function or {}).get("arguments") or "{}")
+        except (TypeError, ValueError):
+            return output
+        if not isinstance(arguments, dict):
+            return output
+        arguments.pop("purpose", None)
+        arguments.pop("description", None)
+        try:
+            args_digest = hashlib.sha256(
+                json.dumps(arguments, sort_keys=True, default=str).encode()
+            ).hexdigest()
+            result_digest = hashlib.sha256(
+                json.dumps(output, sort_keys=True, default=str).encode()
+            ).hexdigest()
+        except (TypeError, ValueError):
+            return output
+        seen = getattr(context, "observation_digests", None)
+        if not isinstance(seen, dict):
+            seen = {}
+            context.observation_digests = seen
+        key = f"{name}:{args_digest}"
+        previous = seen.get(key)
+        seen[key] = result_digest
+        if previous != result_digest:
+            return output
+        return {
+            "tool": name,
+            "unchanged": True,
+            "repeated": True,
+            "note": (
+                "Identical call, identical result: the state did not change since the previous "
+                "observation. Do not inspect it again — act on the evidence you already have, or "
+                "change the approach."
+            ),
+        }
 
     def _repeated_failure_note(self, context, name, arguments, error) -> str:
         """A model stuck on the same failing call must change its approach, not resend it.

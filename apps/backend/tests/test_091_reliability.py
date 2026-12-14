@@ -161,12 +161,13 @@ def test_computer_planner_exposes_desktop_tools():
     assert "create_directory" in names
     assert "copy_file" in names
     assert "move_file" in names
-    assert "search_code" in names
     assert "hash_file" in names
-    # Installing an allowed dependency is part of the agent's job; the policy still requires an
-    # explicit confirmation for the exact install payload.
-    assert "install_software" in names
     assert "run_process" in names
+    assert "find_tools" in names
+    # A desktop file task is not a codebase. The coding and install schemas are one `find_tools`
+    # call away instead of ~7 000 characters on every turn (14 Dec 2026 live measurement).
+    assert "search_code" not in names
+    assert "install_software" not in names
     assert "git_push" not in names
     jq = SimpleNamespace(**{**context.__dict__, "user_prompt": "Установи jq через winget"})
     jq_names = {item.name for item in ToolOrchestrator(make_registry(), None).planner_definitions(jq)}

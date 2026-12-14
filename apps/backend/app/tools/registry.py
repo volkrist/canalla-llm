@@ -120,6 +120,7 @@ def make_registry():
             adapter,
         )
     from .agent_tools import register_agent_tools
+    from .discovery import register_discovery_tool
     from .external import register_external_tools
     from .local.provider import register_local_tools
     from .toolchain import register_toolchain_tools
@@ -130,6 +131,8 @@ def make_registry():
     register_toolchain_tools(registry)
     register_agent_tools(registry)
     register_external_tools(registry)
+    # Last: it searches every tool registered above.
+    register_discovery_tool(registry)
     return registry
 
 

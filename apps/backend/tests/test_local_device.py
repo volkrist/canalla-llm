@@ -375,8 +375,11 @@ def test_planner_hides_paid_tools_and_keeps_channels_independent():
     # the always-available core.
     assert "delete_file" not in names
     assert "registry_write" not in names
-    assert "patch_file" in names
-    assert "git_status" in names
+    # The coding surface is scoped to coding tasks (14 Dec 2026 live measurement: a Notepad task
+    # paid 23 424 characters of schema per turn); `find_tools` adds anything else on request.
+    assert "patch_file" not in names
+    assert "git_status" not in names
+    assert "find_tools" in names
     assert "git_push" not in names
     local_on.user_prompt = "Удали временный файл и измени значение в реестре."
     explicit = {item.name for item in orch.planner_definitions(local_on)}

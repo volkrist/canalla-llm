@@ -29,6 +29,24 @@ LEASE_ENV = REPO / "artifacts" / "private" / "lease-controller.env"
 LOG = HERE / "product-backend.log"
 PORT = 8010
 DETACHED = 0x00000008 | 0x00000200
+INSTALLED = (
+    pathlib.Path(os.environ.get("LOCALAPPDATA", ""))
+    / "Programs"
+    / "Canalla LLM"
+    / "sidecar"
+    / "alex-backend"
+    / "alex-backend.exe"
+)
+
+
+def installed_mode() -> bool:
+    """Run the acceptance against the *installed* sidecar, not the source checkout.
+
+    The directive requires at least one real task to be executed by the packaged build that ships
+    to a user. The packaged entry (`app.runtime_entry`) performs its own migration, including the
+    verified pre-upgrade backup, so the source-side migration step is skipped in that mode.
+    """
+    return os.environ.get("ALEX_LIVE_BACKEND", "").strip().lower() == "installed"
 
 
 def lease_guard() -> dict:
@@ -98,24 +116,33 @@ def start() -> int:
     }
     # A fresh data root has no schema yet. Migrating here (not inside the server) keeps a failed
     # migration out of the acceptance: the backend either starts on a real schema or does not start.
-    migrated = subprocess.run(
-        [str(PY), "-c", "from app.runtime_entry import migrate; migrate()"],
-        cwd=str(REPO / "apps" / "backend"),
-        env=environment,
-        capture_output=True,
-        text=True,
-    )
-    if migrated.returncode != 0:
-        print(json.dumps({
-            "started": False,
-            "migrate_exit": migrated.returncode,
-            "stderr": (migrated.stderr or "")[-600:],
-            "stdout": (migrated.stdout or "")[-300:],
-        }))
-        return 6
-    log = LOG.open("a", encoding="utf-8")
-    process = subprocess.Popen(
-        [
+    if installed_mode():
+        if not INSTALLED.is_file():
+            print(json.dumps({"started": False, "error": "installed_sidecar_missing", "path": str(INSTALLED)}))
+            return 7
+        environment.pop("PYTHONPATH", None)
+        environment["ALEX_RUNTIME_MODE"] = "packaged"
+        environment["ALEX_BACKEND_PORT"] = str(PORT)
+        command = [str(INSTALLED)]
+        working = str(INSTALLED.parent)
+    else:
+        migrated = subprocess.run(
+            [str(PY), "-c", "from app.runtime_entry import migrate; migrate()"],
+            cwd=str(REPO / "apps" / "backend"),
+            env=environment,
+            capture_output=True,
+            text=True,
+        )
+        if migrated.returncode != 0:
+            print(json.dumps({
+                "started": False,
+                "migrate_exit": migrated.returncode,
+                "stderr": (migrated.stderr or "")[-600:],
+                "stdout": (migrated.stdout or "")[-300:],
+            }))
+            return 6
+        environment["ALEX_BACKEND_PORT"] = str(PORT)
+        command = [
             str(PY),
             "-m",
             "uvicorn",
@@ -126,8 +153,12 @@ def start() -> int:
             str(PORT),
             "--log-level",
             "info",
-        ],
-        cwd=str(REPO / "apps" / "backend"),
+        ]
+        working = str(REPO / "apps" / "backend")
+    log = LOG.open("a", encoding="utf-8")
+    process = subprocess.Popen(
+        command,
+        cwd=working,
         env=environment,
         stdout=log,
         stderr=subprocess.STDOUT,

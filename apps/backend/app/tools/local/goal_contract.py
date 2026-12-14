@@ -83,10 +83,14 @@ CONTRACT_TOOL = {
                 "required_outcomes": {
                     "type": "array",
                     "description": (
-                        "What must be true when the task ends. A `check` is required for the "
-                        "controller to prove it: file_exists, file_contains, browser_value, "
-                        "tests_passed, answer_contains. Without a check the outcome stays "
-                        "unverified and is reported as such."
+                        "What must be true when the task ends. Each outcome needs a check the "
+                        "controller can observe, written as `check` (the alias `verification` is "
+                        "accepted). Kinds and fields: file_exists{path}, "
+                        "file_contains{path,text}, file_sha256{path,sha256}, "
+                        "browser_value{target,value}, tests_passed{}, answer_contains{text}, "
+                        "command{target} (or argv), http_ok{target}, port_open{target}, "
+                        "process_alive{target}, db_row{target}, window_present{target}. "
+                        "Without a usable check the outcome stays unverified and is reported."
                     ),
                     "items": {
                         "type": "object",
@@ -94,6 +98,7 @@ CONTRACT_TOOL = {
                             "id": {"type": "string"},
                             "text": {"type": "string"},
                             "check": {"type": "object"},
+                            "verification": {"type": "object"},
                         },
                         "required": ["text"],
                     },
@@ -131,9 +136,11 @@ Rules:
 - The contract must describe the user's end result, not a sequence of tool names.
 - Every deliverable must be observable: a file, a directory, a browser field value, a click,
   a form submission, an observed page result, a required answer value, or a test outcome.
-- Every required outcome should carry a check the controller can observe:
-  file_exists {path}, file_contains {path,text}, browser_value {target,value},
-  tests_passed, answer_contains {text}.
+- Every required outcome should carry a check the controller can observe, written as `check`
+  (the alias `verification` is accepted):
+  file_exists {path}, file_contains {path,text}, file_sha256 {path,sha256},
+  browser_value {target,value}, tests_passed, answer_contains {text},
+  command {target}, http_ok {target}, port_open {target}, window_present {target}.
 - Use relative paths for files; they are resolved inside the workspace.
 - Name a constraint only when the user stated one.
 - Do not add requirements the user did not ask for. Do not omit a stated requirement.
@@ -194,34 +201,79 @@ def _check(value) -> dict | None:
     dropping it silently would lose the user's requirement. It is therefore normalised here and a
     check the controller cannot evaluate becomes a *missing* check, which the intervention names
     and tells the model how to express.
+
+    The two schemas must agree: `verify_result` names the text of a `file_contains` check
+    `expected`/`contains` while the contract stores it as `text`, and a real model writes
+    `verification:` instead of `check:`. Every spelling is accepted here and rewritten to one
+    canonical shape, so a correct intention is never turned into CHECK_INVALID or a silent gap.
     """
     if not isinstance(value, dict):
         return None
     kind = str(value.get("kind") or "").strip().lower()
-    required = {
-        "file_exists": ("path",),
-        "file_contains": ("path", "text"),
-        "file_sha256": ("path",),
-        "browser_value": ("target", "value"),
+    allowed = {
+        "file_exists": (),
+        "file_contains": (),
+        "file_sha256": (),
+        "browser_value": (),
         "tests_passed": (),
         "tests_unchanged": (),
-        "answer_contains": ("text",),
+        "answer_contains": (),
         # The verifier's own kinds, evaluated from its recorded evidence (one vocabulary for both
         # schemas; CHECK_INVALID in a live run came from them disagreeing).
-        "command": ("target",),
-        "http_ok": ("target",),
-        "port_open": ("target",),
-        "process_alive": ("target",),
-        "db_row": ("target",),
-        "window_present": ("target",),
-    }.get(kind)
-    if required is None:
+        "command": (),
+        "http_ok": (),
+        "port_open": (),
+        "process_alive": (),
+        "db_row": (),
+        "window_present": (),
+    }
+    if kind not in allowed:
         return None
-    if any(not str(value.get(key) or "").strip() for key in required):
-        return None
-    if kind == "file_sha256" and not str(value.get("sha256") or value.get("expected") or "").strip():
-        return None
-    return {**value, "kind": kind}
+    normalised = {**value, "kind": kind}
+    path = str(value.get("path") or value.get("target") or "").strip()
+    text = str(
+        value.get("text") or value.get("contains") or value.get("expected") or ""
+    ).strip()
+    target = str(value.get("target") or "").strip()
+    if kind in {"file_exists", "file_contains", "file_sha256"}:
+        if not path:
+            return None
+        normalised["path"] = path
+        if kind == "file_contains":
+            if not text:
+                return None
+            normalised["text"] = text
+        if kind == "file_sha256":
+            digest = str(
+                value.get("sha256") or value.get("expected") or value.get("digest") or ""
+            ).strip().lower()
+            if not re.fullmatch(r"[0-9a-f]{64}", digest):
+                return None
+            normalised["sha256"] = digest
+        return normalised
+    if kind == "answer_contains":
+        if not text:
+            return None
+        normalised["text"] = text
+        return normalised
+    if kind == "browser_value":
+        if not target or not str(value.get("value") or "").strip():
+            return None
+        normalised["target"] = target
+        normalised["value"] = str(value.get("value") or "").strip()
+        return normalised
+    if kind in {"command", "http_ok", "port_open", "process_alive", "db_row", "window_present"}:
+        if not (target or (kind == "command" and value.get("argv"))):
+            return None
+        if target:
+            normalised["target"] = target
+        return normalised
+    return normalised
+
+
+def check_of(item: dict) -> dict | None:
+    """The check an entry declares, under either spelling the product uses."""
+    return _check(item.get("check") or item.get("verification"))
 
 
 def _safe_relative(path: str, root: str) -> str:
@@ -282,9 +334,9 @@ def _deliverable(item: dict, root: str) -> dict | None:
         # `tests_passed` only satisfies an explicitly requested test check.
         entry["required"] = bool(item.get("required", True))
     elif kind == "custom":
-        entry["check"] = _check(item.get("check"))
-    if item.get("check"):
-        entry["check"] = _check(item.get("check"))
+        entry["check"] = check_of(item)
+    if item.get("check") or item.get("verification"):
+        entry["check"] = check_of(item)
     return entry
 
 
@@ -306,7 +358,7 @@ def from_model(payload: dict, root: str, source: str = "model") -> dict | None:
             {
                 **item,
                 "text": _text(item.get("text") or item.get("description"), 500),
-                "check": _check(item.get("check")),
+                "check": check_of(item),
                 "source": _text(item.get("source"), 16) or source,
             }
             for item in _items(payload.get("constraints"))
@@ -319,7 +371,7 @@ def from_model(payload: dict, root: str, source: str = "model") -> dict | None:
             {
                 **item,
                 "text": _text(item.get("text") or item.get("description"), 500),
-                "check": _check(item.get("check")),
+                "check": check_of(item),
                 "source": _text(item.get("source"), 16) or source,
             }
             for item in _items(payload.get("required_outcomes"))
