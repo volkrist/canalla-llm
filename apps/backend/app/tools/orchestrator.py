@@ -1760,6 +1760,11 @@ class ToolOrchestrator:
                 # ever discarding an obligation the user's own request produced.
                 "goal_contract_seed": seed,
             }
+            if any(
+                str((item.get("check") or {}).get("kind") or "") == "tests_unchanged"
+                for item in contract.get("constraints") or []
+            ):
+                row.facts["baseline_test_hashes"] = goal_contract.test_baseline(root)
             append_event(
                 db,
                 row.id,

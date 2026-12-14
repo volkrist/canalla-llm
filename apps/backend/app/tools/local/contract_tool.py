@@ -94,6 +94,13 @@ class ContractProvider(ToolProvider[ContractArgs]):
                 ],
             ]
             row.facts = {**facts, "goal_contract": merged}
+            if any(
+                str((item.get("check") or {}).get("kind") or "") == "tests_unchanged"
+                for item in merged.get("constraints") or []
+            ) and not facts.get("baseline_test_hashes"):
+                # Captured the first time the requirement exists; never re-captured afterwards,
+                # because re-capturing would accept a modified test file as the baseline.
+                row.facts["baseline_test_hashes"] = goal_contract.test_baseline(root)
             append_event(
                 db,
                 row.id,

@@ -885,3 +885,29 @@
 {"at": "2026-12-14T02:57:26+00:00", "kind": "heartbeat", "beats": 8420, "status": 404}
 {"at": "2026-12-14T03:02:40+00:00", "kind": "heartbeat", "beats": 8440, "status": 404}
 {"at": "2026-12-14T03:07:55+00:00", "kind": "heartbeat", "beats": 8460, "status": 404}
+{"at": "2026-12-14T03:13:11+00:00", "kind": "heartbeat", "beats": 8480, "status": 404}
+{"at": "2026-12-14T03:18:25+00:00", "kind": "heartbeat", "beats": 8500, "status": 404}
+{"at": "2026-12-14T03:23:39+00:00", "kind": "heartbeat", "beats": 8520, "status": 404}
+{"at": "2026-12-14T03:28:54+00:00", "kind": "heartbeat", "beats": 8540, "status": 404}
+{"at": "2026-12-14T03:34:08+00:00", "kind": "heartbeat", "beats": 8560, "status": 404}
+{"at": "2026-12-14T03:39:22+00:00", "kind": "heartbeat", "beats": 8580, "status": 404}
+{"at": "2026-12-14T03:44:36+00:00", "kind": "heartbeat", "beats": 8600, "status": 404}
+{"at": "2026-12-14T03:46:01+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 4.7}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-14T03:46:06+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, {"gpu": "NVIDIA A100 80GB PCIe", "rate": "2.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-14T03:46:07+00:00", "kind": "provider_balance", "status": 200, "balance_usd": 10.744346}
+{"at": "2026-12-14T03:46:07+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1797219959", "pod_name": "alex-llm-live-1797219959", "expires_at": "2026-12-14T03:51:07+00:00", "max_hourly": 1.09}}
+{"at": "2026-12-14T03:46:09+00:00", "kind": "pod_created", "pod_id": "7cbrtwo4jn1ops", "gpu": "NVIDIA L40S", "rate": "1.09", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 900}
+{"at": "2026-12-14T03:46:10+00:00", "kind": "lease_registered", "confirmed": true, "status": 200}
+{"at": "2026-12-14T03:46:10+00:00", "kind": "lease_keeper_armed", "pid": 22540}
+{"at": "2026-12-14T03:46:29+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-14T03:47:53+00:00", "kind": "ready", "startup_heartbeats": 5, "models_status": 200}
+{"at": "2026-12-14T03:49:53+00:00", "kind": "heartbeat", "beats": 8620, "status": 404}
+{"at": "2026-12-14T03:51:41+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-14T03:55:10+00:00", "kind": "heartbeat", "beats": 8640, "status": 404}
+{"at": "2026-12-14T03:57:03+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-14T04:00:23+00:00", "kind": "heartbeat", "beats": 8660, "status": 404}
+{"at": "2026-12-14T04:02:23+00:00", "kind": "heartbeat", "beats": 60, "status": 200}
+{"at": "2026-12-14T04:02:56+00:00", "kind": "terminated_by_operator", "pod_id": "7cbrtwo4jn1ops", "before": ["7cbrtwo4jn1ops"], "after": []}
+{"at": "2026-12-14T04:03:12+00:00", "kind": "pod_gone_from_provider", "pod_id": "7cbrtwo4jn1ops", "beats": 63}
+{"at": "2026-12-14T04:03:12+00:00", "kind": "keeper_exit_pod_already_gone", "pod_id": "7cbrtwo4jn1ops"}
+{"at": "2026-12-14T04:05:37+00:00", "kind": "heartbeat", "beats": 8680, "status": 404}

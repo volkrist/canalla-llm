@@ -118,11 +118,22 @@ def test_the_real_file_satisfies_the_deliverable(tmp_path):
     assert unmet(contract, str(tmp_path), {"verified": []}, verification=_verification()) == []
 
 
-def test_a_constraint_without_a_check_is_never_silently_skipped(tmp_path):
+def test_a_user_constraint_without_a_check_is_never_silently_skipped(tmp_path):
     contract = _ready(tmp_path)
-    contract["constraints"] = [{"id": "c1", "text": "do not change input.csv", "check": None}]
+    contract["constraints"] = [
+        {"id": "c1", "text": "do not change input.csv", "check": None, "source": "user"}
+    ]
     gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
     assert any(gap.startswith("contract_constraint_unverified:c1") for gap in gaps), gaps
+
+
+def test_a_model_note_without_a_check_does_not_block_the_user_goal(tmp_path):
+    contract = _ready(tmp_path)
+    contract["constraints"] = [
+        {"id": "c2", "text": "remember that divmod keeps the remainder", "check": None, "source": "model"}
+    ]
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
+    assert not any(gap.startswith("contract_constraint_unverified") for gap in gaps), gaps
 
 
 def test_declared_verification_requires_real_evidence(tmp_path):
@@ -164,6 +175,31 @@ def test_a_verifier_kind_is_checked_from_recorded_evidence_not_re_run(tmp_path):
     )
     gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=evidence)
     assert not any(gap.startswith("contract_evidence") for gap in gaps), gaps
+
+
+def test_the_users_do_not_touch_the_tests_rule_is_proven_by_content(tmp_path):
+    (tmp_path / "test_app.py").write_text("def test_a():\n    assert True\n", encoding="utf-8")
+    contract = seed("Не меняй тесты и исправь падающий код в проекте.", str(tmp_path))
+    assert contract["constraints"], contract
+    rule = contract["constraints"][0]
+    assert rule["source"] == "user"
+    assert rule["check"]["kind"] == "tests_unchanged"
+
+    # No baseline yet: the rule cannot be claimed as satisfied.
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
+    assert "contract_tests_baseline_missing" in gaps, gaps
+
+    baseline = goal_contract.test_baseline(str(tmp_path))
+    assert "test_app.py" in baseline
+    facts = {"verified": [], "baseline_test_hashes": baseline}
+    gaps = unmet(contract, str(tmp_path), facts, verification=_verification())
+    assert "contract_tests_baseline_missing" not in gaps
+    assert not any(gap.startswith("contract_tests_changed") for gap in gaps), gaps
+
+    # A modified test file is a real, named violation.
+    (tmp_path / "test_app.py").write_text("def test_a():\n    assert 1 == 2\n", encoding="utf-8")
+    gaps = unmet(contract, str(tmp_path), facts, verification=_verification())
+    assert any(gap.startswith("contract_tests_changed") for gap in gaps), gaps
 
 
 def test_a_browser_deliverable_uses_the_live_action_evidence(tmp_path):

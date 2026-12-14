@@ -78,8 +78,22 @@ def test_a_model_requirement_without_a_usable_check_blocks_and_the_revision_unbl
     contract = dict(_row_facts(task_id)["goal_contract"])
     # The invented check is not kept as if it were evaluable...
     assert contract["deliverables"][0].get("check") is None
+    # ...and because it is the model's own note it does not block the user's goal.
     gaps = goal_contract.unmet(contract, str(tmp_path), {}, roots=[str(tmp_path)])
-    assert any(gap.startswith("contract_custom_unverified") for gap in gaps), gaps
+    assert not any(gap.startswith("contract_custom_unverified") for gap in gaps), gaps
+
+    # A *user* requirement without a check is different: it blocks, and the model can repair it.
+    contract["deliverables"].append(
+        {
+            "id": "d9",
+            "kind": "custom",
+            "description": "code-fix",
+            "source": "user",
+            "check": None,
+        }
+    )
+    gaps = goal_contract.unmet(contract, str(tmp_path), {}, roots=[str(tmp_path)])
+    assert any(gap.startswith("contract_custom_unverified:d9") for gap in gaps), gaps
 
     # ...but the model can replace it with a check the controller really runs.
     digest = hashlib.sha256(source.read_bytes()).hexdigest()

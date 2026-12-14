@@ -204,6 +204,7 @@ def _check(value) -> dict | None:
         "file_sha256": ("path",),
         "browser_value": ("target", "value"),
         "tests_passed": (),
+        "tests_unchanged": (),
         "answer_contains": ("text",),
         # The verifier's own kinds, evaluated from its recorded evidence (one vocabulary for both
         # schemas; CHECK_INVALID in a live run came from them disagreeing).
@@ -248,6 +249,7 @@ def _deliverable(item: dict, root: str) -> dict | None:
         "kind": kind,
         "description": _text(item.get("description"), 300),
         "subtask_id": _text(item.get("subtask_id"), 64),
+        "source": _text(item.get("source"), 16) or "model",
     }
     if kind in {"file", "directory"}:
         raw_path = str(item.get("path") or item.get("target") or "")
@@ -286,13 +288,13 @@ def _deliverable(item: dict, root: str) -> dict | None:
     return entry
 
 
-def from_model(payload: dict, root: str) -> dict | None:
+def from_model(payload: dict, root: str, source: str = "model") -> dict | None:
     if not isinstance(payload, dict):
         return None
     goal = _text(payload.get("goal"), 800)
     raw_deliverables = [
         item
-        for item in (_deliverable(raw, root) for raw in (payload.get("deliverables") or []) if isinstance(raw, dict))
+        for item in (_deliverable({**raw, "source": source}, root) for raw in (payload.get("deliverables") or []) if isinstance(raw, dict))
         if item
     ]
     if not goal and not raw_deliverables:
@@ -305,6 +307,7 @@ def from_model(payload: dict, root: str) -> dict | None:
                 **item,
                 "text": _text(item.get("text") or item.get("description"), 500),
                 "check": _check(item.get("check")),
+                "source": _text(item.get("source"), 16) or source,
             }
             for item in _items(payload.get("constraints"))
             if _text(item.get("text") or item.get("description"), 500)
@@ -317,6 +320,7 @@ def from_model(payload: dict, root: str) -> dict | None:
                 **item,
                 "text": _text(item.get("text") or item.get("description"), 500),
                 "check": _check(item.get("check")),
+                "source": _text(item.get("source"), 16) or source,
             }
             for item in _items(payload.get("required_outcomes"))
             if _text(item.get("text") or item.get("description"), 500)
@@ -346,7 +350,7 @@ def from_model(payload: dict, root: str) -> dict | None:
     unresolved = [f"contract_overflow:{overflow}"] if overflow else []
     return {
         "version": VERSION,
-        "source": "model",
+        "source": source,
         "goal": goal,
         "constraints": constraints,
         "deliverables": deliverables,
@@ -373,27 +377,75 @@ def from_browser_goal(goal: dict | None, root: str) -> list[dict]:
                     "target": target,
                     "value": _text(field.get("value"), 500),
                     "description": f"fill {target}",
+                    "source": "user",
                 }
             )
     if goal.get("submit"):
-        result.append({"kind": "browser_submit", "description": "submit the form"})
+        result.append({"kind": "browser_submit", "description": "submit the form", "source": "user"})
     if goal.get("clicks"):
         for index in range(int(goal["clicks"])):
             result.append(
-                {"kind": "browser_click", "target": f"requested control {index + 1}", "description": "click"}
+                {
+                    "kind": "browser_click",
+                    "target": f"requested control {index + 1}",
+                    "description": "click",
+                    "source": "user",
+                }
             )
     return _assign_ids(result, "d")
+
+
+def test_baseline(root: str, limit: int = 400) -> dict[str, str]:
+    """Digests of the test files a task promises not to modify.
+
+    Recorded once, at contract time, so "the tests were not changed" is a fact the controller can
+    check instead of a sentence the model can assert.
+    """
+    import hashlib
+    from pathlib import Path
+
+    base = Path(os.path.normpath(root)) if root else None
+    if base is None or not base.is_dir():
+        return {}
+    seen: dict[str, str] = {}
+    patterns = ("test_*.py", "*_test.py", "tests/**/*.py", "test/**/*.py")
+    for pattern in patterns:
+        for path in base.glob(pattern):
+            if not path.is_file() or len(seen) >= limit:
+                continue
+            try:
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            except OSError:
+                continue
+            seen[str(path.relative_to(base)).replace("\\", "/")] = digest
+    return seen
 
 
 def seed(prompt: str, root: str) -> dict:
     from .browser_goal import goal_from_prompt
 
     browser = goal_from_prompt(prompt)
+    constraints: list[dict] = []
+    # The user's own prohibition, captured deterministically. Its check compares the test files to
+    # the digests recorded when the task starts, so "tests unchanged" is proven by content.
+    if re.search(
+        r"(?i)(не\s+(?:меняй|менять|трогай|изменяй|редактир\w*)\s+тест|"
+        r"тесты\s+(?:менять\s+)?нельзя|tests?\s+(?:must\s+)?(?:not\s+be\s+)?(?:change|modif|edit)"
+        r"|do\s+not\s+(?:change|modify|touch)\s+the\s+tests?)",
+        prompt or "",
+    ):
+        constraints.append(
+            {
+                "text": "the project's tests must not be modified",
+                "check": {"kind": "tests_unchanged"},
+                "source": "user",
+            }
+        )
     return {
         "version": VERSION,
         "source": "deterministic",
         "goal": _text(prompt, 800),
-        "constraints": [],
+        "constraints": _assign_ids(constraints, "c"),
         "deliverables": from_browser_goal(browser, root),
         "required_outcomes": [],
         "verification_requirements": [],
@@ -423,6 +475,14 @@ def _merge_list(base: list[dict], extra: list[dict], key) -> list[dict]:
         if token not in seen:
             seen.add(token)
             merged.append(item)
+            continue
+        # The same requirement declared twice keeps the stronger provenance: a model restatement
+        # may never downgrade a user requirement to a working hypothesis.
+        for existing in merged:
+            if key(existing) == token and existing.get("source") == "user":
+                item = {**item, "source": "user"}
+                merged[merged.index(existing)] = {**existing, **item, "source": "user"}
+                break
     return merged
 
 
@@ -696,6 +756,27 @@ def _check_gap(check: dict, facts: dict, roots: list[str], verification: dict | 
         )
     if kind == "tests_passed":
         return None if (verification or {}).get("tests") == "passed" else "contract_tests_not_verified"
+    if kind == "tests_unchanged":
+        # The user's "do not touch the tests" proven by content, not by the model's word.
+        baseline = (facts or {}).get("baseline_test_hashes")
+        if not isinstance(baseline, dict) or not baseline:
+            return "contract_tests_baseline_missing"
+        import hashlib
+
+        changed = []
+        for path, digest in baseline.items():
+            candidate = _resolve(str(path), "", roots)
+            if candidate is None or not candidate.is_file():
+                changed.append(str(path))
+                continue
+            try:
+                actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            except OSError:
+                changed.append(str(path))
+                continue
+            if actual != str(digest):
+                changed.append(str(path))
+        return "contract_tests_changed:" + ",".join(changed[:3]) if changed else None
     if kind == "answer_contains":
         # Checked after the answer exists; at conclusion time it is not yet observable.
         return None
@@ -799,6 +880,11 @@ def unmet(
         elif kind == "custom":
             check = item.get("check")
             if not check:
+                if str(item.get("source") or "model") == "model":
+                    # The model's own working requirement without a check. It stays in the contract
+                    # as a note; it does not block a result the user asked for and the controller
+                    # can already prove. Only a *user* requirement may do that.
+                    continue
                 label = str(item.get("description") or "")[:80]
                 missing.append(
                     f"contract_custom_unverified:{item.get('id') or ''}" + (f":{label}" if label else "")
@@ -813,9 +899,10 @@ def unmet(
             gap = _check_gap({**check, "id": item.get("id")}, facts, scope, verification)
             if gap:
                 missing.append(gap)
-        else:
-            # A constraint without a check used to be skipped entirely, so "do not touch the tests"
-            # and "maximum one migration" silently stopped constraining anything.
+        elif str(item.get("source") or "model") != "model":
+            # A *user* constraint without a check used to be skipped entirely, so "do not touch the
+            # tests" silently stopped constraining anything. A model note is allowed to stay
+            # unverified; the user's own prohibition is not.
             label = str(item.get("text") or "")[:80]
             missing.append(
                 f"contract_constraint_unverified:{item.get('id') or ''}" + (f":{label}" if label else "")
@@ -823,6 +910,8 @@ def unmet(
     for item in contract.get("required_outcomes") or []:
         check = item.get("check")
         if not check:
+            if str(item.get("source") or "model") == "model":
+                continue
             # The user's requirement stays explicit and unverified; it is never silently dropped.
             label = str(item.get("text") or "")[:80]
             missing.append(
