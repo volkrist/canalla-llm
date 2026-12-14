@@ -16,6 +16,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -135,6 +136,23 @@ def _inside(path: str, roots: list[str]) -> bool:
 PATH_KINDS = {"file_exists", "file_sha256", "file_contains", "db_row"}
 
 
+def _workspace_relative(value: str, roots: list[str]) -> str:
+    """A bare relative path is workspace-relative, exactly as the contract documents.
+
+    `declare_goal_contract` tells the model to use relative paths (“they are resolved inside the
+    workspace”), but `verify_result` compared them to the process cwd — the installed sidecar's own
+    directory — and refused a correct `notes.txt` as outside the workspace. The 14 Dec 2026
+    installed-build run paid two turns for that. Absolute paths are untouched and still refused
+    when they are outside the roots.
+    """
+    text = str(value or "").strip()
+    if not text or not roots:
+        return text
+    if os.path.isabs(text) or re.match(r"^[A-Za-z]:[\\/]", text) or text.startswith(("\\\\", "/")):
+        return text
+    return os.path.join(roots[0], text.replace("\\", os.sep).replace("/", os.sep))
+
+
 def _outstanding_obligations(context) -> list[str]:
     """What the task promised that is still not true on disk.
 
@@ -172,6 +190,12 @@ class VerifyProvider(ToolProvider[VerifyArgs]):
             kind = str(spec.get("kind") or "")
             target = str(spec.get("target") or "")
             cwd = str(spec.get("cwd") or "")
+            if kind in PATH_KINDS and target:
+                target = _workspace_relative(target, roots)
+                spec = {**spec, "target": target}
+            elif kind == "command" and cwd:
+                cwd = _workspace_relative(cwd, roots)
+                spec = {**spec, "cwd": cwd}
             guarded = [value for value in (target if kind in PATH_KINDS else cwd,) if value]
             if any(roots and not _inside(value, roots) for value in guarded):
                 refused.append(target or cwd)

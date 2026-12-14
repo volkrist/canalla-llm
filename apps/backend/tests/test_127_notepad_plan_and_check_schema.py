@@ -12,6 +12,8 @@ Each test below pins one of those causes to the observable behaviour that fixes 
 
 from __future__ import annotations
 
+import json
+
 from app.tools.local import goal_contract
 from app.tools.local.plan import default_plan, is_coding_request, looks_like_greenfield
 
@@ -191,3 +193,74 @@ def test_file_sha256_accepts_the_digest_alias(tmp_path):
     target.write_text("Canalla wrote this line.\n", encoding="utf-8")
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     assert Verifier().check({"kind": "file_sha256", "target": str(target), "sha256": digest}).ok
+
+
+def test_verify_result_resolves_a_relative_path_in_the_workspace(tmp_path):
+    """The contract says relative paths are workspace-relative; `verify_result` must agree.
+
+    The installed-build run sent `notes.txt` and was refused because the verifier compared it to
+    the sidecar's own cwd. It cost two turns and produced CHECK_REFUSED for a correct file.
+    """
+    import asyncio
+    from types import SimpleNamespace
+
+    from app.tools.agent_tools import VerifyArgs, VerifyProvider
+
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "notes.txt").write_text("Canalla wrote this line.\n", encoding="utf-8")
+    context = SimpleNamespace(
+        settings=SimpleNamespace(workspace_roots=[str(workspace)]),
+        workspace=None,
+        task_id=None,
+    )
+    result = asyncio.run(
+        VerifyProvider().execute(
+            VerifyArgs(
+                checks=[
+                    {"kind": "file_exists", "target": "notes.txt"},
+                    {
+                        "kind": "file_contains",
+                        "target": "notes.txt",
+                        "expected": "Canalla wrote this line.",
+                    },
+                ]
+            ),
+            context,
+        )
+    )
+    payload = json.loads(result.text)
+    assert payload["ok"] is True, payload
+    assert payload["summary"]["failed"] == 0
+
+
+def test_verify_result_still_refuses_a_path_outside_the_workspace(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+
+    from app.tools.agent_tools import VerifyArgs, VerifyProvider
+
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret\n", encoding="utf-8")
+    context = SimpleNamespace(
+        settings=SimpleNamespace(workspace_roots=[str(workspace)]),
+        workspace=None,
+        task_id=None,
+    )
+    result = asyncio.run(
+        VerifyProvider().execute(
+            VerifyArgs(
+                checks=[
+                    {"kind": "file_exists", "target": str(outside)},
+                    {"kind": "file_exists", "target": "../outside.txt"},
+                ]
+            ),
+            context,
+        )
+    )
+    payload = json.loads(result.text)
+    assert payload["ok"] is False
+    assert payload["summary"]["kinds"]["CHECK_REFUSED"]["failed"] == 2
+    assert all(item["reason"] == "outside_workspace_roots" for item in payload["refused_detail"])
