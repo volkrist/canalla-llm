@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-14T04:05:00+00:00",
+  "task_id": "bd364831-f559-4521-b584-51b805a0b076",
+  "status": "VERIFYING",
+  "window": {
+    "pod_id": "7cbrtwo4jn1ops",
+    "gpu": "NVIDIA L40S",
+    "rate_usd_per_hour": "1.09",
+    "volume": "y92bt25ru8"
+  },
+  "fixture": "artifacts/acceptance-127/live/ws/ledger",
+  "before_sha256": "b399a259dbbe8352e1f6644e94c561fc8daeca405193faa15b42e76058708cd1",
+  "after_sha256": "35a7641cf743b057091d8221b803812c73914b1fa3b90ca5a1b58de854d03c02",
+  "tests_after": "6 passed",
+  "model_change": "split() now uses divmod and distributes the remainder one cent at a time",
+  "diff": [
+    "--- ledger.py (before)",
+    "+++ ledger.py (after)",
+    "@@ -26,8 +26,11 @@",
+    "     def split(self, people: list[str]) -> list[Share]:",
+    "         if not people:",
+    "             raise ValueError(\"at least one person is required\")",
+    "-        share = round(self.total_cents() / len(people))",
+    "-        return [Share(person, share) for person in people]",
+    "+        base, remainder = divmod(self.total_cents(), len(people))",
+    "+        return [",
+    "+            Share(person, base + (1 if index < remainder else 0))",
+    "+            for index, person in enumerate(people)",
+    "+        ]",
+    " ",
+    "     def balances(self) -> dict[str, int]:",
+    "         paid: dict[str, int] = {}"
+  ],
+  "origin": {
+    "code_fix": "model",
+    "contract": "model (revised 3 times)",
+    "verification": "model-called verify_result + controller evidence"
+  }
+}

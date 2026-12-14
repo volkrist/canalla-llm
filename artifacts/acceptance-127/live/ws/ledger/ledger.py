@@ -26,11 +26,8 @@ class Ledger:
     def split(self, people: list[str]) -> list[Share]:
         if not people:
             raise ValueError("at least one person is required")
-        base, remainder = divmod(self.total_cents(), len(people))
-        return [
-            Share(person, base + (1 if index < remainder else 0))
-            for index, person in enumerate(people)
-        ]
+        share = round(self.total_cents() / len(people))
+        return [Share(person, share) for person in people]
 
     def balances(self) -> dict[str, int]:
         paid: dict[str, int] = {}
