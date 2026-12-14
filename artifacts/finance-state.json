@@ -1,12 +1,12 @@
 {
-  "read_at": "2026-12-14T08:04:26+00:00",
+  "read_at": "2026-12-14T08:30:19+00:00",
   "source": "provider GraphQL myself { clientBalance currentSpendPerHr } + pods — read-only, no spend",
-  "balance_usd": "8.3486159763",
+  "balance_usd": "8.2821927013",
   "reserve_usd": "5.00",
   "reserve_source": "owner directive 14 Dec 2026 (§3): protected balance must stay >= $5.00",
   "authorization": "owner directive 14 Dec 2026: at most $4.00 of NEW GPU spend in this session, protected balance >= $5.00, first paid stage <= $1.00, tariff <= $2.19/hour",
   "supersedes": "the 26 Nov 2026 'whole positive balance' authorization is replaced for this session",
-  "above_reserve_usd": "3.3486159763",
+  "above_reserve_usd": "3.2821927013",
   "session_start": {
     "balance_usd": "10.7568458706",
     "read_at": "2026-12-14T00:00:00+00:00 as recorded in the session handoff; provider reads at 04:43Z and 05:26Z agree"
@@ -14,7 +14,7 @@
   "session_gpu_budget_usd": "4.00",
   "session_gpu_spent_usd": "2.301",
   "session_gpu_remaining_usd": "1.699",
-  "session_total_spend_usd": "2.4082298943",
+  "session_total_spend_usd": "2.4746531693",
   "first_stage_ceiling_usd": "1.00",
   "first_stage_spent_usd": "0.919082",
   "first_stage_within_cap": true,
@@ -82,7 +82,7 @@
     "provider_current_spend_per_hr": "0.013",
     "note": "the API reports size but not used bytes; whether y92bt25ru8 holds a model cannot be proven without mounting it (a paid Pod)"
   },
-  "hours_left_at_storage_only": "667.89",
+  "hours_left_at_storage_only": "662.58",
   "billing": {
     "gpu_today_usd": "2.301",
     "storage_30d_total_usd": "7.322222452610731",
