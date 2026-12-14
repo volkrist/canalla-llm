@@ -8,7 +8,7 @@ import time
 from contextlib import suppress
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, cast
 from urllib.parse import quote, urljoin, urlsplit
 
 import anyio
@@ -457,20 +457,34 @@ class BrowserController:
             "document_requests": 0,
             "submit_requests": 0,
             "submit_event": False,
+            "submit_status": 0,
             "form_method": "",
             "form_action": "",
         }
+
+        def _is_submit_request(request) -> bool:
+            method = str(request.method or "").upper()
+            if method not in {"POST", "PUT", "PATCH"}:
+                return False
+            headers = {str(k).lower(): str(v) for k, v in (request.headers or {}).items()}
+            content_type = headers.get("content-type", "")
+            return request.resource_type == "document" or "form" in content_type
 
         def on_request(request):
             try:
                 if request.resource_type == "document":
                     evidence["document_requests"] += 1
-                method = str(request.method or "").upper()
-                if method in {"POST", "PUT", "PATCH"}:
-                    headers = {str(k).lower(): str(v) for k, v in (request.headers or {}).items()}
-                    content_type = headers.get("content-type", "")
-                    if request.resource_type == "document" or "form" in content_type:
-                        evidence["submit_requests"] += 1
+                if _is_submit_request(request):
+                    evidence["submit_requests"] += 1
+            except Exception:
+                pass
+
+        def on_response(response):
+            # The HTTP status of the submitted request separates "sent" from "accepted": a 4xx/5xx
+            # is the application refusing the submission, not a successful result.
+            try:
+                if _is_submit_request(response.request):
+                    evidence["submit_status"] = int(response.status)
             except Exception:
                 pass
 
@@ -483,12 +497,14 @@ class BrowserController:
 
         with suppress(Exception):
             page.on("request", on_request)
+            page.on("response", on_response)
             page.on("framenavigated", on_navigated)
             await page.evaluate(self.SUBMIT_HOOK_JS)
 
         def detach():
             with suppress(Exception):
                 page.remove_listener("request", on_request)
+                page.remove_listener("response", on_response)
                 page.remove_listener("framenavigated", on_navigated)
 
         return evidence, detach
@@ -1185,7 +1201,12 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                     path = self._upload_path(context, path)
                 write = BrowserWriteArgs(
                     session_id=session.session_id,
-                    action=args.operation,
+                    # The `in {...}` above is the runtime guard; the cast is the same fact for the
+                    # type checker, which does not narrow a `Literal` through a set membership.
+                    action=cast(
+                        Literal["click", "type", "press", "select", "download", "upload"],
+                        args.operation,
+                    ),
                     selector=args.selector,
                     text=args.text or "",
                     frame=args.frame,

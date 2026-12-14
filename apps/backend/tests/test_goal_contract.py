@@ -500,3 +500,36 @@ def test_empty_merge_is_safe():
     contract = merge()
     assert contract["version"] == goal_contract.VERSION
     assert contract["deliverables"] == []
+
+
+def test_the_seed_keeps_the_full_original_request(tmp_path):
+    prompt = "x" * 2000
+    contract = seed(prompt, str(tmp_path))
+    assert contract["original_request"] == prompt
+    assert len(contract["goal"]) <= 800
+
+
+def test_overflow_is_counted_for_every_contract_list(tmp_path):
+    payload = {
+        "goal": "many constraints",
+        "constraints": [
+            {"text": f"rule {index}"} for index in range(goal_contract.MAX_ENTRIES + 1)
+        ],
+    }
+    contract = from_model(payload, str(tmp_path))
+    assert "contract_overflow:1" in contract["unresolved_obligations"]
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
+    assert "contract_overflow:1" in gaps
+
+
+def test_verification_requirements_keep_their_provenance(tmp_path):
+    contract = from_model(
+        {
+            "goal": "check provenance",
+            "verification_requirements": [
+                {"text": "prove it with evidence", "source": "user"},
+            ],
+        },
+        str(tmp_path),
+    )
+    assert contract["verification_requirements"][0]["source"] == "user"

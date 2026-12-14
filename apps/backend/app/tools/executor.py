@@ -444,7 +444,11 @@ class ToolExecutor:
 
                 task_row = db.get(LocalTask, context.task_id)
                 goal = (task_row.success_criteria or {}).get("browser") if task_row else None
-                if goal and task_row.status not in {"FAILED", "COMPLETED", "STOPPED", "CANCELLED"}:
+                if (
+                    task_row is not None
+                    and goal
+                    and task_row.status not in {"FAILED", "COMPLETED", "STOPPED", "CANCELLED"}
+                ):
                     outstanding = browser_unmet(task_row.facts or {}, goal)
                     if outstanding:
                         # Closing the page would destroy the only place the goal can still be
@@ -472,6 +476,7 @@ class ToolExecutor:
                 explicit=context.explicit,
                 args=args,
                 scratch=_task_scratch(context),
+                context=context,
             )
             payload_digest_value = digest(args.model_dump(mode="json"), definition.name)
             authorized_by = ""
@@ -542,7 +547,7 @@ class ToolExecutor:
                 generation_id=context.generation_id,
                 tool_name=definition.name,
                 provider=definition.provider,
-                risk_level=effective_risk(definition, args).value,
+                risk_level=effective_risk(definition, args, context).value,
                 origin=getattr(context, "origin", "model") or "model",
                 assigned_device_id=context.assigned_device_id,
                 input_summary={
@@ -919,6 +924,7 @@ class ToolExecutor:
                             confirmed=row.confirmed_at is not None or authorized,
                             args=args,
                             scratch=_task_scratch(context),
+                            context=context,
                         )
                         != "allowed"
                     ):

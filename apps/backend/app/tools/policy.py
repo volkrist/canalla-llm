@@ -448,7 +448,102 @@ def network_channel(definition) -> str | None:
     return None
 
 
-def effective_risk(definition, args=None):
+def _task_authorises_browser_submit(context) -> bool:
+    """Did the user's own assignment ask for a form submission?
+
+    The old rule let a click through whenever its selector happened to contain `submit`, `send` or
+    `save`. A button's name is not an authorisation: a «Delete account» link is one click away from
+    a «Save» button. The user's assignment is the authority, and it is checked here.
+    """
+    if context is None:
+        return False
+    prompt = getattr(context, "user_prompt", "") or ""
+    try:
+        from .local.browser_goal import goal_from_prompt
+
+        goal = goal_from_prompt(prompt)
+        if goal and goal.get("submit"):
+            return True
+    except Exception:  # noqa: BLE001 - a parser failure must not widen a permission
+        pass
+    facts = getattr(context, "verified_facts", None) or {}
+    contract = (facts or {}).get("goal_contract") or {}
+    return any(
+        str(item.get("kind") or "") == "browser_submit"
+        and str(item.get("source") or "user") == "user"
+        for item in contract.get("deliverables") or []
+        if isinstance(item, dict)
+    )
+
+
+# A click whose target can delete an account, spend money, move a document or touch credentials is
+# never authorised by a generic "fill and submit this form" permission (owner directive 14 Dec 2026).
+DANGEROUS_CLICK = re.compile(
+    r"(?i)(delete|remove|destroy|deactivate|close[\s_-]*account|pay\b|purchase|checkout|"
+    r"buy\b|transfer|withdraw|refund|отправ\S*\s+(?:деньги|средства|платёж|платеж)|удал\S*|"
+    r"деактив\S*|оплат\S*|купи\S*|покуп\S*|перевед\S*\s+(?:деньги|средства)|списан\S*|"
+    r"реквизит\S*|парол\S*|password|secret|api[\s_-]?key|cvv|card[\s_-]?number)"
+)
+
+
+def _browser_element(context, selector: str) -> dict:
+    """The snapshot element a click selector refers to, when the task has one recorded."""
+    if context is None or not selector:
+        return {}
+    facts = getattr(context, "verified_facts", None) or {}
+    for item in reversed(facts.get("verified") or []):
+        if not isinstance(item, dict) or item.get("kind") != "BROWSER_STATE":
+            continue
+        for element in item.get("elements") or []:
+            if isinstance(element, dict) and str(element.get("selector") or "") == selector:
+                return element
+        break
+    return {}
+
+
+def _browser_click_is_navigation(args, context) -> bool:
+    """A link click navigates; it does not submit a form or change stored data.
+
+    `link_id` is a link from the page's own `links` list. A selector is navigation when the latest
+    snapshot shows an anchor/link for it and the target names no destructive action. Everything
+    else — a button, an input, an unknown selector — stays a sensitive click.
+    """
+    if getattr(args, "link_id", None):
+        return True
+    selector = str(getattr(args, "selector", None) or "").strip()
+    if not selector:
+        return False
+    element = _browser_element(context, selector)
+    if not element:
+        return False
+    tag = str(element.get("tag") or "").casefold()
+    role = str(element.get("role") or "").casefold()
+    if tag not in {"a", "area"} and role != "link":
+        return False
+    haystack = " ".join(
+        str(value or "")
+        for value in (selector, element.get("text"), element.get("name"), element.get("href"))
+    )
+    return not bool(DANGEROUS_CLICK.search(haystack))
+
+
+def _browser_click_is_dangerous(args, context) -> bool:
+    selector = str(getattr(args, "selector", None) or "")
+    element = _browser_element(context, selector)
+    haystack = " ".join(
+        str(value or "")
+        for value in (
+            selector,
+            element.get("text"),
+            element.get("name"),
+            element.get("id"),
+            element.get("href"),
+        )
+    )
+    return bool(DANGEROUS_CLICK.search(haystack))
+
+
+def effective_risk(definition, args=None, context=None):
     risk = definition.risk_level
     elevate = bool(getattr(args, "elevate", False)) if args is not None else False
     if getattr(args, "hive", None) == "HKLM":
@@ -463,11 +558,15 @@ def effective_risk(definition, args=None):
             # already refuses password/token fields.
             return RiskLevel.NORMAL_CHANGE
         if operation == "click":
-            selector = str(getattr(args, "selector", None) or "")
-            # A submit/save/send control is the action the assignment itself describes. Any other
-            # click may delete data, change an account, send a message or buy something, so it
-            # keeps the confirmation unless the user's permission already covers it.
-            if re.search(r"(?i)(submit|send|save|отправ|сохран)", selector):
+            # Consequences, not names: a destructive or financial target is always sensitive, even
+            # inside a form the assignment authorised. Plain link navigation is a normal change.
+            # Any other control (a submit/save button) is a normal change only when the user's own
+            # assignment asked for that form to be submitted; the selector's text is never enough.
+            if _browser_click_is_dangerous(args, context):
+                return RiskLevel.SENSITIVE
+            if _browser_click_is_navigation(args, context):
+                return RiskLevel.NORMAL_CHANGE
+            if _task_authorises_browser_submit(context):
                 return RiskLevel.NORMAL_CHANGE
             return RiskLevel.SENSITIVE
         if operation == "upload":
@@ -535,6 +634,7 @@ class ToolPolicy:
         confirmed=False,
         args=None,
         scratch="",
+        context=None,
     ):
         capability = definition.capability
         if capability in WEB_CAPABILITIES and mode == "off":
@@ -564,7 +664,7 @@ class ToolPolicy:
         }
         if capability in enabled and not enabled[capability]:
             raise ToolError("tool_disabled")
-        risk = effective_risk(definition, args)
+        risk = effective_risk(definition, args, context)
         if capability in LOCAL_CAPABILITIES:
             if risk in {RiskLevel.SENSITIVE, RiskLevel.CRITICAL}:
                 return "allowed" if confirmed else "confirmation_required"

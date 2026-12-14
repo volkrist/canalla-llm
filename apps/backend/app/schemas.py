@@ -64,7 +64,7 @@ class ChatOut(ChatCreate):
     created_at: datetime
     updated_at: datetime
     pinned: bool
-    project_id: str | None
+    project_id: str | None = None
 
 
 class ChatUpdate(BaseModel):

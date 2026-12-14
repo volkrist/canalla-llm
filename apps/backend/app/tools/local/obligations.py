@@ -439,6 +439,7 @@ def collect(
     base = Path(root).resolve() if root else None
     obligations = artifacts_in(request, base=base)
     obligations += constraints_in(request)
+    obligations += gui_in(request)
     if read_specs and base is not None:
         for match in SPEC_HINT.finditer(request or ""):
             name = match.group(1)
@@ -519,6 +520,131 @@ def collect(
     return [item.as_dict() for item in obligations]
 
 
+GUI_VERB = re.compile(
+    r"(?i)(?<![\w-])(открой(?:те)?|открыть|запусти(?:те)?|запустить|open|launch|start)\s+"
+    r"(?:(?:программу|приложение|программу-приложение|программу\s+приложение|app|application|program|the\s+app|the\s+program)\s+)?"
+    r"([A-Za-zА-Яа-яЁё][\w.+-]{1,30})"
+)
+GUI_APP_WORD = re.compile(
+    r"(?i)(программу|приложение|app|application|program)\s+([A-Za-zА-Яа-яЁё][\w.+-]{1,30})"
+)
+GUI_STOP = frozenset(
+    {
+        "файл", "файла", "файл.", "папку", "папка", "каталог", "проект", "репозиторий",
+        "документ", "страницу", "сайт", "ссылку", "url", "ссыл", "браузер",
+        "file", "folder", "directory", "project", "repo", "repository", "document", "page",
+        "site", "link", "browser", "в", "во", "на", "из", "и", "the", "a", "an", "to",
+        "меня", "нас", "его", "ее", "её", "эту", "этот", "это", "этот", "же",
+        # The generic noun itself is never an application: «Запусти приложение (бэкенд…» must not
+        # create an obligation no window can satisfy.
+        "приложение", "приложения", "приложением", "программу", "программа", "программы",
+        "app", "application", "program",
+    }
+)
+GUI_KNOWN = {
+    "блокнот": ("блокнот", "notepad"),
+    "notepad": ("notepad", "блокнот"),
+    "калькулятор": ("калькулятор", "calculator", "calc"),
+    "calculator": ("calculator", "калькулятор", "calc"),
+    "проводник": ("проводник", "explorer"),
+    "explorer": ("explorer", "проводник"),
+    "paint": ("paint",),
+    "wordpad": ("wordpad",),
+    "word": ("word",),
+    "excel": ("excel",),
+    "powerpoint": ("powerpoint",),
+    "outlook": ("outlook",),
+    "terminal": ("terminal", "терминал"),
+    "терминал": ("терминал", "terminal"),
+    "powershell": ("powershell",),
+    "cmd": ("cmd", "command prompt"),
+    "chrome": ("chrome", "chromium"),
+    "edge": ("edge",),
+    "firefox": ("firefox",),
+    "opera": ("opera",),
+    "vscode": ("visual studio code", "vscode"),
+    "telegram": ("telegram",),
+    "discord": ("discord",),
+    "zoom": ("zoom",),
+    "vlc": ("vlc",),
+    "7-zip": ("7-zip", "7zip"),
+    # Windows' DirectX Diagnostic Tool: its window title is localized ("Средство диагностики
+    # DirectX"), so the executable name alone would never prove the window appeared.
+    "dxdiag": ("dxdiag", "directx", "диагностик", "diagnostic"),
+    "directx": ("directx", "dxdiag", "диагностик", "diagnostic"),
+}
+
+
+def _app_terms(name: str) -> tuple[str, ...]:
+    value = name.strip("\"'«».,;:").casefold()
+    if value.endswith((".exe", ".txt", ".md", ".png", ".json", ".py")):
+        return ()
+    if value in GUI_KNOWN:
+        return GUI_KNOWN[value]
+    return (value,) if value else ()
+
+
+def _app_matches(name: str, haystack: str) -> bool:
+    text = haystack.casefold()
+    return any(term and term in text for term in _app_terms(name))
+
+
+def gui_in(text: str, *, source: str = "prompt") -> list[Obligation]:
+    """An explicit request to open or use an application window.
+
+    A file that the task also asks for does not satisfy «Открой Блокнот», and the 14 Dec 2026 run
+    was marked COMPLETED with no app window at all. Only the user's own explicit launch/open
+    request becomes an obligation; a generic «открой файл» is not one.
+    """
+    found: list[Obligation] = []
+    seen: set[str] = set()
+    for match in GUI_VERB.finditer(text or ""):
+        token = match.group(2).rstrip(".,;:")
+        explicit = bool(re.search(r"(?i)(программ|приложен|\bapp\b|application|program)", match.group(0)))
+        low = token.casefold()
+        if low in GUI_STOP or len(token) < 2 or re.search(r"\.[A-Za-z]{2,5}$", token):
+            continue
+        if not explicit and low not in GUI_KNOWN and not token[:1].isupper():
+            continue
+        if low in seen:
+            continue
+        seen.add(low)
+        found.append(Obligation(kind="gui", target=token, source=source))
+    return found
+
+
+def _gui_met(target: str, facts: dict | None, verification: dict | None) -> bool:
+    items = (facts or {}).get("verified") or []
+    for item in reversed(items):
+        if not isinstance(item, dict):
+            continue
+        kind = item.get("kind")
+        if kind == "WINDOW_OBSERVED" and item.get("ok") is not False:
+            hay = " ".join(
+                str(window.get("title") or "") + " " + str(window.get("class_name") or "")
+                for window in item.get("windows") or []
+                if isinstance(window, dict)
+            ).casefold()
+            if _app_matches(target, hay):
+                return True
+        if kind == "WINDOW_ACTED" and item.get("ok") is True:
+            hay = " ".join(
+                str(item.get(key) or "") for key in ("window", "name", "observed")
+            ).casefold()
+            if _app_matches(target, hay):
+                return True
+    for evidence in (verification or {}).get("evidence") or []:
+        if (
+            isinstance(evidence, dict)
+            and str(evidence.get("kind") or "") == "window_present"
+            and evidence.get("ok") is True
+        ):
+            hay = (str(evidence.get("target") or "") + " " + str(evidence.get("observed") or "")).casefold()
+            if _app_matches(target, hay):
+                return True
+    return False
+
+
 def _source_dirs(request: str, base: Path) -> list[str]:
     found: list[str] = []
     for match in SOURCE_DIR.finditer(request or ""):
@@ -533,7 +659,14 @@ def _source_dirs(request: str, base: Path) -> list[str]:
     return found
 
 
-def unmet(obligations: list[dict], root: str | Path, *, request: str = "") -> list[str]:
+def unmet(
+    obligations: list[dict],
+    root: str | Path,
+    *,
+    request: str = "",
+    facts: dict | None = None,
+    verification: dict | None = None,
+) -> list[str]:
     """Which obligations are demonstrably not satisfied, named for the model and the user."""
     base = Path(root).resolve() if root else None
     missing: list[str] = []
@@ -608,8 +741,9 @@ def unmet(obligations: list[dict], root: str | Path, *, request: str = "") -> li
                                 wrong = []
                                 for filename in sorted(wanted):
                                     counted = _csv_data_rows(base / coverage_dir / filename)
+                                    raw = value.get(filename)
                                     try:
-                                        stated = int(value.get(filename))
+                                        stated = int(str(raw))
                                     except (TypeError, ValueError):
                                         wrong.append(filename)
                                         continue
@@ -644,6 +778,11 @@ def unmet(obligations: list[dict], root: str | Path, *, request: str = "") -> li
                     current = ""
                 if current == baseline:
                     missing.append(f"pre_existing:{target}")
+        elif kind == "gui":
+            # An explicitly requested application window. A file that the task also asked for is
+            # not evidence that the app was opened or driven.
+            if not _gui_met(target, facts, verification):
+                missing.append(f"gui_not_proven:{target}")
         elif kind == "constraint":
             baseline = str(item.get("baseline") or "")
             if not baseline:

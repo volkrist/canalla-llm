@@ -70,6 +70,23 @@ def _row(definition: ToolDefinition) -> dict[str, Any]:
         "risk": str(getattr(definition.risk_level, "value", definition.risk_level)),
         "description": " ".join(definition.description.split())[:DESCRIPTION_CHARS],
         "parameters": definition.input_schema,
+        # The catalog answers the questions a model asks before calling: what it needs, what it
+        # costs, how long it may take and what a successful call returns.
+        "permission": {
+            "capability": definition.capability,
+            "risk": str(getattr(definition.risk_level, "value", definition.risk_level)),
+            "cost": getattr(definition, "cost_class", "free"),
+            "provider": getattr(definition, "provider", ""),
+        },
+        "limits": {
+            "timeout_seconds": getattr(definition, "timeout", 0),
+            "auto_route": bool(getattr(definition, "auto_route", True)),
+        },
+        "expected_result": (
+            "tool text (truncated) plus structured metadata; a refused or failed operation is a "
+            "typed ToolError, not a successful empty result"
+        ),
+        "availability": "inspect the risk/cost fields; the tool is callable from the next turn",
     }
 
 
@@ -106,14 +123,19 @@ class FindToolsProvider(ToolProvider[FindToolsArgs]):
 
         selected = [definition for _score_value, definition in matches]
         enabled = [definition.name for definition in selected]
-        current = list(getattr(context, "discovered_tools", ()) or [])
-        merged = list(dict.fromkeys([*current, *enabled]))[:ENABLE_LIMIT]
+        current = list(getattr(context, "discovered_tools", ()) or ())
+        # Newest first, so a full surface never permanently locks out a later discovery: the oldest
+        # entry is rotated out instead. The old `current + enabled [:12]` silently dropped every new
+        # tool once twelve had been enabled, and the model could never find another one.
+        merged = list(dict.fromkeys([*enabled, *current]))[:ENABLE_LIMIT]
+        evicted = [name for name in dict.fromkeys([*enabled, *current]) if name not in merged]
         context.discovered_tools = merged
         self._persist(context, merged, args.query, enabled)
 
         payload = {
             "enabled": enabled,
             "available_on_next_turn": merged,
+            "evicted": evicted,
             "tools": [_row(definition) for definition in selected],
         }
         return ToolResult(

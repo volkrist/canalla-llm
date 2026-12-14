@@ -905,7 +905,7 @@ class LocalTaskController:
             select(TaskStep).where(TaskStep.task_id == task_id).order_by(TaskStep.position, TaskStep.id)
         ).all()
 
-    def events(self, db, task_id, limit=80):
+    def events(self, db, task_id, limit: int | None = 80):
         from ..models import TaskEvent
 
         query = (
@@ -1313,6 +1313,8 @@ class LocalTaskController:
                 obligations,
                 root,
                 request=str(row.original_user_request or getattr(context, "user_prompt", "") or ""),
+                facts=facts,
+                verification=row.verification or {},
             )
 
     def workset(self, context, *, limit: int = 64, per_item: int = 400) -> list[dict]:
@@ -2118,6 +2120,8 @@ class LocalTaskController:
             obligations or [],
             obligation_root,
             request=str(row.original_user_request or ""),
+            facts=facts,
+            verification=verification,
         )
         if outstanding:
             missing.append("artifact_missing:" + ",".join(outstanding))

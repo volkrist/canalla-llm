@@ -31,7 +31,7 @@ from .models import (
     GenerationUsage,
 )
 from .runpod_api import ERROR_MESSAGES, RunPodAPI, RunPodError
-from .schemas import ComputePreferences, GpuOption, StartRequest, StopRequest
+from .schemas import ComputePreferences, GpuOption, PodInfo, StartRequest, StopRequest
 
 
 def utc(value: datetime):
@@ -894,6 +894,10 @@ class RunPodController:
                         self.settings, str(session.id), session_id=str(session.id)
                     )
                 return self.get_compute_status(user)
+            if not isinstance(pod, PodInfo):
+                # `create_pod` also returns the dry-run request body. A body is not a created Pod:
+                # recording it would put a non-existent id in the session and skip every guard.
+                raise RunPodError("malformed_response", 502)
             with self.sessions() as db:
                 row = session_row(db, session.id)
                 row.pod_id, row.status = pod.id, "starting_pod"

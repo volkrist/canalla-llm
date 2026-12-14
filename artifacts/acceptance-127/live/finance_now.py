@@ -27,6 +27,7 @@ from runpod_api_tools import call, key_or_exit  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import finance_policy  # noqa: E402
+import spend_ledger  # noqa: E402
 
 # The reserve and the ceiling come from the one policy module. The owner's final authorization
 # cancelled the reserve entirely, so RESERVE_USD is zero and the projection is time to a zero
@@ -35,6 +36,25 @@ import finance_policy  # noqa: E402
 # drift that makes two reports disagree about the same account.
 RESERVE = finance_policy.RESERVE_USD
 OUT = ROOT / "artifacts" / "finance-state.json"
+
+
+def _directive_block(key: str) -> dict:
+    """Cumulative GPU spend for this directive, from the provider's own billing.
+
+    The previous report listed five windows and omitted `gawnihnhktkdt3` (L40S, 49.5 min,
+    $0.8997). The ledger holds every Pod id of the directive and this sum is the authority.
+    """
+    try:
+        spent, rows = spend_ledger.directive_spend(key)
+    except SystemExit as error:
+        return {"error": str(error)}
+    return {
+        "cap_usd": str(spend_ledger.CAP_USD),
+        "gpu_spent_usd": str(spent),
+        "remaining_usd": str(spend_ledger.CAP_USD - spent),
+        "first_stage_cap_usd": str(finance_policy.FIRST_STAGE_CAP_USD),
+        "windows": rows,
+    }
 
 
 def day_total(records: list[dict], day: str) -> Decimal:
@@ -122,7 +142,10 @@ def main() -> int:
         "balance_usd": str(balance),
         "reserve_usd": str(RESERVE),
         "reserve_waived_by_owner": finance_policy.RESERVE_WAIVED_BY_OWNER,
-        "authorization": "whole positive RunPod balance (owner, 26 Nov 2026 final)",
+        "authorization": (
+            "owner directive 14 Dec 2026: at most $4.00 of new GPU spend, protected balance "
+            ">= $5.00, first paid stage <= $1.00, tariff <= $2.19/hour"
+        ),
         "above_reserve_usd": str(above),
         "volume_count": volume_count,
         "volumes": [
@@ -179,6 +202,7 @@ def main() -> int:
         },
         "pods_active": len(active),
         "pods": active,
+        "directive": _directive_block(key),
         # The GPU gate: a run needs a Pod, so the honest ceiling is what fits at the most expensive
         # authorized card. Pricing this at an A40 rate understated every window by half.
         "max_gpu_hours_at_authorized_ceiling": (

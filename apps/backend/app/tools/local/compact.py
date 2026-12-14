@@ -94,6 +94,7 @@ def compact_tool_output(name: str, output: dict, secrets=(), limit: int = 4000) 
             "clicked_label",
             "clicked_form",
             "submit_event",
+            "submit_status",
             "submit_requests",
             "document_requests",
             "navigated",
@@ -103,6 +104,11 @@ def compact_tool_output(name: str, output: dict, secrets=(), limit: int = 4000) 
             "download_path",
             "page_text_excerpt",
             "screenshot_available",
+            "ok",
+            "gui_action",
+            "observed",
+            "windows",
+            "gui_error",
         )
         if key in meta
     }

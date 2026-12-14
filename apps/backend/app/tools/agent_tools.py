@@ -177,7 +177,13 @@ def _outstanding_obligations(context) -> list[str]:
         obligations = facts.get("obligations") or []
         if not root or not obligations:
             return []
-        return unmet(obligations, root, request=str(row.original_user_request or ""))
+        return unmet(
+            obligations,
+            root,
+            request=str(row.original_user_request or ""),
+            facts=facts,
+            verification=row.verification or {},
+        )
 
 
 class VerifyProvider(ToolProvider[VerifyArgs]):

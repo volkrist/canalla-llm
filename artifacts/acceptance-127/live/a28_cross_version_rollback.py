@@ -35,19 +35,15 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "a28-cross-version-rollback.json"
+OUT = HERE / os.environ.get("A28_OUT", "a28-cross-version-rollback.json")
+OLDER = os.environ.get("A28_OLDER", "1.2.11")
+NEWER = os.environ.get("A28_NEWER", "1.2.12")
 SEVEN = REPO / "artifacts" / "private" / "tools" / "7zip" / "7z.exe"
+BUNDLE = REPO / "apps" / "desktop" / "src-tauri" / "target" / "release" / "bundle" / "nsis"
 INSTALLERS = {
     "1.2.11": REPO / "artifacts" / "private" / "download-1.2.11" / "Canalla.LLM_1.2.11_x64-setup.exe",
-    "1.2.12": REPO
-    / "apps"
-    / "desktop"
-    / "src-tauri"
-    / "target"
-    / "release"
-    / "bundle"
-    / "nsis"
-    / "Canalla LLM_1.2.12_x64-setup.exe",
+    "1.2.12": BUNDLE / "Canalla LLM_1.2.12_x64-setup.exe",
+    "1.2.13": BUNDLE / "Canalla LLM_1.2.13_x64-setup.exe",
 }
 MARKER = "CANALLA-A28-CROSS-VERSION-MARKER"
 EMAIL_BEFORE = "a28-before@example.com"
@@ -228,14 +224,14 @@ def main() -> int:
     }
     ok = True
     try:
-        for version, folder in (("1.2.11", base / "app-1.2.11"), ("1.2.12", base / "app-1.2.12")):
+        for version, folder in ((OLDER, base / f"app-{OLDER}"), (NEWER, base / f"app-{NEWER}")):
             evidence["versions"][version] = extract(version, folder)
-        exe11 = Path(evidence["versions"]["1.2.11"]["sidecar"])
-        exe12 = Path(evidence["versions"]["1.2.12"]["sidecar"])
+        exe11 = Path(evidence["versions"][OLDER]["sidecar"])
+        exe12 = Path(evidence["versions"][NEWER]["sidecar"])
         data.mkdir(parents=True)
 
         # 1. The previous version creates the real data layout and user state.
-        first = Server(exe11, data, "1.2.11")
+        first = Server(exe11, data, OLDER)
         start = first.start()
         evidence["steps"].append({"step": "start_1.2.11", **{k: start.get(k) for k in ("started", "seconds")},
                                   "health_version": (start.get("health") or {}).get("version")})
@@ -285,7 +281,7 @@ def main() -> int:
         evidence["steps"].append({"step": "stop_1.2.11", "returncode": stop_code})
 
         # 3. Upgrade: the 1.2.12 sidecar opens the same data root.
-        upgraded = Server(exe12, data, "1.2.12")
+        upgraded = Server(exe12, data, NEWER)
         start = upgraded.start()
         health = start.get("health") or {}
         upgrade_version = health.get("version")
@@ -299,7 +295,7 @@ def main() -> int:
                 "rows": after_upgrade,
             }
         )
-        if not start.get("started") or upgrade_version != "1.2.12":
+        if not start.get("started") or upgrade_version != NEWER:
             raise SystemExit(f"the upgrade did not serve 1.2.12: {start}")
         status, login = call(
             upgraded.port, "/auth/login", method="POST",
@@ -358,7 +354,7 @@ def main() -> int:
                 "result": restore_result,
             }
         )
-        rolled = Server(exe11, data, "1.2.11")
+        rolled = Server(exe11, data, OLDER)
         start = rolled.start()
         restored_rows = rows(data)
         restored = {
@@ -382,7 +378,7 @@ def main() -> int:
         evidence["steps"].append({"step": "rolled_back_1.2.11", **restored})
 
         # 6. Re-upgrade and check the same content.
-        again = Server(exe12, data, "1.2.12")
+        again = Server(exe12, data, NEWER)
         start = again.start()
         again_rows = rows(data)
         again.stop()
@@ -399,16 +395,16 @@ def main() -> int:
         restored_key = {k: restored_rows.get(k) for k in ("emails", "alembic")}
         again_key = {k: again_rows.get(k) for k in ("emails", "alembic")}
         checks = {
-            "upgrade_served_1_2_12": upgrade_version == "1.2.12",
+            "upgrade_served_newer": upgrade_version == NEWER,
             "state_survived_upgrade": after_upgrade.get("emails") == before.get("emails"),
-            "rollback_served_1_2_11": restored.get("health_version") == "1.2.11",
+            "rollback_served_older": restored.get("health_version") == OLDER,
             "restore_returncode_zero": restore.returncode == 0,
             "marker_restored": restored.get("marker_restored") is True,
             "mutation_gone": restored.get("mutation_gone") is True,
             "rollback_state_equals_before": restored_key == before_key,
             "rollback_integrity_ok": restored_rows.get("integrity") == "ok",
             "rollback_foreign_keys_clean": restored_rows.get("foreign_key_violations") == 0,
-            "reupgrade_served_1_2_12": evidence["steps"][-1].get("health_version") == "1.2.12",
+            "reupgrade_served_newer": evidence["steps"][-1].get("health_version") == NEWER,
             "state_after_reupgrade_equals_before": again_key == before_key,
             "project_and_chat_visible_after_rollback": bool(
                 restored.get("project_visible") and restored.get("chat_visible")

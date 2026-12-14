@@ -351,54 +351,60 @@ def from_model(payload: dict, root: str, source: str = "model") -> dict | None:
     ]
     if not goal and not raw_deliverables:
         return None
-    overflow = max(0, len(raw_deliverables) - MAX_ENTRIES)
+    prepared_constraints = [
+        {
+            **item,
+            "text": _text(item.get("text") or item.get("description"), 500),
+            "check": check_of(item),
+            "source": _text(item.get("source"), 16) or source,
+        }
+        for item in _items(payload.get("constraints"))
+        if _text(item.get("text") or item.get("description"), 500)
+    ]
+    prepared_outcomes = [
+        {
+            **item,
+            "text": _text(item.get("text") or item.get("description"), 500),
+            "check": check_of(item),
+            "source": _text(item.get("source"), 16) or source,
+        }
+        for item in _items(payload.get("required_outcomes"))
+        if _text(item.get("text") or item.get("description"), 500)
+    ]
+    prepared_verification = [
+        {
+            "text": _text(item.get("text") or item.get("description"), 500),
+            "source": _text(item.get("source"), 16) or source,
+        }
+        for item in _items(payload.get("verification_requirements"))
+        if _text(item.get("text") or item.get("description"), 500)
+    ]
+    prepared_subtasks = [
+        {
+            "title": _text(item.get("title") or item.get("text"), 300),
+            "parent_id": _text(item.get("parent_id"), 64),
+            "status": _text(item.get("status") or "pending", 24),
+        }
+        for item in _items(payload.get("subtasks"))
+        if _text(item.get("title") or item.get("text"), 300)
+    ]
+    # Every list is bounded by the same physical entry limit, and anything that does not fit is
+    # recorded as unresolved work `unmet()` reports — never silently dropped from storage.
+    overflow = sum(
+        max(0, len(prepared) - MAX_ENTRIES)
+        for prepared in (
+            raw_deliverables,
+            prepared_constraints,
+            prepared_outcomes,
+            prepared_verification,
+            prepared_subtasks,
+        )
+    )
     deliverables = _assign_ids(raw_deliverables[:MAX_ENTRIES], "d")
-    constraints = _assign_ids(
-        [
-            {
-                **item,
-                "text": _text(item.get("text") or item.get("description"), 500),
-                "check": check_of(item),
-                "source": _text(item.get("source"), 16) or source,
-            }
-            for item in _items(payload.get("constraints"))
-            if _text(item.get("text") or item.get("description"), 500)
-        ][:MAX_ENTRIES],
-        "c",
-    )
-    outcomes = _assign_ids(
-        [
-            {
-                **item,
-                "text": _text(item.get("text") or item.get("description"), 500),
-                "check": check_of(item),
-                "source": _text(item.get("source"), 16) or source,
-            }
-            for item in _items(payload.get("required_outcomes"))
-            if _text(item.get("text") or item.get("description"), 500)
-        ][:MAX_ENTRIES],
-        "o",
-    )
-    verification = _assign_ids(
-        [
-            {"text": _text(item.get("text") or item.get("description"), 500)}
-            for item in _items(payload.get("verification_requirements"))
-            if _text(item.get("text") or item.get("description"), 500)
-        ][:MAX_ENTRIES],
-        "v",
-    )
-    subtasks = _assign_ids(
-        [
-            {
-                "title": _text(item.get("title") or item.get("text"), 300),
-                "parent_id": _text(item.get("parent_id"), 64),
-                "status": _text(item.get("status") or "pending", 24),
-            }
-            for item in _items(payload.get("subtasks"))
-            if _text(item.get("title") or item.get("text"), 300)
-        ][:MAX_ENTRIES],
-        "s",
-    )
+    constraints = _assign_ids(prepared_constraints[:MAX_ENTRIES], "c")
+    outcomes = _assign_ids(prepared_outcomes[:MAX_ENTRIES], "o")
+    verification = _assign_ids(prepared_verification[:MAX_ENTRIES], "v")
+    subtasks = _assign_ids(prepared_subtasks[:MAX_ENTRIES], "s")
     unresolved = [f"contract_overflow:{overflow}"] if overflow else []
     return {
         "version": VERSION,
@@ -497,6 +503,9 @@ def seed(prompt: str, root: str) -> dict:
         "version": VERSION,
         "source": "deterministic",
         "goal": _text(prompt, 800),
+        # The full original assignment is kept verbatim next to the short goal sentence so a
+        # revision can never lose the user's actual words, however long the request is.
+        "original_request": str(prompt or ""),
         "constraints": _assign_ids(constraints, "c"),
         "deliverables": from_browser_goal(browser, root),
         "required_outcomes": [],

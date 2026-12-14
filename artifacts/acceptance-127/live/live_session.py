@@ -38,6 +38,8 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "apps" / "backend"))
 sys.path.insert(0, str(REPO / "scripts"))
 from runpod_api_tools import call, key_or_exit  # noqa: E402
+import finance_policy  # noqa: E402
+import spend_ledger  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 PRIVATE = REPO / "artifacts" / "private"
@@ -305,32 +307,29 @@ async def start(args) -> int:
     except (TypeError, ValueError):
         balance = 0.0
     event("provider_balance", status=status, balance_usd=round(balance, 6))
-    # The owner's financial directive: a session may not spend more than $4.00 of new GPU money and
-    # must leave at least $5.00 on the account. Both are enforced here, before any Pod exists, from
-    # the provider's own balance and the actual hourly rate — not from a harness constant.
+    # The owner's financial directive: at most $4.00 of NEW GPU money across every paid window,
+    # at least $5.00 left on the account, and the first stage capped at $1.00. The cumulative part
+    # is read from the provider's billing for every Pod this directive owns — not from this
+    # process's own `--max-spend`, which made a later window look affordable after earlier ones had
+    # already spent most of the budget.
     protected_balance = float(getattr(args, "balance_floor", PROTECTED_BALANCE_USD))
     max_session_spend = float(getattr(args, "max_spend", SESSION_GPU_CAP_USD))
-    estimated = float(gpu.hourly_rate) * (max(60, int(args.lease_seconds or LEASE_SECONDS)) / 3600)
-    # Model load plus the lease window is what the Pod will actually cost if nothing goes wrong.
-    projected_spend = min(max_session_spend, estimated)
-    if projected_spend > max_session_spend:
-        event(
-            "budget_refused",
-            reason="session_cap_exceeded",
-            estimated_usd=round(estimated, 4),
-            cap_usd=max_session_spend,
-        )
+    already_spent, spend_rows = spend_ledger.directive_spend(os.environ["RUNPOD_API_KEY"])
+    verdict = finance_policy.assess_directive(
+        Decimal(str(balance)),
+        Decimal(str(gpu.hourly_rate)),
+        int(args.lease_seconds or LEASE_SECONDS),
+        already_spent,
+        cap=Decimal(str(max_session_spend)),
+        floor=Decimal(str(protected_balance)),
+    )
+    event("budget_state", **verdict.as_dict(), windows=spend_rows)
+    if not verdict.ok:
+        event("budget_refused", reasons=list(verdict.reasons), **verdict.as_dict())
         return 3
-    if balance - estimated < protected_balance:
-        event(
-            "budget_exhausted",
-            reason="protected_balance",
-            balance_usd=round(balance, 6),
-            estimated_usd=round(estimated, 4),
-            protected_usd=protected_balance,
-        )
-        return 3
-    session_budget = max(1.0, min(max_session_spend, balance - protected_balance))
+    remaining_budget = float(verdict.remaining_usd)
+    session_budget = float(verdict.session_budget_usd)
+    estimated = float(verdict.estimated_usd)
 
     # The guard must know the exact Pod name that may start billing *before* the create call. A
     # refusal here means no Pod at all: this is the window the A26 directive closes.
@@ -387,6 +386,13 @@ async def start(args) -> int:
         "llm_api_key": key,
         "lease_token": lease.session_token(key, NAME),
         "provider_key_present": True,
+        "budget": {
+            "cap_usd": round(max_session_spend, 6),
+            "spent_before_usd": round(float(already_spent), 6),
+            "remaining_usd": round(remaining_budget, 6),
+            "session_budget_usd": round(session_budget, 6),
+            "protected_balance_usd": protected_balance,
+        },
         "allocation": {
             "rule": "cheapest compatible offer across every placement",
             "candidates": [
@@ -397,6 +403,13 @@ async def start(args) -> int:
         },
     }
     save_session(data)
+    spend_ledger.register(
+        pod.id,
+        created_at=data["created_at"],
+        rate=str(gpu.hourly_rate),
+        gpu=gpu.id,
+        window="live",
+    )
     # Register the exact Pod before it starts loading a model. An unregistered Pod is terminated,
     # never left to bill in the hope that a later heartbeat fixes it.
     registered = lease_remote.announce(
@@ -417,7 +430,20 @@ async def start(args) -> int:
     # The in-Pod lease keeps the model honest; this keeper keeps the *billing* guard alive when
     # this process is gone. It exits by itself when the session file or the lease disappears.
     keeper = subprocess.Popen(
-        [sys.executable, "lease_keepalive.py", "--minutes", str(max(30, int(args.lease_seconds or LEASE_SECONDS) // 60 + 30))],
+        [
+            sys.executable,
+            "lease_keepalive.py",
+            "--minutes",
+            # The keeper must not outlive the window it serves: the old `+30` kept an aborted
+            # window's Pod alive (and billing) for half an hour after the client was gone.
+            str(max(5, int(args.lease_seconds or LEASE_SECONDS) // 60 + 2)),
+            "--cap-usd",
+            str(max_session_spend),
+            "--previous-spend-usd",
+            str(float(already_spent)),
+            "--idle-minutes",
+            "10",
+        ],
         cwd=str(HERE),
         stdout=open(HERE / "lease-keepalive.log", "ab"),
         stderr=subprocess.STDOUT,

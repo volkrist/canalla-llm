@@ -275,7 +275,15 @@ class ToolOrchestrator:
         grown = not last or current_chars >= max(last, 1) * 1.25
         # What the server will actually receive: every message, the tool schema and the reserve.
         estimator = getattr(provider, "estimate_prompt_tokens", None)
-        estimate = estimator(planning, tools) if callable(estimator) else current_chars // 3
+        if callable(estimator):
+            try:
+                # A provider is free to return `object`; only a real number is usable here.
+                raw_estimate = estimator(planning, tools)
+                estimate = raw_estimate if isinstance(raw_estimate, int) else current_chars // 3
+            except (TypeError, ValueError):
+                estimate = current_chars // 3
+        else:
+            estimate = current_chars // 3
         budget_tokens = int(window * 0.85) if window else 0
         over_window = bool(window) and estimate + 2048 >= budget_tokens
         # `max_chars` is the per-tool-output cap, not a transcript budget. Using it as one compacted
@@ -554,7 +562,11 @@ class ToolOrchestrator:
                     "window_act and prove the outcome with window_inspect or a screenshot. Do not "
                     "replace a requested GUI action with write_file. Inspect once, act, then "
                     "re-inspect; an `unchanged` observation means the state did not move — act or "
-                    "change the approach instead of looking again."
+                    "change the approach instead of looking again. If an action reports "
+                    "window_not_found, do not substitute a file write: list the windows, launch the "
+                    "installed program with run_process (or discover the launcher with "
+                    "find_tools/which_program), wait for its window, inspect its elements, retry "
+                    "the action and verify the result."
                 )
             computer_help += (
                 " If no listed tool fits, call find_tools with what you need; it enables the real "
@@ -666,6 +678,19 @@ class ToolOrchestrator:
                 row = LocalTaskController()._row(db, context)
                 if row:
                     await context.emit("task", LocalTaskController().public(db, row))
+        if getattr(context, "resuming", False):
+            restart = (getattr(context, "verified_facts", None) or {}).get(
+                "interrupted_by_restart"
+            ) or {}
+            if isinstance(restart, dict) and restart.get("at"):
+                names = ", ".join(str(item) for item in (restart.get("in_flight") or []))
+                policy += (
+                    " A backend restart interrupted this task"
+                    + (f" while {names} was in flight" if names else "")
+                    + ". Its outcome is unknown: inspect the actual state before repeating any "
+                    "external action, reuse the saved changes and evidence, and continue the same "
+                    "task instead of starting over."
+                )
         planning = [{"role": "system", "content": policy}, history[-1]]
         transcript = list(getattr(context, "resume_transcript", None) or [])
         if transcript and getattr(context, "resuming", False):
@@ -2952,6 +2977,14 @@ class ToolOrchestrator:
                     "download_path",
                     "page_text_excerpt",
                     "screenshot_available",
+                    # The UI Automation outcome: `ok` is the operation's own verdict, not the
+                    # transport's. A failed window action used to be dropped here and then counted
+                    # as a completed step.
+                    "ok",
+                    "gui_action",
+                    "observed",
+                    "windows",
+                    "gui_error",
                 )
                 if result.metadata and key in result.metadata
             }

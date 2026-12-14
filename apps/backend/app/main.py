@@ -123,6 +123,18 @@ async def lifespan(application):
             except Exception as error:
                 logging.getLogger(__name__).warning("queue_monitor_failure type=%s", type(error).__name__)
 
+    # A restart leaves any actively driven task without its driver. Recover it before the queue
+    # monitor starts so the same task_id continues instead of sitting EXECUTING forever.
+    try:
+        from .tools.local.continue_task import recover_orphaned_tasks
+
+        recovered = recover_orphaned_tasks()
+        if recovered:
+            logging.getLogger(__name__).info("recovered_orphaned_tasks count=%s", len(recovered))
+    except Exception as error:  # noqa: BLE001 - recovery must never abort startup
+        logging.getLogger(__name__).warning(
+            "orphan_task_recovery_failed type=%s", type(error).__name__
+        )
     queue_task = asyncio.create_task(queue_monitor()) if settings.app_env != "test" else None
     try:
         await compute.recover()

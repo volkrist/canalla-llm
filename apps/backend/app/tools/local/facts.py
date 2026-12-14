@@ -37,6 +37,8 @@ ALLOWED_KINDS = {
     "KNOWN_FOLDERS",
     "FILE_TARGET",
     "BROWSER_CLOSED",
+    "WINDOW_OBSERVED",
+    "WINDOW_ACTED",
 }
 
 
@@ -354,6 +356,45 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             tool=name,
             tool_run_id=tool_run_id,
         )
+    elif name == "window_act" and not (output or {}).get("error"):
+        payload = record(
+            payload,
+            "WINDOW_ACTED",
+            {
+                "action": meta.get("gui_action") or args.get("action"),
+                "ok": meta.get("ok") is not False,
+                "window": args.get("window") or "",
+                "name": args.get("name") or "",
+                "observed": str(meta.get("observed") or "")[:300],
+            },
+            tool=name,
+            tool_run_id=tool_run_id,
+        )
+    elif name == "window_inspect" and not (output or {}).get("error"):
+        windows = meta.get("windows") or []
+        titles = []
+        if isinstance(windows, list):
+            for window in windows[:30]:
+                if isinstance(window, dict):
+                    titles.append(
+                        {
+                            "title": str(window.get("title") or "")[:200],
+                            "class_name": str(window.get("class_name") or "")[:100],
+                            "process_id": window.get("process_id"),
+                        }
+                    )
+        payload = record(
+            payload,
+            "WINDOW_OBSERVED",
+            {
+                "action": meta.get("gui_action") or args.get("action"),
+                "ok": meta.get("ok") is not False,
+                "observed": str(meta.get("observed") or "")[:300],
+                "windows": titles,
+            },
+            tool=name,
+            tool_run_id=tool_run_id,
+        )
     elif name == "web_browser" and (output or {}).get("error"):
         payload = record(
             payload,
@@ -419,6 +460,7 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
                     "in_form": bool(meta.get("clicked_form")),
                     "navigated": bool(meta.get("navigated")),
                     "submit_event": bool(meta.get("submit_event")),
+                    "submit_status": int(meta.get("submit_status") or 0),
                     "document_requests": int(meta.get("document_requests") or 0),
                     "submit_requests": int(meta.get("submit_requests") or 0),
                     "form_method": str(meta.get("form_method") or "")[:16],

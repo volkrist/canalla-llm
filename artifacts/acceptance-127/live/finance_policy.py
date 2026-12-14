@@ -25,9 +25,12 @@ from decimal import Decimal
 
 ORIGINAL_BATCH = "d516f71c83f347289452398e0f972f98"
 
-# No reserve line: the whole available balance is usable.
-RESERVE_USD = Decimal("0.00")
-RESERVE_WAIVED_BY_OWNER = True
+# No artificial floor beyond the owner's current directive (14 Dec 2026): the balance must stay at
+# or above $5.00, and at most $4.00 of new GPU money may be spent across the directive's windows.
+RESERVE_USD = Decimal("5.00")
+RESERVE_WAIVED_BY_OWNER = False
+DIRECTIVE_GPU_CAP_USD = Decimal("4.00")
+FIRST_STAGE_CAP_USD = Decimal("1.00")
 
 MAX_HOURLY_PRICE_USD = Decimal("2.19")
 MAX_PODS = 1
@@ -120,3 +123,73 @@ def assess(
 def shortfall_usd(balance: Decimal, hourly: Decimal, minutes: Decimal = PLANNED_MINUTES) -> Decimal:
     """How much more the account needs for this window (0 when it already fits)."""
     return max(Decimal(0), required_usd(hourly, minutes) - balance)
+
+
+@dataclass(frozen=True)
+class DirectiveVerdict:
+    balance_usd: Decimal
+    hourly_usd: Decimal
+    estimated_usd: Decimal
+    spent_usd: Decimal
+    remaining_usd: Decimal
+    protected_usd: Decimal
+    session_budget_usd: Decimal
+    ok: bool
+    reasons: tuple[str, ...]
+
+    def as_dict(self) -> dict:
+        return {
+            "balance_usd": str(self.balance_usd),
+            "hourly_usd": str(self.hourly_usd),
+            "estimated_usd": str(self.estimated_usd),
+            "spent_usd": str(self.spent_usd),
+            "remaining_usd": str(self.remaining_usd),
+            "protected_usd": str(self.protected_usd),
+            "session_budget_usd": str(self.session_budget_usd),
+            "ok": self.ok,
+            "reasons": list(self.reasons),
+        }
+
+
+def assess_directive(
+    balance: Decimal,
+    hourly: Decimal,
+    lease_seconds: int,
+    spent: Decimal,
+    *,
+    cap: Decimal = DIRECTIVE_GPU_CAP_USD,
+    floor: Decimal = RESERVE_USD,
+    min_session: Decimal = Decimal("0.10"),
+) -> DirectiveVerdict:
+    """The one decision a paid window may make, as a pure function.
+
+    It is deliberately built from four independent numbers: the money on the account, the money
+    this directive already spent, the cost of the window at this rate, and the protected floor.
+    The old check computed `min(cap, estimated) > cap`, which can never be true, so the cumulative
+    budget was never enforced. This function is unit-tested instead of trusted.
+    """
+    estimated = hourly * Decimal(str(max(60, int(lease_seconds)))) / Decimal(3600)
+    remaining = cap - spent
+    reasons: list[str] = []
+    if hourly > MAX_HOURLY_PRICE_USD:
+        reasons.append("price_above_authorized_ceiling")
+    if estimated > cap:
+        reasons.append("session_cap_exceeded")
+    if estimated > remaining:
+        reasons.append("directive_budget")
+    if balance - estimated < floor:
+        reasons.append("protected_balance")
+    session_budget = min(max(remaining, Decimal(0)), max(balance - floor, Decimal(0)))
+    if session_budget < min_session:
+        reasons.append("session_budget_too_small")
+    return DirectiveVerdict(
+        balance_usd=balance,
+        hourly_usd=hourly,
+        estimated_usd=estimated,
+        spent_usd=spent,
+        remaining_usd=remaining,
+        protected_usd=floor,
+        session_budget_usd=session_budget,
+        ok=not reasons,
+        reasons=tuple(reasons),
+    )

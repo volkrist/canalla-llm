@@ -1,97 +1,97 @@
 {
-  "read_at": "2026-12-14T08:30:19+00:00",
-  "source": "provider GraphQL myself { clientBalance currentSpendPerHr } + pods — read-only, no spend",
-  "balance_usd": "8.2821927013",
-  "reserve_usd": "5.00",
-  "reserve_source": "owner directive 14 Dec 2026 (§3): protected balance must stay >= $5.00",
-  "authorization": "owner directive 14 Dec 2026: at most $4.00 of NEW GPU spend in this session, protected balance >= $5.00, first paid stage <= $1.00, tariff <= $2.19/hour",
-  "supersedes": "the 26 Nov 2026 'whole positive balance' authorization is replaced for this session",
-  "above_reserve_usd": "3.2821927013",
-  "session_start": {
-    "balance_usd": "10.7568458706",
-    "read_at": "2026-12-14T00:00:00+00:00 as recorded in the session handoff; provider reads at 04:43Z and 05:26Z agree"
+ "read_at": "2026-12-14T10:30:38+00:00",
+ "balance_usd": "8.2571927013",
+ "reserve_usd": "5.00",
+ "reserve_waived_by_owner": false,
+ "authorization": "owner directive 14 Dec 2026: at most $4.00 of new GPU spend, protected balance >= $5.00, first paid stage <= $1.00, tariff <= $2.19/hour",
+ "above_reserve_usd": "3.2571927013",
+ "volume_count": 2,
+ "volumes": [
+  {
+   "id": "uwgeaie5b0",
+   "name": "orcarouter-storage",
+   "size_gb": 50,
+   "type": "STANDARD",
+   "datacenter": null
   },
-  "session_gpu_budget_usd": "4.00",
-  "session_gpu_spent_usd": "2.301",
-  "session_gpu_remaining_usd": "1.699",
-  "session_total_spend_usd": "2.4746531693",
-  "first_stage_ceiling_usd": "1.00",
-  "first_stage_spent_usd": "0.919082",
-  "first_stage_within_cap": true,
+  {
+   "id": "y92bt25ru8",
+   "name": "orcarouter-storage-mo1",
+   "size_gb": 50,
+   "type": "STANDARD",
+   "datacenter": null
+  }
+ ],
+ "storage": {
+  "per_volume_per_day_usd": "0.15000000223517418",
+  "per_hour_usd": "0.012500",
+  "measured_30d_total_usd": "7.397222453728318",
+  "provider_current_spend_per_hr": "0.013"
+ },
+ "projection": "hours_to_reserve",
+ "hours_left_at_storage_only": "260.58",
+ "days_left_at_storage_only": "10.86",
+ "billing": {
+  "gpu_today_usd": "2.399653",
+  "storage_30d_total_usd": "7.397222453728318",
+  "note": "provider records, not a balance delta"
+ },
+ "options": {
+  "A_keep_both": {
+   "daily_usd": "0.3000",
+   "hours_left": "260.58",
+   "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
+  },
+  "B_keep_one": {
+   "daily_usd": "0.1500",
+   "hours_left": "521.15",
+   "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
+  },
+  "C_top_up": {
+   "daily_usd": "0.3000",
+   "note": "owner action; the only option that both keeps both volumes and buys a LIVE window"
+  }
+ },
+ "pods_active": 0,
+ "pods": [],
+ "directive": {
+  "cap_usd": "4.00",
+  "gpu_spent_usd": "2.38645870704203846",
+  "remaining_usd": "1.61354129295796154",
+  "first_stage_cap_usd": "1.00",
   "windows": [
-    {
-      "label": "ledger L40S",
-      "pod_id": "7cbrtwo4jn1ops",
-      "cost_usd": "0.298",
-      "status": "terminated, 0 pods confirmed"
-    },
-    {
-      "label": "ledger A100",
-      "pod_id": "pmo58vrg6w0ad5",
-      "cost_usd": "0.133",
-      "status": "terminated, 0 pods confirmed"
-    },
-    {
-      "label": "notepad L40S (controller defects)",
-      "pod_id": "bi7lknrraiu9sp",
-      "cost_usd": "0.265",
-      "status": "terminated, 0 pods confirmed"
-    },
-    {
-      "label": "installed build 1 (relative-path defect found)",
-      "pod_id": "5dlyeg0prs1qqe",
-      "gpu": "NVIDIA A100-SXM4-80GB",
-      "rate_usd_per_hour": "2.19",
-      "cost_usd": "0.3548628",
-      "status": "terminated_by_operator, before [pod], after []"
-    },
-    {
-      "label": "installed build final (COMPLETED)",
-      "pod_id": "1xjh1f65zmoxlz",
-      "gpu": "NVIDIA A100-SXM4-80GB",
-      "rate_usd_per_hour": "2.19",
-      "cost_usd": "0.2965354",
-      "status": "terminated_by_operator, before [pod], after []"
-    }
-  ],
-  "volume_count": 2,
-  "volumes": [
-    {
-      "id": "uwgeaie5b0",
-      "name": "orcarouter-storage",
-      "size_gb": 50,
-      "type": "STANDARD",
-      "datacenter": "US-TX-3",
-      "datacenter_source": "previous provider read; the 14 Dec GraphQL response returned null and it was not inferred",
-      "kept": true
-    },
-    {
-      "id": "y92bt25ru8",
-      "name": "orcarouter-storage-mo1",
-      "size_gb": 50,
-      "type": "STANDARD",
-      "datacenter": "US-MO-1",
-      "datacenter_source": "previous provider read; the 14 Dec GraphQL response returned null and it was not inferred",
-      "kept": true
-    }
-  ],
-  "storage": {
-    "per_volume_per_day_usd": "0.15000000223517418",
-    "per_hour_usd": "0.012500",
-    "measured_30d_total_usd": "7.322222452610731",
-    "provider_current_spend_per_hr": "0.013",
-    "note": "the API reports size but not used bytes; whether y92bt25ru8 holds a model cannot be proven without mounting it (a paid Pod)"
-  },
-  "hours_left_at_storage_only": "662.58",
-  "billing": {
-    "gpu_today_usd": "2.301",
-    "storage_30d_total_usd": "7.322222452610731",
-    "note": "provider records, not a balance delta; the two A100 windows were the only offer the provider had at that moment"
-  },
-  "pods_active": 0,
-  "pods": [],
-  "no_top_up": true,
-  "no_new_subscriptions": true,
-  "no_authenticode": true,
-  "volumes_must_be_kept": ["uwgeaie5b0", "y92bt25ru8"]
+   {
+    "pod_id": "7cbrtwo4jn1ops",
+    "gpu_usd": "0.30499138589948416",
+    "seeded": true
+   },
+   {
+    "pod_id": "pmo58vrg6w0ad5",
+    "gpu_usd": "0.3056449145078659",
+    "seeded": true
+   },
+   {
+    "pod_id": "bi7lknrraiu9sp",
+    "gpu_usd": "0.1729469671845436",
+    "seeded": true
+   },
+   {
+    "pod_id": "gawnihnhktkdt3",
+    "gpu_usd": "0.8996372539550066",
+    "seeded": true
+   },
+   {
+    "pod_id": "5dlyeg0prs1qqe",
+    "gpu_usd": "0.5171228647232056",
+    "seeded": true
+   },
+   {
+    "pod_id": "1xjh1f65zmoxlz",
+    "gpu_usd": "0.1861153207719326",
+    "seeded": true
+   }
+  ]
+ },
+ "max_gpu_hours_at_authorized_ceiling": "1.49",
+ "max_hourly_price_usd": "2.19"
 }

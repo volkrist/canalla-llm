@@ -1,10 +1,10 @@
 """The one financial policy the paid acceptance must obey.
 
-Owner decision of 26 Nov 2026 (final): every artificial limit is cancelled — the $8.50 reserve, the
-$2.00 per-task grant, the $5.00/$7.00 series caps, the "previous grant left" check and the $1.00
-working floor. The only cumulative limit is the real positive balance on the RunPod account, and
-one window must also be stoppable, hence the stop margin. These tests pin that direction: the
-balance is the cap, history is not a veto, a pricier card raises the requirement, and the price
+The 26 Nov 2026 cancellation of artificial limits (no per-task grant, no series caps, no working
+floor) still holds, and the owner directive of 14 Dec 2026 adds two cumulative bounds on top of the
+real RunPod balance: at most $4.00 of new GPU spend across the directive's windows and a protected
+balance of at least $5.00. One window must also be stoppable, hence the stop margin. These tests
+pin that direction: the balance is the cap, a pricier card raises the requirement, and the price
 ceiling is refused by name.
 """
 
@@ -35,8 +35,10 @@ def test_the_final_authorization_is_pinned():
     policy = _policy()
     assert policy.MAX_HOURLY_PRICE_USD == Decimal("2.19")
     assert policy.MAX_PODS == 1
-    assert policy.RESERVE_USD == Decimal("0.00")
-    assert policy.RESERVE_WAIVED_BY_OWNER is True
+    assert policy.RESERVE_USD == Decimal("5.00")
+    assert policy.RESERVE_WAIVED_BY_OWNER is False
+    assert policy.DIRECTIVE_GPU_CAP_USD == Decimal("4.00")
+    assert policy.FIRST_STAGE_CAP_USD == Decimal("1.00")
     assert policy.STOP_MARGIN_SECONDS > 0
 
 

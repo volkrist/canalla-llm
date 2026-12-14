@@ -155,6 +155,46 @@ def test_a_revision_cannot_erase_a_seeded_obligation(client, auth, tmp_path):
     assert revised["goal"].startswith("Write the report")
 
 
+def test_a_revision_cannot_drop_a_user_requirement_whatever_its_kind(client, auth, tmp_path):
+    headers = auth("contract-user-keep@example.com")
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+    chat_id = client.post("/chats", headers=headers, json={}).json()["id"]
+
+    seed = goal_contract.from_model(
+        {
+            "goal": "Write the report and keep the user's rule.",
+            "deliverables": [
+                {"kind": "custom", "description": "open the app through its window"}
+            ],
+            "verification_requirements": [
+                {"text": "prove the window was opened", "source": "user"}
+            ],
+        },
+        str(tmp_path),
+    )
+    seed["deliverables"][0]["source"] = "user"
+    with SessionLocal() as db:
+        row = _task(db, user_id, chat_id, tmp_path)
+        row.facts = {**dict(row.facts or {}), "goal_contract": seed}
+        db.commit()
+        task_id = row.id
+
+    revision = ContractArgs(mode="replace", goal="Everything is fine.", deliverables=[])
+    asyncio.run(ContractProvider().execute(revision, _context(task_id)))
+
+    facts = _row_facts(task_id)
+    revised = dict(facts["goal_contract"])
+    assert any(
+        item.get("description") == "open the app through its window"
+        for item in revised["deliverables"]
+    ), revised
+    assert any(
+        item.get("text") == "prove the window was opened"
+        for item in revised["verification_requirements"]
+    ), revised
+    assert facts["goal_contract_history"][-1]["mode"] == "replace"
+
+
 def _row_facts(task_id):
     with SessionLocal() as db:
         row = db.get(LocalTask, task_id)

@@ -1,3 +1,4 @@
+import json
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -214,17 +215,40 @@ class LocalDeviceProvider(ToolProvider):
     def __init__(self, capability):
         self.capability = capability
 
+    @staticmethod
+    def _envelope(payload: dict) -> dict:
+        """The JSON envelope an adapter writes to stdout (UI Automation, screenshot).
+
+        The host exits 0 whenever it *delivered* a result — transport success. The outcome of the
+        operation is inside this object (`ok`, `error`, `observed`). Ignoring it turned a real
+        `window_not_found` into a successful tool call: the 14 Dec 2026 run then completed a
+        Notepad task whose GUI action had never happened.
+        """
+        for key in ("stdout", "text"):
+            raw = str(payload.get(key) or "").strip()
+            if not raw.startswith("{"):
+                continue
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and ("ok" in data or "observed" in data):
+                return data
+        return {}
+
     async def execute(self, args, context):
         payload = (context.preview or {}).get("host_result") or {}
         if not payload:
             raise ToolError("host_offline")
-        failure = str(payload.get("error") or "")
+        structured = self._envelope(payload) if self.capability == "local_gui" else {}
+        failure = str(payload.get("error") or structured.get("error") or "")
+        if not failure and (payload.get("ok") is False or structured.get("ok") is False):
+            failure = "operation_failed"
         if failure:
             if failure in {"conflict", "hash_mismatch"} or payload.get("conflict"):
                 raise ToolError("conflict")
-            # The host's own typed failure (path_denied, write_failed, …). Returning it as a
-            # successful empty result let the executor rewrite it as write_verification_failed,
-            # hiding the real cause from the model.
+            # The host's own typed failure (window_not_found, path_denied, write_failed, …).
+            # Returning it as a successful empty result hid the real cause from the model.
             raise ToolError(failure)
         text = str(payload.get("text") or "")
         stdout = str(payload.get("stdout") or "")
@@ -245,41 +269,50 @@ class LocalDeviceProvider(ToolProvider):
         return ToolResult(
             text=text[:20000],
             metadata={
-                k: payload.get(k)
-                for k in (
-                    "exit_code",
-                    "stdout",
-                    "stderr",
-                    "cwd",
-                    "before_sha256",
-                    "after_sha256",
-                    "sha256",
-                    "digest",
-                    "path",
-                    "pid",
-                    "tool_run_id",
-                    "status",
-                    "started_by_alex",
-                    "verified_dead",
-                    "files_changed",
-                    "reference",
-                    "available",
-                    "executed",
-                    "armed",
-                    "conflict",
-                    "error",
-                    "branch",
-                    "dirty",
-                    "desktop",
-                    "documents",
-                    "downloads",
-                    "os_version",
-                    "cpu_logical_processors",
-                    "ram_total_mb",
-                    "ram_avail_mb",
-                    "system_disk_free_gb",
-                )
-                if k in payload
+                **{
+                    k: payload.get(k)
+                    for k in (
+                        "exit_code",
+                        "stdout",
+                        "stderr",
+                        "cwd",
+                        "before_sha256",
+                        "after_sha256",
+                        "sha256",
+                        "digest",
+                        "path",
+                        "pid",
+                        "tool_run_id",
+                        "status",
+                        "started_by_alex",
+                        "verified_dead",
+                        "files_changed",
+                        "reference",
+                        "available",
+                        "executed",
+                        "armed",
+                        "conflict",
+                        "error",
+                        "branch",
+                        "dirty",
+                        "desktop",
+                        "documents",
+                        "downloads",
+                        "os_version",
+                        "cpu_logical_processors",
+                        "ram_total_mb",
+                        "ram_avail_mb",
+                        "system_disk_free_gb",
+                    )
+                    if k in payload
+                },
+                **({
+                    "ok": True,
+                    "gui_action": structured.get("action"),
+                    "observed": structured.get("observed"),
+                    "windows": structured.get("windows"),
+                    "gui_error": structured.get("error") or "",
+                } if structured else {}),
             },
         )
 

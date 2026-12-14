@@ -405,6 +405,26 @@ def test_a_press_without_a_submit_event_is_not_a_submission():
     assert "browser_submit" in unmet(facts, goal)
 
 
+def test_a_refused_submission_is_not_complete_even_after_a_submit_event():
+    goal = {"fields": [], "fills": 0, "clicks": 0, "submit": True, "url": "", "criteria": []}
+    facts = {
+        "verified": [
+            _page("2026-12-12T03:00:00"),
+            {
+                **_action("click", "2026-12-12T03:00:04", "#submit", tag="button", label="Submit"),
+                "submit_event": True,
+                "submit_status": 422,
+                "url": "https://example.test/form",
+            },
+            _page("2026-12-12T03:00:05", title="Error"),
+        ]
+    }
+    assert status(facts)["submitted"] == 1
+    assert any(
+        gap.startswith("browser_submit_rejected:422") for gap in unmet(facts, goal)
+    ), unmet(facts, goal)
+
+
 def test_an_spa_submit_event_counts_without_a_url_change():
     goal = goal_from_prompt(PROMPT)
     facts = {
@@ -562,8 +582,18 @@ def test_browser_field_writes_are_normal_changes_not_sensitive():
     definition = SimpleNamespace(name="web_browser", risk_level=RiskLevel.READ)
     for operation in ("type", "select", "press", "download"):
         assert effective_risk(definition, SimpleNamespace(operation=operation)) == RiskLevel.NORMAL_CHANGE
+    # A button's name is not an authorisation (owner directive 14 Dec 2026): a `submit` selector is
+    # still a sensitive click unless the user's own assignment asked to submit that form.
     assert (
         effective_risk(definition, SimpleNamespace(operation="click", selector="#submit"))
+        == RiskLevel.SENSITIVE
+    )
+    assert (
+        effective_risk(
+            definition,
+            SimpleNamespace(operation="click", selector="#submit"),
+            SimpleNamespace(user_prompt="Fill the form at https://example.test and submit it"),
+        )
         == RiskLevel.NORMAL_CHANGE
     )
     assert (

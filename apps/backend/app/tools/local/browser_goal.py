@@ -431,7 +431,20 @@ def unmet(facts: dict, goal: dict) -> list[str]:
                 or _norm(state_before.get("title")) != _norm(state_after.get("title"))
                 or _state_signature(state_before) != _state_signature(state_after)
             )
-            if not observed_page and not state_after:
+            # A request the application refused (4xx/5xx) is not an accepted submission, even
+            # though the click really sent it and the SPA may have re-rendered an error message.
+            rejected = max(
+                (
+                    int(action.get("submit_status") or 0)
+                    for action in state["submit_actions"]
+                    if isinstance(action, dict)
+                    and str(action.get("timestamp") or "") >= submitted_at
+                ),
+                default=0,
+            )
+            if rejected >= 400:
+                missing.append(f"browser_submit_rejected:{rejected}")
+            elif not observed_page and not state_after:
                 missing.append("browser_result_unobserved")
             elif before and after and not changed and not changed_state:
                 # The same page came back after the click and the DOM is identical: the form

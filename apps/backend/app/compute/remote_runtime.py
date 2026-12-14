@@ -381,6 +381,10 @@ def gateway_server(key, llm_port, port, state=None):
     if len(key) < 32:
         raise ValueError("Gateway key is required")
     state = state if state is not None else {}
+    # The closure below captures this name; a declared-but-optional parameter is not narrowed for
+    # the type checker across the function boundary, and `.get` on a possible `None` is exactly the
+    # kind of failure this guard exists to make impossible.
+    lease_state: dict = state
 
     class Gateway(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.0"
@@ -393,7 +397,7 @@ def gateway_server(key, llm_port, port, state=None):
             if not hmac.compare_digest(supplied.encode(), ("Bearer " + key).encode()):
                 self.send_error(401, "Unauthorized")
                 return
-            if state.get("expired"):
+            if lease_state.get("expired"):
                 # Fail-closed: a Pod whose session stopped proving ownership must not answer, even
                 # for an otherwise valid key. 403 (not 503) so this is never read as "loading".
                 body = b'{"error":"lease_expired"}'

@@ -196,6 +196,37 @@ def _is_absolute_path_argument(text: str) -> bool:
     return True
 
 
+def _is_installed_program(text: str) -> bool:
+    """An executable that belongs to Windows or an installed application.
+
+    Launching Notepad is not a workspace write: the 14 Dec 2026 run had `run_process notepad.exe`
+    refused as `workspace_scope` because its absolute program path is outside the task folder. A
+    script or a data file outside the task folder is still refused — only an installed/system
+    executable is allowed.
+    """
+    try:
+        path = Path(native_path(text))
+    except (OSError, ValueError):
+        return False
+    if path.suffix.lower() not in {".exe", ".com", ".bat", ".cmd"}:
+        return False
+    roots = []
+    for name in ("WINDIR", "SystemRoot", "ProgramFiles", "ProgramFiles(x86)"):
+        value = os.environ.get(name)
+        if value:
+            roots.append(Path(value))
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        roots.append(Path(local) / "Programs")
+    for root in roots:
+        try:
+            path.resolve().relative_to(root.resolve())
+            return True
+        except (ValueError, OSError):
+            continue
+    return False
+
+
 def assert_scope(name: str, arguments: dict, scope: TaskScope | None):
     if scope is None or not scope.primary_root:
         return
@@ -225,6 +256,9 @@ def assert_scope(name: str, arguments: dict, scope: TaskScope | None):
             if not _is_absolute_path_argument(text):
                 continue
             if any(_inside(text, root) for root in scope.allowed_roots):
+                continue
+            if _is_installed_program(text):
+                # Launching a system/installed application is not a write outside the workspace.
                 continue
             if scope.write_outside_scope:
                 continue

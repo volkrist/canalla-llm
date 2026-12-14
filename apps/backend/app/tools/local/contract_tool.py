@@ -67,13 +67,28 @@ class ContractProvider(ToolProvider[ContractArgs]):
                     "deliverables": [
                         item
                         for item in current.get("deliverables") or []
+                        # A model's own unverifiable working deliverable may be replaced; a user's
+                        # requirement never is, whatever its kind.
                         if str(item.get("kind") or "") != "custom"
+                        or str(item.get("source") or "") == "user"
                     ],
                     "constraints": [
-                        item for item in current.get("constraints") or [] if item.get("check")
+                        item
+                        for item in current.get("constraints") or []
+                        # A user requirement is never dropped by a model revision, even when the
+                        # model cannot (yet) express a check for it. Its provenance is the
+                        # authority, not the presence of a check.
+                        if item.get("check") or str(item.get("source") or "") == "user"
                     ],
                     "required_outcomes": [
-                        item for item in current.get("required_outcomes") or [] if item.get("check")
+                        item
+                        for item in current.get("required_outcomes") or []
+                        if item.get("check") or str(item.get("source") or "") == "user"
+                    ],
+                    "verification_requirements": [
+                        item
+                        for item in current.get("verification_requirements") or []
+                        if str(item.get("source") or "") == "user"
                     ],
                 }
                 base = goal_contract.merge(seed, kept)
@@ -82,6 +97,11 @@ class ContractProvider(ToolProvider[ContractArgs]):
             merged = goal_contract.merge(base, model_contract)
             # The user's own goal sentence is never replaced by a later restatement.
             merged["goal"] = str(current.get("goal") or merged.get("goal") or "")[:800]
+            original_request = str(
+                current.get("original_request") or merged.get("original_request") or ""
+            )
+            if original_request:
+                merged["original_request"] = original_request
             merged["observations"] = list(current.get("observations") or [])
             merged["recovery_state"] = dict(current.get("recovery_state") or {})
             unresolved = [str(item) for item in current.get("unresolved_obligations") or []]
@@ -93,7 +113,25 @@ class ContractProvider(ToolProvider[ContractArgs]):
                     if item not in unresolved
                 ],
             ]
-            row.facts = {**facts, "goal_contract": merged}
+            history = list(facts.get("goal_contract_history") or [])[-49:]
+            history.append(
+                {
+                    "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "mode": args.mode,
+                    "goal": merged.get("goal") or "",
+                    "deliverables": [
+                        str(item.get("id") or "") for item in merged.get("deliverables") or []
+                    ][:50],
+                    "outcomes": [
+                        str(item.get("id") or "")
+                        for item in merged.get("required_outcomes") or []
+                    ][:50],
+                    "constraints": [
+                        str(item.get("id") or "") for item in merged.get("constraints") or []
+                    ][:50],
+                }
+            )
+            row.facts = {**facts, "goal_contract": merged, "goal_contract_history": history}
             if any(
                 str((item.get("check") or {}).get("kind") or "") == "tests_unchanged"
                 for item in merged.get("constraints") or []

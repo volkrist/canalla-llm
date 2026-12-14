@@ -117,6 +117,75 @@ def sweep_stalled(threshold_seconds: int | None = None) -> list[str]:
     return stalled
 
 
+def recover_orphaned_tasks() -> list[str]:
+    """Recover tasks whose driving turn died with the previous backend process.
+
+    A controlled restart (or a crash) leaves a task in PLANNING/EXECUTING/RESEARCHING/... with no
+    process driving it. On startup this backend is the only driver, so such a row is orphaned: the
+    same task_id is kept, an in-flight tool run is marked `interrupted` (its external effect is
+    unknown and must be inspected before it is repeated), and the task is queued for automatic
+    continuation. WAITING_CONFIRMATION is left for the user's click, STOPPED stays stopped.
+    """
+    from ..models import ToolRun
+    from ...models import now as _now
+
+    phases = DRIVEN_PHASES - {machine.WAITING_CONFIRMATION}
+    recovered: list[str] = []
+    with SessionLocal() as db:
+        rows = db.scalars(select(LocalTask).where(LocalTask.status.in_(phases))).all()
+        for row in rows:
+            if row.stop_requested:
+                if machine.can_transition(row.status, machine.STOPPING):
+                    machine.transition(row, machine.STOPPING)
+                if machine.can_transition(row.status, machine.STOPPED):
+                    machine.transition(row, machine.STOPPED)
+                append_event(db, row.id, "STOPPED", {"reason": "backend_restart"})
+                row.updated_at = _now()
+                continue
+            if row.pause_requested:
+                if machine.can_transition(row.status, machine.PAUSED):
+                    machine.transition(row, machine.PAUSED)
+                append_event(db, row.id, "PAUSED", {"reason": "backend_restart"})
+                row.updated_at = _now()
+                continue
+            runs = db.scalars(
+                select(ToolRun).where(
+                    ToolRun.task_id == row.id,
+                    ToolRun.status.in_(("running", "waiting_host", "approved", "planning")),
+                )
+            ).all()
+            in_flight = []
+            for run in runs:
+                run.status = "interrupted"
+                run.error_code = "backend_restart"
+                run.finished_at = _now()
+                in_flight.append(run.tool_name)
+            phase = row.status
+            facts = dict(row.facts or {})
+            facts["auto_continue"] = True
+            facts["task_continuation"] = True
+            facts["interrupted_by_restart"] = {
+                "at": _now().isoformat(),
+                "phase": phase,
+                "in_flight": in_flight[:8],
+            }
+            row.facts = facts
+            if machine.can_transition(row.status, machine.INTERRUPTED):
+                machine.transition(row, machine.INTERRUPTED)
+            machine.transition(row, machine.RECOVERING)
+            machine.transition(row, machine.READY)
+            row.updated_at = _now()
+            append_event(
+                db,
+                row.id,
+                "RECOVERED",
+                {"reason": "backend_restart", "phase": phase, "in_flight": in_flight[:8]},
+            )
+            recovered.append(row.id)
+        db.commit()
+    return recovered
+
+
 def mark_auto_continue(task: LocalTask):
     facts = dict(task.facts or {})
     facts["auto_continue"] = True
@@ -201,8 +270,10 @@ async def continue_task(task_id: str, orchestrator, provider, *, host_online=Tru
         snapshot.generation_id,
         limits,
         capture,
-        mode="off",
+        mode=getattr(snapshot.settings, "default_mode", "auto"),
         computer_mode=snapshot.computer_mode,
+        tor_mode=getattr(snapshot.settings, "tor_mode", "off"),
+        tor_enabled=getattr(snapshot.settings, "tor_mode", "off") != "off",
         settings=snapshot.settings,
         user_prompt=snapshot.original,
         host_online=host_online,
