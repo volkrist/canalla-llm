@@ -1,0 +1,142 @@
+{
+  "criterion": "A real product-model task executed by the packaged (installed) build, not the source checkout.",
+  "product_version": "1.2.13",
+  "origin": {
+    "model": "goal contract, plan, tool choices, the Notepad interaction and the file write",
+    "server_policy": "workspace scope, plan scaffolding, contract enforcement, verification",
+    "test_harness": "the prompt, the isolated workspace, the paired host and the paid Pod",
+    "zed": "built and installed the artifact; did not perform the task"
+  },
+  "sessions": [
+    {
+      "at": "2026-12-14T07:27:00+00:00",
+      "label": "installed-final",
+      "runtime": {
+        "pod_id": "5dlyeg0prs1qqe",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "rate_usd_per_hour": "2.19",
+        "datacenter": "US-MO-1",
+        "network_volume": "y92bt25ru8",
+        "model": "orcarouter-qwen38-27b-q5km",
+        "context_window": 32768,
+        "backend": "installed sidecar",
+        "backend_exe_sha256": "f540e3a289bb8f372f7f4c685e39ecfe34db760def1a01f268d7188c374ddc71",
+        "source_digest": "d4ccb88af58244863eb4140bd238cd68c52d9802efd0e70d6bd026bcd1061b68",
+        "git_commit": "b0c1900c0c22be38ab1b9f2bdfd03313a67c1b85",
+        "health": {
+          "product": "alex-llm",
+          "version": "1.2.13",
+          "llm_ready": true
+        }
+      },
+      "task": {
+        "id": "0f6b410f-d3b3-49c7-a662-bb3b2c3fc864",
+        "prompt": "Открой Блокнот. Создай в папке проекта файл notes.txt с текстом: Canalla wrote this line. Сохрани файл именно в эту папку. Затем прочитай файл с диска и подтверди, что содержимое совпадает.",
+        "workspace": "artifacts/acceptance-127/live/ws/installed-final",
+        "plan_steps": 3,
+        "status": "COMPLETED",
+        "elapsed_seconds": 270.7,
+        "tool_sequence": [
+          "window_inspect(list_windows)",
+          "run_process(notepad.exe)",
+          "window_inspect(wait_window)",
+          "list_directory",
+          "window_inspect(list_windows)",
+          "window_act(focus)",
+          "window_inspect(list_elements)",
+          "write_file",
+          "read_file",
+          "verify_result (refused: relative path resolved against the sidecar cwd)",
+          "verify_result (refused: same)",
+          "window_inspect(find)",
+          "verify_result (file_sha256 + file_contains: 2/2 passed)"
+        ],
+        "artifact": {
+          "path": "ws/installed-final/notes.txt",
+          "bytes": 24,
+          "sha256": "2d4b79925d2770b8bbce473d0c376d94c74feeabcd0622058d198cb5b65de359",
+          "content": "Canalla wrote this line."
+        },
+        "defect_found": {
+          "id": "D-VERIFY-RELATIVE",
+          "evidence": "CHECK_REFUSED x2 for target \"notes.txt\" canonicalised under the installed sidecar directory",
+          "fix": "relative PATH_KINDS targets and a relative command cwd resolve inside the primary workspace root",
+          "status": "IMPLEMENTED, MECHANIC_VERIFIED, MODEL_PROVEN (run 196edae9)"
+        }
+      },
+      "money": {
+        "balance_before_usd": "9.0000142346",
+        "balance_after_usd": "8.6451514374",
+        "cost_usd": "0.3548628",
+        "billing_end": "terminated_by_operator, provider reports 0 Pods"
+      }
+    },
+    {
+      "at": "2026-12-14T07:58:00+00:00",
+      "label": "final-1.2.13",
+      "runtime": {
+        "pod_id": "1xjh1f65zmoxlz",
+        "gpu": "NVIDIA A100-SXM4-80GB",
+        "rate_usd_per_hour": "2.19",
+        "datacenter": "US-MO-1",
+        "network_volume": "y92bt25ru8",
+        "model": "orcarouter-qwen38-27b-q5km",
+        "context_window": 32768,
+        "backend": "installed sidecar",
+        "backend_exe_sha256": "d92a39533ece9981ca7975c3959d0407e2162947ca7f7a7d45aa05dc0fe56ac4",
+        "source_digest": "0cc5e8757440384359fd91f8b16c2d9d8136ef9e4bfdb44d637c471e896b0a7d",
+        "git_commit": "64ca6b7312d4551eca6b4487c8d7c69d80e31f4a",
+        "health": {
+          "product": "alex-llm",
+          "version": "1.2.13",
+          "llm_ready": true
+        }
+      },
+      "task": {
+        "id": "196edae9-fd2a-46b3-b6a4-57e850778013",
+        "prompt": "Открой Блокнот. Создай в папке проекта файл notes.txt с текстом: Canalla wrote this line. Сохрани файл именно в эту папку. Затем прочитай файл с диска и подтверди, что содержимое совпадает.",
+        "workspace": "artifacts/acceptance-127/live/ws/final-1.2.13",
+        "plan_steps": 3,
+        "status": "COMPLETED",
+        "elapsed_seconds": 118.4,
+        "tool_sequence": [
+          "window_act(set_value) — typed the requested line into the Notepad editor",
+          "window_inspect(list_windows)",
+          "write_file",
+          "read_file"
+        ],
+        "artifact": {
+          "path": "ws/final-1.2.13/notes.txt",
+          "bytes": 24,
+          "sha256": "2d4b79925d2770b8bbce473d0c376d94c74feeabcd0622058d198cb5b65de359",
+          "content": "Canalla wrote this line."
+        },
+        "independent_verification": {
+          "controller": "the task's own goal contract checked the file on disk before COMPLETED",
+          "model_verify_result": "not called; not required, because the controller's own check is the authority",
+          "check_refused": 0,
+          "check_invalid": 0
+        },
+        "honest_limits": [
+          "The Notepad window was opened, focused, inspected and typed into through UI Automation.",
+          "The final save used write_file rather than the Notepad Save dialog; the artifact is correct and was read back, but the GUI save path itself was not exercised."
+        ]
+      },
+      "money": {
+        "balance_before_usd": "8.6451514374",
+        "balance_after_usd": "8.3486159763",
+        "cost_usd": "0.2965354",
+        "billing_end": "terminated_by_operator, provider reports 0 Pods"
+      }
+    }
+  ],
+  "budget": {
+    "session_gpu_cap_usd": "4.00",
+    "protected_balance_usd": "5.00",
+    "first_stage_cap_usd": "1.00",
+    "session_gpu_spent_usd": "2.301",
+    "session_total_spend_usd": "2.4082298943",
+    "balance_at_close_usd": "8.3486159763",
+    "pods_at_close": []
+  }
+}

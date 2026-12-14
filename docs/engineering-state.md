@@ -7,13 +7,15 @@ This file is the compact continuation point. It is not a report; the full eviden
 
 ## Current stage
 
-The 1.2.12 installer is built, updater-signed and installed. Work on **1.2.13** is in the working
-tree: the measured P0 inference costs are cut (repeated tool results, task-scoped tool surface,
-real tool discovery), the live Windows-task defects are fixed, and the goal-contract/verifier
-schemas now agree. The full backend suite is running on this tree; the release build, NSIS install
-and one real model run through the installed build are the remaining gates.
+The 1.2.13 artifact is built from the clean commit `64ca6b7`, updater-signed, release-gated 8/8
+with `--expect-commit`, installed over 1.2.12 with the user data intact, and the always-ready gate
+passes. A real model task (task `196edae9-…`) **completed in 118.4 s through the installed build**.
+The final backend suite on that commit is **1845 passed, 4 skipped, 0 failed** (19 min 20 s). Two
+defects found by the installed-build acceptance are fixed in this build (see 7 and 8 below).
+Publication is **not authorised** in this session; the artifact is a RELEASE_CANDIDATE.
 
-`live-evidence-1.2.13.json` holds the three paid windows of this session (all real model, real
+`live-evidence-1.2.13.json` holds the first three paid windows of this session and
+`installed-build-evidence-1.2.13.json` the two installed-build windows (all real model, real
 tools). `docs/AI-HANDOFF.md` remains the runtime/packaging reference.
 
 ## What was done in this session (1.2.13)
@@ -54,6 +56,17 @@ tools). `docs/AI-HANDOFF.md` remains the runtime/packaging reference.
    are ignored instead of turning a correct intention into CHECK_INVALID; genuinely unknown names
    still produce a typed hint.
 
+7. **The deterministic route pre-wrote the task's file (found by the installed-build run).**
+   `EXACT_CONTENT` matched «подтверди, что содержимое совпадает» and wrote «совпадает» into
+   `notes.txt` before the model acted. A verification sentence is not a content specification:
+   `_exact_content` now refuses a comparison prefix and a bare comparison predicate
+   (`tests/test_093_reliability.py`).
+8. **A workspace-relative check was refused (found by the installed-build run).** The contract
+   tells the model to use relative paths, but `verify_result` resolved them against the sidecar's
+   own cwd and returned CHECK_REFUSED for a correct `notes.txt` (two wasted turns). Relative
+   `PATH_KINDS` targets and a relative `command` cwd now resolve inside the primary workspace root;
+   absolute paths outside the roots are still refused (`test_127_notepad_plan_and_check_schema`).
+
 ### Already in the tree before this session (from `cd85498`, `6843d15`, `05e3fd9`)
 
 `_context_parts` telemetry (system/user/tool/tools_schema), real llama.cpp timings (`prompt_n`,
@@ -70,47 +83,52 @@ a `verify_result` cache keyed on the facts and target mtimes, `_repeated_failure
 | 2 | A100 $2.19 `pmo58vrg6w0ad5` | ledger repair | **COMPLETED in 325 s**, 15 model turns, independent `6 passed` |
 | 3 | L40S $1.09 `bi7lknrraiu9sp` | Notepad + notes.txt | the model wrote the file (verified on disk) but the run exposed the plan/`tests_not_verified` defect, `window_inspect`×5 and CHECK_INVALID — all fixed above |
 
-Money: `$10.7568458706 → $9.9440959317` (provider GraphQL at 04:43Z on 14 Dec; $0.73 GPU in three
-windows plus storage). 0 Pods, 0 active Pods now. Both Volumes kept (`uwgeaie5b0` US-TX-3,
+| 4 | A100 $2.19 `5dlyeg0prs1qqe` | installed-build Notepad | **COMPLETED in 270.7 s**; found the pre-written «совпадает» and the relative-path CHECK_REFUSED |
+| 5 | A100 $2.19 `1xjh1f65zmoxlz` | installed-build Notepad, final build | **COMPLETED in 118.4 s**; `window_act` typed into Notepad, file correct (24 bytes, `2d4b7992…`) |
+
+Money: `$10.7568458706 → $8.3486159763` (provider GraphQL at 08:04Z on 14 Dec; **$2.301** GPU in
+five windows plus ≈ $0.107 storage). 0 Pods now. Both Volumes kept (`uwgeaie5b0` US-TX-3,
 `y92bt25ru8` US-MO-1, 50 GB). Storage ≈ $0.30/day.
 
 Budget for this directive: ≤ **$4.00** new GPU, protected balance ≥ **$5.00**, first stage ≤
 **$1.00**, tariff ≤ **$2.19/h**. `live_session.py` enforces `--max-spend` / `--balance-floor`.
 
-## Installed build (previous, 1.2.12)
+## Installed build (final, 1.2.13)
 
 | | |
 |---|---|
-| Installer | `Canalla LLM_1.2.12_x64-setup.exe`, 95 726 174 bytes, SHA256 `8136d9af92164c2ba2c60519e059681b3b8d4147d7da4e65852cb0e1112926e5` |
-| Sidecar | `alex-backend.exe` SHA256 `a09a8a16494dc7d09a3beffe818c347e7a52167a7a58057c449954c9b7ddec6c` |
-| Signature | updater key `9B328EFF111D1FB2` |
-| Release gate | 8/8 PASS, 0 SKIP with `--expect-commit 05e3fd9…` |
-| Data | 2 users, 56 chats, 135 messages, 31 tasks, 506 tool runs, alembic 0019 |
+| Installer | `Canalla LLM_1.2.13_x64-setup.exe`, 95 727 876 bytes, SHA256 `da3c67af361beef83eba7c20fce2cf5b5b29b84571079ac2f90b5f6644466547` |
+| Signature | updater key `9B328EFF111D1FB2`, gate 8/8 PASS, 0 SKIP, `--expect-commit 64ca6b7…` |
+| Sidecar | `alex-backend.exe` SHA256 `d92a39533ece9981ca7975c3959d0407e2162947ca7f7a7d45aa05dc0fe56ac4`, source digest `0cc5e875…`, 181 files |
+| Installed backend | byte-identical to the built sidecar; installed stamp carries the same digest |
+| Data | preserved: 2 users, 56 chats, 135 messages, 31 tasks, 506 tool runs, alembic 0019 |
+| Always-ready | PASS (launch, Computer, Tor, relaunch, sidecar crash) |
+| Product commit | `64ca6b7312d4551eca6b4487c8d7c69d80e31f4a` (clean tree at build time) |
 
 ## Tests
 
-`apps/backend/.venv/Scripts/python.exe -m pytest -q` — the run on this tree is recorded in the final
-report. New free tests: `tests/test_127_notepad_plan_and_check_schema.py` (9),
-`tests/test_127_tool_surface.py` (7).
+`apps/backend/.venv/Scripts/python.exe -m pytest -q` on `64ca6b7`:
+**1845 passed, 4 skipped, 0 failed** in 1160.10 s (19:20), log
+`artifacts/private/suite-release-1.2.13.log`. New free tests:
+`tests/test_127_notepad_plan_and_check_schema.py` (11) and `tests/test_127_tool_surface.py` (7).
 
 ## Next step (in order)
 
-1. Full suite green on this tree; bump the version to **1.2.13** in every hand-written place.
-2. Commit the product changes; clean tree; build the installer from that commit; updater-sign.
-3. `release-gate verify-artifact --expect-commit <commit>` — no SKIP.
-4. NSIS install over 1.2.12; installed sidecar == built sidecar; data preserved; always-ready gate.
-5. One real model run **through the installed build** on the Notepad task (≤ $0.35) to confirm the
-   fixed plan, the scoped surface and a real `COMPLETED`.
-6. Model comparison (§17): free compatibility research is done; a paid A/B needs a second ~18–20 GB
-   model in a Volume whose free space the provider does not report — record the blocker if it does
-   not fit the remaining budget.
-7. Final report (RU, MD+HTML, Desktop + `artifacts/reports/`), commit+push, verify remote HEAD.
+1. Push the branch and verify `git ls-remote` equals the local HEAD.
+2. Write the final report (RU, MD+HTML, Desktop + `artifacts/reports/`) and commit it with the
+   evidence.
+3. Only with a separate owner authorisation: publish the installer. The artifact is a
+   RELEASE_CANDIDATE, not published.
+4. Optional next session: model comparison, browser SPA task on this build, and a controlled
+   backend restart in the middle of a long task.
 
 ## Known open items
 
 * Model comparison NOT_TESTED (budget + unverifiable Volume capacity).
-* Model-driven complex long task with a controlled backend restart: the ledger window (2) is the
-  closest evidence; a restart-across-work run remains to be recorded.
-* `basedpyright apps/backend/app` reports 11 pre-existing errors outside the code changed here;
-  each was inspected by hand and none affects the paths changed in this session.
+* Browser SPA task on this build: PARTIAL (previous sessions; not re-run here).
+* Long task across a controlled backend restart: PARTIAL (a WAITING_DEVICE resume completed;
+  a restart in the middle of real work was not run on this build).
+* `basedpyright apps/backend/app` was **not run in this session**; the 11 errors in the previous
+  report were outside the code changed here and were inspected by hand then.
+* Publication is not authorised in this session.
 * Historical VM entries in the owner's global configuration are out of scope (VM INTERACTIONS = 0).

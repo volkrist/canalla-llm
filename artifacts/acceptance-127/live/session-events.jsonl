@@ -969,3 +969,29 @@
 {"at": "2026-12-14T06:11:41+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
 {"at": "2026-12-14T06:17:04+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
 {"at": "2026-12-14T07:13:09+00:00", "kind": "terminated_by_operator", "pod_id": "gawnihnhktkdt3", "before": [], "after": []}
+{"at": "2026-12-14T07:27:38+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 0.7}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-14T07:27:41+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-14T07:27:42+00:00", "kind": "provider_balance", "status": 200, "balance_usd": 9.000014}
+{"at": "2026-12-14T07:27:43+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1797233256", "pod_name": "alex-llm-live-1797233256", "expires_at": "2026-12-14T07:32:43+00:00", "max_hourly": 2.19}}
+{"at": "2026-12-14T07:27:45+00:00", "kind": "pod_created", "pod_id": "5dlyeg0prs1qqe", "gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 600}
+{"at": "2026-12-14T07:27:46+00:00", "kind": "lease_registered", "confirmed": true, "status": 200}
+{"at": "2026-12-14T07:27:46+00:00", "kind": "lease_keeper_armed", "pid": 11584}
+{"at": "2026-12-14T07:28:06+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-14T07:30:20+00:00", "kind": "ready", "startup_heartbeats": 8, "models_status": 200}
+{"at": "2026-12-14T07:33:18+00:00", "kind": "heartbeat", "beats": 20, "status": 200}
+{"at": "2026-12-14T07:38:40+00:00", "kind": "heartbeat", "beats": 40, "status": 200}
+{"at": "2026-12-14T07:41:55+00:00", "kind": "terminated_by_operator", "pod_id": "5dlyeg0prs1qqe", "before": ["5dlyeg0prs1qqe"], "after": []}
+{"at": "2026-12-14T07:42:10+00:00", "kind": "pod_gone_from_provider", "pod_id": "5dlyeg0prs1qqe", "beats": 53}
+{"at": "2026-12-14T07:42:10+00:00", "kind": "keeper_exit_pod_already_gone", "pod_id": "5dlyeg0prs1qqe"}
+{"at": "2026-12-14T07:58:41+00:00", "kind": "lease_guard_preflight", "ready": true, "detail": {"ready": true, "provider": {"ok": true, "detail": "HTTP 200 0 pod(s)"}, "tick": {"ok": true, "seconds_ago": 3.4}, "registry": {"ok": true, "path": "/var/lib/canalla-lease/leases.json"}}}
+{"at": "2026-12-14T07:58:44+00:00", "kind": "allocation", "candidates": [{"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}], "chosen": {"gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8"}, "rule": "cheapest compatible offer across every placement"}
+{"at": "2026-12-14T07:58:44+00:00", "kind": "provider_balance", "status": 200, "balance_usd": 8.481502}
+{"at": "2026-12-14T07:58:45+00:00", "kind": "lease_intent_registered", "ok": true, "detail": {"intent_id": "live-acceptance-1797235119", "pod_name": "alex-llm-live-1797235119", "expires_at": "2026-12-14T08:03:45+00:00", "max_hourly": 2.19}}
+{"at": "2026-12-14T07:58:48+00:00", "kind": "pod_created", "pod_id": "1xjh1f65zmoxlz", "gpu": "NVIDIA A100-SXM4-80GB", "rate": "2.19", "datacenter": "US-MO-1", "volume": "y92bt25ru8", "lease_seconds": 600}
+{"at": "2026-12-14T07:58:48+00:00", "kind": "lease_registered", "confirmed": true, "status": 200}
+{"at": "2026-12-14T07:58:48+00:00", "kind": "lease_keeper_armed", "pid": 20136}
+{"at": "2026-12-14T07:59:08+00:00", "kind": "startup_heartbeat", "beats": 1, "models_status": "http_503"}
+{"at": "2026-12-14T08:01:22+00:00", "kind": "ready", "startup_heartbeats": 8, "models_status": 200}
+{"at": "2026-12-14T08:03:54+00:00", "kind": "terminated_by_operator", "pod_id": "1xjh1f65zmoxlz", "before": ["1xjh1f65zmoxlz"], "after": []}
+{"at": "2026-12-14T08:04:02+00:00", "kind": "pod_gone_from_provider", "pod_id": "1xjh1f65zmoxlz", "beats": 19}
+{"at": "2026-12-14T08:04:02+00:00", "kind": "keeper_exit_pod_already_gone", "pod_id": "1xjh1f65zmoxlz"}

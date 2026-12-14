@@ -1,0 +1,110 @@
+{
+  "version": "1.2.13",
+  "product_version": "1.2.13",
+  "product": "alex-llm",
+  "display_name": "Canalla LLM",
+  "state": "RELEASE_CANDIDATE",
+  "state_note": "The artifact is install-verified, the Windows file+UIA task is model-proven on the installed build, and every release gate passes. It is not READY_FOR_PUBLICATION and not PUBLISHED: publication needs the owner's separate authorisation, and the long complex task across a backend restart, the browser SPA task and the model comparison are not MODEL_PROVEN in this session. See capability_status.",
+  "updated_at": "2026-12-14T08:10:00+00:00",
+  "note": "Every value was read from the files, the installed build, the provider or the recorded task evidence in this session. No hash or result is carried over from a previous manifest.",
+  "product_commit": "64ca6b7312d4551eca6b4487c8d7c69d80e31f4a",
+  "git": {
+    "branch": "feature/canalla-1.2.7-overnight",
+    "head_at_build": "64ca6b7312d4551eca6b4487c8d7c69d80e31f4a",
+    "build_includes_uncommitted_changes": false,
+    "source_tree_state": "clean at build time (git status empty apart from the evidence written afterwards)",
+    "previous_release_commit": "5654d5613f0ce4f714546e4f93d5463cb986b120"
+  },
+  "source": {
+    "sidecar_source_digest": "0cc5e8757440384359fd91f8b16c2d9d8136ef9e4bfdb44d637c471e896b0a7d",
+    "sidecar_sha256": "d92a39533ece9981ca7975c3959d0407e2162947ca7f7a7d45aa05dc0fe56ac4",
+    "source_files": 181
+  },
+  "alembic_head": "0019",
+  "installer": {
+    "sha256": "da3c67af361beef83eba7c20fce2cf5b5b29b84571079ac2f90b5f6644466547",
+    "bytes": 95727876,
+    "name": "Canalla LLM_1.2.13_x64-setup.exe",
+    "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.13_x64-setup.exe"
+  },
+  "signature": {
+    "key_id": "9B328EFF111D1FB2",
+    "verified": "Ed25519 over BLAKE2b-512 (minisign ED), artifact.signature_verifies PASS",
+    "path": "apps/desktop/src-tauri/target/release/bundle/nsis/Canalla LLM_1.2.13_x64-setup.exe.sig"
+  },
+  "desktop": {
+    "built_sha256": "7e9c4f6bec4ad7d0ad3f34e289da64b1b3c8f5fea050c37ed47fb1691678262b",
+    "installed_sha256": "927f8615dcc88ae7169e86bbfd83a6e8b00dff47e71b69bb8650eb4952574604",
+    "note": "The installed exe differs from the build output because Tauri patches the binary with bundle metadata before NSIS packaging; the sidecar, which carries the product behaviour, is byte-identical."
+  },
+  "sidecar": {
+    "built_sha256": "d92a39533ece9981ca7975c3959d0407e2162947ca7f7a7d45aa05dc0fe56ac4",
+    "installed_sha256": "d92a39533ece9981ca7975c3959d0407e2162947ca7f7a7d45aa05dc0fe56ac4",
+    "source_digest": "0cc5e8757440384359fd91f8b16c2d9d8136ef9e4bfdb44d637c471e896b0a7d",
+    "installed_build_stamp": {
+      "product_version": "1.2.13",
+      "source_digest": "0cc5e8757440384359fd91f8b16c2d9d8136ef9e4bfdb44d637c471e896b0a7d",
+      "source_files": 181,
+      "backend_exe_sha256": "d92a39533ece9981ca7975c3959d0407e2162947ca7f7a7d45aa05dc0fe56ac4"
+    }
+  },
+  "install": {
+    "nsis_silent_exit": 0,
+    "over": "Canalla LLM 1.2.12",
+    "data_preserved": {
+      "users": 2,
+      "chats": 56,
+      "messages": 135,
+      "local_tasks": 31,
+      "tool_runs": 506,
+      "alembic": "0019"
+    },
+    "always_ready_gate": "ALWAYS READY PASS (Computer and Tor green on launch, after relaunch and after a real sidecar crash; one device, same id)"
+  },
+  "release_gate": {
+    "mode": "verify-artifact",
+    "steps": 8,
+    "failed": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "verdict": "PASS",
+    "commit_check": "PASS 64ca6b7312d4551eca6b4487c8d7c69d80e31f4a"
+  },
+  "tests": {
+    "backend_suite": "1845 passed, 4 skipped, 0 failed in 1160.10 s (19:20) on commit 64ca6b7; log artifacts/private/suite-release-1.2.13.log",
+    "targeted_after_last_fixes": "test_127_notepad_plan_and_check_schema 11 passed; test_127_verify_cache + verify_diagnosis + evidence_ledger + test_093_reliability 45 passed"
+  },
+  "live": {
+    "installed_build_task": {
+      "task_id": "196edae9-fd2a-46b3-b6a4-57e850778013",
+      "status": "COMPLETED",
+      "elapsed_seconds": 118.4,
+      "artifact": "notes.txt, 24 bytes, sha256 2d4b79925d2770b8bbce473d0c376d94c74feeabcd0622058d198cb5b65de359",
+      "pod_id": "1xjh1f65zmoxlz",
+      "rate_usd_per_hour": "2.19",
+      "cost_usd": "0.2965354"
+    },
+    "evidence": "artifacts/acceptance-127/live/installed-build-evidence-1.2.13.json"
+  },
+  "money": {
+    "balance_at_close_usd": "8.3486159763",
+    "session_total_spend_usd": "2.4082298943",
+    "session_gpu_cap_usd": "4.00",
+    "protected_balance_usd": "5.00",
+    "pods_at_close": []
+  },
+  "capability_status": {
+    "build": "BUILD_READY",
+    "install": "INSTALL_VERIFIED",
+    "mechanics": "MECHANIC_VERIFIED",
+    "windows_computer_use": "MODEL_PROVEN (open Notepad, focus, inspect, type; the save used write_file and the GUI save dialog was not exercised)",
+    "file_task_with_independent_check": "MODEL_PROVEN (notes.txt, controller check on disk)",
+    "browser_computer_use": "PARTIAL (previous sessions; not re-run on this build in this session)",
+    "deep_research": "NOT_TESTED on this build",
+    "tor": "MECHANIC_VERIFIED (always-ready gate proves a managed circuit)",
+    "long_task_with_backend_restart": "PARTIAL (a WAITING_DEVICE resume completed; a controlled restart mid-work was not run on this build)",
+    "model_comparison": "NOT_TESTED (reason in docs/model-comparison-1.2.12.md §6)"
+  },
+  "not_published": true,
+  "publication_note": "No owner authorisation for publication was given in this session. Git push of the branch is not a release publication."
+}
