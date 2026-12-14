@@ -132,7 +132,13 @@ def main() -> int:
     deadline = time.time() + max(180, args.budget)
     interval = 3.0
     while time.time() < deadline:
-        tasks = http.get("/tasks", params={"chat_id": chat_id, "limit": 50}).json()
+        try:
+            tasks = http.get("/tasks", params={"chat_id": chat_id, "limit": 50}).json()
+        except (httpx.HTTPError, ValueError):
+            # A controlled backend restart is part of the acceptance: the task lives in the
+            # database, not in this socket. Keep polling until the restarted backend answers.
+            time.sleep(2.0)
+            continue
         matching = select_task(
             tasks, chat_id=chat_id, started_at=run_started, generation_id=exact_request
         )
