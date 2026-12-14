@@ -113,39 +113,49 @@ def terminate_pod(pod_id: str) -> dict:
     return {"ok": status == 200 and not alive, "terminate": result, "alive": alive}
 
 
-def active_task_stale(minutes: float) -> bool:
-    """Is there a running task whose journal has not moved for `minutes`?
+def active_task_stale(minutes: float, since: datetime | None = None) -> bool:
+    """Is there a running task of THIS window whose journal has not moved for `minutes`?
 
     A heartbeat is not progress. The window is only worth its rate while a task is doing work;
     once the task has produced no event for ten minutes, the Pod is stopped instead of being kept
     alive by this process. A task that is genuinely working writes journal events, so a long
     prefill or a long test run is not mistaken for a hang.
+
+    Only tasks touched since the Pod was created count: a leftover EXECUTING/WAITING row from an
+    earlier session is not "this window's work". The first live run on 14 Dec 2026 stopped its
+    brand-new Pod after 8 seconds because such a stale row existed in the shared acceptance
+    database.
     """
     if minutes <= 0 or not BACKEND_DB.is_file():
         return False
     try:
         connection = sqlite3.connect(f"file:{BACKEND_DB}?mode=ro", uri=True, timeout=5)
         try:
-            row = connection.execute(
+            rows = connection.execute(
                 "select status, updated_at from local_tasks "
                 "where status not in ('COMPLETED','FAILED','STOPPED','CANCELLED') "
-                "order by updated_at desc limit 1"
-            ).fetchone()
+                "order by updated_at desc limit 20"
+            ).fetchall()
         finally:
             connection.close()
     except sqlite3.Error:
         return False
-    if not row:
+    if not rows:
         return False
-    updated = str(row[1] or "")
-    try:
-        stamp = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=timezone.utc)
-    age = (datetime.now(timezone.utc) - stamp).total_seconds() / 60
-    return age >= minutes
+    for row in rows:
+        updated = str(row[1] or "")
+        try:
+            stamp = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        if since is not None and stamp < since:
+            continue
+        age = (datetime.now(timezone.utc) - stamp).total_seconds() / 60
+        if age >= minutes:
+            return True
+    return False
 
 
 def lease_status() -> str | None:
@@ -201,7 +211,7 @@ def main() -> int:
             evidence["stopped"] = "budget_exhausted"
             evidence["termination"] = terminate_pod(session["pod_id"])
             break
-        if not args.once and active_task_stale(args.idle_minutes):
+        if not args.once and active_task_stale(args.idle_minutes, since=created):
             evidence["stopped"] = "no_progress"
             evidence["termination"] = terminate_pod(session["pod_id"])
             break

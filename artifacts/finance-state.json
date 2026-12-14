@@ -1,10 +1,10 @@
 {
- "read_at": "2026-12-14T10:30:38+00:00",
- "balance_usd": "8.2571927013",
+ "read_at": "2026-12-14T11:40:13+00:00",
+ "balance_usd": "8.2446927013",
  "reserve_usd": "5.00",
  "reserve_waived_by_owner": false,
  "authorization": "owner directive 14 Dec 2026: at most $4.00 of new GPU spend, protected balance >= $5.00, first paid stage <= $1.00, tariff <= $2.19/hour",
- "above_reserve_usd": "3.2571927013",
+ "above_reserve_usd": "3.2446927013",
  "volume_count": 2,
  "volumes": [
   {
@@ -25,26 +25,26 @@
  "storage": {
   "per_volume_per_day_usd": "0.15000000223517418",
   "per_hour_usd": "0.012500",
-  "measured_30d_total_usd": "7.397222453728318",
+  "measured_30d_total_usd": "7.409722453914583",
   "provider_current_spend_per_hr": "0.013"
  },
  "projection": "hours_to_reserve",
- "hours_left_at_storage_only": "260.58",
- "days_left_at_storage_only": "10.86",
+ "hours_left_at_storage_only": "259.58",
+ "days_left_at_storage_only": "10.82",
  "billing": {
   "gpu_today_usd": "2.399653",
-  "storage_30d_total_usd": "7.397222453728318",
+  "storage_30d_total_usd": "7.409722453914583",
   "note": "provider records, not a balance delta"
  },
  "options": {
   "A_keep_both": {
    "daily_usd": "0.3000",
-   "hours_left": "260.58",
+   "hours_left": "259.58",
    "note": "both volumes kept; model reachable in whatever datacenter it already sits in"
   },
   "B_keep_one": {
    "daily_usd": "0.1500",
-   "hours_left": "521.15",
+   "hours_left": "519.15",
    "note": "requires proof that the kept volume actually holds the model; unverifiable without mounting"
   },
   "C_top_up": {
@@ -92,6 +92,6 @@
    }
   ]
  },
- "max_gpu_hours_at_authorized_ceiling": "1.49",
+ "max_gpu_hours_at_authorized_ceiling": "1.48",
  "max_hourly_price_usd": "2.19"
 }

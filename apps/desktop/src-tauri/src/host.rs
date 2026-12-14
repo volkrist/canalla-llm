@@ -657,6 +657,7 @@ async fn handle_job(
     let Ok(outcome) = outcome else {
         return;
     };
+    let outcome = clamp_outcome(outcome);
     let result = json!({
         "digest": digest,
         "claim_id": claim_id,
@@ -942,6 +943,29 @@ fn system_info() -> LocalOutcome {
     out
 }
 
+/// The backend accepts at most this many characters per host result field (`HostResult`).
+///
+/// A `read_file` of a 157 KB DxDiag report built `sha256=<64 hex>\n` (72 chars) plus a 20 000-char
+/// body = 20 072 characters; the backend answered 422, the host marked the journal entry rejected,
+/// kept handing the same job back every 400 ms and the tool waited for its 300 s timeout. Every
+/// outcome is clamped here so no adapter can exceed the wire contract.
+pub(crate) const HOST_OUTPUT_CHAR_LIMIT: usize = 20_000;
+
+pub(crate) fn clamp_outcome(mut outcome: LocalOutcome) -> LocalOutcome {
+    outcome.stdout = outcome
+        .stdout
+        .chars()
+        .take(HOST_OUTPUT_CHAR_LIMIT)
+        .collect();
+    outcome.stderr = outcome
+        .stderr
+        .chars()
+        .take(HOST_OUTPUT_CHAR_LIMIT)
+        .collect();
+    outcome.text = outcome.text.chars().take(HOST_OUTPUT_CHAR_LIMIT).collect();
+    outcome
+}
+
 fn ok_text(text: String) -> LocalOutcome {
     LocalOutcome {
         exit_code: Some(0),
@@ -1014,13 +1038,17 @@ fn fs_read(path: String, roots: &[String]) -> LocalOutcome {
     match fs::read(&file) {
         Ok(bytes) => {
             let digest = sha256_hex(&bytes);
+            let prefix = format!("sha256={digest}\n");
+            // The digest line is part of the 20 000-character result, so the body takes what is
+            // left instead of adding 72 characters on top of a full 20 000-character body.
+            let budget = HOST_OUTPUT_CHAR_LIMIT.saturating_sub(prefix.chars().count());
             let body: String = String::from_utf8_lossy(&bytes)
                 .chars()
-                .take(20000)
+                .take(budget)
                 .collect();
-            let mut out = ok_text(format!("sha256={digest}\n{body}"));
+            let mut out = ok_text(format!("{prefix}{body}"));
             out.metadata = json!({"before_sha256": digest, "sha256": digest, "path": path});
-            out
+            clamp_outcome(out)
         }
         Err(_) => err_text("read_failed"),
     }
@@ -2441,6 +2469,51 @@ mod tests {
             Some(value) => std::env::set_var("ALEX_DEVICE_DIR", value),
             None => std::env::remove_var("ALEX_DEVICE_DIR"),
         }
+    }
+
+    /// A large file must fit the 20 000-character `HostResult` field: the previous fs_read sent
+    /// 72 + 20 000 = 20 072 chars, the backend answered 422 and the host retried forever.
+    #[test]
+    fn a_large_read_file_fits_the_host_result_limit() {
+        let dir = std::env::temp_dir().join(format!(
+            "alex-host-large-read-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("big.txt");
+        fs::write(&file, "x".repeat(100_000)).unwrap();
+        let out = run_local_tool(
+            "read_file",
+            &json!({"path": file.to_string_lossy()}),
+            &[],
+            "read-big",
+            || false,
+        );
+        assert_eq!(out.exit_code, Some(0), "{}", out.stderr);
+        assert!(out.text.starts_with("sha256="));
+        for value in [&out.text, &out.stdout, &out.stderr] {
+            assert!(value.chars().count() <= HOST_OUTPUT_CHAR_LIMIT);
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn clamp_outcome_caps_every_field() {
+        let long = "y".repeat(HOST_OUTPUT_CHAR_LIMIT + 500);
+        let out = clamp_outcome(LocalOutcome {
+            exit_code: Some(0),
+            stdout: long.clone(),
+            stderr: long.clone(),
+            text: long,
+            metadata: json!({}),
+        });
+        assert_eq!(out.text.chars().count(), HOST_OUTPUT_CHAR_LIMIT);
+        assert_eq!(out.stdout.chars().count(), HOST_OUTPUT_CHAR_LIMIT);
+        assert_eq!(out.stderr.chars().count(), HOST_OUTPUT_CHAR_LIMIT);
     }
 
     /// A refused payload must not be posted forever: the previous 422 (an out-of-range exit code)
