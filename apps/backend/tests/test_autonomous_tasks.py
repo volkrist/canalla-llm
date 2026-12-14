@@ -591,7 +591,8 @@ def test_restart_does_not_rerun_completed_tools(setup, client):
     reconcile_tools()
     with SessionLocal() as db:
         row = require_row(db, LocalTask, task_id)
-        assert row.status == machine.INTERRUPTED
+        assert row.status == machine.READY
+        assert (row.facts or {}).get("auto_continue") is True
         assert row.finished_at is None
         context.resume_task_id = row.id
     host.handled.clear()

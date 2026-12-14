@@ -33,7 +33,7 @@ MAX_TOOL_ARGUMENT_CHARS = 400_000
 # Tools that run a process, so they change files without reporting a digest of what they wrote.
 PROCESS_TOOLS = frozenset({"run_python", "run_process", "run_powershell"})
 
-TERMINAL = {"completed", "stopped", "failed", "denied"}
+TERMINAL = {"completed", "stopped", "failed", "denied", "interrupted"}
 STATES = {
     "search": "searching",
     "fetch": "reading",
@@ -171,7 +171,26 @@ def _web_accounting(definition, args, result):
 
 def reconcile_tools():
     from .host_protocol import PRESERVED_ON_RESTART
+    from .local.continue_task import recover_orphaned_tasks
     from .local.task import recover_interrupted
+
+    # A restart leaves any actively driven task without its driver. Recover those FIRST:
+    # recover_interrupted() below marks every non-terminal task INTERRUPTED, and once a task was
+    # INTERRUPTED the orphan recovery (which scans active phases only) could no longer see it.
+    # That ordering left the 1.2.16 controlled-restart task parked as INTERRUPTED, so the queue
+    # monitor never continued it. A recovered task becomes READY with auto_continue, keeps its
+    # workspace lock and is claimed by the queue monitor; recover_interrupted() skips it.
+    recovered: list[str] = []
+    try:
+        recovered = recover_orphaned_tasks()
+        if recovered:
+            logger.info("recovered_orphaned_tasks count=%s", len(recovered))
+    except Exception as error:  # noqa: BLE001 - recovery must never abort startup
+        logger.warning(
+            "orphan_task_recovery_failed type=%s detail=%s",
+            type(error).__name__,
+            str(error)[:200],
+        )
 
     with SessionLocal() as db:
         # A backend restart must not discard a host job whose side effect may already have run: the
@@ -185,6 +204,7 @@ def reconcile_tools():
         )
         db.commit()
     recover_interrupted()
+    return recovered
 
 
 Emit = Callable[[str, Any], Awaitable[None]]

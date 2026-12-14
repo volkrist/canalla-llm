@@ -84,7 +84,10 @@ def test_a_tool_run_that_never_returned_is_failed_not_replayed():
         assert run.finished_at is not None
         task = db.get(LocalTask, task_id)
         assert task is not None
-        assert task.status == machine.INTERRUPTED, "an in-flight task must be resumable, not silently done"
+        # Startup recovery now runs before the generic INTERRUPTED sweep, so an actively driven
+        # task is queued for automatic continuation (same task_id) instead of being parked.
+        assert task.status == machine.READY
+        assert (task.facts or {}).get("auto_continue") is True
         assert task.finished_at is None
 
 

@@ -2672,13 +2672,25 @@ def recover_interrupted():
         # Keeping it stranded every later task behind an INTERRUPTED owner that nothing can drive:
         # the queue says "waiting" and no code path could ever promote it (observed on 26 Nov 2026,
         # when an interrupted task from the previous session blocked the whole LEVEL 7 run).
-        interrupted_ids = list(db.scalars(select(LocalTask.id).where(*abandoned)).all())
-        db.execute(
-            update(LocalTask)
-            .where(*abandoned)
-            .values(status=machine.INTERRUPTED, current_phase=machine.INTERRUPTED)
-        )
-        db.commit()
+        # A task already recovered for automatic continuation (READY with auto_continue, set by
+        # recover_orphaned_tasks at startup) is not abandoned: the queue monitor is about to claim
+        # it and it must keep its workspace lock. Marking it INTERRUPTED here is what defeated the
+        # restart continuation on 1.2.16.
+        rows = db.scalars(select(LocalTask).where(*abandoned)).all()
+        interrupted_ids = [
+            row.id
+            for row in rows
+            if not (
+                row.status == machine.READY and bool((row.facts or {}).get("auto_continue"))
+            )
+        ]
+        if interrupted_ids:
+            db.execute(
+                update(LocalTask)
+                .where(LocalTask.id.in_(interrupted_ids))
+                .values(status=machine.INTERRUPTED, current_phase=machine.INTERRUPTED)
+            )
+            db.commit()
         for task_id in interrupted_ids:
             release(db, task_id)
         reconcile_locks(db)
