@@ -31,7 +31,10 @@ API = "http://127.0.0.1:8010"
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 PRIVATE = REPO / "artifacts" / "private"
-HOST_BIN = REPO / "apps" / "desktop" / "src-tauri" / "target" / "release" / "alex-host-loop.exe"
+HOST_BIN = pathlib.Path(
+    os.environ.get("ALEX_HOST_BIN")
+    or (REPO / "apps" / "desktop" / "src-tauri" / "target" / "release" / "alex-host-loop.exe")
+)
 TERMINAL = {"COMPLETED", "FAILED", "STOPPED", "CANCELLED"}
 EMAIL = "live-owner-127@example.com"
 PASSWORD = "live-owner-password-127"

@@ -82,6 +82,15 @@ def _exact_content(text: str) -> str:
     match = EXACT_CONTENT.search(text)
     if not match:
         return ""
+    # «подтверди, что содержимое совпадает» is a comparison, not a file body. The deterministic
+    # route used to read the word after «содержимое» and write it to the requested file before the
+    # model acted: the 14 Dec 2026 installed-build run pre-wrote notes.txt containing «совпадает».
+    prefix_sentence = re.split(r"(?:[.!?;]\s|\n)", text[: match.start()])[-1]
+    if re.search(
+        r"(?i)(подтверд|проверь|проверить|сравн|убедись|verify|confirm|check|compare)",
+        prefix_sentence,
+    ):
+        return ""
     rest = text[match.end() :]
     if rest.startswith("`"):
         end = rest.find("`", 1)
@@ -92,7 +101,14 @@ def _exact_content(text: str) -> str:
         end = rest.find(close, 1)
         if end > 0:
             return rest[1:end].strip()
-    return _balanced_sentence(rest)
+    value = _balanced_sentence(rest)
+    if re.fullmatch(
+        r"(?i)(совпада\w*|верн\w*|корректн\w*|правильн\w*|такое же|то же|"
+        r"identical|the same|matches?|correct|true)",
+        value.strip(" \t\r\n.,;:!?"),
+    ):
+        return ""
+    return value
 
 
 def requested_file_content(prompt: str) -> str:

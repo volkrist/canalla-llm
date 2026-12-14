@@ -649,6 +649,28 @@ def test_write_routes_preserve_requested_content():
     assert queued.action == "write_file" and queued.arguments["content"] == "QUEUE_A"
 
 
+def test_a_verification_sentence_is_never_written_as_the_file_body():
+    """The installed-build run found this: the controller pre-wrote the file with «совпадает».
+
+    `EXACT_CONTENT` matched «подтверди, что содержимое совпадает» and the deterministic route
+    wrote that word into notes.txt before the model acted. A comparison is not a file body.
+    """
+    prompt = (
+        "Открой Блокнот. Создай в папке проекта файл notes.txt с текстом: Canalla wrote this "
+        "line. Сохрани файл именно в эту папку. Затем прочитай файл с диска и подтверди, что "
+        "содержимое совпадает."
+    )
+    assert requested_file_content(prompt) == ""
+
+    root = r"C:\installed-ws"
+    context = SimpleNamespace(
+        task_scope=SimpleNamespace(primary_root=root), settings=WebSettings(workspace_roots=[root])
+    )
+    decision = select_local_route(prompt, context)
+    assert decision.action is None
+    assert decision.reason == "content_unknown"
+
+
 def test_hash_ignores_non_hex_host_text():
     failed = from_tool({}, "hash_file", {"text": "read_failed", "metadata": {"path": r"C:\t\hello.txt"}})
     assert latest(failed, "HASH_RESULT") is None

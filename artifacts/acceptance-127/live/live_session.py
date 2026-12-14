@@ -43,6 +43,7 @@ HERE = Path(__file__).resolve().parent
 PRIVATE = REPO / "artifacts" / "private"
 SESSION = PRIVATE / "session.json"
 IDENTITY = PRIVATE / "pod-identity.json"
+STAMP_FILE = PRIVATE / "live-session-stamp.txt"
 EVENTS = HERE / "session-events.jsonl"
 PLACEMENTS = (("US-TX-3", "uwgeaie5b0"), ("US-MO-1", "y92bt25ru8"))
 NAME = "alex-llm-live-session"
@@ -55,13 +56,22 @@ def _live_stamp() -> str:
     refuses to reuse a closed identity. A file gives the keeper, the backend launcher and the
     recorder the same id without inventing a new one per import.
     """
-    path = PRIVATE / "live-session-stamp.txt"
-    if path.is_file():
-        value = path.read_text(encoding="utf-8").strip()
+    if STAMP_FILE.is_file():
+        value = STAMP_FILE.read_text(encoding="utf-8").strip()
         if value:
             return value
+    return rotate_stamp()
+
+
+def rotate_stamp() -> str:
+    """Start a genuinely new paid window.
+
+    The lease registry deliberately refuses to reuse a claimed/abandoned intent, so a window that
+    starts after another one must present a new id. Leaving the old file in place made the second
+    `start` fail with `intent_closed` (14 Dec 2026) — the harness, not the product, was wrong.
+    """
     value = str(int(time.time()))
-    path.write_text(value, encoding="utf-8")
+    STAMP_FILE.write_text(value, encoding="utf-8")
     return value
 
 
@@ -202,6 +212,12 @@ def save_identity(data: dict) -> None:
 
 
 async def start(args) -> int:
+    global STAMP, NAME, LEASE_SESSION, LEASE_INTENT
+    if not getattr(args, "reuse_stamp", False):
+        STAMP = rotate_stamp()
+        NAME = f"alex-llm-live-{STAMP}"
+        LEASE_SESSION = f"live-acceptance-{STAMP}"
+        LEASE_INTENT = LEASE_SESSION
     os.environ.setdefault("JWT_SECRET", "live-session-0123456789abcdef0123456789")
     os.environ.setdefault("LLM_PROVIDER", "llamacpp")
     os.environ["RUNPOD_API_KEY"] = key_or_exit()
@@ -528,6 +544,9 @@ def terminate(args) -> int:
         provider_terminate(key, session["pod_id"])
     after = [row["id"] for row in running_pods(key)]
     event("terminated_by_operator", pod_id=session["pod_id"], before=before, after=after)
+    if not after:
+        # The next `start` is a new paid window and needs a new intent identity.
+        STAMP_FILE.unlink(missing_ok=True)
     return 0 if not after else 4
 
 
@@ -539,6 +558,11 @@ def main() -> int:
     p_start.add_argument("--lease-seconds", type=int, default=0)
     p_start.add_argument("--max-spend", type=float, default=SESSION_GPU_CAP_USD)
     p_start.add_argument("--balance-floor", type=float, default=PROTECTED_BALANCE_USD)
+    p_start.add_argument(
+        "--reuse-stamp",
+        action="store_true",
+        help="resume the same paid window (default: start a new intent identity)",
+    )
     sub.add_parser("status")
     sub.add_parser("terminate")
     p_chat = sub.add_parser("chat")

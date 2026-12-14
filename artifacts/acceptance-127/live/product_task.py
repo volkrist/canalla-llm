@@ -55,6 +55,7 @@ def main() -> int:
     parser.add_argument("--tor", action="store_true")
     parser.add_argument("--computer", action="store_true")
     parser.add_argument("--budget", type=float, default=1800)
+    parser.add_argument("--workspace", default="")
     parser.add_argument("--chat-id")
     args = parser.parse_args()
     if args.prompt_file:
@@ -63,6 +64,15 @@ def main() -> int:
         parser.error("--prompt or --prompt-file is required")
 
     http = login()
+    if args.workspace:
+        # Harness configuration only: the task's own workspace root and the computer permission.
+        # Nothing here decides what the model does inside it.
+        prefs = http.get("/tools/preferences").json()
+        prefs["workspace_roots"] = [str(Path(args.workspace).resolve())]
+        prefs["computer_mode"] = "trusted"
+        prefs["autonomy_mode"] = "trusted"
+        response = http.put("/tools/preferences", json=prefs)
+        response.raise_for_status()
     run_id = uuid.uuid4().hex
     run_started = now()
     chat_id = args.chat_id

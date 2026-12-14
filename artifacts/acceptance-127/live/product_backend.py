@@ -107,7 +107,7 @@ def start() -> int:
         "LLM_API_KEY": data["llm_api_key"],
         "LLM_MODEL": "orcarouter-qwen38-27b-q5km",
         "LLM_CONTEXT_WINDOW": "32768",
-        "JWT_SECRET": "product-backend-live-0123456789abcdef0123456",
+        "JWT_SECRET": "product-backend-live-0123456789abcdef0123456789abcdef",
         "ALEX_BACKEND_HOST": "127.0.0.1",
         "ALEX_BACKEND_OWNED": "0",
         "ALEX_BROWSER_LOCAL": "1",
