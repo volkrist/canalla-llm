@@ -1,5 +1,6 @@
 """Persistent task journal. Payloads are bounded and secret-redacted."""
 
+import json
 from datetime import timedelta, timezone
 
 from sqlalchemy import func, select
@@ -60,6 +61,17 @@ KINDS = {
 }
 
 
+def _journal_value(value) -> str:
+    """A value the journal keeps as a string, with mappings stored as JSON.
+
+    `str(dict)` writes Python repr with single quotes, which no later reader can parse. Telemetry
+    and section breakdowns were unreadable for exactly this reason.
+    """
+    if isinstance(value, (dict, list, tuple)):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
+    return str(value)
+
+
 def append_event(db, task_id, kind, payload=None, secrets=(), tool_run_id=None):
     data = {}
     for key, value in (payload or {}).items():
@@ -77,7 +89,7 @@ def append_event(db, task_id, kind, payload=None, secrets=(), tool_run_id=None):
             "authorization",
         }:
             continue
-        text = sanitized(str(value), secrets, 500 if key != "summary" else 1200)
+        text = sanitized(_journal_value(value), secrets, 500 if key != "summary" else 1200)
         data[key] = text
     # The timeline is shown with exact times, so it must be totally ordered. Two events written in
     # the same microsecond used to tie, and the read ordered them by a random id: the panel could

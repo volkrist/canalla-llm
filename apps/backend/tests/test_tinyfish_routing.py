@@ -94,6 +94,27 @@ def test_browser_is_visible_for_a_url_and_an_action_without_the_word_browser():
     assert "web_browser" in names, names
 
 
+def test_a_browser_task_does_not_ship_the_whole_computer_surface():
+    """The schema is paid for on every turn: a page task used to carry 51 tools (~10 800 tokens)."""
+    import json
+
+    orch = ToolOrchestrator(make_registry(), None)
+    prompt = "В браузере перейди на https://example.org и заполни поле named full_name"
+    defs = orch.planner_definitions(_context(prompt, mode="on", settings=WebSettings(browser_mode="on")))
+    names = {definition.name for definition in defs}
+    assert "web_browser" in names
+    assert len(defs) <= 18, sorted(names)
+    assert not names & {"delete_registry_key", "windows_service_control", "list_volumes", "credential_list"}
+    blob = json.dumps(
+        [
+            {"name": d.name, "description": d.description, "parameters": d.input_schema}
+            for d in defs
+        ],
+        ensure_ascii=False,
+    )
+    assert len(blob) < 20_000, len(blob)
+
+
 def test_budget_preflight_blocks_before_paid_call():
     settings = SimpleNamespace(
         tinyfish_paid_hard_usd=2.0,

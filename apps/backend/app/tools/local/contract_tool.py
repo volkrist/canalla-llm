@@ -55,7 +55,30 @@ class ContractProvider(ToolProvider[ContractArgs]):
             if model_contract is None:
                 raise ToolError("invalid_arguments", "the contract declared no goal and no deliverables")
             model_contract["source"] = "model"
-            base = seed if args.mode == "replace" else current
+            if args.mode == "replace":
+                # `replace` exists to fix entries the model cannot express observably. It must not
+                # quietly drop a concrete deliverable (a file, a browser result, a required answer)
+                # that came from the user's assignment. Concrete entries and already-checkable
+                # requirements survive; only the unverifiable ones are replaced.
+                kept = {
+                    "version": current.get("version") or goal_contract.VERSION,
+                    "source": current.get("source") or "model",
+                    "goal": current.get("goal") or "",
+                    "deliverables": [
+                        item
+                        for item in current.get("deliverables") or []
+                        if str(item.get("kind") or "") != "custom"
+                    ],
+                    "constraints": [
+                        item for item in current.get("constraints") or [] if item.get("check")
+                    ],
+                    "required_outcomes": [
+                        item for item in current.get("required_outcomes") or [] if item.get("check")
+                    ],
+                }
+                base = goal_contract.merge(seed, kept)
+            else:
+                base = current
             merged = goal_contract.merge(base, model_contract)
             # The user's own goal sentence is never replaced by a later restatement.
             merged["goal"] = str(current.get("goal") or merged.get("goal") or "")[:800]

@@ -205,6 +205,14 @@ def _check(value) -> dict | None:
         "browser_value": ("target", "value"),
         "tests_passed": (),
         "answer_contains": ("text",),
+        # The verifier's own kinds, evaluated from its recorded evidence (one vocabulary for both
+        # schemas; CHECK_INVALID in a live run came from them disagreeing).
+        "command": ("target",),
+        "http_ok": ("target",),
+        "port_open": ("target",),
+        "process_alive": ("target",),
+        "db_row": ("target",),
+        "window_present": ("target",),
     }.get(kind)
     if required is None:
         return None
@@ -691,7 +699,46 @@ def _check_gap(check: dict, facts: dict, roots: list[str], verification: dict | 
     if kind == "answer_contains":
         # Checked after the answer exists; at conclusion time it is not yet observable.
         return None
+    if kind in EVIDENCE_CHECK_KINDS:
+        # The same kinds `verify_result` already runs. The controller reuses the recorded evidence
+        # instead of asking the model to prove the same fact again, and the two schemas finally
+        # agree on one vocabulary.
+        return _evidence_gap(check, verification)
     return f"contract_check_unverified:{check.get('id') or kind or 'unknown'}"
+
+
+EVIDENCE_CHECK_KINDS = frozenset(
+    {"command", "http_ok", "port_open", "process_alive", "db_row", "window_present"}
+)
+
+
+def _evidence_gap(check: dict, verification: dict | None) -> str | None:
+    kind = str(check.get("kind") or "").lower()
+    target = str(check.get("target") or "")
+    label = check.get("id") or target or kind
+    evidence = [
+        item
+        for item in (verification or {}).get("evidence") or []
+        if isinstance(item, dict) and str(item.get("kind") or "").lower() == kind
+    ]
+    matching = [
+        item
+        for item in evidence
+        if not target or str(item.get("target") or "") == target
+    ]
+    if not matching:
+        return f"contract_evidence_missing:{label}:{kind}"
+    if not any(item.get("ok") is True for item in matching):
+        return f"contract_evidence_failed:{label}:{kind}"
+    expected = str(check.get("text") or "").strip()
+    if expected:
+        blob = " ".join(
+            str(item.get("observed") or "") + " " + str(item.get("detail") or "")
+            for item in matching
+        )
+        if expected not in blob:
+            return f"contract_evidence_value:{label}:{kind}"
+    return None
 
 
 def unmet(
@@ -766,6 +813,13 @@ def unmet(
             gap = _check_gap({**check, "id": item.get("id")}, facts, scope, verification)
             if gap:
                 missing.append(gap)
+        else:
+            # A constraint without a check used to be skipped entirely, so "do not touch the tests"
+            # and "maximum one migration" silently stopped constraining anything.
+            label = str(item.get("text") or "")[:80]
+            missing.append(
+                f"contract_constraint_unverified:{item.get('id') or ''}" + (f":{label}" if label else "")
+            )
     for item in contract.get("required_outcomes") or []:
         check = item.get("check")
         if not check:
@@ -778,6 +832,22 @@ def unmet(
             gap = _check_gap({**check, "id": item.get("id")}, facts, scope, verification)
             if gap:
                 missing.append(gap)
+    # Declared verification requirements are not decoration: the task must have produced at least
+    # one independent piece of evidence before it may claim them.
+    requirements = contract.get("verification_requirements") or []
+    if requirements:
+        evidence = [
+            item for item in (verification or {}).get("evidence") or [] if isinstance(item, dict)
+        ]
+        observed = bool((verification or {}).get("evidence_ok")) or bool(evidence)
+        if not observed:
+            missing.append(f"contract_verification_missing:{len(requirements)}")
+    # Anything the contract could not even record (a physical entry bound) is real unfinished work,
+    # never a silent truncation.
+    for item in contract.get("unresolved_obligations") or []:
+        text = str(item)
+        if text.startswith("contract_overflow") and text not in missing:
+            missing.append(text)
     return missing
 
 
@@ -789,7 +859,6 @@ def has_enforced(contract: dict) -> bool:
         contract.get("deliverables")
         or any(item.get("check") for item in contract.get("required_outcomes") or [])
         or any(item.get("check") for item in contract.get("constraints") or [])
-        or contract.get("verification_requirements")
     )
 
 

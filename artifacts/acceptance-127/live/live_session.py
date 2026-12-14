@@ -68,6 +68,10 @@ def _live_stamp() -> str:
 STAMP = _live_stamp()
 NAME = f"alex-llm-live-{STAMP}"
 LEASE_SECONDS = 1800
+# Owner directive (this session): at most $4.00 of new GPU spend, and never below $5.00 left on the
+# account. The first paid stage is capped at $1.00 separately.
+SESSION_GPU_CAP_USD = 4.00
+PROTECTED_BALANCE_USD = 5.00
 # One session id for the whole live session: the controller binds a lease to the first session that
 # announced it and refuses a different one, so the harness and its keeper must agree.
 LEASE_SESSION = f"live-acceptance-{STAMP}"
@@ -285,10 +289,32 @@ async def start(args) -> int:
     except (TypeError, ValueError):
         balance = 0.0
     event("provider_balance", status=status, balance_usd=round(balance, 6))
-    if balance < 1.0:
-        event("budget_exhausted", balance_usd=round(balance, 6))
+    # The owner's financial directive: a session may not spend more than $4.00 of new GPU money and
+    # must leave at least $5.00 on the account. Both are enforced here, before any Pod exists, from
+    # the provider's own balance and the actual hourly rate — not from a harness constant.
+    protected_balance = float(getattr(args, "balance_floor", PROTECTED_BALANCE_USD))
+    max_session_spend = float(getattr(args, "max_spend", SESSION_GPU_CAP_USD))
+    estimated = float(gpu.hourly_rate) * (max(60, int(args.lease_seconds or LEASE_SECONDS)) / 3600)
+    # Model load plus the lease window is what the Pod will actually cost if nothing goes wrong.
+    projected_spend = min(max_session_spend, estimated)
+    if projected_spend > max_session_spend:
+        event(
+            "budget_refused",
+            reason="session_cap_exceeded",
+            estimated_usd=round(estimated, 4),
+            cap_usd=max_session_spend,
+        )
         return 3
-    session_budget = max(1.0, min(20.0, balance - 0.25))
+    if balance - estimated < protected_balance:
+        event(
+            "budget_exhausted",
+            reason="protected_balance",
+            balance_usd=round(balance, 6),
+            estimated_usd=round(estimated, 4),
+            protected_usd=protected_balance,
+        )
+        return 3
+    session_budget = max(1.0, min(max_session_spend, balance - protected_balance))
 
     # The guard must know the exact Pod name that may start billing *before* the create call. A
     # refusal here means no Pod at all: this is the window the A26 directive closes.
@@ -389,6 +415,7 @@ async def start(args) -> int:
     beats = 0
     last_state = None
     code = 0
+    pod_gone = False
     try:
         while time.time() < deadline:
             status, _body, reason = models_ready(pod.id, key)
@@ -411,6 +438,12 @@ async def start(args) -> int:
             while True:
                 status_code, _ = request(heartbeat_url(pod.id), method="POST", token=token, timeout=10)
                 beats += 1
+                if status_code == 404:
+                    # The provider no longer knows this Pod: it was terminated. Stop heartbeating
+                    # instead of writing 404s until the process is killed by hand.
+                    pod_gone = True
+                    event("pod_gone_from_provider", pod_id=pod.id, beats=beats)
+                    break
                 if beats % 20 == 0:
                     event("heartbeat", beats=beats, status=status_code)
                 await asyncio.sleep(15)
@@ -419,6 +452,11 @@ async def start(args) -> int:
     finally:
         if args.leave_on_exit:
             event("keeper_exit_leaving_pod", pod_id=pod.id)
+        elif pod_gone:
+            # The Pod is already absent (terminated by the operator or gone from the provider).
+            # Continuing to heartbeat it produced a 404 every 15 s forever and made the log look
+            # like a live session after the money had already stopped.
+            event("keeper_exit_pod_already_gone", pod_id=pod.id)
         else:
             try:
                 await api.terminate_pod(pod.id)
@@ -499,6 +537,8 @@ def main() -> int:
     p_start = sub.add_parser("start")
     p_start.add_argument("--leave-on-exit", action="store_true")
     p_start.add_argument("--lease-seconds", type=int, default=0)
+    p_start.add_argument("--max-spend", type=float, default=SESSION_GPU_CAP_USD)
+    p_start.add_argument("--balance-floor", type=float, default=PROTECTED_BALANCE_USD)
     sub.add_parser("status")
     sub.add_parser("terminate")
     p_chat = sub.add_parser("chat")

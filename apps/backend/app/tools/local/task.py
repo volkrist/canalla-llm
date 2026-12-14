@@ -207,13 +207,42 @@ def _gap_actions(gaps: list[str]) -> list[str]:
             actions.append("Complete the remaining browser deliverable through the browser tools.")
         elif text.startswith("contract_custom_unverified") or text.startswith(
             "contract_outcome_unverified"
-        ):
+        ) or text.startswith("contract_constraint_unverified"):
             actions.append(
                 "This requirement has no check the controller can evaluate. Re-declare the goal "
                 "contract with a supported check for it: file_exists {path}, file_contains "
                 "{path,text}, file_sha256 {path,sha256}, tests_passed, browser_value {target,value}, "
-                "or answer_contains {text}. If it is not a requirement the user actually stated, "
-                "remove it instead of inventing evidence."
+                "answer_contains {text}, command {target}, http_ok {target}, port_open {target}, "
+                "db_row {target}. If it is not a requirement the user actually stated, remove it "
+                "instead of inventing evidence."
+            )
+        elif text.startswith("contract_verification_missing"):
+            actions.append(
+                "The contract declares verification but nothing was independently checked. Run "
+                "verify_result against the real result (file, command, port or page) and keep its "
+                "evidence."
+            )
+        elif text.startswith("contract_evidence_missing"):
+            actions.append(
+                "No recorded verification matches this requirement yet. Run verify_result for it "
+                "with the same kind and target; the controller reuses that evidence instead of "
+                "asking again."
+            )
+        elif text.startswith("contract_evidence_failed"):
+            actions.append(
+                "The recorded verification for this requirement failed. Fix the cause and re-run "
+                "verify_result for the same target."
+            )
+        elif text.startswith("contract_evidence_value"):
+            actions.append(
+                "The recorded evidence exists but does not contain the required value. Re-check "
+                "the actual output and correct either the work or the requirement."
+            )
+        elif text.startswith("contract_overflow"):
+            actions.append(
+                "The contract hit its physical entry bound and part of the assignment was not "
+                "recorded. Split the work into subtasks and re-declare the missing part before "
+                "finishing."
             )
         elif text.startswith("contract_check_unverified"):
             actions.append(

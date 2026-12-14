@@ -17,6 +17,7 @@ from .local.plan import (
 from .local.workspace import looks_like_coding
 from .policy import (
     CODING_PLANNER_TOOLS,
+    COMPUTER_CORE_TOOLS,
     EXTERNAL_CAPABILITIES,
     LOCAL_CAPABILITIES,
     TOR_CAPABILITIES,
@@ -38,6 +39,43 @@ logger = logging.getLogger(__name__)
 
 # How far the controller reads on its own: two batches of three pages, then the model thinks.
 RESEARCH_MAX_BATCHES = 2
+
+# The local surface an external browser assignment actually needs. Everything else (registry,
+# services, volumes, credentials, process mutation) stays out of the schema unless the user's own
+# request names that kind of work, which `computer_planner_tools` adds back.
+BROWSER_TASK_LOCAL = frozenset(
+    {
+        "list_directory",
+        "read_file",
+        "write_file",
+        "search_files",
+        "run_python",
+        "process_status",
+        "get_known_folders",
+        "hash_file",
+    }
+)
+
+# What one tool result may carry into the *repeated* transcript. The previous cap was 20 000 chars
+# per call, so a dozen calls could hold 60 000 tokens of history that is re-sent every turn. The
+# full output stays in the journal and the facts; the model can re-read a file or re-run a command
+# when it actually needs more, which is cheaper than paying for it on every later turn.
+TOOL_MESSAGE_BUDGET = {
+    "read_file": 6000,
+    "git_diff": 6000,
+    "git_status": 4000,
+    "run_python": 3500,
+    "run_process": 3500,
+    "run_powershell": 3500,
+    "web_fetch": 4500,
+    "web_search": 3500,
+    "web_browser": 4500,
+    "deep_research": 5000,
+    "verify_result": 3000,
+    "window_inspect": 4000,
+    "window_act": 3000,
+}
+DEFAULT_TOOL_MESSAGE_BUDGET = 8000
 RESEARCH_BATCH_SIZE = 3
 # A model's own tool-call arguments are echoed back in the next planning request. A 200 KB file body
 # is useful once, in the workspace; repeating it in every later prompt is pure context cost and can
@@ -138,6 +176,16 @@ class ToolOrchestrator:
                     if definition.name not in computer_planner_tools(prompt):
                         continue
                 elif coding and definition.name not in allowed:
+                    continue
+                elif browser_task and definition.name not in BROWSER_TASK_LOCAL | (
+                    set(computer_planner_tools(prompt)) - COMPUTER_CORE_TOOLS
+                ):
+                    # An external browser assignment needs a browser and a few file reads, not the
+                    # registry, service control or volume tools. Sending all of them cost ~10 800
+                    # tokens of schema on every turn of a page task, and widened the surface for
+                    # no reason. Anything the user explicitly names is still added below.
+                    continue
+                elif not coding and definition.name not in allowed | set(computer_planner_tools(prompt)):
                     continue
                 settings = getattr(context, "settings", None)
                 if looks_like_commit_request(prompt) or getattr(settings, "auto_commit", False):
@@ -972,10 +1020,19 @@ class ToolOrchestrator:
                             "content": sanitized(
                                 json.dumps(output, default=str, ensure_ascii=False),
                                 context.secrets,
-                                context.limits.max_chars,
+                                self._tool_message_budget(function.get("name", ""), context),
                             ),
                         }
                     )
+                    if output.get("error"):
+                        note = self._repeated_failure_note(
+                            context,
+                            function.get("name", ""),
+                            function.get("arguments", "{}"),
+                            str(output.get("error")),
+                        )
+                        if note:
+                            planning.append({"role": "user", "content": note})
                     with SessionLocal() as transcript_db:
                         LocalTaskController().save_transcript(transcript_db, context, planning)
                 # A model that re-reads only what it already has is not making progress, however
@@ -2129,6 +2186,64 @@ class ToolOrchestrator:
             else:
                 target.pop("content", None)
 
+    def _repeated_failure_note(self, context, name, arguments, error) -> str:
+        """A model stuck on the same failing call must change its approach, not resend it.
+
+        A live run sent the same malformed `verify_result` five times: each turn cost a full
+        prefill and taught nothing. The second identical failure now comes back as an instruction
+        to change the arguments or the tool; the third names the alternatives that exist.
+        """
+        task_id = getattr(context, "task_id", None)
+        if not task_id:
+            return ""
+        import hashlib as _hashlib
+
+        from ..database import SessionLocal
+        from .local.journal import append_event
+        from .local.task import LocalTaskController
+
+        digest = _hashlib.sha256(f"{name}\0{arguments}".encode("utf-8", "replace")).hexdigest()[:16]
+        with SessionLocal() as db:
+            row = LocalTaskController()._row(db, context)
+            if row is None:
+                return ""
+            facts = dict(row.facts or {})
+            history = [item for item in facts.get("failed_calls") or [] if isinstance(item, dict)]
+            for item in history:
+                if item.get("digest") == digest:
+                    item["count"] = int(item.get("count") or 1) + 1
+                    count = item["count"]
+                    break
+            else:
+                count = 1
+                history.append({"tool": name, "digest": digest, "error": error, "count": 1})
+            facts["failed_calls"] = history[-12:]
+            reminders = int(facts.get("approach_reminders") or 0)
+            note = ""
+            if count >= 2 and reminders < 4:
+                facts["approach_reminders"] = reminders + 1
+                note = (
+                    f"This exact call already failed {count} times with `{error}`. "
+                    "Repeating it cannot work. Change the arguments (field names, paths, selectors) "
+                    "or use a different tool; read the error text above and act on its remedy. "
+                    f"Call: {name}. If the failure is a wrong check schema, send only the documented "
+                    "fields, or drop this check and prove the result another way."
+                )
+                append_event(
+                    db,
+                    row.id,
+                    "APPROACH_REQUIRED",
+                    {"tool": name, "error": error, "count": count, "digest": digest},
+                    getattr(context, "secrets", ()),
+                )
+            row.facts = facts
+            db.commit()
+        return note
+
+    def _tool_message_budget(self, name, context) -> int:
+        base = int(getattr(context.limits, "max_chars", DEFAULT_TOOL_MESSAGE_BUDGET) or DEFAULT_TOOL_MESSAGE_BUDGET)
+        return min(base, TOOL_MESSAGE_BUDGET.get(str(name or ""), DEFAULT_TOOL_MESSAGE_BUDGET))
+
     def _record_turn_started(self, context, provider, planning, tools):
         """A non-secret heartbeat: this turn exists and is waiting on the model."""
         if not getattr(context, "task_id", None):
@@ -2152,12 +2267,58 @@ class ToolOrchestrator:
                         "estimated_prompt_tokens": estimate or None,
                         "context_window": int(getattr(provider, "context_window", 0) or 0) or None,
                         "tool_calls_used": int(getattr(context, "completed_tool_calls", 0) or 0),
+                        "context_parts": self._context_parts(planning, tools),
                     },
                     getattr(context, "secrets", ()),
                 )
                 db.commit()
         except Exception:
             logger.debug("llm_turn_started_failed task=%s", getattr(context, "task_id", None))
+
+    @staticmethod
+    def _context_parts(planning, tools) -> dict:
+        """Where the request's characters actually go, by section.
+
+        A total character count cannot say whether the cost is the tool schema, the facts block or
+        one stale tool result, and that is the only information that leads to a real reduction.
+        """
+        parts = {
+            "system_chars": 0,
+            "user_chars": 0,
+            "assistant_chars": 0,
+            "tool_chars": 0,
+            "tool_messages": 0,
+            "largest_tool_chars": 0,
+            "tools_schema_chars": 0,
+            "tools_count": len(tools or []),
+        }
+        try:
+            parts["tools_schema_chars"] = len(json.dumps(tools or [], ensure_ascii=False))
+        except (TypeError, ValueError):
+            parts["tools_schema_chars"] = 0
+        for message in planning or []:
+            if not isinstance(message, dict):
+                continue
+            size = len(str(message.get("content") or ""))
+            role = str(message.get("role") or "")
+            if role == "system":
+                parts["system_chars"] += size
+            elif role == "user":
+                parts["user_chars"] += size
+            elif role == "assistant":
+                parts["assistant_chars"] += size
+            elif role == "tool":
+                parts["tool_chars"] += size
+                parts["tool_messages"] += 1
+                parts["largest_tool_chars"] = max(parts["largest_tool_chars"], size)
+        parts["total_chars"] = (
+            parts["system_chars"]
+            + parts["user_chars"]
+            + parts["assistant_chars"]
+            + parts["tool_chars"]
+            + parts["tools_schema_chars"]
+        )
+        return parts
 
     def _record_model_response(self, context, provider, decision):
         """Seal what the provider said about this planning turn into the task journal.

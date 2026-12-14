@@ -641,6 +641,22 @@ class LlamaCppProvider(LLMProvider):
                     else:
                         usage["_planner_usage_incomplete"] = True
                 elapsed_ms = int((time.monotonic() - started) * 1000)
+                # llama.cpp reports its own timings, including how many prompt tokens came from the
+                # prefix cache. Without them a "slow turn" cannot be told from a cache miss; these
+                # are read from the server, never guessed.
+                timings = value.get("timings") if isinstance(value.get("timings"), dict) else {}
+                cached_tokens = timings.get("cache_n")
+                if cached_tokens is None:
+                    details = reported.get("prompt_tokens_details")
+                    if isinstance(details, dict):
+                        cached_tokens = details.get("cached_tokens")
+                prompt_n = timings.get("prompt_n")
+                prompt_ms = timings.get("prompt_ms")
+                prefill_rate = (
+                    round(float(prompt_n) / (float(prompt_ms) / 1000), 2)
+                    if isinstance(prompt_n, (int, float)) and isinstance(prompt_ms, (int, float)) and prompt_ms
+                    else None
+                )
                 if finish_reason == "length":
                     # A completion cut by the token bound is a different failure from a slow
                     # model; the journal keeps that distinction for the next investigation.
@@ -677,6 +693,20 @@ class LlamaCppProvider(LLMProvider):
                             "estimated_prompt_tokens": self.estimate_prompt_tokens(messages, tools),
                             "context_window": self.context_window,
                             "elapsed_ms": elapsed_ms,
+                            # Observed by the runtime itself.
+                            "prompt_n": prompt_n,
+                            "cache_n": cached_tokens,
+                            "prompt_ms": prompt_ms,
+                            "predicted_n": timings.get("predicted_n"),
+                            "predicted_ms": timings.get("predicted_ms"),
+                            "prefill_tokens_per_second": prefill_rate,
+                            "cache_reuse_ratio": (
+                                round(int(cached_tokens) / int(call_limits["prompt_tokens"]), 3)
+                                if isinstance(cached_tokens, int)
+                                and isinstance(call_limits.get("prompt_tokens"), int)
+                                and call_limits.get("prompt_tokens")
+                                else None
+                            ),
                             # A derived, observed rate — no invented timing. It distinguishes "the
                             # model is slow" from "the model stopped" on the next investigation.
                             "completion_tokens_per_second": (

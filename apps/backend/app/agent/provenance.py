@@ -75,7 +75,16 @@ def seal(secret: str, payload: Mapping[str, Any]) -> str:
 def _sealed(secret: str, payload: dict[str, Any]) -> dict[str, Any]:
     # `append_event` stores every value as a string, so the seal is computed over the same shape
     # the journal will actually persist. None is dropped, never stored as the word "None".
-    body = {str(key): str(value) for key, value in payload.items() if key != "seal" and value is not None}
+    # Mappings and lists are stored as JSON, not as `str(dict)`: a Python repr with single quotes
+    # cannot be parsed back, which made the telemetry unreadable to every later investigation.
+    body = {}
+    for key, value in payload.items():
+        if key == "seal" or value is None:
+            continue
+        if isinstance(value, (dict, list)):
+            body[str(key)] = json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
+        else:
+            body[str(key)] = str(value)
     return {**body, "seal": seal(secret, body)}
 
 

@@ -8,6 +8,7 @@ answer deliverable must contain the value the user asked to be told.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 
 from app.tools.local import goal_contract
@@ -21,9 +22,20 @@ from app.tools.local.goal_contract import (
     unmet,
 )
 
+INPUT = 'a,b\n1,2\n'
 CONTRACT_PAYLOAD = {
     "goal": "Create totals.json with the requested total and report it.",
-    "constraints": ["do not change input.csv"],
+    "constraints": [
+        {
+            "text": "do not change input.csv",
+            # A constraint without a check used to be skipped entirely; the honest form is a check.
+            "check": {
+                "kind": "file_sha256",
+                "path": "input.csv",
+                "sha256": hashlib.sha256(INPUT.encode()).hexdigest(),
+            },
+        }
+    ],
     "deliverables": [
         {
             "kind": "file",
@@ -42,6 +54,23 @@ CONTRACT_PAYLOAD = {
     ],
     "verification_requirements": ["read the file back"],
 }
+
+
+def _verification():
+    return {
+        "evidence_ok": True,
+        "evidence": [
+            {"kind": "file_exists", "target": "out/totals.json", "ok": True, "observed": "exists"}
+        ],
+    }
+
+
+def _ready(tmp_path):
+    """The workspace state the contract describes, plus the evidence it says it needs."""
+    (tmp_path / "input.csv").write_text(INPUT, encoding="utf-8", newline="")
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "totals.json").write_text('{"total": 42}', encoding="utf-8")
+    return from_model(CONTRACT_PAYLOAD, str(tmp_path))
 
 
 def test_a_model_contract_is_sanitised_and_paths_stay_in_scope(tmp_path):
@@ -85,11 +114,56 @@ def test_an_empty_or_wrong_file_is_a_gap(tmp_path):
 
 
 def test_the_real_file_satisfies_the_deliverable(tmp_path):
-    target = tmp_path / "out"
-    target.mkdir()
-    (target / "totals.json").write_text('{"total": 42}', encoding="utf-8")
-    contract = from_model(CONTRACT_PAYLOAD, str(tmp_path))
-    assert unmet(contract, str(tmp_path), {"verified": []}) == []
+    contract = _ready(tmp_path)
+    assert unmet(contract, str(tmp_path), {"verified": []}, verification=_verification()) == []
+
+
+def test_a_constraint_without_a_check_is_never_silently_skipped(tmp_path):
+    contract = _ready(tmp_path)
+    contract["constraints"] = [{"id": "c1", "text": "do not change input.csv", "check": None}]
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
+    assert any(gap.startswith("contract_constraint_unverified:c1") for gap in gaps), gaps
+
+
+def test_declared_verification_requires_real_evidence(tmp_path):
+    contract = _ready(tmp_path)
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification={"tests": "passed"})
+    assert any(gap.startswith("contract_verification_missing") for gap in gaps), gaps
+
+
+def test_a_tampered_constrained_file_is_a_gap(tmp_path):
+    contract = _ready(tmp_path)
+    (tmp_path / "input.csv").write_text("changed\n", encoding="utf-8", newline="")
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
+    assert any(gap.startswith("contract_file_sha256") for gap in gaps), gaps
+
+
+def test_an_unrecorded_overflow_is_unfinished_work(tmp_path):
+    contract = _ready(tmp_path)
+    contract["unresolved_obligations"] = ["contract_overflow:7"]
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
+    assert "contract_overflow:7" in gaps, gaps
+
+
+def test_a_verifier_kind_is_checked_from_recorded_evidence_not_re_run(tmp_path):
+    contract = _ready(tmp_path)
+    contract["required_outcomes"].append(
+        {
+            "id": "o9",
+            "text": "the app answers on its port",
+            "check": {"kind": "port_open", "target": "127.0.0.1:8000"},
+        }
+    )
+    # No evidence yet: the outcome is not satisfied by hope.
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=_verification())
+    assert any(gap.startswith("contract_evidence_missing:o9") for gap in gaps), gaps
+    # The verifier's recorded pass satisfies it without another model turn or another run.
+    evidence = _verification()
+    evidence["evidence"].append(
+        {"kind": "port_open", "target": "127.0.0.1:8000", "ok": True, "observed": "open"}
+    )
+    gaps = unmet(contract, str(tmp_path), {"verified": []}, verification=evidence)
+    assert not any(gap.startswith("contract_evidence") for gap in gaps), gaps
 
 
 def test_a_browser_deliverable_uses_the_live_action_evidence(tmp_path):

@@ -13,6 +13,7 @@ so the verifier can never become a way around the permission policy.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 from typing import Any, Literal
@@ -174,6 +175,14 @@ class VerifyProvider(ToolProvider[VerifyArgs]):
                 )
                 continue
             checks.append(spec)
+        cached = _cached_verification(context, checks)
+        if cached is not None:
+            # The same checks, the same unchanged workspace, an already-passing result: the model
+            # must not pay another turn (and another prefill) to be told what it already proved.
+            return ToolResult(
+                text=cached["text"],
+                metadata={"cached": True, "ok": True, "origin": "server_policy"},
+            )
         report = Verifier(window_probe=window_present).run(checks)
         ledger = report.ledger
         for target in refused:
@@ -229,6 +238,8 @@ class VerifyProvider(ToolProvider[VerifyArgs]):
                 }
             )
         _persist(context, ledger, {"verifier": payload["summary"], "refused": refused})
+        if payload.get("ok") and not refused:
+            _remember_verification(context, checks, payload)
         return ToolResult(
             text=json.dumps(payload, ensure_ascii=False)[:12000],
             metadata={
@@ -480,6 +491,103 @@ async def _provider_search(query: str) -> list[dict[str, Any]]:
         if url:
             rows.append({"url": url, "title": str(source.get("title") or "")})
     return rows
+
+
+def _verification_fingerprint(checks) -> str:
+    return hashlib.sha256(
+        json.dumps(checks, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8", "replace")
+    ).hexdigest()
+
+
+def _workspace_marker(facts: dict, checks=()) -> str:
+    """Changes whenever the data a verification described has been rewritten.
+
+    The facts alone are not enough: the model may have verified a file that was then changed by
+    something outside a recorded write. Every path a check names is stamped with its live
+    mtime/size, so a cached pass can never outlive the state it described.
+    """
+    state: dict = {
+        "hashes": facts.get("file_hashes") or {},
+        "files_changed": facts.get("files_changed"),
+        "verification_stale": bool(facts.get("verification_stale")),
+    }
+    paths: dict = {}
+    for spec in checks or ():
+        if str(spec.get("kind") or "") not in PATH_KINDS:
+            continue
+        target = str(spec.get("target") or "")
+        if not target:
+            continue
+        try:
+            stat = os.stat(target)
+            paths[target] = [stat.st_mtime_ns, stat.st_size]
+        except OSError:
+            paths[target] = None
+    state["paths"] = paths
+    return hashlib.sha256(
+        json.dumps(state, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8", "replace")
+    ).hexdigest()
+
+
+def _task_facts(context) -> dict:
+    task_id = getattr(context, "task_id", None)
+    if not task_id:
+        return {}
+    from app.database import SessionLocal
+    from app.tools.models import LocalTask
+
+    with SessionLocal() as db:
+        row = db.get(LocalTask, task_id)
+        return dict(row.facts or {}) if row else {}
+
+
+def _cached_verification(context, checks) -> dict | None:
+    """A passing run of the identical checks against an unchanged workspace."""
+    if not getattr(context, "task_id", None) or not checks:
+        return None
+    facts = _task_facts(context)
+    cached = facts.get("verification_cache")
+    if not isinstance(cached, dict):
+        return None
+    if cached.get("spec") != _verification_fingerprint(checks):
+        return None
+    if cached.get("marker") != _workspace_marker(facts, checks):
+        return None
+    if not cached.get("ok"):
+        return None
+    return cached
+
+
+def _remember_verification(context, checks, payload) -> None:
+    task_id = getattr(context, "task_id", None)
+    if not task_id:
+        return
+    from app.database import SessionLocal
+    from app.tools.models import LocalTask
+
+    with SessionLocal() as db:
+        row = db.get(LocalTask, task_id)
+        if row is None:
+            return
+        facts = dict(row.facts or {})
+        facts["verification_cache"] = {
+            "spec": _verification_fingerprint(checks),
+            "marker": _workspace_marker(facts, checks),
+            "ok": bool(payload.get("ok")),
+            "text": json.dumps(
+                {
+                    **payload,
+                    "cached": True,
+                    "note": (
+                        "These checks already passed against the current workspace state; the "
+                        "recorded evidence is reused instead of running them again."
+                    ),
+                },
+                ensure_ascii=False,
+            )[:12000],
+        }
+        row.facts = facts
+        db.commit()
 
 
 def _persist(context, ledger: EvidenceLedger, summary: dict[str, Any]) -> None:
