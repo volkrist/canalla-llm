@@ -52,7 +52,7 @@ a { color: #0b62d6; }
 <tr><td>Продукт</td><td>Canalla LLM 1.2.13 (product id <code>alex-llm</code>)</td></tr>
 <tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
 <tr><td>Продуктовый коммит артефакта</td><td><code>64ca6b7312d4551eca6b4487c8d7c69d80e31f4a</code></td></tr>
-<tr><td>HEAD с доказательствами</td><td><code>fb17ee64dc92c77dc372e6d48c94b7bbc7668271</code> (== remote)</td></tr>
+<tr><td>HEAD с доказательствами</td><td><code>4aa50744d05a2a06ccd694dfaab08d9b57251c9d</code> (== remote на момент первой отправки отчёта; далее идут только коммиты с доказательствами и отчётом)</td></tr>
 <tr><td>Модель</td><td><code>orcarouter-qwen38-27b-q5km</code>, llama.cpp, окно 32768</td></tr>
 <tr><td>Gateway</td><td><code>https://gateway.12testers.store</code> (не изменялся)</td></tr>
 <tr><td>Updater key</td><td><code>9B328EFF111D1FB2</code> (minisign, production)</td></tr>
@@ -187,7 +187,7 @@ a { color: #0b62d6; }
 <tr><td>9</td><td>CHECK_REFUSED для относительного <code>notes.txt</code></td><td>путь считался от cwd sidecar</td><td>fixed, тест</td></tr>
 </tbody></table>
 <h2>11. Git</h2>
-<p>Ветка <code>feature/canalla-1.2.7-overnight</code>, remote HEAD == local HEAD <code>fb17ee6</code>.</p>
+<p>Ветка <code>feature/canalla-1.2.7-overnight</code>; remote HEAD совпадал с local на момент отправки отчёта (<code>fb17ee6</code>), затем добавлены только записи доказательств (<code>4aa5074</code>, <code>332a8e0</code>) и сам отчёт.</p>
 <pre><code>fb17ee6 Record the installed-build acceptance
 64ca6b7 Resolve relative checks in the task workspace
 b0c1900 Never write a comparison sentence as the file body

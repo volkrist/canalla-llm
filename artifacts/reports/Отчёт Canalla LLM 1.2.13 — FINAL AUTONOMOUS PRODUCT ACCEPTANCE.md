@@ -8,7 +8,7 @@
 | Продукт | Canalla LLM 1.2.13 (product id `alex-llm`) |
 | Ветка | `feature/canalla-1.2.7-overnight` |
 | Продуктовый коммит артефакта | `64ca6b7312d4551eca6b4487c8d7c69d80e31f4a` |
-| HEAD с доказательствами | `fb17ee64dc92c77dc372e6d48c94b7bbc7668271` (== remote) |
+| HEAD с доказательствами | `4aa50744d05a2a06ccd694dfaab08d9b57251c9d` (== remote на момент первой отправки отчёта; далее идут только коммиты с доказательствами и отчётом) |
 | Модель | `orcarouter-qwen38-27b-q5km`, llama.cpp, окно 32768 |
 | Gateway | `https://gateway.12testers.store` (не изменялся) |
 | Updater key | `9B328EFF111D1FB2` (minisign, production) |
@@ -168,7 +168,8 @@ community-квант ≈18–19 ГБ; API провайдера не отдаёт
 
 ## 11. Git
 
-Ветка `feature/canalla-1.2.7-overnight`, remote HEAD == local HEAD `fb17ee6`.
+Ветка `feature/canalla-1.2.7-overnight`; remote HEAD совпадал с local на момент отправки отчёта
+(`fb17ee6`), затем добавлены только записи доказательств (`4aa5074`, `332a8e0`) и сам отчёт.
 
 ```
 fb17ee6 Record the installed-build acceptance
