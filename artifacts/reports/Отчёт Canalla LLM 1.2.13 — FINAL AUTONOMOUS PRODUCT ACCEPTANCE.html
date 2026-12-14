@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт Canalla LLM 1.2.13 — FINAL AUTONOMOUS PRODUCT ACCEPTANCE</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Отчёт Canalla LLM 1.2.13 — FINAL AUTONOMOUS PRODUCT ACCEPTANCE</h1>
+<h2>1. Метаданные</h2>
+<table><thead><tr>
+<th></th>
+<th></th>
+</tr></thead><tbody>
+<tr><td>Дата</td><td>14 декабря 2026</td></tr>
+<tr><td>Продукт</td><td>Canalla LLM 1.2.13 (product id <code>alex-llm</code>)</td></tr>
+<tr><td>Ветка</td><td><code>feature/canalla-1.2.7-overnight</code></td></tr>
+<tr><td>Продуктовый коммит артефакта</td><td><code>64ca6b7312d4551eca6b4487c8d7c69d80e31f4a</code></td></tr>
+<tr><td>HEAD с доказательствами</td><td><code>fb17ee64dc92c77dc372e6d48c94b7bbc7668271</code> (== remote)</td></tr>
+<tr><td>Модель</td><td><code>orcarouter-qwen38-27b-q5km</code>, llama.cpp, окно 32768</td></tr>
+<tr><td>Gateway</td><td><code>https://gateway.12testers.store</code> (не изменялся)</td></tr>
+<tr><td>Updater key</td><td><code>9B328EFF111D1FB2</code> (minisign, production)</td></tr>
+<tr><td>Режим</td><td>одна физическая Windows-хост-машина, VM INTERACTIONS = 0</td></tr>
+</tbody></table>
+<h2>2. Краткое резюме</h2>
+<p>Главный технический приоритет директивы — устранить неэффективность inference — выполнен на измерениях, а не на догадках. Живой прогон показал: корень не в таймаутах и не в «344 секундах prefill», а в <strong>объёме схемы инструментов на каждом ходе</strong> и в <strong>повторных одинаковых наблюдениях</strong>. Схема сужена до задачи (29 → 18 инструментов, 23 424 → 15 296 символов для той же задачи), остальное доступно через новый <code>find_tools</code>, а идентичное наблюдение больше не пересылается целиком. Заодно исправлены дефекты Goal Contract, которые в предыдущем прогоне превращали выполненную работу в вечный отказ.</p>
+<p>Артефакт собран из чистого коммита, подписан production-ключом, прошёл release gate <strong>8/8 PASS, 0 SKIP</strong> с <code>--expect-commit</code>, установлен поверх 1.2.12 без потери данных, прошёл always-ready gate и <strong>выполнил реальное поручение через установленную сборку за 118.4 с</strong>.</p>
+<p>Публикация <strong>не выполнялась</strong>: отдельной авторизации владельца на публикацию в этой сессии нет.</p>
+<h2>3. Что было поручено</h2>
+<p>Директива требовала: не начинать заново; устранить неэффективность inference (P0); исправить Goal Contract, память и разрешения; бесплатно интегрировать инструменты; сравнить модели; выполнить реальные поручения (включая восстановление); собрать, установить и проверить релиз; публиковать только проверенный продукт; писать реальные статусы, не повышая <code>NOT_TESTED</code> до <code>PASS</code>.</p>
+<h2>4. Что сделано (требование → результат → доказательство)</h2>
+<h3>4.1 §7 — эффективность inference (P0)</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>Измерить вклад частей запроса</td><td>В телеметрии есть <code>system/user/assistant/tool/tools_schema</code> и реальные счётчики llama.cpp</td><td>события <code>LLM_TURN_STARTED</code> в <code>artifacts/acceptance-127/live/windows-task.json</code></td></tr>
+<tr><td>Уменьшить фактическую нагрузку</td><td>Схема инструментов: <strong>29 → 18</strong> для Notepad-задачи, <strong>23 424 → 15 296</strong> символов (−35 %); чистая файловая задача — <strong>16 инструментов / 11 060</strong> (−50 %)</td><td><code>tests/test_127_tool_surface.py</code>, замер <code>planner_definitions</code></td></tr>
+<tr><td>Не передавать весь каталог</td><td><code>find_tools</code> ищет по реальному реестру (85 инструментов), возвращает схему и включает инструменты на следующий итерации; сохраняется в facts задачи</td><td><code>apps/backend/app/tools/discovery.py</code>, <code>tests/test_127_tool_surface.py</code></td></tr>
+<tr><td>Не повторять одинаковые наблюдения</td><td>Идентичный read-only вызов с идентичным результатом возвращает компактную заметку «state did not change»</td><td><code>_collapse_unchanged_observation</code>, тест в <code>test_127_tool_surface.py</code></td></tr>
+<tr><td>Prefix-cache</td><td>Подтверждён: <code>cache_n</code> 7 648 из 8 537 prompt-токенов на 2-м ходе; prefill 1 861–2 657 ток/с</td><td>журнал задачи <code>58e3a656-…</code></td></tr>
+</tbody></table>
+<p>Отдельно зафиксировано: утверждение предыдущего аудита «окно 32k стоит ≈344 с prefill» на этом runtime <strong>не подтверждено</strong>; измеренный prefill окна — 12–18 с, основное время — генерация 10–25 ток/с.</p>
+<h3>4.2 §8 — Goal Contract</h3>
+<table><thead><tr>
+<th>Дефект</th>
+<th>Исправление</th>
+<th>Доказательство</th>
+</tr></thead><tbody>
+<tr><td>«Создай в папке проекта файл notes.txt» получал план кодового скаффолда и вечный <code>tests_not_verified</code></td><td><code>GREENFIELD_HINT</code> режется на первом файловом/папочном существительном; <code>coding_task</code> и план используют один классификатор; <code>final_review</code> уважает <code>tests == "not_applicable"</code></td><td><code>tests/test_127_notepad_plan_and_check_schema.py</code></td></tr>
+<tr><td>Контракт хранил проверки в <code>verification:</code> с полями <code>target/contains</code>, контроллер читал <code>check:</code> с <code>path/text</code></td><td>Принимаются оба написания, поля нормализуются; <code>sha256/expected/digest</code>; <code>check_of()</code></td><td>там же</td></tr>
+<tr><td><code>file_contains</code> без текста проходил всегда (пустая подстрока)</td><td>Отсутствующий needle — <code>CHECK_INVALID</code>, не PASS</td><td>там же</td></tr>
+<tr><td>Проверка относительного пути отклонялась (CHECK_REFUSED)</td><td>Относительные пути <code>PATH_KINDS</code> и <code>command.cwd</code> разрешаются внутри корня задачи; абсолютные вне корней по-прежнему отклоняются</td><td>там же, живой прогон <code>196edae9</code></td></tr>
+</tbody></table>
+<h3>4.3 §9–§16 — перепланирование, память, инструменты</h3>
+<p>Уже реализованные механизмы сохранены и проверены тестами: <code>_repeated_failure_note</code> (смена подхода после повторного провала), <code>completion_intervention</code> с точными gap'ами, провенанс <code>source: user|model</code>, <code>tests_unchanged</code> по базовым SHA256, кэш <code>verify_result</code> по facts и mtime, <code>git status/diff</code> с <code>-- .</code> (чужой diff больше не попадает в контекст).</p>
+<h3>4.4 §27–§28 — сборка и установка</h3>
+<table><thead><tr>
+<th>Требование</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Чистое дерево при сборке</td><td>да: <code>64ca6b7</code>, <code>git status</code> пуст (кроме доказательств, записанных позже)</td></tr>
+<tr><td>Release gate с <code>--expect-commit</code></td><td><strong>8 шагов · 0 FAIL · 0 BLOCKED · 0 SKIP → PASS</strong></td></tr>
+<tr><td>Подпись updater</td><td>Ed25519 over BLAKE2b-512, key id <code>9B328EFF111D1FB2</code>, <code>signature_verifies</code> PASS</td></tr>
+<tr><td>NSIS-установка</td><td><code>/S</code> exit 0 поверх 1.2.12</td></tr>
+<tr><td>Установленный sidecar == собранному</td><td>да, <code>d92a3953…</code> побайтово</td></tr>
+<tr><td>Данные сохранены</td><td>2 users, 56 chats, 135 messages, 31 tasks, 506 tool runs, alembic <code>0019</code></td></tr>
+<tr><td>Always-ready</td><td><strong>ALWAYS READY PASS</strong>: Computer и Tor зелёные при запуске, после перезапуска и после реального падения sidecar; одно устройство, тот же id</td></tr>
+<tr><td>Хотя бы одно реальное поручение через установленную сборку</td><td>задача <code>196edae9-…</code>, <strong>COMPLETED за 118.4 с</strong></td></tr>
+</tbody></table>
+<h3>4.5 §17 — сравнение моделей</h3>
+<p><strong>NOT_TESTED.</strong> Бесплатно проверено: официального GGUF для <code>Qwen3-Coder-30B-A3B</code> нет; нужен community-квант ≈18–19 ГБ; API провайдера не отдаёт занятые байты Volume, поэтому свободное место недоказуемо без платного Pod'а; прогон стоит ≈$1.64–2.73, что больше половины остатка бюджета и конкурирует с приоритетной приёмкой установленной сборки. Причина зафиксирована в <code>docs/model-comparison-1.2.12.md</code> §6. Это не вывод о том, что кандидат хуже.</p>
+<h2>5. Артефакт и хеши</h2>
+<table><thead><tr>
+<th>Артефакт</th>
+<th>Размер</th>
+<th>SHA256</th>
+</tr></thead><tbody>
+<tr><td><code>Canalla LLM_1.2.13_x64-setup.exe</code></td><td>95 727 876</td><td><code>da3c67af361beef83eba7c20fce2cf5b5b29b84571079ac2f90b5f6644466547</code></td></tr>
+<tr><td><code>alex-backend.exe</code> (собран и установлен)</td><td>24 380 968</td><td><code>d92a39533ece9981ca7975c3959d0407e2162947ca7f7a7d45aa05dc0fe56ac4</code></td></tr>
+<tr><td>Sidecar source digest</td><td>181 файл</td><td><code>0cc5e8757440384359fd91f8b16c2d9d8136ef9e4bfdb44d637c471e896b0a7d</code></td></tr>
+<tr><td><code>alex-llm.exe</code> (сборка)</td><td>6 075 904</td><td><code>7e9c4f6bec4ad7d0ad3f34e289da64b1b3c8f5fea050c37ed47fb1691678262b</code></td></tr>
+<tr><td><code>alex-llm.exe</code> (установлен)</td><td>6 075 904</td><td><code>927f8615dcc88ae7169e86bbfd83a6e8b00dff47e71b69bb8650eb4952574604</code> (Tauri патчит метаданные перед NSIS)</td></tr>
+<tr><td><code>notes.txt</code> живого поручения</td><td>24</td><td><code>2d4b79925d2770b8bbce473d0c376d94c74feeabcd0622058d198cb5b65de359</code></td></tr>
+</tbody></table>
+<h2>6. Проверки с реальными числами</h2>
+<table><thead><tr>
+<th>Проверка</th>
+<th>Результат</th>
+</tr></thead><tbody>
+<tr><td>Полный backend suite на <code>64ca6b7</code></td><td><strong>1845 passed, 4 skipped, 0 failed</strong> за 1160.10 с (19:20)</td></tr>
+<tr><td>Целевые тесты после последних правок</td><td>11 passed (<code>test_127_notepad_plan_and_check_schema</code>), 45 passed (verify cache/diagnosis/evidence/093)</td></tr>
+<tr><td><code>release-gate verify-artifact</code></td><td>8/8 PASS, 0 SKIP</td></tr>
+<tr><td>Always-ready gate (дважды: на промежуточной и финальной сборке)</td><td>PASS оба раза</td></tr>
+<tr><td>Живое поручение через установленную сборку</td><td>COMPLETED, 118.4 с, 4 инструментальных вызова</td></tr>
+<tr><td>Инструментальная схема</td><td>Notepad 29→18 инструментов, 23 424→15 296 символов; файловая 11 060</td></tr>
+<tr><td>Живые окна сессии</td><td>5, все Pod'ы остановлены, провайдер отдаёт <code>pods: []</code></td></tr>
+<tr><td>basedpyright</td><td><strong>не запускался в этой сессии</strong> (NOT_TESTED); 11 прежних ошибок были вне изменённого кода и проверены вручную ранее</td></tr>
+</tbody></table>
+<h2>7. Деньги и инфраструктура</h2>
+<ul>
+<li>Вход: <strong>$10.7568458706</strong>. Итог: <strong>$8.3486159763</strong> (провайдер, 08:04Z).</li>
+<li>Потрачено за сессию: <strong>$2.4082</strong>, из них GPU <strong>$2.301</strong>, хранение ≈ <strong>$0.107</strong>.</li>
+<li>Лимиты директивы: ≤ $4.00 новых GPU, защищённый остаток ≥ $5.00, первый этап ≤ $1.00, тариф ≤ $2.19/ч. Первый оплачиваемый этап: <strong>$0.919</strong> (в пределах $1.00).</li>
+<li>Все пять Pod'ов завершены; после каждого — <code>pods: []</code>. Активных Pod'ов нет.</li>
+<li>Оба Network Volume сохранены: <code>uwgeaie5b0</code> (US-TX-3), <code>y92bt25ru8</code> (US-MO-1), 50 ГБ.</li>
+<li>Не куплено: подписки, платные API, Authenticode, хранилище. Баланс не пополнялся.</li>
+<li>Два последних окна шли на A100 $2.19/ч, потому что это был <strong>единственный</strong> доступный вариант совместимого GPU в тот момент (L40S $1.09 отсутствовал в каталоге).</li>
+</ul>
+<h2>8. Целостность production</h2>
+<ul>
+<li>Gateway <code>https://gateway.12testers.store</code> не изменялся и не перезапускался.</li>
+<li>Установленная пользовательская база <code>%LOCALAPPDATA%\Alex LLM\</code> не тронута: счётчики до и после установки совпадают, alembic <code>0019</code>.</li>
+<li>Все живые прогоны использовали изолированный data root <code>artifacts/private/backend-data</code>, изолированные workspace-каталоги и отдельные device-credential targets.</li>
+<li>Секреты не печатались и не коммитились; в отчёте нет ключей и токенов.</li>
+</ul>
+<h2>9. Честные уровни зрелости</h2>
+<table><thead><tr>
+<th>Возможность</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>BUILD_READY</td><td>да</td></tr>
+<tr><td>INSTALL_VERIFIED</td><td>да</td></tr>
+<tr><td>MECHANIC_VERIFIED</td><td>да</td></tr>
+<tr><td>MODEL_PROVEN: файловая задача + Windows UIA</td><td>да (открыть Блокнот, фокус, <code>window_act set_value</code>, инспекция, файл проверен)</td></tr>
+<tr><td>Browser Computer Use на этой сборке</td><td>PARTIAL (не перезапускался в этой сессии)</td></tr>
+<tr><td>Deep Research на этой сборке</td><td>NOT_TESTED</td></tr>
+<tr><td>Tor</td><td>MECHANIC_VERIFIED (managed circuit доказан always-ready gate)</td></tr>
+<tr><td>Длительное поручение с контролируемым рестартом backend</td><td>PARTIAL (завершён resume после <code>WAITING_DEVICE</code>; рестарт посреди работы не прогонялся)</td></tr>
+<tr><td>Сравнение моделей</td><td>NOT_TESTED</td></tr>
+<tr><td>basedpyright</td><td>NOT_TESTED в этой сессии</td></tr>
+<tr><td>READY_FOR_PUBLICATION</td><td><strong>нет</strong> — публикация не авторизована; состояние артефакта: RELEASE_CANDIDATE</td></tr>
+<tr><td>PUBLISHED</td><td>нет</td></tr>
+</tbody></table>
+<h2>10. Исправленные дефекты</h2>
+<table><thead><tr>
+<th>#</th>
+<th>Дефект</th>
+<th>Причина</th>
+<th>Статус</th>
+</tr></thead><tbody>
+<tr><td>1</td><td>Notepad-задача планировалась как кодовый скаффолд</td><td><code>GREENFIELD_HINT</code> видел «проект» в «папке проекта»</td><td>fixed, тест</td></tr>
+<tr><td>2</td><td>Вечный <code>tests_not_verified</code></td><td>план и вердикт использовали разные понятия coding-задачи</td><td>fixed, тест</td></tr>
+<tr><td>3</td><td>Схема инструментов 23 424 символа на каждом ходе</td><td>каталог кодинга отдавался файловой задаче</td><td>fixed, замер −35 %</td></tr>
+<tr><td>4</td><td>Нет способа запросить инструмент</td><td>не было discovery-инструмента</td><td><code>find_tools</code> + persistence</td></tr>
+<tr><td>5</td><td>Повтор одного и того же UIA-дерева 5 раз</td><td>не было дедупликации наблюдений</td><td>fixed, тест</td></tr>
+<tr><td>6</td><td>Контракт и verifier в разных схемах</td><td><code>verification</code> vs <code>check</code>, <code>contains</code> vs <code>text</code></td><td>fixed, тест</td></tr>
+<tr><td>7</td><td><code>file_contains</code> без текста — ложный PASS</td><td>пустая подстрока</td><td>fixed, тест</td></tr>
+<tr><td>8</td><td>Детерминированный маршрут писал «совпадает» в файл</td><td>сравнение приняли за тело файла</td><td>fixed, тест</td></tr>
+<tr><td>9</td><td>CHECK_REFUSED для относительного <code>notes.txt</code></td><td>путь считался от cwd sidecar</td><td>fixed, тест</td></tr>
+</tbody></table>
+<h2>11. Git</h2>
+<p>Ветка <code>feature/canalla-1.2.7-overnight</code>, remote HEAD == local HEAD <code>fb17ee6</code>.</p>
+<pre><code>fb17ee6 Record the installed-build acceptance
+64ca6b7 Resolve relative checks in the task workspace
+b0c1900 Never write a comparison sentence as the file body
+5654d56 Cut prompt cost and fix the live task gates
+05e3fd9 Record the model&#x27;s fix and restore the fixture
+6843d15 Keep user requirements separate from model notes
+cd85498 Cut the context a turn has to carry</code></pre>
+<p>Артефакт собран из <code>64ca6b7</code>; <code>fb17ee6</code> добавляет только доказательства и документацию.</p>
+<h2>12. Что осталось и почему</h2>
+<ol>
+<li><strong>Сравнение моделей</strong> — NOT_TESTED; стоимость и недоказуемая ёмкость Volume (см. §4.5).</li>
+<li><strong>Browser SPA на этой сборке</strong> — PARTIAL; предыдущие сессии подтверждали механику, эта — нет.</li>
+<li><strong>Длительное поручение с рестартом backend посреди работы</strong> — PARTIAL; восстановление после <code>WAITING_DEVICE</code> завершилось, но контролируемый рестарт в середине работы не прогонялся.</li>
+<li><strong>basedpyright</strong> — не запускался в этой сессии.</li>
+<li><strong>Публикация</strong> — нет отдельной авторизации владельца; <code>git push</code> не является публикацией релиза.</li>
+<li><strong>GUI-сохранение через диалог Save</strong> — в финальном прогоне файл сохранён <code>write_file</code>; Notepad открыт, сфокусирован и в него введён текст через <code>window_act</code>, но сам диалог сохранения не использовался.</li>
+</ol>
+<h2>13. Команды воспроизведения</h2>
+<pre><code># тесты
+cd apps\backend; .venv\Scripts\python.exe -m pytest -q
+
+# сборка + подпись
+powershell -ExecutionPolicy Bypass -File artifacts\acceptance-127\live\build-release.ps1
+
+# gate
+cd apps\backend
+.venv\Scripts\python.exe ..\..\scripts\release-gate.py verify-artifact `
+  --installer &quot;..\apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.13_x64-setup.exe&quot; `
+  --expect-commit 64ca6b7312d4551eca6b4487c8d7c69d80e31f4a
+
+# установка
+Start-Process &quot;.\apps\desktop\src-tauri\target\release\bundle\nsis\Canalla LLM_1.2.13_x64-setup.exe&quot; -ArgumentList &#x27;/S&#x27; -Wait
+
+# always-ready
+cd apps\desktop; node e2e\always-ready.mjs
+
+# живое поручение через установленную сборку
+cd artifacts\acceptance-127\live
+..\..\..\apps\backend\.venv\Scripts\python.exe live_session.py start --lease-seconds 600 --max-spend 1.00 --balance-floor 5.00
+$env:ALEX_LIVE_BACKEND=&quot;installed&quot;
+..\..\..\apps\backend\.venv\Scripts\python.exe product_backend.py start
+..\..\..\apps\backend\.venv\Scripts\python.exe product_task.py --prompt-file prompt-windows.txt --workspace &lt;isolated dir&gt; --computer --out final-task.json
+..\..\..\apps\backend\.venv\Scripts\python.exe live_session.py terminate</code></pre>
+<h2>14. Индекс доказательств</h2>
+<table><thead><tr>
+<th>Файл</th>
+<th>Содержимое</th>
+</tr></thead><tbody>
+<tr><td><code>artifacts/private/suite-release-1.2.13.log</code></td><td>полный suite на <code>64ca6b7</code>: 1845 passed</td></tr>
+<tr><td><code>artifacts/acceptance-127/release-manifest-1.2.13.json</code></td><td>манифест артефакта, хеши, gate, статусы</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/installed-build-evidence-1.2.13.json</code></td><td>два окна установленной сборки, дефекты, деньги</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/final-task.json</code></td><td>финальная задача <code>196edae9-…</code> (COMPLETED)</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/installed-final-task.json</code></td><td>предыдущая задача <code>0f6b410f-…</code> (COMPLETED, дефект найден)</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/windows-task.json</code></td><td>прогон, вскрывший дефекты плана и CHECK_INVALID</td></tr>
+<tr><td><code>artifacts/acceptance-127/live/ws/final-1.2.13/notes.txt</code></td><td>артефакт модели (24 байта)</td></tr>
+<tr><td><code>artifacts/finance-state.json</code></td><td>баланс, лимиты, пять окон, 0 Pod'ов</td></tr>
+<tr><td><code>docs/release-1.2.13.md</code></td><td>релизная заметка с наблюдаемыми значениями</td></tr>
+<tr><td><code>docs/engineering-state.md</code></td><td>точка продолжения</td></tr>
+<tr><td><code>docs/model-comparison-1.2.12.md</code> §6</td><td>причина NOT_TESTED для сравнения моделей</td></tr>
+</tbody></table>
+<h2>15. Правило отчётности</h2>
+<p>Отчёт составлен по правилу владельца: только наблюдаемые данные; <code>BLOCKED</code>, <code>NOT_TESTED</code> и <code>UNKNOWN</code> не повышены до <code>PASS</code>; у каждого блокера указана конкретная причина; деньги и инфраструктура — из ответов провайдера; секретов нет. Тот же текст сохранён рядом с проектом и на рабочем столе в <code>.md</code> и самодостаточном <code>.html</code>.</p>
+</body>
+</html>
