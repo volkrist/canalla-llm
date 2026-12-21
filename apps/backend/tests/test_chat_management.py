@@ -1,6 +1,22 @@
 from test_api import new_chat
 
 
+def test_a_chat_created_in_a_project_records_it(client, auth):
+    """The create endpoint used to accept project_id and drop it, so every memory was global."""
+    alice = auth()
+    project = client.post("/projects", headers=alice, json={"name": "Scoped P"}).json()
+    chat = client.post(
+        "/chats", headers=alice, json={"title": "in project", "project_id": project["id"]}
+    )
+    assert chat.status_code == 201, chat.text
+    assert chat.json()["project_id"] == project["id"]
+    listed = client.get("/chats", headers=alice).json()
+    assert next(row for row in listed if row["id"] == chat.json()["id"])["project_id"] == project["id"]
+    other = auth("bob@example.com")
+    refused = client.post("/chats", headers=other, json={"project_id": project["id"]})
+    assert refused.status_code == 404, refused.text
+
+
 def test_rename_pin_search_export_owner(client, auth):
     alice, bob = auth(), auth("bob@example.com")
     first, second = new_chat(client, alice), new_chat(client, alice)

@@ -177,12 +177,15 @@ def test_provider_failure_preserves_partial_output(client, auth):
 
 
 def test_health_and_mock_chat(client):
+    from app.packaging import build_info
+
     assert client.get("/health").json() == {
         "status": "ok",
         "provider": "mock",
         "llm_ready": True,
         "product": "alex-llm",
         "version": VERSION,
+        "build": build_info(),
         "runtime_protocol_version": 1,
         "instance": None,
     }

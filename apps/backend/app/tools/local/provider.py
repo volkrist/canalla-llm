@@ -1,3 +1,4 @@
+import json
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -5,6 +6,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..contracts import RiskLevel, ToolDefinition, ToolError, ToolProvider, ToolResult
 from .paths import assert_local_path
 from .registry_keys import assert_registry_key
+
+# A source file is not a chat message. The old 20,000-character cap rejected a real FastAPI or
+# HTML file as `invalid_arguments`, which no reminder from the UI can fix: the model simply cannot
+# create the code it was asked for. The context window is the real bound; this is only a sanity
+# ceiling that never binds before the model's own output limit.
+MAX_WRITE_CONTENT_CHARS = 200_000
 
 
 class PathArgs(BaseModel):
@@ -16,8 +23,12 @@ class PathArgs(BaseModel):
 class WriteArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     path: str = Field(min_length=1, max_length=500)
-    content: str = Field(default="", max_length=20000)
+    content: str = Field(default="", max_length=MAX_WRITE_CONTENT_CHARS)
     expected_before_sha256: str | None = Field(default=None, max_length=64)
+    # A model's single response is capped by its own output budget, so a real source file often
+    # arrives in several bounded calls. `append` is the supported way to do that without asking
+    # for a file larger than one response.
+    mode: Literal["overwrite", "append"] = "overwrite"
     purpose: str | None = Field(default=None, max_length=500)
 
 
@@ -59,6 +70,59 @@ class InterpreterArgs(BaseModel):
 class ProcessIdArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tool_run_id: str = Field(min_length=36, max_length=36)
+    purpose: str | None = Field(default=None, max_length=500)
+
+
+class WindowInspectArgs(BaseModel):
+    """Read-only UI Automation: list windows, find elements, read text, take a screenshot."""
+
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["list_windows", "list_elements", "find", "get_text", "screenshot", "wait_window"] = (
+        "list_windows"
+    )
+    window: str = Field(default="", max_length=300)
+    handle: int = Field(default=0, ge=0, description="Native window handle from list_windows")
+    name: str = Field(default="", max_length=300)
+    automation_id: str = Field(default="", max_length=300)
+    control_type: str = Field(default="", max_length=60)
+    class_name: str = Field(default="", max_length=120)
+    path: str = Field(default="", max_length=500)
+    timeout_ms: int = Field(default=8000, ge=100, le=30000)
+    timeout_seconds: int = Field(default=60, ge=5, le=120)
+    purpose: str | None = Field(default=None, max_length=500)
+
+
+class WindowActArgs(BaseModel):
+    """A UI Automation action. Every action re-observes the result before reporting ok."""
+
+    model_config = ConfigDict(extra="forbid")
+    action: Literal[
+        "focus",
+        "invoke",
+        "set_value",
+        "select",
+        "expand",
+        "scroll",
+        "close_window",
+        "send_keys",
+        "save_dialog",
+    ]
+    window: str = Field(default="", max_length=300)
+    handle: int = Field(default=0, ge=0, description="Native window handle from list_windows")
+    name: str = Field(default="", max_length=300)
+    automation_id: str = Field(default="", max_length=300)
+    control_type: str = Field(default="", max_length=60)
+    class_name: str = Field(default="", max_length=120)
+    value: str = Field(default="", max_length=4000)
+    path: str = Field(default="", max_length=500, description="Destination path for save_dialog")
+    direction: Literal["up", "down", "left", "right"] = "down"
+    amount: Literal["small", "large", "no"] = "large"
+    # The tool policy has already decided whether this call may happen (READ/NORMAL_CHANGE/
+    # SENSITIVE plus computer_mode and the confirmation), so a model-supplied boolean is not a
+    # security boundary. Leaving it False by default only pushed the model onto `run_powershell`,
+    # which can synthesize the same keystrokes while bypassing every typed check.
+    allow_input: bool = True
+    timeout_seconds: int = Field(default=60, ge=5, le=120)
     purpose: str | None = Field(default=None, max_length=500)
 
 
@@ -151,14 +215,51 @@ class LocalDeviceProvider(ToolProvider):
     def __init__(self, capability):
         self.capability = capability
 
+    @staticmethod
+    def _envelope(payload: dict) -> dict:
+        """The JSON envelope an adapter writes to stdout (UI Automation, screenshot).
+
+        The host exits 0 whenever it *delivered* a result — transport success. The outcome of the
+        operation is inside this object (`ok`, `error`, `observed`). Ignoring it turned a real
+        `window_not_found` into a successful tool call: the 14 Dec 2026 run then completed a
+        Notepad task whose GUI action had never happened.
+        """
+        for key in ("stdout", "text"):
+            raw = str(payload.get(key) or "").strip()
+            if not raw.startswith("{"):
+                continue
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and ("ok" in data or "observed" in data):
+                return data
+        return {}
+
     async def execute(self, args, context):
         payload = (context.preview or {}).get("host_result") or {}
         if not payload:
             raise ToolError("host_offline")
-        error = str(payload.get("error") or payload.get("text") or "")
-        if error in {"conflict", "hash_mismatch"} or payload.get("conflict"):
-            raise ToolError("conflict")
-        text = str(payload.get("text") or payload.get("stdout") or "")
+        structured = self._envelope(payload) if self.capability == "local_gui" else {}
+        failure = str(payload.get("error") or structured.get("error") or "")
+        if not failure and (payload.get("ok") is False or structured.get("ok") is False):
+            failure = "operation_failed"
+        if failure:
+            if failure in {"conflict", "hash_mismatch"} or payload.get("conflict"):
+                raise ToolError("conflict")
+            # The host's own typed failure (window_not_found, path_denied, write_failed, …).
+            # Returning it as a successful empty result hid the real cause from the model.
+            raise ToolError(failure)
+        text = str(payload.get("text") or "")
+        stdout = str(payload.get("stdout") or "")
+        # A process result's answer is its output. The host reports both a short status ("ok") and
+        # stdout, and preferring the status left the model and the user with "ok" instead of the
+        # program's real output.
+        if stdout:
+            if text.strip().lower() in {"", "ok", "done", "success", "completed"}:
+                text = stdout
+            elif stdout.strip() not in text:
+                text = text + "\n" + stdout
         stderr = str(payload.get("stderr") or "")
         sha = payload.get("before_sha256") or payload.get("sha256")
         if sha and f"sha256={sha}" not in text:
@@ -168,41 +269,50 @@ class LocalDeviceProvider(ToolProvider):
         return ToolResult(
             text=text[:20000],
             metadata={
-                k: payload.get(k)
-                for k in (
-                    "exit_code",
-                    "stdout",
-                    "stderr",
-                    "cwd",
-                    "before_sha256",
-                    "after_sha256",
-                    "sha256",
-                    "digest",
-                    "path",
-                    "pid",
-                    "tool_run_id",
-                    "status",
-                    "started_by_alex",
-                    "verified_dead",
-                    "files_changed",
-                    "reference",
-                    "available",
-                    "executed",
-                    "armed",
-                    "conflict",
-                    "error",
-                    "branch",
-                    "dirty",
-                    "desktop",
-                    "documents",
-                    "downloads",
-                    "os_version",
-                    "cpu_logical_processors",
-                    "ram_total_mb",
-                    "ram_avail_mb",
-                    "system_disk_free_gb",
-                )
-                if k in payload
+                **{
+                    k: payload.get(k)
+                    for k in (
+                        "exit_code",
+                        "stdout",
+                        "stderr",
+                        "cwd",
+                        "before_sha256",
+                        "after_sha256",
+                        "sha256",
+                        "digest",
+                        "path",
+                        "pid",
+                        "tool_run_id",
+                        "status",
+                        "started_by_alex",
+                        "verified_dead",
+                        "files_changed",
+                        "reference",
+                        "available",
+                        "executed",
+                        "armed",
+                        "conflict",
+                        "error",
+                        "branch",
+                        "dirty",
+                        "desktop",
+                        "documents",
+                        "downloads",
+                        "os_version",
+                        "cpu_logical_processors",
+                        "ram_total_mb",
+                        "ram_avail_mb",
+                        "system_disk_free_gb",
+                    )
+                    if k in payload
+                },
+                **({
+                    "ok": True,
+                    "gui_action": structured.get("action"),
+                    "observed": structured.get("observed"),
+                    "windows": structured.get("windows"),
+                    "gui_error": structured.get("error") or "",
+                } if structured else {}),
             },
         )
 
@@ -231,6 +341,7 @@ def register_local_tools(registry):
     install = LocalDeviceProvider("local_install")
     system = LocalDeviceProvider("local_system")
     creds = LocalDeviceProvider("local_credential")
+    gui = LocalDeviceProvider("local_gui")
     for name, schema, capability, risk, description, adapter in (
         (
             "list_directory",
@@ -261,7 +372,10 @@ def register_local_tools(registry):
             WriteArgs,
             "local_fs",
             RiskLevel.NORMAL_CHANGE,
-            "Atomically write a file. WHEN TO USE: create/overwrite a requested path. WHEN NOT: Desktop helper dumps or listings. RETURNS: after_sha256.",
+            "Atomically write a file. WHEN TO USE: create/overwrite a requested path, or build a "
+            "file larger than one response with mode=append (parts stay in order and the result "
+            "is one atomic file). WHEN NOT: Desktop helper dumps or listings. RETURNS: "
+            "after_sha256.",
             provider,
         ),
         (
@@ -321,11 +435,41 @@ def register_local_tools(registry):
             provider,
         ),
         (
+            "window_inspect",
+            WindowInspectArgs,
+            "local_gui",
+            RiskLevel.READ,
+            "Inspect Windows UI Automation: list open windows (each with a handle), find an element "
+            "by name/AutomationId/ControlType, read its text, wait for a window or take a screenshot. "
+            "Pass `handle` to target one specific window when several share a title.",
+            gui,
+        ),
+        (
+            "window_act",
+            WindowActArgs,
+            "local_gui",
+            RiskLevel.NORMAL_CHANGE,
+            "Act on a Windows application through UI Automation: focus a window or an element, invoke "
+            "a button/menu item, set a value (an editor's document, a dialog's file-name field), "
+            "select, expand, scroll, close a window or send keys (^ Ctrl, % Alt, + Shift, {ENTER}, "
+            "{TAB}, {ESC}). `save_dialog` writes `path` into the open Save dialog and confirms the "
+            "file exists — use it instead of guessing the dialog's buttons. Always act on the "
+            "`handle` from list_windows when more than one window matches. Every action re-observes "
+            "the result and reports ok only when the expected state is visible. To open a Save "
+            "dialog: expand the File menu (automation_id 'File') and invoke 'Сохранить как'. For an "
+            "ordinary save: invoke 'Сохранить'. To inspect a dialog, list its elements and use their "
+            "automation_id (the file-name field is 1001 and the default button is 1 in the "
+            "Explorer-style dialog).",
+            gui,
+        ),
+        (
             "run_process",
             ProcessArgs,
             "local_process",
             RiskLevel.NORMAL_CHANGE,
-            "Run executable + argv. Never shell=True. elevate=true shows Windows UAC.",
+            "Run an executable with argv on this PC. Never shell=True; use run_powershell for a "
+            "shell expression. wait=false starts a Job Object and returns a tool_run_id; poll it "
+            "with process_status and stop it with stop_process. elevate=true shows Windows UAC.",
             process,
         ),
         (
@@ -333,7 +477,9 @@ def register_local_tools(registry):
             InterpreterArgs,
             "local_process",
             RiskLevel.NORMAL_CHANGE,
-            "PowerShell escape hatch. WHEN TO USE: no typed tool exists. WHEN NOT: list/search/read/hash/system info.",
+            "Run a PowerShell script on this PC. WHEN TO USE: no typed tool exists. WHEN NOT: "
+            "list/search/read/hash/system info. wait=false starts a Job Object for a long task; "
+            "use process_status and stop_process.",
             process,
         ),
         (
@@ -341,7 +487,9 @@ def register_local_tools(registry):
             InterpreterArgs,
             "local_process",
             RiskLevel.NORMAL_CHANGE,
-            "Python escape hatch or pytest. WHEN TO USE: project tests or no typed tool. WHEN NOT: file search/hash/system info. wait=false starts a Job Object process.",
+            "Run Python or pytest on this PC. WHEN TO USE: run the script you wrote or project "
+            "tests. WHEN NOT: file search/hash/system info. wait=false starts a Job Object and "
+            "returns a tool_run_id for process_status/stop_process.",
             process,
         ),
         (
@@ -506,7 +654,10 @@ def register_local_tools(registry):
         ),
     ):
         registry.register(
-            ToolDefinition(name, description, schema, capability, risk, "free", 120, "local_device"),
+            # A local call may include a winget install or a test run; 120 s was shorter than a
+            # normal cold build. The task budget still caps the whole turn, and long processes
+            # should use wait=false + process_status instead of holding one call open.
+            ToolDefinition(name, description, schema, capability, risk, "free", 300, "local_device"),
             adapter,
         )
     from .coding import register_coding_tools

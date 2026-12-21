@@ -13,6 +13,9 @@ import httpx
 from pydantic import ValidationError
 
 from ..config import Settings
+from ..product import VERSION
+from . import lease
+from . import storage as storage_layout
 from .schemas import ComputePreferences, GpuOption, PodInfo, VolumeInfo
 
 ERROR_MESSAGES = {
@@ -26,13 +29,34 @@ ERROR_MESSAGES = {
     "malformed_response": "RunPod вернул неподдерживаемый ответ. Операция остановлена.",
     "placement_rejected": "GPU исчезла из доступных или размещение отклонено.",
     "volume_mismatch": "Network Volume несовместим с выбранным дата-центром.",
+    "unsupported_storage": "Выбранный тип хранилища модели не поддерживается этим запуском.",
+    "unsupported_storage_kind": "Выбранный тип хранилища модели не поддерживается этим запуском.",
+    "mount_path_conflict": "Пути монтирования хранилища конфликтуют. Pod не создан.",
+    "no_storage": "Не выбрано хранилище модели. Pod не создан.",
+    "model_not_found": "Ни одно хранилище не содержит модель. Pod не создан.",
+    "ambiguous_model_source": "Модель найдена на двух хранилищах одновременно. Pod не создан.",
+    "multiple_global_volumes": "Pod поддерживает только один Global Volume. Pod не создан.",
     "no_compatible_gpu": "Подходящих GPU сейчас нет.",
     "gpu_unavailable": "Подходящих GPU сейчас нет в наличии. Поиск можно повторить.",
     "price_limit": "Подходящий GPU существует, но превышает ваш лимит.",
     "price_changed": "Цена или доступность изменилась. Выполните поиск и подтвердите запуск заново.",
     "create_unknown": "Результат создания пока неизвестен. Повторное создание заблокировано; выполняется сверка с RunPod.",
+    "lease_guard_unavailable": (
+        "Независимая защита GPU недоступна, поэтому оплачиваемый Pod не создан. "
+        "Проверьте соединение с контроллером аренды и повторите запуск."
+    ),
+    "lease_guard_lost": (
+        "Связь с независимой защитой GPU потеряна. Compute освобождается, чтобы Pod не остался без присмотра."
+    ),
+    "lease_registration_failed": (
+        "Созданный Pod не подтверждён независимой защитой GPU и поэтому сразу освобождён."
+    ),
+    "lease_foreign": (
+        "Pod зарегистрирован за другой сессией. Эта сессия не будет его останавливать или продлевать."
+    ),
     "startup_failed": "Не удалось запустить AI. Compute освобождается; данные Volume сохраняются.",
     "startup_timeout": "Превышено время запуска AI. Compute освобождается.",
+    "model_unavailable": ("Модель перестала отвечать. Compute освобождается; отправьте сообщение ещё раз."),
     "external_compute": "Обнаружен существующий compute. Дополнительный Pod не создаётся.",
     "multiple_compute": "Обнаружено несколько Pods для этого Volume. Требуется проверка администратора.",
     "session_budget": "Достигнут бюджет compute-сессии.",
@@ -54,8 +78,10 @@ ERROR_MESSAGES = {
     "gateway_busy": "AI занят другим запросом. Повторите позже.",
     "gateway_queue_full": "Очередь запросов AI заполнена. Повторите позже.",
     "gateway_budget_denied": "Запрос превышает установленные лимиты расходов.",
+    "gateway_stop_forbidden": "Остановить общий compute может только его владелец или оператор.",
     "gateway_request_in_flight": "Этот запрос уже выполняется.",
     "gateway_request_completed": "Этот запрос уже завершён.",
+    "gateway_request_conflict": "Идентификатор запроса уже использован для другого запроса.",
     "gateway_managed_compute": (
         "Compute управляется Canalla Cloud. Запуск и остановка доступны через Canalla Cloud."
     ),
@@ -69,21 +95,25 @@ class RunPodError(Exception):
         super().__init__(ERROR_MESSAGES.get(code, ERROR_MESSAGES["runpod_unavailable"]))
 
 
-def startup_command(port: int, timeout: int) -> str:
+def startup_command(port: int, timeout: int, root: str = storage_layout.DEFAULT_MOUNT) -> str:
     # Only trusted backend constants enter this command. Existing volume data is never modified.
+    # ``root`` is the resolved mount of the model source, so a global volume mounted elsewhere
+    # cannot silently run the script of a different mount.
+    start = storage_layout.join(root, storage_layout.START_SCRIPT)
+    check = storage_layout.join(root, storage_layout.CHECK_SCRIPT)
     script = f"""set -eu
 echo ALEX_LLM_PHASE=mounting_storage
-test -f /workspace/start-llm.sh || {{ echo ALEX_LLM_PHASE=error; exit 1; }}
-test -f /workspace/check-llm.sh || {{ echo ALEX_LLM_PHASE=error; exit 1; }}
+test -f {start} || {{ echo ALEX_LLM_PHASE=error; exit 1; }}
+test -f {check} || {{ echo ALEX_LLM_PHASE=error; exit 1; }}
 echo ALEX_LLM_PHASE=starting_llm
-bash /workspace/start-llm.sh >/tmp/alex-llm-start.log 2>&1 &
+bash {start} >/tmp/alex-llm-start.log 2>&1 &
 echo ALEX_LLM_PHASE=loading_model
 deadline=$((SECONDS+{timeout}))
 until curl --silent --fail --max-time 3 http://127.0.0.1:{port}/health >/dev/null; do
   if [ "$SECONDS" -ge "$deadline" ]; then echo ALEX_LLM_PHASE=error; exit 1; fi
   sleep 3
 done
-bash /workspace/check-llm.sh >/tmp/alex-llm-check.log 2>&1 || {{ echo ALEX_LLM_PHASE=error; exit 1; }}
+bash {check} >/tmp/alex-llm-check.log 2>&1 || {{ echo ALEX_LLM_PHASE=error; exit 1; }}
 while true; do
   if curl --silent --fail --max-time 3 http://127.0.0.1:{port}/health >/dev/null; then
     echo ALEX_LLM_PHASE=ready
@@ -111,20 +141,25 @@ class RunPodAPI:
     def configured(self):
         return bool(self.settings.runpod_api_key.get_secret_value())
 
-    def client(self, timeout=15):
+    def client(self, timeout: float = 15.0):
         if not self.configured:
             raise RunPodError("not_configured", 503)
         return httpx.AsyncClient(
             base_url=self.BASE,
             timeout=timeout,
             follow_redirects=False,
-            headers={"Authorization": "Bearer " + self.settings.runpod_api_key.get_secret_value()},
+            headers={
+                "Authorization": "Bearer " + self.settings.runpod_api_key.get_secret_value(),
+                # The provider edge rejects requests without a descriptive client identity. The
+                # default http client string is not a stable contract; this one is.
+                "User-Agent": f"Canalla-LLM/{VERSION}",
+            },
             transport=self.transport,
         )
 
     async def request(self, method: str, path: str, *, timeout: float | None = None, **kwargs):
         try:
-            async with self.client(timeout or 15) as client:
+            async with self.client(timeout or 15.0) as client:
                 response = await client.request(method, path, **kwargs)
         except httpx.TimeoutException:
             raise RunPodError("runpod_timeout", 504) from None
@@ -225,9 +260,14 @@ class RunPodAPI:
         )
         if dc is None:  # the datacenter catalog did not return the JSON object we need
             raise RunPodError("malformed_response")
-        if volume.dataCenter != self.settings.runpod_datacenter or volume.type not in dc.get(
-            "networkVolumeTypes", []
-        ):
+        # An empty list is catalogue silence, not a refusal. US-MO-1 answers with
+        # ``networkVolumeTypes: []`` while a STANDARD volume demonstrably exists there and has
+        # served a real model answer; refusing on that turned a usable placement into
+        # ``volume_mismatch`` and made every request from it end as an interrupted stream. Only an
+        # explicit list that omits our type proves the datacenter cannot host this storage — and a
+        # placement the provider truly refuses is already handled by the candidate walk.
+        types = dc.get("networkVolumeTypes") or []
+        if volume.dataCenter != self.settings.runpod_datacenter or (types and volume.type not in types):
             raise RunPodError("volume_mismatch", 409)
         return volume
 
@@ -374,7 +414,9 @@ class RunPodAPI:
         cloud: str | None = None,
         datacenter: str | None = None,
         volume_id: str | None = None,
+        storage_type: str | None = None,
         timeout: float | None = None,
+        dry_run: bool = False,
     ):
         """Create one Pod for one *candidate* placement.
 
@@ -382,12 +424,57 @@ class RunPodAPI:
         and the Volume it mounts are the candidate's, not a process-wide constant. Defaults keep
         the historic direct-mode call shape (Secure Cloud, the configured datacenter, the
         configured Volume).
+
+        ``storage_type`` is the candidate's storage kind. A regional Network Volume mounts at
+        ``/workspace`` exactly as before; a global volume mounts at the provider's default for the
+        attachment set (``/workspace``, or ``/workspace-global`` next to a network volume), and the
+        model root is passed to the Pod as ``ALEX_LLM_ROOT`` so llama.cpp is never pointed at a
+        hardcoded path that this placement does not have. A combination that cannot be mounted is
+        refused *before* the provider call: nothing is created, so nothing can be left billing.
         """
+        mode = storage_type or getattr(self.settings, "runpod_storage_mode", storage_layout.REGIONAL_VOLUME)
+        # Shared mode passes its own settings class. Reading these with a default keeps the
+        # Gateway's behaviour exactly as it is until that deployment opts into another storage
+        # kind - an AttributeError here would surface as a misleading `create_unknown`.
+        global_volume_id = getattr(self.settings, "runpod_global_volume_id", "")
+        global_mount_path = getattr(self.settings, "runpod_global_mount_path", "")
+        plan = storage_layout.resolve(
+            (
+                storage_layout.Attachment(
+                    mode=mode,
+                    volume_id=(
+                        global_volume_id
+                        if mode == storage_layout.GLOBAL_VOLUME
+                        else volume_id or self.settings.runpod_network_volume_id
+                    ),
+                    mount_path=(global_mount_path if mode == storage_layout.GLOBAL_VOLUME else ""),
+                    has_model=True,
+                    has_runtime=True,
+                ),
+            )
+        )
+        if not plan:
+            raise RunPodError(plan.verdict if plan.verdict in ERROR_MESSAGES else "unsupported_storage", 422)
         real = self.settings.llm_provider == "llamacpp"
         if real and len(self.settings.llm_api_key) < 32:
             raise RunPodError("llm_key_missing", 422)
-        args = startup_command(self.settings.runpod_llm_port, self.settings.runpod_startup_timeout)
-        environment = {}
+        # The Gateway's settings class is separate and does not carry the local lease knobs yet.
+        # Reading them with the documented defaults keeps shared mode able to create a Pod instead
+        # of failing with `create_unknown` on an AttributeError.
+        heartbeat_port = int(getattr(self.settings, "runpod_heartbeat_port", 9001))
+        lease_timeout = int(getattr(self.settings, "runpod_lease_timeout", 900))
+        # The runtime stages the GGUF on container disk (sequential read) instead of mmapping the
+        # Network Volume, so the disk must fit the model plus a margin. A 10 GB disk silently
+        # forced the slow mmap path and was part of the long-startup defect.
+        container_disk = int(getattr(self.settings, "runpod_container_disk", 60))
+        args = startup_command(
+            self.settings.runpod_llm_port, self.settings.runpod_startup_timeout, plan.model_root
+        )
+        environment = {
+            # Read by the container bootstrap: the resolved mount and the exact GGUF on it.
+            "ALEX_LLM_ROOT": plan.model_root,
+            "ALEX_LLM_MODEL_PATH": plan.model_path,
+        }
         if real:
             from ..packaging import package_file
 
@@ -398,38 +485,51 @@ class RunPodAPI:
                 "import base64; exec(compile(base64.b64decode('" + runtime + "'), 'alex-runtime', 'exec'))"
             )
             environment = {
+                **environment,
                 "ALEX_GATEWAY_KEY": self.settings.llm_api_key,
+                # Per-session lease authorization. Derived from the deployment secret and this
+                # Pod's unique name, so a Pod id alone cannot extend billing.
+                "ALEX_LEASE_TOKEN": lease.session_token(self.settings.llm_api_key, name),
                 "ALEX_LLM_PORT": str(self.settings.runpod_llm_port),
                 "ALEX_GATEWAY_PORT": str(self.settings.runpod_gateway_port),
+                "ALEX_HEARTBEAT_PORT": str(heartbeat_port),
+                "ALEX_LEASE_TIMEOUT": str(lease_timeout),
                 "ALEX_LLM_MODEL": self.settings.llm_model,
                 "ALEX_STARTUP_TIMEOUT": str(self.settings.runpod_startup_timeout),
             }
-        data = await self.request(
-            "POST",
-            "/pods",
-            timeout=timeout,
-            json={
-                "name": name,
-                "image": self.settings.runpod_image,
-                "cloud": cloud or "SECURE",
-                "gpu": {"id": gpu.id, "count": 1, "minCudaVersion": self.settings.runpod_min_cuda_version},
-                "dataCenterIds": [datacenter or self.settings.runpod_datacenter],
-                "disk": 10,
-                "mounts": {
-                    "network": [
-                        {
-                            "volumeId": volume_id or self.settings.runpod_network_volume_id,
-                            "path": "/workspace",
-                        }
-                    ]
-                },
-                "ports": [f"{self.settings.runpod_gateway_port}/http"] if real else [],
-                "env": environment,
-                "startJupyter": False,
-                "startSsh": False,
-                "args": args,
-            },
-        )
+        mounts: dict = {}
+        network = [mount for mount in plan.mounts if mount.kind == "network"]
+        globals_ = [mount for mount in plan.mounts if mount.kind == "global"]
+        if network:
+            mounts["network"] = [{"volumeId": mount.volume_id, "path": mount.path} for mount in network]
+        if globals_:
+            mounts["global"] = [{"volumeId": mount.volume_id, "path": mount.path} for mount in globals_]
+        payload = {
+            "name": name,
+            "image": self.settings.runpod_image,
+            "cloud": cloud or "SECURE",
+            "gpu": {"id": gpu.id, "count": 1, "minCudaVersion": self.settings.runpod_min_cuda_version},
+            "dataCenterIds": [datacenter or self.settings.runpod_datacenter],
+            "disk": container_disk,
+            "mounts": mounts,
+            "ports": (
+                [
+                    f"{self.settings.runpod_gateway_port}/http",
+                    f"{heartbeat_port}/http",
+                ]
+                if real
+                else []
+            ),
+            "env": environment,
+            "startJupyter": False,
+            "startSsh": False,
+            "args": args,
+        }
+        if dry_run:
+            # The exact body a paid create would send, without the provider call. The free
+            # preflight validates this object instead of learning its mistakes on a live Pod.
+            return payload
+        data = await self.request("POST", "/pods", timeout=timeout, json=payload)
         return self.parse_pod(data)
 
     async def terminate_pod(self, pod_id):
@@ -466,7 +566,7 @@ class RunPodAPI:
                                 ):
                                     continue
                                 match = re.fullmatch(
-                                    r"ALEX_LLM_PHASE=(mounting_storage|starting_llm|loading_model|ready|error)",
+                                    r"ALEX_LLM_PHASE=(mounting_storage|copying_model|starting_llm|loading_model|ready|lease_expired|error)",
                                     str(data.get("line", "")).strip(),
                                 )
                                 if match:

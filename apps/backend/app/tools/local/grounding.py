@@ -124,6 +124,59 @@ def incomplete(text: str, facts: dict, prompt: str) -> str | None:
         and "browser navigation failed" not in value.casefold()
     ):
         return "missing_browser_error"
+    # A contract may explicitly require a value in the answer (a confirmation message, a computed
+    # number, a file path). That is checked against the user's own contract, not a generic phrase.
+    from .goal_contract import answer_gaps
+
+    contract = (facts or {}).get("goal_contract")
+    if isinstance(contract, dict):
+        gaps = answer_gaps(contract, value)
+        if gaps:
+            return gaps[0]
+    # "Report the confirmation you actually see" is a deliverable, not a courtesy. When the task
+    # submitted a form, the answer must quote something from the page that appeared afterwards;
+    # a generic "the form was submitted" is not that observation.
+    from .browser_goal import goal_from_prompt as _goal_from_prompt
+    from .browser_goal import status as _browser_status
+
+    _goal = _goal_from_prompt(asked)
+    if _goal and _goal.get("submit") and re.search(
+        r"(?i)report|сообщ|скаж|confirmation|подтвержд|result|результат", asked
+    ):
+        _submit = _browser_status(facts)["submit_actions"]
+        _at = max((str(item.get("timestamp") or "") for item in _submit), default="")
+        _after = [
+            item
+            for item in store(facts)
+            if item.get("kind") == "BROWSER_PAGE"
+            and str(item.get("timestamp") or "") >= _at
+            and str(item.get("excerpt") or "").strip()
+        ]
+        if _after:
+            excerpt = str(_after[-1].get("excerpt") or "")
+            words = [
+                word
+                for word in re.findall(r"[A-Za-zА-Яа-я0-9]{5,}", excerpt)
+                if word.casefold()
+                not in {
+                    "submit",
+                    "form",
+                    "input",
+                    "button",
+                    "value",
+                    "class",
+                    "style",
+                    "div",
+                    "span",
+                    "http",
+                    "https",
+                    "html",
+                    "body",
+                    "selenium",
+                }
+            ][:12]
+            if words and not any(word.casefold() in value.casefold() for word in words):
+                return "missing_browser_result"
     return None
 
 
@@ -137,6 +190,18 @@ def repair_prompt(facts: dict, issue: str) -> str:
         f"({issue}). Rewrite using VERIFIED_RESULTS only. Do not rerun actions. "
         "Do not claim lack of access.\n\n" + public_block(facts)
     )
+
+
+def _control_name(selector: str) -> str:
+    """A readable control name from a snapshot selector, e.g. `input[name="custname"]`."""
+    match = re.search(r"\[name=[\"']?([^\"'\]]+)", selector or "")
+    if match:
+        return match.group(1)
+    match = re.search(r"#([\w\-]+)", selector or "")
+    if match:
+        return match.group(1)
+    tail = (selector or "").rstrip().rsplit(">", 1)[-1].strip()
+    return tail or "элемент"
 
 
 def fallback_answer(facts: dict, prompt: str) -> str:
@@ -187,32 +252,78 @@ def fallback_answer(facts: dict, prompt: str) -> str:
     pages = [item for item in store(facts) if item.get("kind") == "BROWSER_PAGE"]
     remaining = browser_goal_remaining(facts, asked)
     docs_pages = [item for item in pages if _is_docs_page(item)]
+    actions = [item for item in store(facts) if item.get("kind") == "BROWSER_ACTION" and item.get("ok")]
+    if actions:
+        fields = {
+            "type": "Заполнено",
+            "select": "Выбрано",
+            "upload": "Загружено",
+        }
+        for item in actions:
+            if item.get("operation") in fields and (item.get("text") or item.get("file")):
+                name = _control_name(item.get("selector") or "")
+                value = item.get("text") or item.get("file")
+                lines.append(f"{fields[item['operation']]}: {name} = {value}")
+            elif item.get("operation") == "click":
+                lines.append(f"Нажато: {_control_name(item.get('selector') or '')}")
+            elif item.get("operation") == "download" and item.get("file"):
+                lines.append(f"Скачано: {item.get('file')}")
     if pages:
+        seen = set()
         for item in pages:
             title = item.get("title") or ""
             url = item.get("url") or ""
-            if title or url:
+            if (title or url) and url not in seen:
+                seen.add(url)
                 lines.append(f"{title} {url}".strip())
+        result_page = pages[-1]
+        excerpt = str(result_page.get("excerpt") or "").strip()
+        if excerpt and actions:
+            lines.append("Содержимое итоговой страницы: " + excerpt[:700])
+    from .browser_goal import goal_from_prompt as _browser_goal
+    from .browser_goal import unmet as _browser_unmet
+
+    _goal = _browser_goal(asked)
+    _gaps = _browser_unmet(facts, _goal) if _goal else []
+    if _goal:
+        lines.append(
+            "Все запрошенные браузерные действия подтверждены."
+            if not _gaps
+            else "Не завершено: " + ", ".join(_gaps[:6])
+        )
     error = latest(facts, "BROWSER_ERROR")
-    if error:
+    # A failed attempt inside a task that later reached its goal is history, not the result. It
+    # must not appear as “navigation failed” in the final report.
+    if error and (not actions or _gaps or not pages):
         lines.append(
             f"browser navigation failed: {error.get('error_code') or 'browser_error'} "
             f"status={error.get('session_status') or 'FAILED'}"
         )
-    elif "navigate_documentation" in remaining or (
-        re.search(r"(?i)документ|documentation|docs", asked) and pages and not docs_pages
+    elif pages and (
+        "navigate_documentation" in remaining
+        or (re.search(r"(?i)документ|documentation|docs", asked) and not docs_pages)
     ):
+        # Only a browser that actually opened something can say navigation failed to reach
+        # the docs; with no page at all this is the caller's typed failure, not a result.
         lines.append("browser navigation failed: documentation page not loaded")
     if not lines:
-        if re.search(r"(?i)браузер|browser|python\.org", asked):
-            return "browser navigation failed: no page result"
+        # A browser task with no page and no typed error has no verified answer. Returning a
+        # made-up "no page result" sentence here hid the missing result as if it were a page.
         block = public_block(facts)
-        return block or "Инструменты выполнены, но проверяемых фактов нет."
+        return block or ""
     return "\n".join(line for line in lines if line).strip()
 
 
 def goal_met(facts: dict, prompt: str) -> bool:
+    from .browser_goal import goal_from_prompt
+    from .browser_goal import unmet as browser_unmet
+
     asked = prompt or ""
+    browser_goal = goal_from_prompt(asked)
+    if browser_goal:
+        # A page visit alone never satisfies "fill and submit". The goal is the requested action
+        # set, checked against the actions the task actually performed.
+        return not browser_unmet(facts, browser_goal)
     digest = str((latest(facts, "HASH_RESULT") or {}).get("digest") or "")
     if HEX64.fullmatch(digest) and re.search(r"(?i)sha256|хеш|hash", asked):
         return True

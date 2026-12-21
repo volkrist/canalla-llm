@@ -161,8 +161,12 @@ def test_computer_planner_exposes_desktop_tools():
     assert "create_directory" in names
     assert "copy_file" in names
     assert "move_file" in names
-    assert "search_code" in names
     assert "hash_file" in names
+    assert "run_process" in names
+    assert "find_tools" in names
+    # A desktop file task is not a codebase. The coding and install schemas are one `find_tools`
+    # call away instead of ~7 000 characters on every turn (14 Dec 2026 live measurement).
+    assert "search_code" not in names
     assert "install_software" not in names
     assert "git_push" not in names
     jq = SimpleNamespace(**{**context.__dict__, "user_prompt": "Установи jq через winget"})
@@ -226,6 +230,25 @@ def test_pause_text_never_shows_raw_tool_protocol():
     assert "tool_call" not in strip_tool_protocol(raw)
     assert public_assistant_text(raw, "task_paused") == "Paused while preparing next action."
     assert "tool_calls" not in public_assistant_text('```json\n{"tool_calls":[]}')
+
+
+def test_an_empty_model_answer_still_says_what_happened():
+    """A turn that ends with tools but no prose must not leave an empty assistant bubble.
+
+    The live H2 run persisted `content=""`: the model returned nothing after a failed fix, and the
+    repair branch only ran for browser/grounded tasks. An empty bubble is indistinguishable from
+    a lost answer, so the verified actions are summarised instead.
+    """
+    facts = {
+        "verified": [
+            {"kind": "FILE_WRITTEN", "path": r"C:\Work\calc.py"},
+            {"kind": "FILE_READ", "path": r"C:\Work\calc.py"},
+        ]
+    }
+    text = public_assistant_text("", "empty_model_answer", facts)
+    assert text.strip()
+    assert "calc.py" in text
+    assert "без текста" in text
 
 
 def test_computer_write_queue_promotes(setup):

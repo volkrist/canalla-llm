@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -17,7 +18,7 @@ from app.tools.local import machine
 from app.tools.local.continue_task import continue_pending
 from app.tools.local.facts import from_tool, latest, public_block, record
 from app.tools.local.grounding import contradiction, fallback_answer, incomplete, issue_for
-from app.tools.local.intent import select_local_route
+from app.tools.local.intent import requested_file_content, select_local_route
 from app.tools.local.progress import should_block
 from app.tools.local.scope import assert_scope, build_scope
 from app.tools.local.task import LocalTaskController
@@ -135,6 +136,48 @@ def test_deterministic_local_routes():
     assert read.action == "read_file"
 
 
+def test_create_in_this_folder_does_not_create_a_folder_named_like_a_file():
+    """Regression: «Создай в этой папке calc.py» created a *directory* called calc.py.
+
+    The folder route matched «создай … папке» and took the first resolved path, so the real file
+    write then landed inside that directory. A folder request must name a folder and its path must
+    not look like a file.
+    """
+    root = r"C:\Users\Volkr\Desktop\Alex-LLM-E2E"
+    context = SimpleNamespace(
+        task_scope=SimpleNamespace(primary_root=root), settings=WebSettings(workspace_roots=[root])
+    )
+    decision = select_local_route(f"Создай в этой папке {root}\\calc.py с функцией add и тестами", context)
+    assert decision.action != "create_directory", decision
+    assert select_local_route(f"Создай папку {root}\\reports", context).action == "create_directory"
+
+
+def test_install_is_only_an_explicit_package_request():
+    """Regression: «установи необходимые зависимости» installed OhMyPosh for five minutes.
+
+    The local-intent rule fired on any sentence containing «установи» and picked a package the user
+    never named. In a paid LIVE that server-policy step blocked the first model turn until the
+    client's stream deadline, and the attempt was lost before the model could answer.
+    """
+    root = r"C:\Users\Volkr\Desktop\Alex-LLM-E2E"
+    context = SimpleNamespace(
+        task_scope=SimpleNamespace(primary_root=root), settings=WebSettings(workspace_roots=[root])
+    )
+    build = (
+        "Создай полноценное локальное веб-приложение TaskDesk для управления задачами. "
+        "Создай проект, установи необходимые доступные зависимости, запусти приложение."
+    )
+    assert select_local_route(build, context).action != "install_software"
+    explicit = select_local_route("установи jq", context)
+    assert explicit.action == "install_software"
+    assert explicit.arguments["package"] == "jqlang.jq"
+    winget = select_local_route("winget install OhMyPosh", context)
+    assert winget.action == "install_software"
+    assert winget.arguments["package"] == "JanDeDobbeleer.OhMyPosh"
+    # A package *name* without an install verb is not an install request either.
+    assert select_local_route("Почему jq падает на этом файле?", context).action != "install_software"
+
+
 def test_no_progress_and_duplicate_suppression():
     facts = {"action_signatures": [{"tool": "search_code", "digest": "x", "novelty": False}] * 2}
     from app.tools.local.progress import signature
@@ -143,6 +186,31 @@ def test_no_progress_and_duplicate_suppression():
     facts = {"action_signatures": [{"tool": "search_code", "digest": digest, "novelty": False}] * 2}
     assert should_block(facts, "search_code", {"root": "r", "query": "q"}) == "duplicate_readonly"
     assert should_block(facts, "read_file", {"path": "a"}, "Перечитай файл") is None
+
+
+def test_gui_screenshots_are_rerooted_into_the_workspace():
+    from app.tools.agent_tools import _screenshot_dir
+
+    root = r"C:\work\project"
+    scratch = r"C:\Users\x\AppData\Local\Temp\root\tasks\1\tmp\gui"
+    assert _screenshot_dir(scratch, [root]) == os.path.join(root, "gui")
+    assert _screenshot_dir("", [root]) == os.path.join(root, "gui")
+    assert _screenshot_dir(os.path.join(root, "shots"), [root]) == os.path.join(root, "shots")
+
+
+def test_failed_verification_is_not_progress():
+    from app.tools.local.progress import novelty_from_output, should_block, signature
+
+    args = {"checks": [{"check": "file_sha256", "path": "r", "expected": "x"}]}
+    assert novelty_from_output("verify_result", {"text": '{"ok": false}'}, {}) is False
+    assert novelty_from_output("verify_result", {"text": '{"ok": true}'}, {}) is True
+    digest = signature("verify_result", args)
+    facts = {"action_signatures": [{"tool": "verify_result", "digest": digest, "novelty": False}]}
+    # The same failed check cannot run again: the model gets a replan instead of a loop.
+    assert should_block(facts, "verify_result", args) == "no_progress"
+    # A corrected expectation is a different call and stays allowed.
+    corrected = {"checks": [{"check": "file_sha256", "path": "r", "expected": "y"}]}
+    assert should_block(facts, "verify_result", corrected) is None
 
 
 def test_task_scope_blocks_desktop_helpers():
@@ -160,14 +228,21 @@ def test_task_scope_blocks_desktop_helpers():
     assert_scope("write_file", {"path": r"C:\Users\Volkr\Desktop\Alex-LLM-E2E\hello.txt"}, scope)
 
 
-def test_computer_core_is_narrow():
+def test_computer_core_is_agent_capable_but_shell_is_explicit():
     allowed = computer_planner_tools("Создай файл hello.txt")
     assert "hash_file" in allowed
+    # The agent must be able to execute the code it writes without a magic phrase.
+    assert "run_python" in allowed
+    assert "run_process" in allowed
+    assert "install_software" in allowed
+    # A shell escape hatch stays an explicit request, and destructive tools stay out.
     assert "run_powershell" not in allowed
-    assert "run_python" not in allowed
-    assert "run_process" not in allowed
+    assert "delete_file" not in allowed
+    assert "format_volume" not in allowed
     search = computer_planner_tools("Найди в этой папке файл с ALEX_SEARCH_MARKER_49127")
-    assert "search_code" in search and "run_python" not in search and "run_process" not in search
+    assert "search_code" in search and "run_python" in search
+    shell = computer_planner_tools("Запусти PowerShell и покажи процессы")
+    assert "run_powershell" in shell
     assert allowed <= (
         COMPUTER_CORE_TOOLS
         | {
@@ -230,7 +305,7 @@ def test_browser_intent_before_planner_and_tor_excludes():
         ),
     )
     assert blocked.paid is None and blocked.classification == "SIDE_EFFECT"
-    assert "web_browser" not in names
+    assert "web_browser" in names
 
 
 def test_browser_prepare_injects_when_planner_surface_empty(setup):
@@ -306,7 +381,7 @@ def test_browser_prepare_injects_when_planner_surface_empty(setup):
 
     names = {item.name for item in orchestrator.planner_definitions(context)}
     assert "web_search" not in names
-    assert "web_browser" not in names
+    assert "web_browser" in names
     # The registry answers behind the ToolProvider interface; browser_start is the
     # concrete browser provider whose session hook this test replaces.
     browser = cast("TinyFishBrowserProvider", orchestrator.registry.get("browser_start")[1])
@@ -528,6 +603,30 @@ def test_deterministic_fallback_and_repair_prompt():
     )
 
 
+def test_write_route_takes_content_not_the_argv_filename():
+    root = r"C:\Users\Volkr\Desktop\Canalla E2E 1.2.3\agent-live"
+    context = SimpleNamespace(
+        task_scope=SimpleNamespace(primary_root=root), settings=WebSettings(workspace_roots=[root])
+    )
+    prompt = (
+        "In " + root + " use write_file to create agent_hello.py whose content is exactly "
+        "print(2 + 2). Do not use run_process, python -c or list_directory. Then use run_python "
+        '(argv ["agent_hello.py"], cwd ' + root + "). Reply with only the stdout."
+    )
+    # The quoted argv entry is a filename, not the requested body.
+    assert requested_file_content(prompt) == "print(2 + 2)"
+    decision = select_local_route(prompt, context)
+    assert decision.action == "write_file"
+    assert decision.arguments["content"] == "print(2 + 2)"
+    assert any(name == "run_python" for name, _arguments in decision.extra)
+    assert requested_file_content('Use run_python with argv ["agent_hello.py"].') == ""
+    assert (
+        requested_file_content("Use write_file to change x.py so its content is exactly print(2 * 3).")
+        == "print(2 * 3)"
+    )
+    assert requested_file_content("Создай a.py с содержимым print(2 + 2), затем выполни.") == "print(2 + 2)"
+
+
 def test_write_routes_preserve_requested_content():
     root = r"C:\eval\workspace"
     context = SimpleNamespace(
@@ -548,6 +647,28 @@ def test_write_routes_preserve_requested_content():
     assert scoped.action == "write_file" and scoped.arguments["content"] == "SCOPE_OK"
     queued = select_local_route("Создай файл queue-a.txt с текстом QUEUE_A в тестовой папке.", context)
     assert queued.action == "write_file" and queued.arguments["content"] == "QUEUE_A"
+
+
+def test_a_verification_sentence_is_never_written_as_the_file_body():
+    """The installed-build run found this: the controller pre-wrote the file with «совпадает».
+
+    `EXACT_CONTENT` matched «подтверди, что содержимое совпадает» and the deterministic route
+    wrote that word into notes.txt before the model acted. A comparison is not a file body.
+    """
+    prompt = (
+        "Открой Блокнот. Создай в папке проекта файл notes.txt с текстом: Canalla wrote this "
+        "line. Сохрани файл именно в эту папку. Затем прочитай файл с диска и подтверди, что "
+        "содержимое совпадает."
+    )
+    assert requested_file_content(prompt) == ""
+
+    root = r"C:\installed-ws"
+    context = SimpleNamespace(
+        task_scope=SimpleNamespace(primary_root=root), settings=WebSettings(workspace_roots=[root])
+    )
+    decision = select_local_route(prompt, context)
+    assert decision.action is None
+    assert decision.reason == "content_unknown"
 
 
 def test_hash_ignores_non_hex_host_text():
@@ -591,6 +712,53 @@ def test_coding_red_baseline_without_patch_cannot_complete():
             "verification_stale": False,
         },
         verification={"tests": "passed", "git_reviewed": True},
+        tool_calls_used=4,
+        checkpoint={"commands": [{"tool": "run_python"}]},
+        success_criteria={},
+    )
+    review = controller.final_review(row)
+    assert review["ok"] is False
+    assert review["reason"] == "no_effective_change"
+
+
+def test_an_idempotent_create_with_green_tests_is_not_no_effective_change():
+    """Files that already exist and pass are a completed create, not a missing patch.
+
+    A real LEVEL 7 run was failed with `no_effective_change`: the workspace already held
+    ledger.py/test_ledger.py, the model read them, ran pytest, and the suite passed. The first
+    pytest exit was 5 (nothing collected at the root), which set a red baseline even though the
+    deliverable was present and green.
+    """
+    controller = LocalTaskController()
+    row = SimpleNamespace(
+        original_user_request="Создай в workspace проект ledger и запусти pytest.",
+        facts={
+            "baseline_tests": False,
+            "tests_passed": True,
+            "verified": [{"kind": "FILE_READ", "path": "ledger.py"}],
+            "verification_stale": False,
+        },
+        verification={"tests": "passed"},
+        tool_calls_used=5,
+        checkpoint={"commands": [{"tool": "run_python"}]},
+        success_criteria={},
+    )
+    review = controller.final_review(row)
+    assert "no_effective_change" not in (review.get("summary") or "")
+    assert review["ok"] is True, review
+
+
+def test_a_repair_with_a_red_baseline_and_no_patch_is_still_refused():
+    controller = LocalTaskController()
+    row = SimpleNamespace(
+        original_user_request="В проекте падают тесты. Исправь их и прогони pytest.",
+        facts={
+            "baseline_tests": False,
+            "tests_passed": True,
+            "verified": [{"kind": "FILE_READ", "path": "app.py"}],
+            "verification_stale": False,
+        },
+        verification={"tests": "passed"},
         tool_calls_used=4,
         checkpoint={"commands": [{"tool": "run_python"}]},
         success_criteria={},

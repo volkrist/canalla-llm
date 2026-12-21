@@ -46,10 +46,14 @@ AI_ERRORS = {
     "gateway_queue_full": (UNAVAILABLE, "retry", True),
     "gateway_request_in_flight": (UNAVAILABLE, "retry", True),
     "gateway_request_completed": (UNAVAILABLE, "retry", True),
+    # A03: an id reused for a different request is a client-side misuse — retrying the same id
+    # cannot help, so the chip names the conflict without offering a blind retry.
+    "gateway_request_conflict": (ERROR, None, False),
     "gateway_protocol_mismatch": (ERROR, "configure", False),
     "gateway_auth_failed": (ERROR, "configure", False),
     "installation_revoked": (ERROR, "configure", False),
     "gateway_budget_denied": (ERROR, "configure", False),
+    "gateway_stop_forbidden": (ERROR, None, False),
     "gateway_managed_compute": (ERROR, "configure", False),
     "create_unknown": (DEGRADED, "retry", True),
     "external_compute": (DEGRADED, "retry", True),
@@ -60,6 +64,9 @@ AI_ERRORS = {
     "price_changed": (ERROR, "retry", True),
     "startup_failed": (ERROR, "retry", True),
     "startup_timeout": (ERROR, "retry", True),
+    # A06: the model answered once and then stopped. Recoverable and actionable — the user is told
+    # and offered Retry instead of a chip that can never turn green.
+    "model_unavailable": (ERROR, "retry", True),
     "malformed_response": (ERROR, "retry", True),
     "model_mismatch": (ERROR, "retry", True),
     "volume_mismatch": (ERROR, "configure", False),
@@ -148,6 +155,11 @@ def ai_status(controller, user: User):
             state, action, recoverable = UNAVAILABLE, "retry", True
     else:
         state, action, recoverable = ERROR, "retry", True
+    if state == OFF:
+        # A clean stop finalizes the vanished Pod as `not_found`/`provider_missing`. That is the
+        # expected result of the user's Stop, not an error to show on an off chip: no live
+        # session exists, so the default «AI не запущен» is the only honest message.
+        error_code = None
     message = (ERROR_MESSAGES.get(error_code) if error_code else None) or defaults[state][0]
     details = {
         "provider": payload.get("provider"),
@@ -162,6 +174,28 @@ def ai_status(controller, user: User):
         "managed": diagnostic.get("managed"),
         "datacenter": diagnostic.get("datacenter"),
         "idle_deadline": diagnostic.get("idle_deadline"),
+        # A30-A32: the transition contract the interface reads (docs/gateway-status-contract.md).
+        # Every value comes from the owner of the lifecycle (Gateway, or the local controller in
+        # direct mode); a missing field stays None so the client derives its own bounded deadline
+        # instead of the backend inventing an operation, a stage or a ready proof.
+        "operation_id": diagnostic.get("operation_id"),
+        "current_stage": diagnostic.get("current_stage"),
+        "started_at": diagnostic.get("started_at"),
+        "observed_at": diagnostic.get("observed_at"),
+        "startup_deadline": diagnostic.get("startup_deadline"),
+        "last_success_at": diagnostic.get("last_success_at"),
+        "readiness_valid_until": diagnostic.get("readiness_valid_until"),
+        "terminal_state": diagnostic.get("terminal_state"),
+        "typed_error": None
+        if state == OFF
+        else (diagnostic.get("typed_error") or (error_code if isinstance(error_code, str) else None)),
+        # A7/Task-1: the persistent capacity wait, so the chip can say «Ожидаем свободную GPU» and
+        # show the elapsed time without inventing anything.
+        "wait_active": bool(diagnostic.get("wait_active")),
+        "wait_elapsed_seconds": diagnostic.get("wait_elapsed_seconds"),
+        "wait_attempts": diagnostic.get("wait_attempts"),
+        "wait_next_attempt_at": diagnostic.get("wait_next_attempt_at"),
+        "wait_background": bool(diagnostic.get("wait_background")),
     }
     return entry(
         state,

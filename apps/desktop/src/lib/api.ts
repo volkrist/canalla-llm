@@ -75,11 +75,17 @@ export class Api {
     }
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
+      const detail = body.detail;
+      // A typed refusal ({"code": "..."}) must reach the user as its reason, not as "HTTP 409".
+      const code =
+        detail && typeof detail === "object" && typeof detail.code === "string"
+          ? detail.code
+          : "";
       throw new ApiError(
         response.status,
-        typeof body.detail === "string"
-          ? body.detail
-          : `Ошибка запроса (${response.status})`,
+        typeof detail === "string"
+          ? detail
+          : code || `Ошибка запроса (${response.status})`,
       );
     }
     return response;

@@ -16,6 +16,10 @@ fn exe(name: &str) -> String {
 }
 
 fn main() {
+    // `gateway.rs` reads the enrollment default with `option_env!`, which cargo does not track: a
+    // cached build silently kept the 1.2.0 defect (no bare Gateway URL in the binary) even when the
+    // variable was set for the next build. Declaring it here makes the change trigger a rebuild.
+    println!("cargo:rerun-if-env-changed=ALEX_GATEWAY_URL");
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let sidecar_dir = manifest.join("sidecar").join("alex-backend");
     let _ = std::fs::create_dir_all(&sidecar_dir);

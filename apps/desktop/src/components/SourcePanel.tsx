@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import type { Api } from "../lib/api";
 import WebSources from "./WebSources";
 
@@ -15,6 +16,73 @@ export interface Source {
   similarity: number;
   excerpt: string | null;
   deleted: boolean;
+}
+
+function SourceDialog({
+  source,
+  onClose,
+}: {
+  source: Source;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    returnFocus.current = document.activeElement as HTMLElement | null;
+    if (typeof element.showModal === "function") {
+      if (!element.open) element.showModal();
+    } else {
+      element.setAttribute("open", "");
+    }
+    closeButton.current?.focus();
+    return () => {
+      if (typeof element.close === "function" && element.open) element.close();
+      else element.removeAttribute("open");
+      returnFocus.current?.focus?.();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="settings-dialog source-dialog"
+      aria-label="Источник"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <header className="files-dialog-header">
+        <h2>{source.display_name}</h2>
+        <button
+          ref={closeButton}
+          type="button"
+          className="icon-button"
+          aria-label="Закрыть источник"
+          onClick={onClose}
+        >
+          <X size={18} />
+        </button>
+      </header>
+      <p>
+        {source.page_number ? `Страница ${source.page_number}` : ""}{" "}
+        {source.section_title}
+      </p>
+      <p>
+        Проект: {source.project_name || "Общий документ"} · Загружен:{" "}
+        {new Date(source.uploaded_at).toLocaleString("ru-RU")}
+      </p>
+      <p>Сходство: {source.similarity.toFixed(3)}</p>
+      <pre className="context-text">
+        {source.deleted ? "Источник был удалён" : source.excerpt}
+      </pre>
+    </dialog>
+  );
 }
 
 export function SourceList({ sources }: { sources: Source[] }) {
@@ -49,26 +117,7 @@ export function SourceList({ sources }: { sources: Source[] }) {
         </div>
       )}
       {selected && (
-        <dialog
-          open
-          className="settings-dialog source-dialog"
-          aria-label="Источник"
-        >
-          <button onClick={() => setSelected(null)}>Закрыть источник</button>
-          <h2>{selected.display_name}</h2>
-          <p>
-            {selected.page_number ? `Страница ${selected.page_number}` : ""}{" "}
-            {selected.section_title}
-          </p>
-          <p>
-            Проект: {selected.project_name || "Общий документ"} · Загружен:{" "}
-            {new Date(selected.uploaded_at).toLocaleString("ru-RU")}
-          </p>
-          <p>Сходство: {selected.similarity.toFixed(3)}</p>
-          <pre className="context-text">
-            {selected.deleted ? "Источник был удалён" : selected.excerpt}
-          </pre>
-        </dialog>
+        <SourceDialog source={selected} onClose={() => setSelected(null)} />
       )}
     </>
   );

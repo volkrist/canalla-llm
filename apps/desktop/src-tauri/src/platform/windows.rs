@@ -378,6 +378,12 @@ fn dpapi_write_to(path: &Path, value: &str) -> Result<(), String> {
     unsafe {
         CryptProtectData(&mut in_blob, None, None, None, None, 0, &mut out_blob)
             .map_err(|e| e.to_string())?;
+        // The caller computes the path without touching the filesystem (a refused write must not
+        // leave a directory behind on a platform with no file fallback), so the DPAPI path creates
+        // its own parent here, where a write is actually happening.
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
         let bytes = std::slice::from_raw_parts(out_blob.pbData, out_blob.cbData as usize);
         fs::write(path, bytes).map_err(|e| e.to_string())?;
         if !out_blob.pbData.is_null() {
@@ -438,6 +444,12 @@ pub fn secret_fallback_in_use(fallback: &Path) -> bool {
 /// Windows always has a real secret store; there is no "unavailable" state.
 pub fn secret_kind() -> &'static str {
     "windows_credential_manager"
+}
+
+/// Windows always has a store, so tests that need one never skip here.
+#[cfg(test)]
+pub fn test_secret_store_available() -> bool {
+    true
 }
 
 // ------------------------------------------------------------------------------- login entry
@@ -657,7 +669,7 @@ mod tests {
 
     #[test]
     fn login_round_trips_through_the_registry() {
-        let _guard = TEST_LOCK.lock().unwrap();
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
         let exe = Path::new(r"C:\Program Files\Canalla LLM\alex-llm.exe");
         login_write(false, exe).unwrap();
         assert_eq!(login_read().unwrap(), None);
@@ -676,8 +688,43 @@ mod tests {
     }
 
     #[test]
+    fn dropping_the_owned_job_kills_the_child() {
+        // This is the guarantee the force-kill acceptance depends on: when the desktop process is
+        // terminated without running any cleanup, Windows closes its job handle and the sidecar
+        // goes with it. A failed assignment (job None) would leave an orphan holding the database.
+        let mut command = Command::new("cmd");
+        command.args(["/C", "ping", "-n", "30", "127.0.0.1"]);
+        configure_spawn(&mut command);
+        // A test runner that itself lives in a non-breakaway Job Object cannot spawn with
+        // CREATE_BREAKAWAY_FROM_JOB. That is a property of the harness, not of the product: the
+        // packaged host relaunch (artifacts/acceptance-127/clean-install/host-relaunch.ps1) proves
+        // the real path. Skip loudly instead of failing for the wrong reason.
+        let child = match command.spawn() {
+            Ok(child) => child,
+            Err(error) if error.raw_os_error() == Some(5) => {
+                eprintln!("skipped: this test host is inside a job that forbids breakaway");
+                return;
+            }
+            Err(error) => panic!("a long-running child: {error}"),
+        };
+        let pid = child.id();
+        let Some(job) = own_child(&child) else {
+            eprintln!("skipped: the child could not be assigned to a job in this test host");
+            terminate_pid(pid);
+            return;
+        };
+        assert!(process_alive(pid));
+        drop(job);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while std::time::Instant::now() < deadline && process_alive(pid) {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(!process_alive(pid), "dropping the job must stop the child");
+    }
+
+    #[test]
     fn writing_twice_keeps_exactly_one_value() {
-        let _guard = TEST_LOCK.lock().unwrap();
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
         let exe = Path::new(r"C:\Program Files\Canalla LLM\alex-llm.exe");
         let first = login_write(true, exe).unwrap();
         let second = login_write(true, exe).unwrap();

@@ -1,6 +1,7 @@
 from .contracts import RiskLevel, ToolDefinition, ToolRegistry
 from .executor import ToolExecutor
 from .orchestrator import ToolOrchestrator
+from .search import WebFetchProvider, WebSearchProvider
 from .tinyfish.agent import AgentArgs, TinyFishAgentProvider
 from .tinyfish.browser import (
     BrowserActionProvider,
@@ -10,7 +11,7 @@ from .tinyfish.browser import (
     TinyFishBrowserProvider,
     WebBrowserArgs,
 )
-from .tinyfish.web import FetchArgs, SearchArgs, TinyFishFetchProvider, TinyFishSearchProvider
+from .tinyfish.web import FetchArgs, SearchArgs
 
 
 def make_registry():
@@ -18,28 +19,33 @@ def make_registry():
     registry.register(
         ToolDefinition(
             "web_search",
-            "Find public HTTP URLs. WHEN TO USE: simple lookup. WHEN NOT: .onion, Tor, local files, math.",
+            "Find public HTTP URLs. Works with the paid provider when a key is configured and "
+            "with free public APIs (Wikipedia, arXiv, Stack Exchange, GitHub) otherwise. "
+            "WHEN TO USE: a lookup whose answer must come from a real page. "
+            "WHEN NOT: .onion, Tor, local files, math.",
             SearchArgs,
             "search",
             RiskLevel.READ,
             "free",
             90,
-            "tinyfish",
+            "web",
         ),
-        TinyFishSearchProvider(),
+        WebSearchProvider(),
     )
     registry.register(
         ToolDefinition(
             "web_fetch",
-            "Read 1-3 public URLs as text. WHEN TO USE: after search. WHEN NOT: JS-only pages, Tor, .onion.",
+            "Read 1-3 public URLs as text. Uses the paid reader when a key is configured and the "
+            "product's own bounded, robots-aware reader otherwise. "
+            "WHEN TO USE: after search. WHEN NOT: JS-only pages, Tor, .onion.",
             FetchArgs,
             "fetch",
             RiskLevel.READ,
             "free",
             90,
-            "tinyfish",
+            "web",
         ),
-        TinyFishFetchProvider(),
+        WebFetchProvider(),
     )
     agent = TinyFishAgentProvider()
     registry.register(
@@ -74,8 +80,10 @@ def make_registry():
     registry.register(
         ToolDefinition(
             "web_browser",
-            "Alex-controlled cloud browser. Operations: open, read, links, click L-ids, back, wait, close. "
-            "WHEN TO USE: JS page or explicit browser open. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
+            "Alex-controlled cloud or local browser. Operations: open, read, links, snapshot "
+            "(interactive elements with stable selectors), click L-ids or a selector, type/select/"
+            "press with a selector, scroll, back, wait, close. "
+            "WHEN TO USE: JS page or explicit browser task. WHEN NOT: Tor, .onion, purchases, arbitrary JS.",
             WebBrowserArgs,
             "browser",
             RiskLevel.READ,
@@ -99,7 +107,8 @@ def make_registry():
         registry.register(
             ToolDefinition(
                 name,
-                "Advanced typed Browser action; explicit user operation only.",
+                "Advanced typed Browser action (snapshot returns selectors; click/type/press/select). "
+                "Explicit user operation only.",
                 schema,
                 "browser",
                 risk,
@@ -110,13 +119,20 @@ def make_registry():
             ),
             adapter,
         )
+    from .agent_tools import register_agent_tools
+    from .discovery import register_discovery_tool
     from .external import register_external_tools
     from .local.provider import register_local_tools
+    from .toolchain import register_toolchain_tools
     from .tor.provider import register_tor_tools
 
     register_tor_tools(registry)
     register_local_tools(registry)
+    register_toolchain_tools(registry)
+    register_agent_tools(registry)
     register_external_tools(registry)
+    # Last: it searches every tool registered above.
+    register_discovery_tool(registry)
     return registry
 
 

@@ -1,7 +1,18 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..database import Base
@@ -14,9 +25,41 @@ class ToolPreferences(Base):
     values: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
+class ToolPermission(Base):
+    """One revocable rule: this user may run this tool inside this workspace without a dialog.
+
+    Scope is deliberately narrow. A rule names an exact workspace and an exact tool; a different
+    workspace, a different tool, a CRITICAL action or an action whose significant payload changed
+    never inherits it. Revoking sets ``revoked_at`` instead of deleting the row, so "this was
+    allowed once" stays auditable.
+    """
+
+    __tablename__ = "tool_permissions"
+    __table_args__ = (
+        Index("ix_tool_permissions_owner", "user_id", "workspace"),
+        Index("ix_tool_permissions_tool", "user_id", "tool_name"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    workspace: Mapped[str] = mapped_column(String(500), default="")
+    tool_name: Mapped[str] = mapped_column(String(80))
+    # "tool" = this exact tool; "category" = every action of one category (kind "category",
+    # tool_name "*"). A category rule is how a long build stops asking on every command.
+    kind: Mapped[str] = mapped_column(String(16), default="tool", server_default="tool")
+    capability: Mapped[str] = mapped_column(String(40), default="")
+    constraints: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    uses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ToolRun(Base):
     __tablename__ = "tool_runs"
-    __table_args__ = (Index("ix_tool_runs_owner_started", "user_id", "started_at"),)
+    __table_args__ = (
+        Index("ix_tool_runs_owner_started", "user_id", "started_at"),
+        Index("ix_tool_runs_status", "status"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     chat_id: Mapped[str] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"), index=True)
@@ -41,6 +84,16 @@ class ToolRun(Base):
     assigned_device_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     task_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    # Durable host claim/lease ledger (A05). Nullable and additive so a pre-0016 row keeps
+    # reading; a host job acquires a claim before it executes anything.
+    claim_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    claim_owner: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    claim_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    exec_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result_digest: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class WebSourceSnapshot(Base):
@@ -85,6 +138,7 @@ class PairedDevice(Base):
 
 class LocalTask(Base):
     __tablename__ = "local_tasks"
+    __table_args__ = (Index("ix_local_tasks_status_priority", "status", "queue_priority"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     chat_id: Mapped[str | None] = mapped_column(ForeignKey("chats.id", ondelete="CASCADE"), index=True)
@@ -101,15 +155,29 @@ class LocalTask(Base):
     pause_requested: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     stop_requested: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     tool_calls_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    tool_budget: Mapped[int] = mapped_column(Integer, default=40, server_default="40")
+    # NULL is the owner's "no fixed limit": the executor has nothing to compare against and only
+    # real limits (context, disk, money, a stall) may end the task. A number is still a number.
+    tool_budget: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     elapsed_runtime: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    runtime_budget: Mapped[int] = mapped_column(Integer, default=1800, server_default="1800")
+    runtime_budget: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     files_changed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    file_change_budget: Mapped[int] = mapped_column(Integer, default=20, server_default="20")
+    file_change_budget: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     retry_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     retry_budget: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
     last_error: Mapped[str | None] = mapped_column(String(200), nullable=True)
     completion_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # 1.2.7: the durable queue and the structured request. Additive only - the existing fields keep
+    # every meaning they had, so a 1.2.6 task row is still a valid task row.
+    queue_priority: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    claimed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    depends_on: Mapped[list] = mapped_column(JSON, default=list)
+    time_budget_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    cost_budget_usd: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    normalized_goal: Mapped[str] = mapped_column(Text, default="", server_default="")
+    scope: Mapped[dict] = mapped_column(JSON, default=dict)
+    permissions: Mapped[dict] = mapped_column(JSON, default=dict)
+    artifacts: Mapped[dict] = mapped_column(JSON, default=dict)
     success_criteria: Mapped[dict] = mapped_column(JSON, default=dict)
     facts: Mapped[dict] = mapped_column(JSON, default=dict)
     verification: Mapped[dict] = mapped_column(JSON, default=dict)

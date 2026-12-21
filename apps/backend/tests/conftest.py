@@ -17,6 +17,8 @@ os.environ["COMPUTE_BACKGROUND_ENABLED"] = "false"
 os.environ["TOR_BROWSER_AUTOMATION_ENABLED"] = "false"
 os.environ["ADMIN_EMAILS"] = "[]"
 os.environ["ALLOW_USER_COMPUTE_START"] = "false"
+# The unit suite never rents a Pod, so the fail-closed guard would only refuse everywhere.
+os.environ["LEASE_GUARD_REQUIRED"] = "false"
 os.environ["DOCUMENT_STORAGE_DIR"] = _tmp.name + "/documents"
 os.environ["ALEX_LLM_DATA_DIR"] = _tmp.name + "/app-data"
 
@@ -64,6 +66,36 @@ def database():
     yield
     Base.metadata.drop_all(engine)
     app.state.generating.clear()
+
+
+@pytest.fixture(autouse=True)
+def manual_off_latch():
+    """The manual Stop/Disconnect latch is on disk by design, so isolate it per test."""
+    from pathlib import Path
+
+    path = Path(os.environ["ALEX_LLM_DATA_DIR"]) / "runtime" / "compute.manual_off"
+    path.unlink(missing_ok=True)
+    yield
+    path.unlink(missing_ok=True)
+
+
+@pytest.fixture(autouse=True)
+def isolated_runtime_environment():
+    """Undo the process-wide writes a packaged-environment test makes.
+
+    ``apply_runtime_environment()`` legitimately writes ``LLM_PROVIDER``,
+    ``LLM_CONNECTION_MODE``, ``APP_ENV`` and ``CORS_ORIGINS`` into ``os.environ`` — that is what
+    the packaged product needs. ``monkeypatch`` only restores the variables the test named, so one
+    test's writes could reach every later chat turn (100 failures, all downstream of one file).
+
+    The environment is restored, not the settings cache: several suites bind a fake Gateway by
+    mutating the cached ``Settings`` instance, so clearing the cache would silently detach them
+    from the app under test.
+    """
+    snapshot = dict(os.environ)
+    yield
+    os.environ.clear()
+    os.environ.update(snapshot)
 
 
 @pytest.fixture

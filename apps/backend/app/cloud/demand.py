@@ -19,10 +19,15 @@ This module owns that attempt:
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from ..providers import LLMError
-from .state import CloudState, search_active
+from .client import CloudError
+from .state import CloudState, as_dict, search_active
+
+logger = logging.getLogger(__name__)
 
 # The product rule, and the same hard bound the Gateway enforces on its own side.
 CAPACITY_WINDOW_SECONDS = 60.0
@@ -31,6 +36,15 @@ MAX_SEARCH_ATTEMPTS = 3
 # How often the cached Gateway state is re-read while waiting. The read itself is TTL-bounded
 # by ``CloudState``, so polling here can never become a poll of the Gateway.
 POLL_SECONDS = 1.5
+# A7/Task-1: the persistent wait. The Gateway enforces its own backoff between attempts, so a
+# not-due ensure simply returns the current wait — this can never hot-loop RunPod.
+WAIT_STATE = "waiting_capacity"
+WAIT_POLL_SECONDS = 5.0
+# A manual Stop/Disconnect is a persisted latch, not a mood: an automatic chat request must not
+# resurrect compute (or create a Pod) until the user explicitly starts it again. The desktop
+# writes the same marker on «Отключить Canalla Cloud», so a backend that was not restarted for
+# some reason still refuses automatic attempts.
+MANUAL_OFF_FILE = "compute.manual_off"
 # Readiness after the capacity step is the Gateway's D-9 startup deadline (300 s by default);
 # this margin only covers the client's own polling and the Gateway's final write.
 STARTUP_MARGIN_SECONDS = 60.0
@@ -38,8 +52,16 @@ HARD_STARTUP_SECONDS = 300.0 + STARTUP_MARGIN_SECONDS
 
 READY_STATES = {"ready", "generating"}
 # States in which a Pod is really on its way up. `searching` is deliberately absent: it is only
-# a transition while a bounded search operation exists (see ``search_active``).
-STARTING_STATES = {"gpu_found", "creating", "starting_pod", "mounting_storage", "loading_model"}
+# a transition while a bounded search operation exists (see ``search_active``). A persistent
+# capacity wait is handled explicitly in ``outcome_of``: it is a transition, but with no Pod yet
+# it must never be treated as model-bearing.
+STARTING_STATES = {
+    "gpu_found",
+    "creating",
+    "starting_pod",
+    "mounting_storage",
+    "loading_model",
+}
 SETTLED_STATES = {"offline", "stopped"}
 BLOCKED_STATES = {"create_unknown", "multiple_compute", "external_compute", "not_configured"}
 
@@ -57,6 +79,17 @@ STAGE_TEXT = {
 TRANSIENT_CAPACITY = "gpu_unavailable"
 CAPACITY_CODES = {TRANSIENT_CAPACITY, "no_compatible_gpu", "price_limit"}
 CAPACITY_UNAVAILABLE = "gpu_capacity_unavailable"
+
+
+def _mmss(seconds: int) -> str:
+    """A short human duration for the waiting chip: seconds, minutes, or hours+minutes."""
+    minutes, secs = divmod(max(0, int(seconds)), 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"{hours} ч {minutes} мин"
+    if minutes:
+        return f"{minutes} мин {secs} с"
+    return f"{secs} с"
 
 
 def utc(value: datetime) -> datetime:
@@ -105,6 +138,13 @@ def policy_caps(controller, user_id: str) -> dict:
         "strategy": prefs.strategy,
         "gpu_id": prefs.gpu_id,
         "allow_community": bool(prefs.allow_community),
+        # A7/Task-1: the saved idle-stop setting travels with every automatic and manual ensure,
+        # and so do the two wait choices.
+        "auto_stop_minutes": int(prefs.auto_stop_minutes),
+        # A7/Task-1: the two wait choices travel with every ensure. Read with a default so a
+        # controller written before the wait existed simply opts out (never a fabricated wait).
+        "wait_for_capacity": bool(getattr(prefs, "wait_for_capacity", False)),
+        "background_start": bool(getattr(prefs, "background_start", False)),
     }
 
 
@@ -119,6 +159,10 @@ def outcome_of(compute: dict, *, now: datetime, search_open: bool = False) -> di
     code = compute.get("error_code")
     if state in READY_STATES:
         return {"kind": "ready", "code": None, "state": state}
+    if state == WAIT_STATE:
+        # A persistent capacity wait is a real, non-terminal transition, but it is *not* a
+        # model-bearing state: no Pod exists yet, so a caller must never probe the model for it.
+        return {"kind": "starting", "code": None, "state": state}
     if state in STARTING_STATES:
         return {"kind": "starting", "code": None, "state": state}
     if state == "searching":
@@ -151,10 +195,45 @@ class SharedDemand:
         self._inflight: asyncio.Task | None = None
         self._origin: str = "chat"
         self._first: asyncio.Future | None = None
+        self._manual_off = self._read_manual_off()
+
+    # ------------------------------------------------------------------------ manual latch
+
+    def _manual_off_path(self):
+        from ..data_paths import application_data
+
+        return application_data(self.cloud.settings) / "runtime" / MANUAL_OFF_FILE
+
+    def _read_manual_off(self) -> bool:
+        try:
+            return self._manual_off_path().is_file()
+        except Exception:
+            return False
+
+    def manual_off(self) -> bool:
+        return self._manual_off
+
+    def mark_manual_off(self) -> None:
+        """Remember that the user stopped AI on purpose. Survives an app/backend restart."""
+        self._manual_off = True
+        try:
+            path = self._manual_off_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("manual_disconnect", encoding="utf-8")
+        except OSError:
+            pass
+
+    def allow(self) -> None:
+        """An explicit Start/Connect lifts the latch. Never called by an automatic path."""
+        self._manual_off = False
+        try:
+            self._manual_off_path().unlink(missing_ok=True)
+        except OSError:
+            pass
 
     # ----------------------------------------------------------------------------- readouts
 
-    def compute(self) -> dict:
+    def compute(self) -> dict[str, Any]:
         return self.cloud.compute or {}
 
     def state(self) -> str | None:
@@ -169,6 +248,10 @@ class SharedDemand:
         state = compute.get("state")
         if state in READY_STATES or state in STARTING_STATES:
             return True
+        # A persistent capacity wait is deliberately *not* reusable work in flight: without a
+        # background grant the client's own ensure is what drives the next bounded attempt, so it
+        # must actually reach the Gateway (whose backoff decides whether it runs now), and a
+        # waiting state is never a model-bearing state to probe.
         # A live bounded search belongs to this request's attempt family too: a second search
         # would be a second set of catalogue reads, never a second Pod.
         return state == "searching" and search_active(compute, at=self._clock())
@@ -200,6 +283,10 @@ class SharedDemand:
         question "did the chat start compute?" becomes unanswerable again.
         """
         async with self._lock:
+            if self._manual_off and origin != "manual_prewarm":
+                # The user pressed Stop/Disconnect. Only an explicit Start may lift this, and
+                # no Gateway call (and therefore no money) happens while it holds.
+                return self._resolved({"kind": "blocked", "code": "manual_disconnect", "state": "offline"})
             if self._inflight is not None and not self._inflight.done():
                 return self._inflight
             if self.reusable():
@@ -224,6 +311,8 @@ class SharedDemand:
         run two searches. The answer is the Gateway's *first* answer — never the end of the
         whole bounded window, because the desktop aborts a request after 15 seconds.
         """
+        # An explicit Start is the one thing that lifts the manual-off latch.
+        self.allow()
         task = await self.start(task_id=task_id, caps=caps, origin=origin)
         first = self._first
         if not task.done() and first is not None:
@@ -276,12 +365,37 @@ class SharedDemand:
     async def _gateway_ensure(self, task_id: str | None, caps: dict | None) -> dict:
         from uuid import uuid4
 
-        payload = await self.cloud.client.ensure_compute(
-            operation_id="local-" + str(uuid4()),
-            task_id=task_id,
-            caps=caps or {},
-            origin=self._origin,
-        )
+        operation_id = "local-" + str(uuid4())
+        try:
+            payload = await self.cloud.client.ensure_compute(
+                operation_id=operation_id,
+                task_id=task_id,
+                caps=caps or {},
+                origin=self._origin,
+            )
+        except CloudError as error:
+            if error.code != "gateway_unavailable":
+                raise
+            # A lost response is not a failed ensure. The request may have reached the Gateway and
+            # created the attempt; asking for the state is the only honest way to find out, and it
+            # can never create a second Pod. One bounded read, then the original error stands.
+            logger.warning(
+                "gateway_ensure_transport_lost operation_id=%s task_id=%s",
+                operation_id,
+                task_id or "",
+            )
+            await self._sleep(1.0)
+            try:
+                payload = await self.cloud.client.compute_status()
+            except CloudError:
+                raise error from None
+            if not isinstance(payload, dict) or not payload.get("state"):
+                raise error from None
+            logger.info(
+                "gateway_ensure_recovered operation_id=%s state=%s",
+                operation_id,
+                payload.get("state"),
+            )
         self.cloud.compute = payload
         self.cloud.fetched_at = self.cloud.clock()
         if self._first is not None and not self._first.done():
@@ -311,9 +425,37 @@ class SharedDemand:
             return
         announced = None
         hard = self._clock() + timedelta(seconds=HARD_STARTUP_SECONDS)
+        waiting = False
         while True:
             compute = self.compute()
             state = compute.get("state")
+            wait = as_dict(compute.get("wait"))
+            if state == WAIT_STATE or wait.get("active"):
+                # A7/Task-1: the user chose to keep waiting. There is no arbitrary deadline; the
+                # wait ends only when a GPU appears or the user cancels (which cancels this task).
+                waiting = True
+                elapsed = int(wait.get("elapsed_seconds") or 0)
+                yield (
+                    "progress",
+                    {"state": "waiting_gpu", "text": f"Ожидаем свободную GPU… {_mmss(elapsed)}"},
+                )
+                if not wait.get("background_start"):
+                    # No background permission: this request drives the next bounded attempt. The
+                    # Gateway's own backoff decides whether it actually runs now.
+                    outcome = await self.ensure(task_id=task_id, caps=caps, origin=origin)
+                    self._fail_if_terminal(outcome)
+                    if outcome["kind"] == "ready":
+                        yield ("_done", "ready")
+                        return
+                await self._sleep(WAIT_POLL_SECONDS)
+                await self.cloud.refresh()
+                continue
+            if waiting:
+                # The wait ended (a GPU appeared, or it was cancelled): reset the startup horizon
+                # and fall through to the ordinary readiness loop.
+                waiting = False
+                announced = None
+                hard = self._clock() + timedelta(seconds=HARD_STARTUP_SECONDS)
             if state != announced:
                 announced = state
                 text = STAGE_TEXT.get(state or "")
@@ -345,7 +487,7 @@ class SharedDemand:
         capacity window). The client only waits for the deadline it was told about.
         """
         horizon = hard
-        search = compute.get("search") if isinstance(compute.get("search"), dict) else {}
+        search = as_dict(compute.get("search"))
         for value in (compute.get("startup_deadline"), search.get("deadline")):
             parsed = _parse_stamp(value)
             if parsed is not None:

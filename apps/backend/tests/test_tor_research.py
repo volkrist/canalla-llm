@@ -8,6 +8,7 @@ from app.tools.contracts import ToolProvider, ToolResult
 from app.tools.registry import make_registry
 from app.tools.tor.browser import TorBrowserProvider, browser_status
 from app.tools.tor.provider import TorFetchProvider
+from app.tools.tor.socks import TorTransport
 
 ONION = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.onion"
 ROOT = "http://" + ONION + "/"
@@ -658,13 +659,14 @@ def test_named_clearnet_url_is_fetched_through_tor_over_socks5h(client, auth, mo
 def test_bare_host_is_normalised_to_https_and_retried_once_inside_tor(
     client, auth, monkeypatch, route_service
 ):
-    """A bare `example.com` becomes `https://example.com`, is sent to the proxy as a name, and one
-    bounded recovery may retry it — still inside Tor."""
+    """A bare `example.com` becomes `https://example.com` and is sent to the proxy as a name. The
+    route is established with one bounded recovery before anything leaves, and when the https leg
+    then fails, no second recovery and no clearnet fetch happen."""
     web_fakes = []
     attempts, _install_loop_guard = dns_tripwire(monkeypatch)
     with FakeSocks5hServer() as server:
         # The fake origin answers HTTP only, so the https leg cannot complete; that is fine — the
-        # assertion is that the destination travelled as a name and that the retry stayed in Tor.
+        # assertion is that the destination travelled as a name and that the recovery stayed in Tor.
         service = route_service(FakeTorService(server.endpoint, verified=False, recover=True))
         monkeypatch.setattr(
             client.app.state,
@@ -690,7 +692,12 @@ def test_bare_host_is_normalised_to_https_and_retried_once_inside_tor(
     fetches = [row for row in runs if row["tool_name"] == "tor_fetch"]
     assert len(fetches) == 1, runs
     assert "https://example.com" in json.dumps(fetches[0]["input_summary"])
-    assert requests == [("example.com", 443, 3), ("example.com", 443, 3)]
+    # One bounded recovery proves the route first; the single https fetch then fails typed. A
+    # transport reset inside that fetch may be retried a bounded number of times, still as a name
+    # and still inside Tor: no second route recovery and no clearnet fetch.
+    assert requests
+    assert all(request == ("example.com", 443, 3) for request in requests)
+    assert len(requests) <= TorTransport.OPEN_RETRIES + 1
     assert fetches[0]["error_code"] == "tor_unavailable"
     assert service.recovery_calls == 1
     assert clearnet_runs(runs) == []
@@ -799,11 +806,11 @@ def test_explicit_clearnet_tool_under_a_tor_route_is_typed_unsupported(client, a
 
 
 class SharedNoToolsModel:
-    """Production shared mode: the model answers, model-driven tool calling is unavailable.
+    """A provider that cannot call tools at all (the capability flag is the whole difference).
 
-    `GatewayProvider.supports_tools = False` is the whole difference: the generated text is
-    irrelevant here, the point is that the server's own Tor policy still runs and that arbitrary
-    model-driven tools stay blocked.
+    It stands in for any deployment whose model endpoint has no tool-calling contract: the
+    server's own deterministic policy must still run, arbitrary model-driven tools must stay
+    blocked, and the refusal must be typed instead of being written into the model's context.
     """
 
     supports_tools = False
@@ -936,21 +943,25 @@ def test_shared_mode_route_that_cannot_serve_the_url_fails_typed(client, auth, m
     assert attempts == []
 
 
-def test_shared_mode_still_refuses_model_driven_tools(client, auth, monkeypatch):
+def test_a_tool_blocked_provider_is_refused_with_a_typed_error(client, auth, monkeypatch):
     """The security boundary is unchanged: with no deterministic policy to run, a prompt that
-    would need model-driven tool calling is still refused in shared mode."""
+    would need model-driven tool calling is refused, and the UI gets the real code."""
     web_fakes = []
     monkeypatch.setattr(client.app.state, "tools", tor_route_registry(web_fakes))
     provider = SharedNoToolsModel()
     monkeypatch.setattr(client.app.state, "provider", provider)
     headers = auth()
-    _, _response = shared_chat(client, headers, "Найди через Tor свежий onion-сервис Tor Project")
+    _, response = shared_chat(client, headers, "Найди через Tor свежий onion-сервис Tor Project")
     runs = client.get("/tools/runs", headers=headers).json()
-    notes = "\n".join(str(message.get("content") or "") for message in provider.seen)
 
     assert runs == [], runs
     assert all(fake.calls == [] for fake in web_fakes)
-    assert "tool calling unsupported" in notes
+    # The model is never asked to narrate a capability it was not given.
+    assert provider.seen == []
+    assert "event: web_status" in response.text
+    assert "model_tools_unsupported" in response.text
+    assert "tools_unsupported" in response.text
+    assert "tool calling unsupported" not in response.text
 
 
 def test_shared_mode_ordinary_chat_is_untouched(client, auth, monkeypatch):

@@ -113,7 +113,12 @@ mod tests {
     #[test]
     fn a_development_build_never_registers_itself() {
         // `cargo test` builds in debug: the operator's machine must not gain a login entry from
-        // running the test suite.
+        // running the test suite. The property is about a development build, so a release-profile
+        // test run must not evaluate it — `set_enabled(true)` there would register the product in
+        // the operator's own login instead of proving anything.
+        if !cfg!(debug_assertions) {
+            return;
+        }
         assert!(!supported());
         assert_eq!(status(), AutostartStatus::unsupported());
         assert_eq!(set_enabled(true), Err("autostart_unsupported".to_string()));

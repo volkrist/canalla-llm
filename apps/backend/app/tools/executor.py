@@ -1,6 +1,8 @@
 import asyncio
 import hashlib
 import json
+import logging
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import timedelta, timezone
@@ -14,12 +16,24 @@ from sqlalchemy.orm import Session
 from ..database import SessionLocal
 from ..models import Chat, Message, User, now
 from .contracts import ToolError, ToolResult
+from .local import workspace_diff
 from .models import ToolRun, WebSourceSnapshot
 from .policy import ToolPolicy, effective_risk, network_channel, preferences
 from .security import digest, input_summary, sanitized, validate_url
 from .web_router import canonical_url
 
-TERMINAL = {"completed", "stopped", "failed", "denied"}
+logger = logging.getLogger(__name__)
+
+# The bound on the raw tool-call argument string. It must exceed the largest write payload
+# (`MAX_WRITE_CONTENT_CHARS`, 200k) even when every character is JSON-escaped. The old 16,000-character
+# limit rejected a single real source file before parsing, which is exactly how the LIVE attempt
+# lost its TaskDesk: the model's `write_file` became `invalid_arguments`.
+MAX_TOOL_ARGUMENT_CHARS = 400_000
+
+# Tools that run a process, so they change files without reporting a digest of what they wrote.
+PROCESS_TOOLS = frozenset({"run_python", "run_process", "run_powershell"})
+
+TERMINAL = {"completed", "stopped", "failed", "denied", "interrupted"}
 STATES = {
     "search": "searching",
     "fetch": "reading",
@@ -40,6 +54,8 @@ STATES = {
 
 
 def public_run(row):
+    from .host_protocol import job_state
+
     metadata = dict(getattr(row, "result_metadata", None) or {})
     metadata.pop("host_args", None)
     payload = {
@@ -66,13 +82,22 @@ def public_run(row):
         )
         if hasattr(row, key)
     }
+    payload["state"] = job_state(row)
     payload["result_metadata"] = metadata
+    # The category the dialog offers to remember ("commands", "python", …). Derived here so a run
+    # shown to the user can be described without a second lookup.
+    from .permissions import category_of_name
+
+    payload["category"] = category_of_name(row.tool_name, "", row.risk_level)
     return payload
 
 
 def public_job(row):
     payload = public_run(row)
     payload["host_args"] = (row.result_metadata or {}).get("host_args") or {}
+    # The lease id travels only to the paired device polling for work, never to the UI: it binds
+    # the device's result delivery to the claim it was granted.
+    payload["claim_id"] = getattr(row, "claim_id", None)
     return payload
 
 
@@ -114,17 +139,72 @@ def _run_row(db: Session, run_id: str) -> ToolRun:
     return row
 
 
+def _task_scratch(context) -> str:
+    """The Alex-owned scratch directory of this task, if it has one.
+
+    It lives under the app data root, is created with the task and removed when the task ends, so
+    a helper written there is neither the user's project nor a system change.
+    """
+    task_id = getattr(context, "task_id", None)
+    if not task_id or task_id == "pending":
+        return ""
+    from .local.scope import scratch_dir
+
+    return scratch_dir(str(task_id), create=False)
+
+
+def _web_accounting(definition, args, result):
+    """What this call asked for and what actually came back.
+
+    The UI needs requested/opened/failed separately: a search that found links has not read a
+    single page, and a fetch that asked for three URLs may have opened one. Counting only the
+    call makes those two states indistinguishable.
+    """
+    if definition.capability not in {"search", "fetch", "tor_search", "tor_fetch"}:
+        return None
+    return {
+        "requested": len(getattr(args, "urls", None) or []),
+        "opened": len(getattr(result, "sources", None) or []),
+        "failed": len(getattr(result, "errors", None) or []),
+    }
+
+
 def reconcile_tools():
+    from .host_protocol import PRESERVED_ON_RESTART
+    from .local.continue_task import recover_orphaned_tasks
     from .local.task import recover_interrupted
 
+    # A restart leaves any actively driven task without its driver. Recover those FIRST:
+    # recover_interrupted() below marks every non-terminal task INTERRUPTED, and once a task was
+    # INTERRUPTED the orphan recovery (which scans active phases only) could no longer see it.
+    # That ordering left the 1.2.16 controlled-restart task parked as INTERRUPTED, so the queue
+    # monitor never continued it. A recovered task becomes READY with auto_continue, keeps its
+    # workspace lock and is claimed by the queue monitor; recover_interrupted() skips it.
+    recovered: list[str] = []
+    try:
+        recovered = recover_orphaned_tasks()
+        if recovered:
+            logger.info("recovered_orphaned_tasks count=%s", len(recovered))
+    except Exception as error:  # noqa: BLE001 - recovery must never abort startup
+        logger.warning(
+            "orphan_task_recovery_failed type=%s detail=%s",
+            type(error).__name__,
+            str(error)[:200],
+        )
+
     with SessionLocal() as db:
+        # A backend restart must not discard a host job whose side effect may already have run: the
+        # claimed/started/result_awaiting_ack/unknown rows are preserved so the host can still
+        # deliver (or explicitly decline) the result. Only runs that never left the backend are
+        # failed, so nothing is silently re-planned around a live claim.
         db.execute(
             update(ToolRun)
-            .where(ToolRun.status.not_in(TERMINAL))
+            .where(ToolRun.status.not_in(TERMINAL | PRESERVED_ON_RESTART))
             .values(status="failed", finished_at=now(), error_code="backend_interrupted")
         )
         db.commit()
     recover_interrupted()
+    return recovered
 
 
 Emit = Callable[[str, Any], Awaitable[None]]
@@ -145,6 +225,9 @@ class ExecutionContext:
     secrets: tuple = ()
     resolver: object = None
     run_id: str | None = None
+    # The counters of the last refused call. A refused call is not a broken tool; the numbers
+    # let the task state name the exact budget that ran out.
+    limit_hit: dict = field(default_factory=dict)
     settings: object = None
     source_count: int = 0
     web_source_count: int = 0
@@ -166,6 +249,10 @@ class ExecutionContext:
     tor_visited_hosts: set = field(default_factory=set)
     tor_candidates: list = field(default_factory=list)
     tor_queries: list = field(default_factory=list)
+    # The pages this turn has already asked for, and how many bounded research batches it spent.
+    # A continuation reads the *next* sources instead of re-fetching the same three URLs.
+    research_fetched: set = field(default_factory=set)
+    research_batches: int = 0
     user_prompt: str = ""
     network_route: str = ""
     workspace: object = None
@@ -177,9 +264,45 @@ class ExecutionContext:
     resume_task_id: str | None = None
     task_title: str = ""
     completed_digests: list = field(default_factory=list)
+    # `(tool, args_digest) -> result_digest` for read-only observations this task already made.
+    # Repeating an identical observation that returned the identical result is not new evidence;
+    # sending the full payload again is pure prefill cost (a live Notepad run sent the same UIA
+    # tree five times, ~5 500 characters each).
+    observation_digests: dict = field(default_factory=dict)
+    # The tool transcript of a task that was interrupted by a model outage. Restored on resume
+    # so a completed tool call is never executed twice for lack of its result.
+    resume_transcript: list = field(default_factory=list)
+    # The tool messages produced by this turn (including a restored transcript), so a background
+    # resume can answer from them instead of from a prompt that never saw the tool output.
+    tool_transcript: list = field(default_factory=list)
+    llm_retry_at: str | None = None
+    llm_retry_since: str | None = None
+    # A background resume generates its answer before the task is concluded.
+    defer_conclusion: bool = False
     resuming: bool = False
     skip_final_stream: bool = False
     task_halt: str | None = None
+    # Tools that already succeeded in this turn. A planner stall after real work must still
+    # produce an answer (and must never look like the whole task failed).
+    completed_tool_calls: int = 0
+    # The planner went silent, but the tool phase had already done real work: the final answer is
+    # attempted in this same turn, and the task is concluded only after it exists.
+    final_after_halt: bool = False
+    # Provenance of the model turn that proposed the call now being executed. Set by the
+    # orchestrator from what the provider reported, never by a tool.
+    model_provenance: dict = field(default_factory=dict)
+    current_tool_call_id: str = ""
+    provenance_step: int = 0
+    # How many times this turn has been shown its unfinished obligations. Bounded so an impossible
+    # obligation ends as FAILED instead of a loop that spends money on the same reminder.
+    promise_reminders: int = 0
+    # Consecutive turns that executed only reads whose content the task already had. Two of them
+    # mean the model is re-reading instead of producing, and the working set is sent again.
+    stall_rounds: int = 0
+    # The browser equivalent, kept separate: a coding stall and a browser no-op must not spend one
+    # another's budget. `browser_progress` resets it whenever the browser goal actually advances.
+    browser_reminders: int = 0
+    browser_progress: str = ""
 
     async def progress(self, **values):
         # Providers pass only documented, allowlisted metadata, never raw responses.
@@ -257,6 +380,25 @@ class ToolExecutor:
         self.registry = registry
         self.policy = policy or ToolPolicy()
 
+    @staticmethod
+    def _local_browser(definition, context) -> bool:
+        """A browser call that will run on local Chromium, not a paid supplier.
+
+        The registry cost class is static, but the actual provider is not: with no TinyFish key
+        (or an explicit local request) the same `web_browser` call launches local Chromium. It
+        must not reserve the paid daily budget, or the model is told `daily_budget` after a few
+        retries even though no supplier was called.
+        """
+        if definition.provider != "tinyfish" or definition.capability != "browser":
+            return False
+        import os
+
+        from ..config import get_settings
+
+        if os.environ.get("ALEX_BROWSER_LOCAL") == "1":
+            return True
+        return not bool(get_settings().tinyfish_api_key.get_secret_value())
+
     def _run_metadata(self, definition, args, context, reservation):
         metadata = {"origin": getattr(context, "origin", "model") or "model"}
         channel = network_channel(definition)
@@ -313,6 +455,29 @@ class ToolExecutor:
             chat = db.get(Chat, context.chat_id)
             message = db.get(Message, context.generation_id) if context.generation_id else None
             if (
+                definition.name == "web_browser"
+                and str(getattr(args, "operation", "")) == "close"
+                and getattr(context, "task_id", None)
+            ):
+                from .local.browser_goal import unmet as browser_unmet
+                from .models import LocalTask
+
+                task_row = db.get(LocalTask, context.task_id)
+                goal = (task_row.success_criteria or {}).get("browser") if task_row else None
+                if (
+                    task_row is not None
+                    and goal
+                    and task_row.status not in {"FAILED", "COMPLETED", "STOPPED", "CANCELLED"}
+                ):
+                    outstanding = browser_unmet(task_row.facts or {}, goal)
+                    if outstanding:
+                        # Closing the page would destroy the only place the goal can still be
+                        # completed. Refuse and tell the model exactly what remains.
+                        raise ToolError(
+                            "browser_goal_incomplete",
+                            "browser actions still missing: " + ",".join(outstanding[:6]),
+                        )
+            if (
                 not user
                 or not chat
                 or chat.user_id != user.id
@@ -330,9 +495,55 @@ class ToolExecutor:
                 network_route=getattr(context, "network_route", "") or "",
                 explicit=context.explicit,
                 args=args,
+                scratch=_task_scratch(context),
+                context=context,
             )
+            payload_digest_value = digest(args.model_dump(mode="json"), definition.name)
+            authorized_by = ""
+            if decision == "confirmation_required":
+                # A saved rule or the approval of this exact payload for this task may answer the
+                # question without a click. Both only downgrade "ask" to "allowed"; the policy
+                # above already refused anything that is disabled or out of scope.
+                from .permissions import (
+                    consume_for_task,
+                    covering_rule,
+                    touch,
+                    workspace_of,
+                )
+
+                workspace = workspace_of(context)
+                # "Спрашивать каждый раз" keeps the saved rules on record but never applies them:
+                # switching the mode is itself an immediate, reversible revocation.
+                rules_apply = getattr(prefs, "autonomy_mode", "remember") != "ask"
+                rule = (
+                    covering_rule(
+                        db,
+                        user_id=user.id,
+                        workspace=workspace,
+                        definition=definition,
+                        payload=args.model_dump(mode="json"),
+                    )
+                    if workspace and rules_apply
+                    else None
+                )
+                if rule is not None:
+                    decision = "allowed"
+                    authorized_by = "rule"
+                    touch(db, rule)
+                elif context.task_id:
+                    from .models import LocalTask
+
+                    task = db.get(LocalTask, context.task_id)
+                    if consume_for_task(
+                        db,
+                        task,
+                        tool_name=definition.name,
+                        digest_value=payload_digest_value,
+                    ):
+                        decision = "allowed"
+                        authorized_by = "grant"
             reservation = 0
-            if definition.cost_class == "paid":
+            if definition.cost_class == "paid" and not self._local_browser(definition, context):
                 reservation = prefs.agent_run_budget
                 midnight = now().replace(hour=0, minute=0, second=0, microsecond=0)
                 runs = db.scalars(
@@ -356,7 +567,7 @@ class ToolExecutor:
                 generation_id=context.generation_id,
                 tool_name=definition.name,
                 provider=definition.provider,
-                risk_level=effective_risk(definition, args).value,
+                risk_level=effective_risk(definition, args, context).value,
                 origin=getattr(context, "origin", "model") or "model",
                 assigned_device_id=context.assigned_device_id,
                 input_summary={
@@ -380,9 +591,12 @@ class ToolExecutor:
                         else {}
                     ),
                 },
-                input_digest=digest(args.model_dump(mode="json"), definition.name),
+                input_digest=payload_digest_value,
                 status="waiting_confirmation" if decision == "confirmation_required" else "planning",
-                result_metadata=self._run_metadata(definition, args, context, reservation),
+                result_metadata={
+                    **self._run_metadata(definition, args, context, reservation),
+                    **({"authorized_by": authorized_by} if authorized_by else {}),
+                },
                 task_id=getattr(context, "task_id", None),
             )
             db.add(row)
@@ -410,15 +624,57 @@ class ToolExecutor:
             return row.id, prefs
 
     async def execute(self, name, arguments, context, origin="model"):
+        """Run one tool, mapping database starvation to a typed, retryable tool error.
+
+        A pool checkout that cannot complete is not a tool failure and must never surface as an
+        untyped `TimeoutError` that kills the whole turn: one busy device poll used to do exactly
+        that. The tool has not run at this point, so the controller may retry the call safely.
+        """
+        from sqlalchemy.exc import TimeoutError as DatabaseBusy
+
+        try:
+            return await self._execute(name, arguments, context, origin)
+        except DatabaseBusy as error:
+            logger.warning("tool_database_busy tool=%s", name)
+            raise ToolError("database_busy") from error
+
+    async def _execute(self, name, arguments, context, origin="model"):
         context.origin = origin
         definition, provider = self.registry.get(name)
-        try:
-            if isinstance(arguments, str):
-                if len(arguments) > 16000:
-                    raise ValueError()
+        if isinstance(arguments, str):
+            if len(arguments) > MAX_TOOL_ARGUMENT_CHARS:
+                raise ToolError(
+                    "arguments_too_large",
+                    f"arguments are {len(arguments)} chars; the limit is "
+                    f"{MAX_TOOL_ARGUMENT_CHARS}. Write a smaller file, or create it in "
+                    "parts with several calls.",
+                )
+            try:
                 arguments = json.loads(arguments)
+            except ValueError as error:
+                raise ToolError(
+                    "invalid_json",
+                    f"arguments are not valid JSON ({getattr(error, 'msg', str(error))}); "
+                    "send one JSON object.",
+                ) from None
+        # The digest describes what the model asked for, not the schema's default values: the
+        # provenance journal hashes the parsed call, so the ledger must hash the same material.
+        try:
             args = definition.input_model.model_validate(arguments)
-        except (ValueError, TypeError, ValidationError):
+        except ValidationError as error:
+            fields = ", ".join(
+                f"{'.'.join(str(part) for part in item['loc']) or 'arguments'}: {item['msg']}"
+                for item in error.errors()[:4]
+            )
+            too_long = any(item.get("type") == "string_too_long" for item in error.errors())
+            if too_long:
+                raise ToolError(
+                    "content_too_large",
+                    f"{fields}. Split the file into smaller writes: create it, then patch or "
+                    "append the rest.",
+                ) from None
+            raise ToolError("invalid_arguments", fields[:500]) from None
+        except (ValueError, TypeError):
             raise ToolError("invalid_arguments") from None
         import re
 
@@ -429,7 +685,7 @@ class ToolExecutor:
             raise ToolError("sensitive_arguments")
         digest_value = digest(args.model_dump(mode="json"), definition.name)
         if getattr(context, "network_route", "") == "TOR_ONLY" and (
-            definition.capability in {"search", "fetch", "browser", "agent"}
+            definition.capability in {"search", "fetch", "browser", "agent", "research"}
             or definition.name in {"web_search", "web_fetch", "web_browser", "web_agent"}
         ):
             if getattr(context, "task_id", None):
@@ -503,19 +759,10 @@ class ToolExecutor:
                         },
                     )
         if definition.provider == "local_device":
-            from .local.devices import active_device
+            from .local.devices import active_device, public_device
             from .local.provider import _guard_paths
+            from .models import PairedDevice
 
-            with SessionLocal() as db:
-                prefs = preferences(db, context.user_id)
-                device = active_device(db, context.user_id)
-            if not device:
-                if getattr(context, "task_id", None):
-                    from .local.task import LocalTaskController
-
-                    with SessionLocal() as db:
-                        LocalTaskController().waiting_device(db, context)
-                raise ToolError("host_offline")
             bound = getattr(context, "assigned_device_id", None)
             if getattr(context, "task_id", None):
                 from .models import LocalTask
@@ -523,13 +770,42 @@ class ToolExecutor:
                 with SessionLocal() as db:
                     task = db.get(LocalTask, context.task_id)
                     bound = (task.device_id if task else None) or bound
-            if bound and device.id != bound:
+            # A heartbeat can lapse for a few seconds while the app is busy. A local read must not
+            # turn that blink into «host offline» — and an old task's device binding must not
+            # shadow the device that is online now. Prefer the bound device while it is alive,
+            # otherwise wait a short grace period for the active one.
+            device = None
+            deadline = time.monotonic() + 8.0
+            while True:
+                with SessionLocal() as db:
+                    prefs = preferences(db, context.user_id)
+                    if bound:
+                        row = db.get(PairedDevice, bound)
+                        if row and public_device(row)["online"]:
+                            device = row
+                    if device is None:
+                        device = active_device(db, context.user_id)
+                if device is not None or time.monotonic() >= deadline:
+                    break
+                await asyncio.sleep(0.25)
+            if not device:
                 if getattr(context, "task_id", None):
                     from .local.task import LocalTaskController
 
                     with SessionLocal() as db:
                         LocalTaskController().waiting_device(db, context)
                 raise ToolError("host_offline")
+            if bound and device.id != bound:
+                # The previous device is gone; rebind the task to the live one instead of
+                # failing every subsequent call against a stale identifier.
+                if getattr(context, "task_id", None):
+                    from .models import LocalTask
+
+                    with SessionLocal() as db:
+                        task = db.get(LocalTask, context.task_id)
+                        if task:
+                            task.device_id = device.id
+                            db.commit()
             context.assigned_device_id = device.id
             if definition.name in {
                 "read_file",
@@ -557,7 +833,14 @@ class ToolExecutor:
                     args = args.model_copy(update={"path": new_path})
             _guard_paths(args, prefs.workspace_roots)
             context.settings = prefs
-        context.limits.consume(definition, args)
+        try:
+            context.limits.consume(definition, args)
+        except ToolError as error:
+            if error.code in {"page_limit", "search_limit", "tool_limit", "task_runtime_limit"}:
+                # A limit without its numbers is indistinguishable from a broken tool. Keep the
+                # exact counters so the UI can say what is capped and by how much.
+                context.limit_hit = {"code": error.code, **context.limits.snapshot()}
+            raise
         context.preview, context.action_fingerprint = {}, None
         if definition.capability == "agent":
             from .tinyfish.classify import classify_agent_goal
@@ -572,7 +855,13 @@ class ToolExecutor:
         context.run_id, context.settings = run_id, prefs
         started_provider = False
         try:
-            async with asyncio.timeout(min(definition.timeout, context.limits.remaining)):
+            budget = context.limits.remaining
+            if budget <= 0:
+                raise ToolError("task_runtime_limit")
+            # One call is bounded by the tool's own timeout. The task budget only caps it when
+            # the task is almost over; a zero budget is a typed task outcome above, never an
+            # instant per-call timeout.
+            async with asyncio.timeout(min(definition.timeout, max(1.0, budget))):
                 with SessionLocal() as db:
                     row = _run_row(db, run_id)
                     await context.emit("tool", public_run(row))
@@ -620,6 +909,28 @@ class ToolExecutor:
                         metadata = dict(row.result_metadata or {})
                         metadata["host_args"] = canonical
                         row.result_metadata = metadata
+                    # The authorization may have been a saved rule or this task's one-time
+                    # grant rather than a click, so "confirmed_at is empty" is not by itself a
+                    # refusal. Re-prove the same basis: a rule must still exist and still cover
+                    # this tool and workspace; a grant was already bound to this exact payload.
+                    basis = str((row.result_metadata or {}).get("authorized_by") or "")
+                    authorized = basis == "grant"
+                    if basis == "rule":
+                        from .permissions import covering_rule, workspace_of
+
+                        workspace = workspace_of(context)
+                        authorized = (
+                            covering_rule(
+                                db,
+                                user_id=context.user_id,
+                                workspace=workspace,
+                                definition=definition,
+                                payload=execution_payload,
+                            )
+                            is not None
+                            if workspace and getattr(fresh, "autonomy_mode", "remember") != "ask"
+                            else False
+                        )
                     if (
                         self.policy.validate(
                             definition,
@@ -630,15 +941,19 @@ class ToolExecutor:
                             tor_mode=getattr(context, "tor_mode", "off"),
                             network_route=getattr(context, "network_route", "") or "",
                             explicit=context.explicit,
-                            confirmed=row.confirmed_at is not None,
+                            confirmed=row.confirmed_at is not None or authorized,
                             args=args,
+                            scratch=_task_scratch(context),
+                            context=context,
                         )
                         != "allowed"
                     ):
                         raise ToolError("confirmation_required")
                     if definition.cost_class == "paid" and fresh.agent_run_budget < prefs.agent_run_budget:
                         raise ToolError("budget_changed")
-                    if definition.cost_class == "paid":
+                    if definition.cost_class == "paid" and not self._local_browser(
+                        definition, context
+                    ):
                         midnight = now().replace(hour=0, minute=0, second=0, microsecond=0)
                         ledger = db.scalars(
                             select(ToolRun).where(
@@ -658,6 +973,14 @@ class ToolExecutor:
                         if reserved > fresh.agent_daily_budget + 1e-9:
                             raise ToolError("daily_budget")
                     context.settings = fresh
+                    if waiting:
+                        # The human approval is over; the tool is now really running. Leaving the
+                        # task in WAITING_CONFIRMATION made a restart during a long tool look like
+                        # "waiting for a click" and recovery kept the parked state instead of
+                        # marking the in-flight run INTERRUPTED.
+                        from .local.task import LocalTaskController as _ConfirmController
+
+                        _ConfirmController().checkpoint(db, context, "EXECUTING")
                     row.status = (
                         "waiting_host"
                         if definition.provider == "local_device"
@@ -665,7 +988,11 @@ class ToolExecutor:
                     )
                     db.commit()
                     await context.emit("tool", public_run(row))
-                if definition.provider == "tinyfish" and definition.cost_class == "paid":
+                if (
+                    definition.provider == "tinyfish"
+                    and definition.cost_class == "paid"
+                    and not self._local_browser(definition, context)
+                ):
                     self._preflight_tinyfish(definition, args, context)
                 if definition.provider == "local_device":
                     await self.wait_host(run_id, context)
@@ -678,18 +1005,42 @@ class ToolExecutor:
                 started_provider = True
                 if definition.capability == "tor_fetch":
                     self._guard_tor_fetch(args, context)
-                result = await provider.execute(args, context)
+                # A process tool can write, delete or rename anything inside the workspace and does
+                # not report a digest. Its effect is read from the workspace itself: the before
+                # snapshot here, the after snapshot once it returns.
+                changes_before = None
+                workspace_root = getattr(getattr(context, "workspace", None), "root", None)
+                if definition.name in PROCESS_TOOLS:
+                    changes_before = workspace_diff.snapshot(workspace_root)
+                try:
+                    result = await provider.execute(args, context)
+                except BaseException:
+                    # A process that partly wrote before failing still changed the workspace. The
+                    # ledger must not pretend it did not.
+                    self._note_process_changes(context, changes_before, workspace_root)
+                    raise
+                if definition.name in PROCESS_TOOLS:
+                    self._note_process_changes(context, changes_before, workspace_root, result=result)
                 if definition.name == "write_file":
-                    intended = (getattr(args, "content", "") or "").encode("utf-8")
-                    expected_sha = hashlib.sha256(intended).hexdigest()
                     actual = str((result.metadata or {}).get("after_sha256") or "")
-                    if actual != expected_sha:
-                        raise ToolError("write_verification_failed")
+                    if getattr(args, "mode", "overwrite") == "append":
+                        # The final file is `old + chunk`, so its digest cannot equal the chunk's.
+                        # The host performed the merge atomically and returned the digest of the
+                        # file it actually wrote; a missing digest is still a failed write.
+                        if not re.fullmatch(r"[0-9a-fA-F]{64}", actual):
+                            raise ToolError("write_verification_failed")
+                        expected_sha256 = actual
+                    else:
+                        intended = (getattr(args, "content", "") or "").encode("utf-8")
+                        expected_sha256 = hashlib.sha256(intended).hexdigest()
+                        if actual != expected_sha256:
+                            raise ToolError("write_verification_failed")
                     result.metadata = {
                         **(result.metadata or {}),
-                        "expected_sha256": expected_sha,
+                        "expected_sha256": expected_sha256,
                         "actual_sha256": actual,
                         "verified": True,
+                        "mode": getattr(args, "mode", "overwrite"),
                         "content_excerpt": (getattr(args, "content", "") or "")[:1500],
                     }
                 result.text = sanitized(
@@ -716,9 +1067,16 @@ class ToolExecutor:
                     context.tor_browser_done = True
                     if getattr(args, "operation", "open") in {"click", "navigate"}:
                         context.tor_browser_navigated = True
+                accounting = _web_accounting(definition, args, result)
                 with SessionLocal() as db:
                     row = _run_row(db, run_id)
                     row.status, row.finished_at = "completed", now()
+                    if not row.result_digest:
+                        from ..agent.provenance import result_digest as provenance_result_digest
+
+                        row.result_digest = provenance_result_digest(
+                            result.text, result.metadata, result.errors
+                        )
                     row.cost_actual = (
                         Decimal(str(result.cost_actual)) if result.cost_actual is not None else None
                     )
@@ -730,6 +1088,7 @@ class ToolExecutor:
                     row.result_metadata = {
                         **row.result_metadata,
                         **result.metadata,
+                        **({"web": accounting} if accounting else {}),
                         "partial_errors": result.errors[:10],
                     }
                     digest_value = row.input_digest
@@ -760,6 +1119,8 @@ class ToolExecutor:
             code = (
                 error.code
                 if isinstance(error, ToolError)
+                else "task_runtime_limit"
+                if isinstance(error, TimeoutError) and context.limits.remaining <= 0
                 else "timeout"
                 if isinstance(error, TimeoutError)
                 else "provider_unavailable"
@@ -767,12 +1128,22 @@ class ToolExecutor:
             with SessionLocal() as db:
                 row = db.get(ToolRun, run_id)
                 if row:
-                    row.status = "stopped" if cancelled else "failed"
+                    if code == "host_result_unknown":
+                        # The effect's outcome is genuinely unknown: keep the honest state instead of
+                        # collapsing it into a plain failure that a retry could act on.
+                        row.status = "unknown"
+                    else:
+                        row.status = "stopped" if cancelled else "failed"
                     row.finished_at, row.error_code = now(), code
                     if cancelled:
                         row.cancelled_at = now()
                     if not started_provider:
                         row.result_metadata = {**row.result_metadata, "reserved_budget": 0}
+                    if not isinstance(error, ToolError):
+                        row.result_metadata = {
+                            **row.result_metadata,
+                            "exception": f"{type(error).__name__}: {error}"[:300],
+                        }
                     db.commit()
                     if not isinstance(error, asyncio.CancelledError):
                         await context.emit("tool", public_run(row))
@@ -781,6 +1152,11 @@ class ToolExecutor:
             raise ToolError(code) from None
 
     async def wait_confirmation(self, run_id, context):
+        # A person may take minutes to answer. The chat stream is the same SSE connection, and a
+        # client that sees no event for its read budget closes it: a live acceptance then recorded
+        # INTERRUPTED while the task was only waiting for a click. One bounded progress event is
+        # enough to keep the turn alive without pretending the tool ran.
+        last_notice = time.monotonic()
         while True:
             with SessionLocal() as db:
                 row = db.get(ToolRun, run_id)
@@ -790,9 +1166,24 @@ class ToolExecutor:
                     raise ToolError("confirmation_expired")
                 if row.status == "approved":
                     return
+            if time.monotonic() - last_notice >= 15:
+                last_notice = time.monotonic()
+                try:
+                    await context.emit(
+                        "progress",
+                        {
+                            "state": "waiting_confirmation",
+                            "text": "Ожидаю подтверждение действия",
+                        },
+                    )
+                except Exception:  # noqa: BLE001 - a notice is never a reason to fail the wait
+                    pass
             await asyncio.sleep(0.25)
 
     async def wait_host(self, run_id, context):
+        from .host_protocol import DELIVERED, UNKNOWN
+
+        offline_since = None
         while True:
             with SessionLocal() as db:
                 row = db.get(ToolRun, run_id)
@@ -800,23 +1191,59 @@ class ToolExecutor:
                     raise ToolError("host_offline")
                 if row.status == "stopped":
                     raise ToolError("cancelled")
+                if row.status == UNKNOWN:
+                    # The host could not determine whether its side effect ran. Surfacing a typed
+                    # "verify" outcome is the honest answer; the command is never retried here.
+                    raise ToolError("host_result_unknown")
                 if row.status in TERMINAL:
                     raise ToolError("host_offline")
-                from .local.devices import public_device
+                from .local.devices import active_device, public_device
                 from .models import PairedDevice
 
                 device = db.get(PairedDevice, row.assigned_device_id) if row.assigned_device_id else None
                 online = bool(device and public_device(device)["online"])
-                if not online:
-                    from .local.task import LocalTaskController
+                if not online and row.assigned_device_id:
+                    # The task was bound to a device that has gone away, but the installed app
+                    # may have paired a new one. Recover instead of failing an otherwise healthy
+                    # local tool against a stale identifier.
+                    live = active_device(db, row.user_id)
+                    if live is not None and live.id != row.assigned_device_id:
+                        row.assigned_device_id = live.id
+                        if getattr(context, "task_id", None):
+                            from .models import LocalTask as TaskRow
 
-                    LocalTaskController().waiting_device(db, context)
-                    await context.emit(
-                        "task_status",
-                        {"state": "WAITING_DEVICE", "code": "host_offline", "task_id": context.task_id},
-                    )
-                    raise ToolError("host_offline")
-                elif getattr(context, "task_id", None) and row.status == "waiting_host":
+                            task = db.get(TaskRow, context.task_id)
+                            if task:
+                                task.device_id = live.id
+                        db.commit()
+                        offline_since = None
+                        continue
+                if not online:
+                    # A heartbeat can miss a beat or two while the app is busy. Absorb that blink
+                    # before declaring the host offline; a real outage still ends typed.
+                    if offline_since is None:
+                        offline_since = time.monotonic()
+                        from .local.task import LocalTaskController
+
+                        LocalTaskController().waiting_device(db, context)
+                        await context.emit(
+                            "task_status",
+                            {
+                                "state": "WAITING_DEVICE",
+                                "code": "host_offline",
+                                "task_id": context.task_id,
+                            },
+                        )
+                    elif time.monotonic() - offline_since >= 15.0:
+                        raise ToolError("host_offline")
+                    await asyncio.sleep(0.25)
+                    continue
+                offline_since = None
+                if getattr(context, "task_id", None) and row.status in {
+                    "waiting_host",
+                    "claimed",
+                    "started",
+                }:
                     from .local.machine import WAITING_DEVICE
                     from .local.task import LocalTaskController
                     from .models import LocalTask as TaskRow
@@ -827,16 +1254,17 @@ class ToolExecutor:
                 timeout_at = now() - timedelta(minutes=5)
                 if getattr(context, "autonomous", False):
                     if context.limits.remaining <= 0:
-                        raise ToolError("timeout")
+                        raise ToolError("task_runtime_limit")
                 elif row.started_at.replace(tzinfo=timezone.utc) < timeout_at:
                     raise ToolError("timeout")
-                if row.status == "host_ready":
+                if row.status in DELIVERED:
                     return
             await asyncio.sleep(0.25)
 
     async def save_sources(self, result: ToolResult, context, definition):
         if not context.generation_id:
-            result.sources = []
+            # A direct tool call has no generation row to attach sources to, but the caller still
+            # needs to see what the tool actually returned. Keep them on the result; never invent.
             return
         saved, returned = [], []
         channel = "tor" if definition.capability.startswith("tor") else "web"
@@ -966,6 +1394,31 @@ class ToolExecutor:
             "rendered": bool(source.get("rendered")),
             "browser_session_id": source.get("browser_session_id"),
         }
+
+    def _note_process_changes(self, context, before, root, *, result=None):
+        """Attribute observed workspace changes to the task ledger.
+
+        Created, modified and deleted paths all count. A finished call carries the number in its
+        metadata, where `note_command` already enforces the file budget; a call that raised has no
+        result to carry it, so the task row is updated directly — a process that wrote before it
+        failed still changed the workspace.
+        """
+        if before is None or not root:
+            return 0
+        count = workspace_diff.changed_count(before, workspace_diff.snapshot(root))
+        if count <= 0:
+            return 0
+        if result is not None:
+            result.metadata = {
+                **(result.metadata or {}),
+                "files_changed": count,
+                "files_source": "workspace_diff",
+            }
+            return count
+        from .local.task import LocalTaskController
+
+        LocalTaskController().note_files(context, count)
+        return count
 
     def _guard_tor_fetch(self, args, context):
         from .tor.router import blocked_link, normalize_http_url

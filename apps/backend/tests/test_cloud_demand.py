@@ -132,6 +132,41 @@ def test_a_terminated_pod_is_disconnected(gateway):
     assert chip_for(refreshed(gateway))["state"] == "off"
 
 
+def test_a_clean_stop_does_not_show_the_vanished_pod_as_an_error(gateway):
+    """The managed stop terminates the Pod; the provider then answers `not_found`.
+
+    The Gateway keeps that code on the finalized session, but an off chip must not tell the user
+    «Ресурс больше не существует» about the Pod they just stopped.
+    """
+    gateway.compute = compute_payload(
+        "offline",
+        ai="off",
+        error_code="not_found",
+        connection={"terminal_state": True, "typed_error": "not_found"},
+    )
+    chip = chip_for(refreshed(gateway))
+
+    assert chip["state"] == "off"
+    assert chip["detail_code"] is None
+    assert "не запущен" in chip["message"]
+    assert chip["details"]["typed_error"] is None
+
+
+def test_the_raw_llm_status_does_not_report_a_stopped_pod_as_an_error(gateway):
+    """The same clean stop, read through `/llm/status` rather than the chip mapping."""
+    gateway.compute = compute_payload(
+        "offline",
+        ai="off",
+        error_code="not_found",
+        connection={"terminal_state": True, "typed_error": "not_found"},
+    )
+    payload = CloudAi(refreshed(gateway)).llm_public_status(stub_user(use_memory=False))
+
+    assert payload["ai"] == "off"
+    assert payload["diagnostic"]["last_error"] is None
+    assert payload["diagnostic"]["typed_error"] is None
+
+
 def test_a_stale_searching_gateway_is_never_connecting(gateway):
     """Exactly the production symptom: `searching` with no operation behind it at all."""
     gateway.compute = compute_payload("searching", ai="starting", error_code="gpu_unavailable", search=None)
@@ -201,6 +236,55 @@ def test_a_provider_error_is_disconnected_with_its_reason(gateway):
     assert chip["state"] == "error"
     assert chip["detail_code"] == "startup_failed"
     assert chip["recoverable"] is True
+
+
+def test_the_gateway_connection_block_reaches_the_chip_details(gateway):
+    """A30-A32: the Gateway's own transition contract is relayed to the interface unchanged.
+
+    The chip renders «Connecting» from a real attempt only: the operation id, the stage, the
+    server's startup deadline and the moment it observed this snapshot all have to arrive in
+    `details`, because that is exactly what the desktop reads (docs/gateway-status-contract.md).
+    """
+    deadline = (gateway.time + timedelta(minutes=5)).isoformat()
+    gateway.compute = compute_payload(
+        "starting_pod",
+        ai="starting",
+        connection={
+            "operation_id": "op-42",
+            "started_at": gateway.time.isoformat(),
+            "startup_deadline": deadline,
+            "last_success_at": None,
+            "observed_at": gateway.time.isoformat(),
+            "current_stage": "starting",
+            "terminal_state": False,
+            "typed_error": None,
+            "readiness_valid_until": None,
+        },
+    )
+    details = chip_for(refreshed(gateway))["details"]
+
+    assert details["operation_id"] == "op-42"
+    assert details["current_stage"] == "starting"
+    assert details["startup_deadline"] == deadline
+    assert details["observed_at"] == gateway.time.isoformat()
+    assert details["terminal_state"] is False
+    assert details["typed_error"] is None
+
+
+def test_a_gateway_without_the_connection_block_stays_additive(gateway):
+    """An older Gateway that predates the contract omits `connection`; nothing is invented.
+
+    The client then derives its own bounded deadline from `compute_state`, so the bridge must
+    report no operation and no server deadline rather than guessing one.
+    """
+    gateway.compute = compute_payload("loading_model", ai="starting")
+    details = chip_for(refreshed(gateway))["details"]
+
+    assert details["operation_id"] is None
+    assert details["current_stage"] is None
+    assert details["startup_deadline"] is None
+    # The capacity window still reaches the chip through the older field.
+    assert "compute_search_active" in details
 
 
 @pytest.mark.parametrize(
@@ -273,6 +357,65 @@ def shared_demand(gateway):
     clock = Clock()
     cloud = cloud_for(gateway, clock=clock)
     return Wiring(gateway, cloud, SharedDemand(cloud, sleep=clock.sleep, clock=clock), clock)
+
+
+def test_a_manual_stop_blocks_automatic_demand(shared_demand):
+    """A chat request is not an explicit invitation to undo a manual Stop."""
+    shared_demand.demand.mark_manual_off()
+
+    outcome = run(shared_demand.demand.ensure(caps={}, origin="chat"))
+
+    assert outcome == {"kind": "blocked", "code": "manual_disconnect", "state": "offline"}
+    assert shared_demand.gateway.ensure_calls == 0
+
+
+def test_the_manual_stop_survives_a_backend_restart(shared_demand):
+    shared_demand.demand.mark_manual_off()
+
+    restarted = SharedDemand(shared_demand.cloud)
+
+    assert restarted.manual_off() is True
+
+
+def test_an_explicit_start_lifts_the_manual_stop(shared_demand):
+    shared_demand.demand.mark_manual_off()
+    shared_demand.gateway.ensure_results = [compute_payload("ready", ai="ready")]
+
+    run(shared_demand.demand.prewarm(caps={}, origin="manual_prewarm"))
+
+    assert shared_demand.demand.manual_off() is False
+    assert shared_demand.gateway.ensure_calls == 1
+
+
+def test_a_lost_ensure_response_is_read_back_instead_of_failing(shared_demand):
+    """The live 25 Oct failure: the Gateway created the Pod, the response never arrived.
+
+    The client waited out its 60 s read budget and reported `gateway_unavailable` although the
+    Gateway had answered 200 and a Pod was starting. A lost response is not a failed ensure:
+    one bounded state read must recover the attempt, and it can never create a second Pod.
+    """
+    shared_demand.gateway.ensure_results = [compute_payload("starting_pod", ai="starting")]
+    shared_demand.gateway.compute_steps = [compute_payload("starting_pod", ai="starting")]
+    shared_demand.gateway.ensure_transport_failures = 1
+
+    outcome = run(shared_demand.demand.ensure(caps={}, origin="chat"))
+
+    assert outcome["kind"] == "starting", outcome
+    assert shared_demand.gateway.ensure_calls == 1
+    assert shared_demand.gateway.compute_calls >= 1
+
+
+def test_a_lost_ensure_with_no_attempt_still_fails_typed(shared_demand):
+    """If the state read carries no state at all, the original transport failure is the answer."""
+    from app.cloud.client import CloudError
+
+    shared_demand.gateway.ensure_transport_failures = 1
+    shared_demand.gateway.compute_steps = [{}]
+
+    with pytest.raises(CloudError) as error:
+        run(shared_demand.demand.ensure(caps={}, origin="chat"))
+
+    assert error.value.code == "gateway_unavailable"
 
 
 @pytest.fixture
@@ -456,7 +599,7 @@ def test_a_chat_with_no_model_ensures_once_and_then_generates(shared_app, client
     chat_id, response = start_chat(client, headers)
 
     assert shared_app.gateway.ensure_calls == 1
-    assert shared_app.gateway.chat_calls == 1
+    assert shared_app.gateway.stream_calls == 1
     assert shared_app.demand.ready() is True
     events = sse_events(response.text)
     assert [name for name, _ in events].count("done") == 1
@@ -479,7 +622,7 @@ def test_a_chat_with_a_ready_model_generates_without_an_ensure(shared_app, clien
     chat_id, _ = start_chat(client, headers)
 
     assert shared_app.gateway.ensure_calls == 0
-    assert shared_app.gateway.chat_calls == 1
+    assert shared_app.gateway.stream_calls == 1
     saved = messages(client, headers, chat_id)
     assert [row["role"] for row in saved] == ["user", "assistant"]
 
@@ -496,7 +639,7 @@ def test_a_model_that_is_not_ready_yet_never_polls_the_model_endpoint(shared_app
 
     start_chat(client, headers)
 
-    assert shared_app.gateway.chat_calls == 1
+    assert shared_app.gateway.stream_calls == 1
     assert shared_app.gateway.models_calls == 0
 
 
@@ -564,6 +707,69 @@ def test_the_chat_carries_the_user_s_own_allocation_strategy(shared_app, client,
     assert body["strategy"] == "fastest"
 
 
+def test_the_chat_carries_the_saved_auto_stop_setting(shared_app, client, auth):
+    """A14: the idle-stop the user saved reaches the session through the chat's own ensure.
+
+    The chat path used to send every Compute Preference *except* ``auto_stop_minutes``, so the
+    Gateway applied its own default and the value on screen was not the value that ran.
+    """
+    headers = auth()
+    saved = client.put("/compute/preferences", json={"auto_stop_minutes": 5}, headers=headers)
+    assert saved.status_code == 200, saved.text
+    shared_app.gateway.compute_steps = [compute_payload("ready", ai="ready")]
+
+    start_chat(client, headers)
+
+    body = shared_app.gateway.ensure_bodies[0]
+    assert body["origin"] == "chat"
+    assert body["auto_stop_minutes"] == 5
+
+
+def test_the_manual_prewarm_carries_the_saved_auto_stop_setting(shared_app, client, auth):
+    headers = auth()
+    saved = client.put("/compute/preferences", json={"auto_stop_minutes": 30}, headers=headers)
+    assert saved.status_code == 200, saved.text
+    shared_app.gateway.compute_steps = [compute_payload("ready", ai="ready")]
+
+    response = client.post("/cloud/compute/ensure", json={}, headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert shared_app.gateway.ensure_bodies[0]["auto_stop_minutes"] == 30
+
+
+def test_policy_caps_never_invents_an_auto_stop_without_preferences():
+    """Missing preferences are an empty policy, not a fabricated idle-stop value."""
+    from app.cloud.demand import policy_caps
+
+    assert policy_caps(None, "user") == {}
+
+
+def test_policy_caps_carries_every_preference_the_panel_shows():
+    """The one policy vocabulary: a saved preference is sent, never silently dropped."""
+    from app.cloud.demand import policy_caps
+
+    class Preferences:
+        max_hourly_price = 0.75
+        session_budget = 4.5
+        min_vram_gb = 48
+        selection = "automatic"
+        strategy = "balanced"
+        gpu_id = None
+        allow_community = False
+        auto_stop_minutes = 5
+
+    class Controller:
+        def preferences(self, user_id):
+            return Preferences()
+
+    caps = policy_caps(Controller(), "user")
+    assert caps["max_hourly_price"] == 0.75
+    assert caps["session_budget"] == 4.5
+    assert caps["min_vram_gb"] == 48
+    assert caps["selection"] == "automatic"
+    assert caps["auto_stop_minutes"] == 5
+
+
 def test_an_attaching_retry_never_relabels_the_attempt(shared_app):
     """The origin belongs to the attempt, not to whoever joined it.
 
@@ -624,7 +830,7 @@ def test_manual_prewarm_and_a_chat_share_one_lifecycle(shared_app, client, auth)
     # One attempt for both callers: the chat attached to the prewarm's lifecycle.
     assert attempts.count == 1
     assert shared_app.gateway.ensure_calls == 2
-    assert shared_app.gateway.chat_calls == 1, sse_events(response.text)
+    assert shared_app.gateway.stream_calls == 1, sse_events(response.text)
     assert [name for name, _ in sse_events(response.text)].count("done") == 1
 
 
@@ -640,7 +846,7 @@ def test_capacity_unavailable_fails_typed_and_never_generates(shared_app, client
     # Bounded: one immediate check plus at most two retries inside the 60-second window.
     assert shared_app.gateway.ensure_calls == MAX_SEARCH_ATTEMPTS
     assert shared_app.clock.now <= NOW + timedelta(seconds=CAPACITY_WINDOW_SECONDS)
-    assert shared_app.gateway.chat_calls == 0
+    assert shared_app.gateway.stream_calls == 0
     assert shared_app.gateway.models_calls == 0
     events = sse_events(response.text)
     errors = [payload for name, payload in events if name == "error"]
@@ -674,7 +880,7 @@ def test_compute_that_becomes_ready_after_the_ensure_executes_the_message_once(s
 
     events = sse_events(response.text)
     assert [name for name, _ in events].count("done") == 1
-    assert shared_app.gateway.chat_calls == 1
+    assert shared_app.gateway.stream_calls == 1
     saved = messages(client, headers, chat_id)
     assert len(saved) == 2
     assert saved[1]["status"] == "complete"
@@ -688,7 +894,7 @@ def test_a_loading_failure_ends_typed_without_generating(shared_app, client, aut
 
     chat_id, response = start_chat(client, headers)
 
-    assert shared_app.gateway.chat_calls == 0
+    assert shared_app.gateway.stream_calls == 0
     errors = [payload for name, payload in sse_events(response.text) if name == "error"]
     assert [item["code"] for item in errors] == ["startup_failed"]
     saved = messages(client, headers, chat_id)
@@ -700,7 +906,8 @@ def test_a_loading_failure_ends_typed_without_generating(shared_app, client, aut
     assert chip["state"] == "error"
 
 
-def test_stop_ai_then_a_new_chat_starts_one_new_bounded_ensure(shared_app, client, auth):
+def test_a_manual_stop_is_not_undone_by_a_new_chat(shared_app, client, auth):
+    """The owner's rule: a Stop lasts until an explicit Start, not until the next message."""
     headers = auth()
     shared_app.gateway.compute = compute_payload("ready", ai="ready")
 
@@ -710,12 +917,81 @@ def test_stop_ai_then_a_new_chat_starts_one_new_bounded_ensure(shared_app, clien
 
     shared_app.gateway.ensure_results = [compute_payload("starting_pod", ai="starting")]
     shared_app.gateway.compute_steps = [compute_payload("ready", ai="ready")]
-    chat_id, _ = start_chat(client, headers)
+    chat_id, response = start_chat(client, headers)
 
+    # No new Pod, no second session and no generation: the chat does not override the Stop.
     assert shared_app.gateway.stop_calls == 1
-    assert shared_app.gateway.ensure_calls == 1
+    assert shared_app.gateway.ensure_calls == 0
+    assert shared_app.gateway.stream_calls == 0
+    errors = [payload for name, payload in sse_events(response.text) if name == "error"]
+    assert [item["code"] for item in errors] == ["manual_disconnect"]
     saved = messages(client, headers, chat_id)
-    assert saved[1]["status"] == "complete"
+    assert saved[1]["status"] == "error"
+
+    # The explicit Start button lifts the latch; a later chat may ensure and generate again.
+    prewarm = client.post("/cloud/compute/ensure", json={}, headers=headers)
+    assert prewarm.status_code == 200, prewarm.text
+    _, second = start_chat(client, headers)
+    assert shared_app.gateway.stream_calls == 1
+    assert [name for name, _ in sse_events(second.text)].count("done") == 1
+
+
+def test_a_manual_stop_cancels_a_persistent_capacity_wait(shared_app, client, auth):
+    """A wait for a free GPU is durable and survives `/compute/stop` on the Gateway.
+
+    The user's Stop must cancel it explicitly, or the chip keeps saying «Ожидаем свободную GPU»
+    and a later chat could resume the intent.
+    """
+    headers = auth()
+    shared_app.gateway.compute = compute_payload(
+        "waiting_capacity",
+        ai="starting",
+        error_code="gpu_unavailable",
+        wait=wait_block(elapsed=4242, attempts=9),
+    )
+
+    stopped = client.post("/cloud/compute/stop", json={}, headers=headers)
+
+    assert stopped.status_code == 200, stopped.text
+    assert shared_app.gateway.wait_cancel_calls == 1
+    assert shared_app.gateway.compute["state"] == "offline"
+    assert shared_app.gateway.compute["wait"] is None
+    assert chip_for(shared_app.cloud)["state"] == "off"
+
+
+def test_the_stop_answer_is_authoritative_when_cancel_wait_is_stale(shared_app, client, auth, monkeypatch):
+    """The wait-cancel snapshot can still describe the generation the user just stopped.
+
+    `/compute/stop` is the authoritative answer (state `stopping` while an in-flight turn
+    drains); `/compute/wait/cancel` is a side effect. Using the latter as the new snapshot left
+    the chip saying «AI Ready / generating» after Stop, and kept a stale connection error.
+    """
+    headers = auth()
+    shared_app.cloud.compute = compute_payload("generating", ai="ready", session={"state": "generating"})
+    shared_app.cloud.error_code = "gateway_unavailable"
+    shared_app.cloud.message = "Canalla Cloud сейчас недоступен."
+
+    stop_answer = compute_payload("stopping", ai="waiting", session={"state": "generating"})
+    stale_answer = compute_payload("generating", ai="ready", session={"state": "generating"})
+
+    async def stop_compute(*, operation_id):
+        return stop_answer
+
+    async def cancel_wait(*, operation_id):
+        return stale_answer
+
+    monkeypatch.setattr(shared_app.cloud.client, "stop_compute", stop_compute)
+    monkeypatch.setattr(shared_app.cloud.client, "cancel_wait", cancel_wait)
+
+    stopped = client.post("/cloud/compute/stop", json={}, headers=headers)
+
+    assert stopped.status_code == 200, stopped.text
+    assert stopped.json()["compute"]["state"] == "stopping"
+    assert shared_app.cloud.compute["state"] == "stopping"
+    assert shared_app.cloud.error_code is None
+    chip = chip_for(shared_app.cloud)
+    assert chip["state"] != "ready"
+    assert chip["details"]["typed_error"] is None
 
 
 def test_a_search_window_that_never_settles_fails_bounded(shared_app):
@@ -762,6 +1038,7 @@ def test_outcome_classification_covers_the_gateway_vocabulary():
     assert outcome_of({"state": "creating"}, now=NOW)["kind"] == "starting"
     assert outcome_of({"state": "starting_pod"}, now=NOW)["kind"] == "starting"
     assert outcome_of({"state": "loading_model"}, now=NOW)["kind"] == "starting"
+    assert outcome_of({"state": "waiting_capacity"}, now=NOW)["kind"] == "starting"
     assert outcome_of({"state": "offline"}, now=NOW)["kind"] == "unavailable"
     assert outcome_of({"state": "stopped"}, now=NOW)["kind"] == "unavailable"
     assert outcome_of({"state": "stopping"}, now=NOW)["kind"] == "stopped"
@@ -776,3 +1053,143 @@ def test_outcome_classification_covers_the_gateway_vocabulary():
     dead = outcome_of(searching, now=NOW, search_open=False)
     assert dead["kind"] == "unavailable"
     assert dead["code"] == "gpu_capacity_unavailable"
+
+
+# -------------------------------------------------- Task-1: the persistent capacity wait
+
+
+def wait_block(*, active=True, background=False, elapsed=0, attempts=1):
+    return {
+        "active": active,
+        "operation_id": "op-wait-1",
+        "installation_id": "11111111-2222-3333-4444-555555555555",
+        "started_at": NOW.isoformat(),
+        "elapsed_seconds": elapsed,
+        "attempts": attempts,
+        "next_attempt_at": None,
+        "reason": "gpu_unavailable",
+        "background_start": background,
+    }
+
+
+def test_a_foreground_wait_keeps_driving_an_ensure_until_the_gpu_appears(shared_app):
+    """A wait without background permission is driven by the client's own ensure.
+
+    The Gateway only self-drives a wait the user explicitly parked for the background; otherwise
+    the polling request is what performs the next bounded attempt. `reusable()` must therefore not
+    treat the wait as "work already in flight", or the wait would never reach the Gateway again.
+    """
+    shared_app.gateway.compute = compute_payload(
+        "waiting_capacity", ai="starting", error_code="gpu_unavailable", wait=wait_block()
+    )
+    shared_app.gateway.ensure_results = [
+        compute_payload("waiting_capacity", ai="starting", error_code="gpu_unavailable", wait=wait_block()),
+        compute_payload("starting_pod", ai="starting"),
+    ]
+    shared_app.gateway.compute_steps = [compute_payload("ready", ai="ready")]
+
+    async def scenario():
+        return [item async for item in shared_app.demand.wait_until_ready()]
+
+    events = run(scenario())
+
+    progress = [payload for name, payload in events if name == "progress"]
+    assert any(item.get("state") == "waiting_gpu" for item in progress)
+    assert any("Ожидаем свободную GPU" in item.get("text", "") for item in progress)
+    assert [name for name, _ in events].count("_done") == 1
+    assert shared_app.demand.ready() is True
+    # The initial request plus at least one wait-driven re-attempt reached the Gateway.
+    assert shared_app.gateway.ensure_calls >= 2
+
+
+def test_a_background_wait_is_driven_by_the_gateway_not_by_client_ensures(shared_app):
+    """With a background grant the Gateway owns the retries: the client only watches the status."""
+    shared_app.gateway.compute = compute_payload(
+        "waiting_capacity", ai="starting", error_code="gpu_unavailable", wait=wait_block(background=True)
+    )
+    shared_app.gateway.compute_steps = [compute_payload("ready", ai="ready")]
+
+    async def scenario():
+        return [item async for item in shared_app.demand.wait_until_ready()]
+
+    events = run(scenario())
+
+    assert [name for name, _ in events].count("_done") == 1
+    assert any(payload.get("state") == "waiting_gpu" for name, payload in events if name == "progress")
+    # Only the request's own initial ensure; the wait itself is never re-ensured by the client.
+    assert shared_app.gateway.ensure_calls == 1
+
+
+def test_policy_caps_carries_the_wait_choices():
+    """The two wait preferences travel with every ensure, like the rest of the policy."""
+    from app.cloud.demand import policy_caps
+
+    class Preferences:
+        max_hourly_price = 0.75
+        session_budget = 4.5
+        min_vram_gb = 48
+        selection = "automatic"
+        strategy = "balanced"
+        gpu_id = None
+        allow_community = False
+        auto_stop_minutes = 5
+        wait_for_capacity = True
+        background_start = True
+
+    class Controller:
+        def preferences(self, user_id):
+            return Preferences()
+
+    caps = policy_caps(Controller(), "user")
+    assert caps["wait_for_capacity"] is True
+    assert caps["background_start"] is True
+
+
+def test_policy_caps_never_invents_a_wait_without_preferences():
+    """Missing preferences must not fabricate a wait the user never asked for."""
+    from app.cloud.demand import policy_caps
+
+    class Preferences:
+        max_hourly_price = 0.75
+        session_budget = 4.5
+        min_vram_gb = 48
+        selection = "automatic"
+        strategy = "balanced"
+        gpu_id = None
+        allow_community = False
+        auto_stop_minutes = 5
+
+    class Controller:
+        def preferences(self, user_id):
+            return Preferences()
+
+    caps = policy_caps(Controller(), "user")
+    assert caps["wait_for_capacity"] is False
+    assert caps["background_start"] is False
+
+
+def test_the_chip_reports_a_persistent_wait_as_starting_and_carries_its_clock(gateway):
+    gateway.compute = compute_payload(
+        "waiting_capacity",
+        ai="starting",
+        error_code="gpu_unavailable",
+        wait=wait_block(elapsed=4242, attempts=9, background=True),
+    )
+    chip = chip_for(refreshed(gateway))
+
+    assert chip["state"] == "starting"
+    details = chip["details"]
+    assert details["wait_active"] is True
+    assert details["wait_elapsed_seconds"] == 4242
+    assert details["wait_attempts"] == 9
+    assert details["wait_background"] is True
+
+
+def test_a_gateway_without_the_wait_block_stays_additive(gateway):
+    """An older Gateway that predates the wait block invents nothing."""
+    gateway.compute = compute_payload("starting_pod", ai="starting")
+    details = chip_for(refreshed(gateway))["details"]
+
+    assert details["wait_active"] is False
+    assert details["wait_elapsed_seconds"] is None
+    assert details["wait_background"] is False

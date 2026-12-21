@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUp, Globe, Paperclip, Square } from "lucide-react";
+import { ArrowUp, Globe, Paperclip, Square, X } from "lucide-react";
 import type { ComputerMode, TorMode, WebMode } from "../lib/tools";
 import type { ContextUsage } from "../lib/context-usage";
 import ContextUsageMeter from "./ContextUsageMeter";
@@ -7,6 +7,7 @@ import ContextUsageMeter from "./ContextUsageMeter";
 export default function Composer({
   busy,
   streaming,
+  queued = false,
   phase = "idle",
   connected,
   onSend,
@@ -24,9 +25,14 @@ export default function Composer({
   deviceOnline = false,
   contextUsage = null,
   contextFailed = false,
+  taskActive = false,
+  attachments = [],
+  onRemoveAttachment,
+  onAttachmentsSent,
 }: {
   busy: boolean;
   streaming: boolean;
+  queued?: boolean;
   phase?: string;
   connected: boolean;
   onSend: (text: string, mode?: WebMode) => Promise<boolean>;
@@ -44,6 +50,14 @@ export default function Composer({
   deviceOnline?: boolean;
   contextUsage?: ContextUsage | null;
   contextFailed?: boolean;
+  // Files uploaded for the next message. Their content reaches the model through the product's
+  // document/RAG pipeline; the chip only shows what is already attached.
+  attachments?: string[];
+  onRemoveAttachment?: (name: string) => void;
+  onAttachmentsSent?: () => void;
+  // While an autonomous task owns the turn, its status line is the only authority. The composer
+  // must not add a second, contradicting «Модель обрабатывает запрос…» clock.
+  taskActive?: boolean;
 }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -67,35 +81,44 @@ export default function Composer({
   const [sending, setSending] = useState(false);
   async function submit(mode?: WebMode) {
     const text = draft.trim();
-    if (!text || busy || sending || !connected) return;
+    if (!text || sending || !connected) return;
     setSending(true);
     setDraft("");
+    // Sending while a generation is active queues the message; it never opens a second
+    // concurrent request to the same model session.
     const accepted = await onSend(text, mode ?? webMode);
     if (!accepted) setDraft(text);
+    else onAttachmentsSent?.();
     setSending(false);
   }
   const showStatus =
-    streaming ||
-    phase === "stopped" ||
-    phase === "error" ||
-    phase === "completed";
-  const statusText = streaming
-    ? `${
-        phase === "sending"
-          ? "Отправляем запрос…"
-          : phase === "streaming"
-            ? "Ответ поступает…"
-            : elapsed < 8
-              ? "Ожидаем первый ответ модели…"
-              : "Модель обрабатывает запрос…"
-      } ${elapsed} с`
-    : phase === "stopped"
-      ? "Генерация остановлена"
-      : phase === "error"
-        ? "Ошибка генерации"
-        : phase === "completed"
-          ? "Ответ завершён"
-          : "";
+    !taskActive &&
+    (streaming ||
+      queued ||
+      phase === "stopped" ||
+      phase === "error" ||
+      phase === "completed");
+  const statusText = taskActive
+    ? ""
+    : streaming
+      ? `${
+          phase === "sending"
+            ? "Отправляем запрос…"
+            : phase === "streaming"
+              ? "Ответ поступает…"
+              : elapsed < 8
+                ? "Ожидаем первый ответ модели…"
+                : "Модель обрабатывает запрос…"
+        } ${elapsed} с`
+      : queued
+        ? "Следующее сообщение в очереди"
+        : phase === "stopped"
+          ? "Генерация остановлена"
+          : phase === "error"
+            ? "Ошибка генерации"
+            : phase === "completed"
+              ? "Ответ завершён"
+              : "";
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (
       event.key === "Enter" &&
@@ -110,6 +133,26 @@ export default function Composer({
   return (
     <div className="composer-wrap">
       <ContextUsageMeter usage={contextUsage} failed={contextFailed} />
+      {attachments.length > 0 && (
+        <div className="composer-attachments" aria-label="Прикреплённые файлы">
+          <span className="composer-attachments-label">
+            Прикреплено к следующему сообщению
+          </span>
+          {attachments.map((name) => (
+            <span className="attachment-chip" key={name}>
+              <span title={name}>{name}</span>
+              <button
+                type="button"
+                aria-label={`Убрать вложение ${name}`}
+                title={`Убрать вложение ${name}`}
+                onClick={() => onRemoveAttachment?.(name)}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="composer">
         <textarea
           ref={textarea}
@@ -119,7 +162,7 @@ export default function Composer({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={keyDown}
           maxLength={32000}
-          disabled={busy}
+          disabled={busy && !streaming}
           rows={2}
         />
         <div className="composer-toolbar">
@@ -127,7 +170,7 @@ export default function Composer({
             <span className="composer-select-label">Web</span>
             <select
               aria-label="Web mode"
-              disabled={busy}
+              disabled={busy && !streaming}
               value={webMode}
               onChange={(e) => setWebMode?.(e.target.value as WebMode)}
             >
@@ -140,7 +183,7 @@ export default function Composer({
             <span className="composer-select-label">Tor</span>
             <select
               aria-label="Tor mode"
-              disabled={busy}
+              disabled={busy && !streaming}
               value={torMode}
               onChange={(e) => setTorMode?.(e.target.value as TorMode)}
             >
@@ -153,7 +196,7 @@ export default function Composer({
             <span className="composer-select-label">Computer</span>
             <select
               aria-label="Computer mode"
-              disabled={busy}
+              disabled={busy && !streaming}
               value={computerMode}
               onChange={(e) =>
                 setComputerMode?.(e.target.value as ComputerMode)
@@ -170,7 +213,9 @@ export default function Composer({
               className="icon-action"
               aria-label="Найти в интернете"
               title="Найти в интернете"
-              disabled={busy || !draft.trim() || !connected}
+              disabled={
+                (busy && !streaming) || sending || !draft.trim() || !connected
+              }
               onClick={() => void submit("on")}
             >
               <Globe size={15} />
@@ -181,7 +226,7 @@ export default function Composer({
             className="icon-action"
             aria-label="Прикрепить файл"
             title="Прикрепить файл"
-            disabled={busy}
+            disabled={busy && !streaming}
             onClick={() => window.dispatchEvent(new Event("alex-attach"))}
           >
             <Paperclip size={15} />
@@ -217,8 +262,10 @@ export default function Composer({
         </div>
       </div>
       <p className="composer-hint">
-        {enterSends ? "Enter" : "Ctrl + Enter"} — отправить <span>·</span> Shift
-        + Enter — новая строка
+        {streaming
+          ? "Enter — поставить следующее сообщение в очередь · Stop — остановить"
+          : `${enterSends ? "Enter" : "Ctrl + Enter"} — отправить`}{" "}
+        <span>·</span> Shift + Enter — новая строка
       </p>
     </div>
   );

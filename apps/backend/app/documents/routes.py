@@ -68,11 +68,65 @@ def model_events(user: User = Depends(current_user)):
     )
 
 
+TEXT_EXTENSIONS = {
+    "txt",
+    "md",
+    "csv",
+    "json",
+    "ipynb",
+    "yaml",
+    "yml",
+    "xml",
+    "toml",
+    "ini",
+    "cfg",
+    "conf",
+    "env",
+    "log",
+    "py",
+    "js",
+    "mjs",
+    "cjs",
+    "ts",
+    "tsx",
+    "jsx",
+    "rs",
+    "go",
+    "java",
+    "kt",
+    "c",
+    "h",
+    "cpp",
+    "hpp",
+    "cs",
+    "rb",
+    "php",
+    "sh",
+    "bash",
+    "ps1",
+    "sql",
+    "html",
+    "css",
+    "scss",
+    "vue",
+    "svelte",
+    "dockerfile",
+    "makefile",
+    "gitignore",
+}
+
 TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "txt": "text/plain",
     "md": "text/markdown",
+    "csv": "text/csv",
+    "json": "application/json",
+    "ipynb": "application/json",
+    "yaml": "application/x-yaml",
+    "yml": "application/x-yaml",
+    **{extension: "text/plain" for extension in TEXT_EXTENSIONS - {"md", "csv", "json", "ipynb", "yaml", "yml"}},
 }
 
 
@@ -165,17 +219,18 @@ def upload(
     if not name or len(name) > 255 or any(c in name for c in "\\/:\x00") or any(ord(c) < 32 for c in name):
         raise HTTPException(422, "Недопустимое имя файла")
     extension = PurePosixPath(name).suffix.lower().lstrip(".")
-    if extension not in TYPES or file.content_type not in {
-        TYPES.get(extension),
-        "application/octet-stream",
-        "text/plain" if extension == "md" else TYPES.get(extension),
-    }:
-        raise HTTPException(422, "Разрешены PDF, DOCX, TXT и MD с корректным MIME")
+    if extension not in TYPES:
+        raise HTTPException(422, "Этот формат не поддерживается")
+    accepted = {TYPES.get(extension), "application/octet-stream", None, ""}
+    if extension in TEXT_EXTENSIONS:
+        accepted |= {"text/plain"}
+    if file.content_type not in accepted:
+        raise HTTPException(422, "MIME-тип не соответствует расширению")
     data = file.file.read(settings.document_max_bytes + 1)
     if not data or len(data) > settings.document_max_bytes:
         raise HTTPException(413, "Файл пустой или превышает лимит размера (до 25 MB)")
     if (extension == "pdf" and not data.startswith(b"%PDF-")) or (
-        extension == "docx" and not data.startswith(b"PK")
+        extension in {"docx", "xlsx"} and not data.startswith(b"PK")
     ):
         raise HTTPException(422, "Содержимое не соответствует типу файла")
     validate_project(db, project_id, user.id)

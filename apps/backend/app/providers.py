@@ -1,8 +1,12 @@
 import asyncio
+import hashlib
 import json
+import logging
 import re
+import time
+import uuid
 from abc import ABC, abstractmethod
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator
 
 import httpx
 
@@ -12,6 +16,138 @@ from .tools.local.workspace import looks_like_coding
 from .tools.tor.browser import browser_target_from_prompt, looks_like_tor_browser
 from .tools.tor.router import classify_tor
 from .tools.web_router import classify_web
+
+logger = logging.getLogger(__name__)
+
+# A planner turn must be able to carry a real code change, not just a tool name. 1200 tokens cut a
+# normal source file off mid-JSON, and the model then saw `invalid_arguments` with no way to know
+# why. The bound is clamped to the served window so a long conversation never overflows it.
+PLANNER_MAX_TOKENS = 2048
+PLANNER_MIN_TOKENS = 512
+
+
+async def _first_line(
+    iterator: AsyncIterator[str],
+    *,
+    first_line_seconds: float,
+    stall_seconds: float,
+    what: str,
+    started_at: float,
+) -> str:
+    """The first event, with one bounded allowance for a cold prefill.
+
+    A warm start delivers the first event 0.5-5.5 s after the headers, so the initial budget
+    still catches the lost-response class quickly. A model that has just become ready is alive
+    but still prefilling: it produces no bytes for tens of seconds. Because nothing was produced,
+    waiting once more on the *same* request cannot replay anything, and the second wait is bounded
+    by the stall budget instead of the transport read budget.
+    """
+    # The pending read is shielded: cancelling the *wait* must not close the async generator, or
+    # the extension would have nothing left to wait on and the cold request would be lost.
+    pending = asyncio.ensure_future(iterator.__anext__())
+    try:
+        try:
+            return await asyncio.wait_for(asyncio.shield(pending), timeout=max(0.001, first_line_seconds))
+        except TimeoutError:
+            logger.warning(
+                "llm_stream_first_line_timeout what=%s elapsed_ms=%d timeout_s=%s stage=initial",
+                what,
+                int((time.monotonic() - started_at) * 1000),
+                first_line_seconds,
+            )
+        try:
+            return await asyncio.wait_for(asyncio.shield(pending), timeout=max(0.001, stall_seconds))
+        except TimeoutError:
+            logger.warning(
+                "llm_stream_first_line_timeout what=%s elapsed_ms=%d timeout_s=%s stage=extended",
+                what,
+                int((time.monotonic() - started_at) * 1000),
+                stall_seconds,
+            )
+            raise LLMError("llm_timeout") from None
+    finally:
+        if not pending.done():
+            pending.cancel()
+
+
+async def iter_stream_lines(
+    lines: AsyncIterator[str],
+    *,
+    stall_seconds: float,
+    what: str,
+    slow_gap_seconds: float = 5.0,
+    first_line_seconds: float | None = None,
+) -> AsyncGenerator[str, None]:
+    """Yield SSE lines and turn a silent stream into a typed stall.
+
+    The first line may legitimately take longer than a later one: the Gateway admits the
+    request and the model may still be prefilling. ``first_line_seconds`` bounds only that
+    wait *after* the response headers arrived; measured warm starts deliver the first event
+    0.5-5.5 s after the headers, so a much longer silence means the bytes never left the
+    Gateway (the 25 Oct lost-response class) and holding the turn for the full transport
+    read budget wastes most of a scenario. When the argument is ``None`` the first line
+    keeps the transport read budget, which is what direct llama.cpp mode wants.
+
+    Once an event has arrived, a gap longer than ``stall_seconds`` means no further chunk is
+    coming; waiting for the full read budget would look like a dead provider instead of a
+    stalled stream. A first-line timeout raises ``llm_timeout`` (nothing was produced, so one
+    retry is safe) while a mid-stream stall raises ``llm_stalled`` (partial output exists and
+    must never be replayed).
+
+    Every gap above ``slow_gap_seconds`` is logged with the request id, the line index and
+    the silence duration. Those lines are what separates "the upstream stopped sending"
+    from "the client stopped reading" when the next stall is investigated.
+    """
+    iterator = lines.__aiter__()
+    started_at = time.monotonic()
+    last_at = started_at
+    first_line_at: float | None = None
+    count = 0
+    while True:
+        try:
+            if count == 0 and first_line_seconds is not None:
+                line = await _first_line(
+                    iterator,
+                    first_line_seconds=first_line_seconds,
+                    stall_seconds=stall_seconds,
+                    what=what,
+                    started_at=started_at,
+                )
+            elif count == 0:
+                line = await iterator.__anext__()
+            else:
+                line = await asyncio.wait_for(iterator.__anext__(), timeout=max(0.001, stall_seconds))
+        except StopAsyncIteration:
+            return
+        except TimeoutError:
+            now_at = time.monotonic()
+            logger.warning(
+                "llm_stream_stalled what=%s lines=%d elapsed_ms=%d silent_ms=%d timeout_s=%s "
+                "first_line_ms=%s",
+                what,
+                count,
+                int((now_at - started_at) * 1000),
+                int((now_at - last_at) * 1000),
+                stall_seconds,
+                "none" if first_line_at is None else int((first_line_at - started_at) * 1000),
+            )
+            raise LLMError("llm_stalled") from None
+        now_at = time.monotonic()
+        if first_line_at is None:
+            first_line_at = now_at
+        gap = now_at - last_at
+        if count and gap >= slow_gap_seconds:
+            logger.warning(
+                "llm_stream_gap what=%s after_line=%d gap_ms=%d elapsed_ms=%d chars=%d",
+                what,
+                count,
+                int(gap * 1000),
+                int((now_at - started_at) * 1000),
+                len(line or ""),
+            )
+        count += 1
+        last_at = now_at
+        yield line
 
 
 def _mock_tool_call(name, args, call_id):
@@ -84,6 +220,10 @@ def Pathish(root, rel):
 
 class LLMProvider(ABC):
     supports_tools = False
+    # Provenance is opt-in: an adapter that does not declare itself live is recorded as `unknown`
+    # and never counts as a real model in an acceptance trace.
+    provenance_name = "unknown"
+    live_model = False
 
     async def plan_tools(self, messages, tools, usage) -> dict:
         raise LLMError("tools_unsupported")
@@ -108,6 +248,8 @@ class LLMProvider(ABC):
 
 class MockLLMProvider(LLMProvider):
     supports_tools = True
+    provenance_name = "mock"
+    live_model = False
 
     async def plan_tools(self, messages, tools, usage):
         # Deterministic mock-only planner. Production decisions come from llama.cpp.
@@ -333,6 +475,68 @@ class LlamaCppProvider(LLMProvider):
     """Backend-only adapter. base_url points to the server root or its /v1 path."""
 
     supports_tools = True
+    provenance_name = "llamacpp"
+    live_model = True
+
+    # `/health` is the desktop's liveness probe, with a 400 ms budget. A model endpoint that is
+    # loading answers `/v1/models` in seconds, so awaiting readiness there made the supervisor time
+    # out, kill a serving backend and start another — a ~50 s restart loop while a Pod was live.
+    # Readiness is therefore served from a cache refreshed in the background, never awaited.
+    READY_TTL_SECONDS = 2.0
+
+    def _request_chars(self, messages, tools=None) -> int:
+        """The characters the server will actually receive for this request."""
+        chars = 0
+        for message in messages or []:
+            if not isinstance(message, dict):
+                continue
+            chars += len(str(message.get("content") or ""))
+            for call in message.get("tool_calls") or []:
+                chars += len(str(call))
+        if tools:
+            chars += len(json.dumps(tools, ensure_ascii=False))
+        return chars
+
+    def estimate_prompt_tokens(self, messages, tools=None) -> int:
+        """A conservative size for the *whole* request, not just the visible transcript.
+
+        The planner used to size `planning[2:]` and ignore the system prompt and the tool schema,
+        so a request that llama.cpp refused looked small to the product. Tool schemas are a large
+        constant that was never counted. `chars // 3` stays a labelled estimate; the last real
+        `prompt_tokens` calibrates it by the measured token/character ratio of that same request.
+
+        The previous request's absolute token count is *not* used as a floor. It stayed large after
+        a compaction, so the product kept believing the shrunken transcript still overflowed and
+        could compact again or refuse to proceed.
+        """
+        chars = self._request_chars(messages, tools)
+        observed = int(getattr(self, "_last_prompt_tokens", 0) or 0)
+        observed_chars = int(getattr(self, "_last_prompt_chars", 0) or 0)
+        if observed and observed_chars > 0:
+            # 5 % headroom: token boundaries do not scale exactly with characters.
+            calibrated = int(chars * (observed / observed_chars) * 1.05) + 1
+            return max(chars // 3, calibrated)
+        # Uncalibrated: nothing has told us this deployment's real ratio yet. `chars // 3` is the
+        # ratio of plain English prose and it is *optimistic* for JSON, XML tool schemas and
+        # Russian text, which is most of a planner request. The first planner call of a task was
+        # measured at 33014 tokens against a 32768 window while this function said it fit, and a
+        # 400 is a whole paid turn. Until one real `prompt_tokens` arrives, assume 2 characters per
+        # token: an over-estimate costs one early compaction, an under-estimate costs the turn.
+        return max(chars // 2, observed)
+
+    def planned_tokens(self, messages, tools=None, reserve: int = PLANNER_MAX_TOKENS) -> int:
+        """The estimate plus the generation reserve, which is what the server will actually need."""
+        return self.estimate_prompt_tokens(messages, tools) + reserve
+
+    def fits(self, messages, tools=None, reserve: int = PLANNER_MAX_TOKENS) -> bool:
+        """Whether the request plus its generation reserve still fits the served window."""
+        return self.planned_tokens(messages, tools, reserve) < self.context_window
+
+    def _planner_tokens(self, messages) -> int:
+        """How much room a tool call may use without pushing the request past the served window."""
+        estimate = self.estimate_prompt_tokens(messages)
+        room = self.context_window - estimate - 512
+        return max(PLANNER_MIN_TOKENS, min(PLANNER_MAX_TOKENS, room))
 
     def _chat_payload(self, messages, **extra):
         payload = {
@@ -343,7 +547,45 @@ class LlamaCppProvider(LLMProvider):
         payload.update(extra)
         return payload
 
+    def _tool_error_code(self, status: int, body: str) -> str:
+        """Name a planner failure for what it is.
+
+        Every 400 used to become `tools_unsupported`, so a prompt that had simply outgrown the
+        served window was reported as "the model rejected tool calling" — and the halt message
+        went on to claim no tool had run, while the journal held thirty-four executed calls.
+        """
+        lowered = (body or "").lower()
+        if any(
+            marker in lowered
+            for marker in (
+                "exceed_context_size",
+                "exceeds the available context size",
+                "context length",
+                "too many tokens",
+                "prompt is too long",
+            )
+        ):
+            return "prompt_too_long"
+        if status == 413:
+            return "prompt_too_long"
+        return "tools_unsupported" if status == 400 else "llm_unavailable"
+
     async def plan_tools(self, messages, tools, usage):
+        if not self.fits(messages, tools):
+            # Refuse locally what the endpoint would refuse with a 400. The caller's
+            # `prompt_too_long` recovery (forced compaction, then a named diagnostic) is the same,
+            # but this costs nothing and is measured against the same window the server enforces.
+            # Repeating an over-window payload at full price was a measured defect: 33014 tokens
+            # against a 32768 window, twice in one task.
+            logger.warning(
+                "plan_refused_locally estimated_tokens=%s window=%s",
+                self.estimate_prompt_tokens(messages, tools),
+                self.context_window,
+            )
+            raise LLMError("prompt_too_long")
+        request_id = uuid.uuid4().hex
+        started = time.monotonic()
+        sent_chars = self._request_chars(messages, tools)
         try:
             async with self.client(httpx.Timeout(90, connect=10)) as client:
                 response = await client.post(
@@ -353,26 +595,128 @@ class LlamaCppProvider(LLMProvider):
                         stream=False,
                         tools=tools,
                         tool_choice="auto",
-                        max_tokens=1200,
+                        max_tokens=self._planner_tokens(messages),
                     ),
                 )
                 if not response.is_success:
-                    raise LLMError("tools_unsupported" if response.status_code == 400 else "llm_unavailable")
+                    body = " ".join(response.text[:300].split())
+                    logger.warning("model_plan_failed status=%s body=%s", response.status_code, body)
+                    raise LLMError(self._tool_error_code(response.status_code, response.text))
                 if len(response.content) > 256000:
                     raise LLMError("malformed_response")
                 value = response.json()
-                message = value["choices"][0]["message"]
+                choice = value["choices"][0]
+                message = choice["message"]
                 if not isinstance(message, dict) or not isinstance(message.get("tool_calls", []), list):
                     raise LLMError("malformed_response")
+                # The model also answers with its own XML dialect, which the server delivers as
+                # plain content. Without this the loop saw zero tool calls, treated the markup as
+                # the answer and ended `tests_not_verified` while the model had done as asked.
+                if not message.get("tool_calls"):
+                    from .tools.native_calls import (
+                        parse_native_tool_calls,
+                        strip_native_tool_calls,
+                    )
+
+                    native = parse_native_tool_calls(str(message.get("content") or ""))
+                    if native:
+                        message = {
+                            **message,
+                            "tool_calls": native,
+                            "content": strip_native_tool_calls(str(message.get("content") or "")),
+                        }
+                        logger.info("model_native_tool_calls parsed=%s", len(native))
                 usage["_planner_calls"] = usage.get("_planner_calls", 0) + 1
+                finish_reason = str(choice.get("finish_reason") or "")
                 reported = value.get("usage") or {}
+                call_limits: dict = {}
                 for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
                     count = reported.get(key)
                     if isinstance(count, int) and count >= 0:
                         usage[key] = usage.get(key, 0) + count
+                        call_limits[key] = count
+                        if key == "prompt_tokens":
+                            self._last_prompt_tokens = count
+                            self._last_prompt_chars = sent_chars
                     else:
                         usage["_planner_usage_incomplete"] = True
-                return message
+                elapsed_ms = int((time.monotonic() - started) * 1000)
+                # llama.cpp reports its own timings, including how many prompt tokens came from the
+                # prefix cache. Without them a "slow turn" cannot be told from a cache miss; these
+                # are read from the server, never guessed.
+                timings = value.get("timings") if isinstance(value.get("timings"), dict) else {}
+                cached_tokens = timings.get("cache_n")
+                if cached_tokens is None:
+                    details = reported.get("prompt_tokens_details")
+                    if isinstance(details, dict):
+                        cached_tokens = details.get("cached_tokens")
+                prompt_n = timings.get("prompt_n")
+                prompt_ms = timings.get("prompt_ms")
+                prefill_rate = (
+                    round(float(prompt_n) / (float(prompt_ms) / 1000), 2)
+                    if isinstance(prompt_n, (int, float)) and isinstance(prompt_ms, (int, float)) and prompt_ms
+                    else None
+                )
+                if finish_reason == "length":
+                    # A completion cut by the token bound is a different failure from a slow
+                    # model; the journal keeps that distinction for the next investigation.
+                    usage["_planner_truncated"] = usage.get("_planner_truncated", 0) + 1
+                if finish_reason == "length":
+                    # The response was cut off mid-call. Saying so lets the caller explain the
+                    # failure to the model instead of reporting a bare `invalid_arguments`.
+                    logger.warning(
+                        "model_plan_truncated tool_calls=%s chat_id=?", len(message.get("tool_calls") or [])
+                    )
+                # The server's own answer id is the strongest available link to this exact turn.
+                # It is recorded with the decision; the orchestrator seals it into the task journal.
+                return {
+                    **message,
+                    **({"_truncated": True} if finish_reason == "length" else {}),
+                    "_provenance": {
+                        "model_request_id": request_id,
+                        "provider": "llamacpp",
+                        "model": str(value.get("model") or self.model),
+                        "response_id": str(value.get("id") or request_id),
+                        "live": True,
+                        "runtime": "llama.cpp",
+                        "finish_reason": finish_reason or None,
+                        "endpoint_fingerprint": hashlib.sha256(
+                            self.base.encode("utf-8", "replace")
+                        ).hexdigest()[:12],
+                        "elapsed_ms": elapsed_ms,
+                        "telemetry": {
+                            **call_limits,
+                            "finish_reason": finish_reason or None,
+                            "truncated": finish_reason == "length",
+                            "tool_calls": len(message.get("tool_calls") or []),
+                            "request_chars": sent_chars,
+                            "estimated_prompt_tokens": self.estimate_prompt_tokens(messages, tools),
+                            "context_window": self.context_window,
+                            "elapsed_ms": elapsed_ms,
+                            # Observed by the runtime itself.
+                            "prompt_n": prompt_n,
+                            "cache_n": cached_tokens,
+                            "prompt_ms": prompt_ms,
+                            "predicted_n": timings.get("predicted_n"),
+                            "predicted_ms": timings.get("predicted_ms"),
+                            "prefill_tokens_per_second": prefill_rate,
+                            "cache_reuse_ratio": (
+                                round(int(cached_tokens) / int(call_limits["prompt_tokens"]), 3)
+                                if isinstance(cached_tokens, int)
+                                and isinstance(call_limits.get("prompt_tokens"), int)
+                                and call_limits.get("prompt_tokens")
+                                else None
+                            ),
+                            # A derived, observed rate — no invented timing. It distinguishes "the
+                            # model is slow" from "the model stopped" on the next investigation.
+                            "completion_tokens_per_second": (
+                                round(int(call_limits.get("completion_tokens") or 0) / (elapsed_ms / 1000), 2)
+                                if elapsed_ms > 0 and call_limits.get("completion_tokens")
+                                else None
+                            ),
+                        },
+                    },
+                }
         except httpx.TimeoutException:
             raise LLMError("llm_timeout") from None
         except httpx.HTTPError:
@@ -387,6 +731,14 @@ class LlamaCppProvider(LLMProvider):
         self.headers = {"Authorization": f"Bearer {settings.llm_api_key}"} if settings.llm_api_key else {}
         self.target = target
         self.transport = transport
+        self.stall_seconds = settings.llm_stream_stall_seconds
+        self.first_line_seconds = settings.llm_stream_first_line_seconds
+        self.context_window = int(getattr(settings, "llm_context_window", 32768) or 32768)
+        self._last_prompt_tokens = 0
+        self._last_prompt_chars = 0
+        self._ready = False
+        self._ready_checked_at = 0.0
+        self._ready_refresh = None
 
     def endpoint(self):
         base = self.target() if self.target else self.base
@@ -423,7 +775,27 @@ class LlamaCppProvider(LLMProvider):
             return "malformed_response"
 
     async def health(self):
-        return await self.status() == "ready"
+        """The cached answer, with a bounded background refresh behind it.
+
+        Never awaits the model: a slow upstream must not make liveness slow, because the desktop
+        kills and respawns a backend whose `/health` exceeds its 400 ms probe.
+        """
+        loop = asyncio.get_running_loop()
+        stale = loop.time() - self._ready_checked_at >= self.READY_TTL_SECONDS
+        if stale and (self._ready_refresh is None or self._ready_refresh.done()):
+            self._ready_refresh = asyncio.create_task(self._refresh_readiness())
+        return self._ready
+
+    async def _refresh_readiness(self) -> None:
+        try:
+            self._ready = await self.status() == "ready"
+        except Exception:  # noqa: BLE001 - a failed probe is "not ready", never an exception
+            self._ready = False
+        finally:
+            try:
+                self._ready_checked_at = asyncio.get_running_loop().time()
+            except RuntimeError:
+                self._ready_checked_at = 0.0
 
     async def stream_chat(self, messages):
         iterator = self.stream_with_usage(messages, {})
@@ -464,8 +836,17 @@ class LlamaCppProvider(LLMProvider):
                 if response.status_code in (401, 403):
                     raise LLMError("connection_auth_failed")
                 if not response.is_success:
+                    # A non-2xx here used to vanish into the generic code. The status and a bounded
+                    # body are what tell an over-window request apart from a dead server.
+                    body = " ".join((await response.aread()).decode("utf-8", "replace")[:300].split())
+                    logger.warning("model_stream_failed status=%s body=%s", response.status_code, body)
                     raise LLMError("llm_unavailable")
-                async for line in response.aiter_lines():
+                async for line in iter_stream_lines(
+                    response.aiter_lines(),
+                    stall_seconds=self.stall_seconds,
+                    what="local_stream",
+                    first_line_seconds=self.first_line_seconds,
+                ):
                     if not line.startswith("data:"):
                         continue
                     data = line[5:].strip()
@@ -512,6 +893,7 @@ class LLMError(RuntimeError):
             "malformed_response": "AI вернул неподдерживаемый ответ.",
             "llm_timeout": "AI не ответил вовремя.",
             "stream_interrupted": "Поток AI прерван до completion marker. Полученный текст сохранён.",
+            "llm_stalled": ("AI перестал присылать ответ. Запрос прерван. Отправьте сообщение ещё раз."),
             "llm_unavailable": "AI временно недоступен.",
             # A capacity search that ran out of its 60-second window is a typed external blocker,
             # not a broken model: the user is told what is missing and may simply ask again.
@@ -522,6 +904,25 @@ class LLMError(RuntimeError):
             "price_limit": "Подходящий GPU существует, но превышает ваш лимит.",
             "no_compatible_gpu": "Подходящих GPU сейчас нет.",
             "startup_timeout": "AI не успел запуститься вовремя. Попробуйте ещё раз.",
+            "model_unavailable": "Модель перестала отвечать. Отправьте сообщение ещё раз.",
+            "gateway_request_conflict": (
+                "Идентификатор запроса уже использован для другого запроса. Начните новый запрос."
+            ),
+            # A manual Stop/Disconnect is a deliberate state, not a transient outage: the chat
+            # says so instead of silently re-creating compute.
+            "manual_disconnect": ("AI остановлен вручную. Нажмите «Запустить AI», чтобы включить его снова."),
+            # The model endpoint refused the tool schema itself. Never dressed as a network fault,
+            # and never claiming that no tool ran: a late refusal can follow real work.
+            "tools_unsupported": (
+                "Сервер модели отклонил следующий вызов инструментов (tools_unsupported). "
+                "Ход остановлен; выполненные действия сохранены в истории задачи."
+            ),
+            # The request itself outgrew the served window. A different failure from a refused
+            # tool schema, and the one that actually happens after a long tool loop.
+            "prompt_too_long": (
+                "Запрос перестал помещаться в окно модели (prompt_too_long). "
+                "Задача остановлена; выполненные действия сохранены."
+            ),
         }
         super().__init__(messages.get(code, messages["llm_unavailable"]))
 

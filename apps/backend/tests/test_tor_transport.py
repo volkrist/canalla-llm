@@ -46,7 +46,7 @@ async def _handle(reader, writer, received):
     await writer.drain()
     rest = await reader.read(4096)
     if rest.startswith(b"GET "):
-        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\nhello onion")
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 11\r\n\r\nhello onion")
         await writer.drain()
     writer.close()
 
@@ -163,10 +163,11 @@ class _FakeTorTransport:
         }
 
 
-def test_tor_search_configured_template_uses_transport(monkeypatch):
+def test_tor_search_configured_template_uses_transport(monkeypatch, route_service):
     from app.config import get_settings
 
     transport = _FakeTorTransport()
+    route_service(FakeTorService(("127.0.0.1", 9050), verified=True))
     monkeypatch.setattr(
         get_settings(),
         "tor_search_providers",
@@ -271,10 +272,11 @@ class _TokenTransport:
         }
 
 
-def test_tor_search_uses_public_form_token(monkeypatch):
+def test_tor_search_uses_public_form_token(monkeypatch, route_service):
     from app.config import get_settings
 
     transport = _TokenTransport()
+    route_service(FakeTorService(("127.0.0.1", 9050), verified=True))
     monkeypatch.setattr(
         get_settings(),
         "tor_search_providers",
@@ -296,13 +298,14 @@ def test_tor_search_uses_public_form_token(monkeypatch):
     assert result.metadata["socks"]["local_dns"] is False
 
 
-def test_tor_search_empty_hits_are_failed_not_unconfigured(monkeypatch):
+def test_tor_search_empty_hits_are_failed_not_unconfigured(monkeypatch, route_service):
     from app.config import get_settings
 
     class EmptyTransport:
         async def fetch(self, url, timeout=45):
             return {"status": 200, "text": "<html><body>no onions here</body></html>", "socks": {}}
 
+    route_service(FakeTorService(("127.0.0.1", 9050), verified=True))
     monkeypatch.setattr(
         get_settings(),
         "tor_search_providers",
@@ -408,7 +411,10 @@ def test_https_clearnet_destination_is_a_name_and_fails_closed(monkeypatch):
             with pytest.raises(ToolError, match="tor_unavailable"):
                 await TorTransport(host="127.0.0.1", port=server.port).fetch("https://example.com/")
             requests = list(server.requests)
-        assert requests == [("example.com", 443, 3)]
+        # A reset is retried (bounded), so more than one CONNECT is expected; every attempt must
+        # still carry the name to the proxy and none may fall back to the direct network.
+        assert requests
+        assert all(request == ("example.com", 443, 3) for request in requests)
 
     asyncio.run(run())
     assert attempts == []
@@ -458,3 +464,114 @@ def test_partial_tor_failure_keeps_the_unreachable_source(route_service):
     assert result.metadata["verified_chain"] is True
     # The route was asked to recover once for the refused URL, and the action carried on.
     assert service.recovery_calls == 1
+
+
+def test_result_redirects_are_extracted_only_from_the_provider_host():
+    """OnionLand hides each result behind /r?s=..., so it is resolved, never guessed."""
+    from app.tools.tor.provider import extract_result_redirects
+
+    base = "http://3bbad7fauom4d6sgppalyqddsqbf5u5p56b5k5uk2zxsy3d6ey2jobad.onion/search?q=tor"
+    markup = (
+        '<a href="/">Home</a>'
+        '<a href="/search?q=other">Other search</a>'
+        '<a href="/r?s=token-1">Tor Project Forum</a>'
+        '<a href="http://elsewhere.onion/r?s=x">External redirector</a>'
+        '<a href="/r?s=token-2">Tor Project: Jobs</a>'
+    )
+    rows = extract_result_redirects(base, markup, limit=5)
+    assert [label for _url, label in rows] == ["Tor Project Forum", "Tor Project: Jobs"]
+    assert all(url.startswith(base.split("?")[0].rsplit("/", 1)[0] + "/r?s=") for url, _ in rows)
+
+
+def test_a_transient_tor_reset_is_retried(monkeypatch):
+    """A cold circuit can reset CONNECT/TLS once; that must not fail the tool."""
+
+    class Flaky:
+        def __init__(self):
+            self.calls = 0
+            self.last_handshake = None
+
+        async def open(self, *args, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                raise ToolError("tor_unavailable") from ConnectionResetError()
+            return "reader", "writer"
+
+    connector = Flaky()
+    transport = TorTransport(connector=connector)
+    monkeypatch.setattr(transport, "OPEN_BACKOFF_SECONDS", 0)
+    reader, writer = asyncio.run(
+        transport._open("example.com", 443, tls=True, server_hostname="example.com", timeout=5)
+    )
+    assert (reader, writer) == ("reader", "writer")
+    assert connector.calls == 2
+
+
+def test_a_non_transient_refusal_is_never_retried(monkeypatch):
+    class Unsafe:
+        def __init__(self):
+            self.calls = 0
+            self.last_handshake = None
+
+        async def open(self, *args, **kwargs):
+            self.calls += 1
+            raise ToolError("unsafe_url")
+
+    connector = Unsafe()
+    transport = TorTransport(connector=connector)
+    monkeypatch.setattr(transport, "OPEN_BACKOFF_SECONDS", 0)
+    with pytest.raises(ToolError) as error:
+        asyncio.run(transport._open("127.0.0.1", 80, tls=False, server_hostname=None, timeout=5))
+    assert error.value.code == "unsafe_url"
+    assert connector.calls == 1
+
+
+def test_the_retry_is_bounded(monkeypatch):
+    class Dead:
+        def __init__(self):
+            self.calls = 0
+            self.last_handshake = None
+
+        async def open(self, *args, **kwargs):
+            self.calls += 1
+            raise ToolError("tor_unavailable") from ConnectionResetError()
+
+    connector = Dead()
+    transport = TorTransport(connector=connector)
+    monkeypatch.setattr(transport, "OPEN_BACKOFF_SECONDS", 0)
+    with pytest.raises(ToolError) as error:
+        asyncio.run(transport._open("example.com", 443, tls=True, server_hostname="example.com", timeout=5))
+    assert error.value.code == "tor_unavailable"
+    assert connector.calls == transport.OPEN_RETRIES + 1
+
+
+def test_a_socks_protocol_refusal_is_not_retried(monkeypatch):
+    """A deterministic refusal has no transport cause; retrying it only wastes the budget."""
+
+    class Refused:
+        def __init__(self):
+            self.calls = 0
+            self.last_handshake = None
+
+        async def open(self, *args, **kwargs):
+            self.calls += 1
+            raise ToolError("tor_unavailable")
+
+    connector = Refused()
+    transport = TorTransport(connector=connector)
+    monkeypatch.setattr(transport, "OPEN_BACKOFF_SECONDS", 0)
+    with pytest.raises(ToolError):
+        asyncio.run(transport._open("example.com", 443, tls=True, server_hostname="example.com", timeout=5))
+    assert connector.calls == 1
+
+
+def test_the_tor_tls_context_uses_the_bundled_ca_bundle():
+    """An arbitrary HTTPS page must not depend on the host's root store."""
+    import ssl
+
+    from app.tools.tor.socks import _ssl_context
+
+    context = _ssl_context()
+    assert context.cert_store_stats()["x509_ca"] > 0
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True

@@ -15,6 +15,14 @@ def hash_credential(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
+# A device poll is a read. Refreshing `last_seen` on every request made it a write, and the host
+# loop polls the job queue a few times a second: idle polling became a continuous writer stream
+# that serialised on SQLite's single writer and starved the chat turn's own query (T4 LIVE,
+# 2026-11-11). Online is a 45 s window, so a five-second refresh keeps the device visibly alive
+# while turning a burst of ten polls into at most one write.
+LAST_SEEN_WRITE_SECONDS = 5
+
+
 def issue_credential() -> str:
     # token_urlsafe(32) is 256 bits of cryptographic randomness.
     return secrets.token_urlsafe(32)
@@ -45,20 +53,44 @@ class PairRequest(BaseModel):
     display_name: str = Field(default="Windows device", min_length=1, max_length=80)
     platform: str = Field(default="windows", max_length=32)
     capabilities: list[str] = Field(
-        default_factory=lambda: ["fs", "process", "registry", "credential", "system"],
+        default_factory=lambda: [
+            "fs",
+            "process",
+            "registry",
+            "credential",
+            "system",
+            "ui",
+            "screenshot",
+        ],
         max_length=20,
     )
+    # The device this client is replacing. A re-pair after a real credential loss is a
+    # continuation of one installation, not a new machine: the old row is revoked so a reconnect
+    # cannot leave one active row per hour. Only a row owned by the authenticated user is touched.
+    previous_device_id: str | None = Field(default=None, max_length=64)
 
 
 class HostResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     digest: str = Field(min_length=64, max_length=64)
+    claim_id: str = Field(default="", max_length=64)
     status: str = Field(default="completed", max_length=32)
-    exit_code: int | None = Field(default=None, ge=-1, le=255)
+    # A Windows process exit code is 32-bit: 9009 ("command not found" through the shell alias)
+    # and negative crash codes such as -1073741510 are ordinary results. A tighter bound rejected
+    # them as 422, the host retried the same delivery forever and the tool reported `timeout`
+    # instead of the real exit code.
+    exit_code: int | None = Field(default=None, ge=-(2**31), le=2**31 - 1)
     stdout: str = Field(default="", max_length=20000)
     stderr: str = Field(default="", max_length=20000)
     text: str = Field(default="", max_length=20000)
     metadata: dict = Field(default_factory=dict)
+
+
+class HostClaim(BaseModel):
+    """The lease a device references when it starts, acks or declines a job."""
+
+    model_config = ConfigDict(extra="forbid")
+    claim_id: str = Field(default="", max_length=64)
 
 
 def require_device(db: Session, user: User, device_id: str | None, credential: str | None) -> PairedDevice:
@@ -71,8 +103,10 @@ def require_device(db: Session, user: User, device_id: str | None, credential: s
     )
     if not row or row.credential_hash != hash_credential(credential):
         raise HTTPException(401, "device_auth")
-    row.last_seen = now()
-    db.commit()
+    seen = _aware(row.last_seen)
+    if seen is None or (now() - seen).total_seconds() >= LAST_SEEN_WRITE_SECONDS:
+        row.last_seen = now()
+        db.commit()
     return row
 
 

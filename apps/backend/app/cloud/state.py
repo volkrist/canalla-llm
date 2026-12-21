@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from ..config import Settings
 from .client import CloudError, GatewayClient, utc
@@ -20,6 +21,16 @@ logger = logging.getLogger(__name__)
 ACTIVE_STATES = {"searching", "gpu_found", "creating", "starting_pod", "loading_model", "ready", "generating"}
 
 CLOUD_STATES = ("connected", "connecting", "not_connected", "unavailable", "revoked", "protocol_mismatch")
+
+
+def as_dict(value: Any) -> dict[str, Any]:
+    """The block when it is a mapping, an empty mapping otherwise.
+
+    `compute.get("search") if isinstance(compute.get("search"), dict) else {}` reads correctly
+    but does not narrow: the reader sees `dict | None` and every later `.get` is a diagnostic.
+    One helper keeps the reading code honest and identical everywhere.
+    """
+    return value if isinstance(value, dict) else {}
 
 
 def search_active(compute: dict | None, *, at: datetime) -> bool:
@@ -54,8 +65,8 @@ class CloudState:
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self._lock = asyncio.Lock()
         self._task = None
-        self.compute: dict | None = None
-        self.balance: dict | None = None
+        self.compute: dict[str, Any] | None = None
+        self.balance: dict[str, Any] | None = None
         self.gateway_version: str | None = None
         self.protocol_ok = True
         self.error_code: str | None = None
@@ -238,10 +249,35 @@ class CloudAi:
     def llm_public_status(self, user) -> dict:
         compute = self.cloud.compute or {}
         last_error = self.cloud.error_code or compute.get("error_code")
-        search = compute.get("search") if isinstance(compute.get("search"), dict) else {}
+        search = as_dict(compute.get("search"))
+        wait = as_dict(compute.get("wait"))
         state = compute.get("state")
+        session = as_dict(compute.get("session"))
+        session_active = bool(session) and session.get("state") not in {"stopped", "terminated", "offline"}
+        if (
+            state in {"offline", "stopped"}
+            and not session_active
+            and last_error in {"not_found", "provider_missing"}
+        ):
+            # The managed stop terminates the Pod, and the provider then answers `not_found`.
+            # That is the expected result of the user's Stop, not a live failure: with no
+            # session left there is nothing the user could retry.
+            last_error = None
         live_search = self.search_active()
         gateway_ai = compute.get("ai")
+        # A30-A32: the Gateway's own connection contract (one operation, one stage, one
+        # deadline), relayed verbatim. It is additive and read-only, and a Gateway that
+        # predates it simply omits the block — never a value invented here.
+        connection = compute.get("connection")
+        if not isinstance(connection, dict):
+            connection = {}
+        connection_error = connection.get("typed_error")
+        if (
+            state in {"offline", "stopped"}
+            and not session_active
+            and connection_error in {"not_found", "provider_missing"}
+        ):
+            connection_error = None
         ai = gateway_ai
         if ai is None:
             # No successful Gateway read yet: an unenrolled or unreachable installation is
@@ -271,6 +307,23 @@ class CloudAi:
                 "session": compute.get("session"),
                 "revision": compute.get("revision"),
                 "global": True,
+                # The transition contract the interface reads (docs/gateway-status-contract.md).
+                # `startup_deadline` also falls back to the top-level field for an older Gateway.
+                "operation_id": connection.get("operation_id"),
+                "current_stage": connection.get("current_stage"),
+                "started_at": connection.get("started_at"),
+                "observed_at": connection.get("observed_at"),
+                "startup_deadline": connection.get("startup_deadline") or compute.get("startup_deadline"),
+                "last_success_at": connection.get("last_success_at"),
+                "readiness_valid_until": connection.get("readiness_valid_until"),
+                "terminal_state": connection.get("terminal_state"),
+                "typed_error": connection_error or last_error,
+                # A7/Task-1: the persistent capacity wait, read-only.
+                "wait_active": bool(wait.get("active")),
+                "wait_elapsed_seconds": wait.get("elapsed_seconds"),
+                "wait_attempts": wait.get("attempts"),
+                "wait_next_attempt_at": wait.get("next_attempt_at"),
+                "wait_background": bool(wait.get("background_start")),
             },
         }
 

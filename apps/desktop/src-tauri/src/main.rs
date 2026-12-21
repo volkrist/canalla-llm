@@ -7,12 +7,14 @@ mod autostart;
 mod backend;
 mod backup;
 mod credential;
+mod diag;
 mod fs_guard;
 mod gateway;
 mod git;
 mod host;
 mod platform;
 mod process;
+mod session;
 
 fn main() {
     tauri::Builder::default()

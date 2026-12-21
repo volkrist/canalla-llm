@@ -12,12 +12,28 @@ use std::fs;
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Mutex, TryLockError};
 use std::time::{Duration, Instant};
 use uuid_lite::UuidLite;
 
 const PREFERRED_PORT: u16 = 8000;
 const PORT_SPAN: u16 = 20;
+
+/// Tests that drive the supervisor must never attach to the operator's installed backend on the
+/// product port. The override keeps them on an ephemeral, isolated listener.
+#[cfg(test)]
+static TEST_PREFERRED_PORT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+
+fn preferred_port() -> u16 {
+    #[cfg(test)]
+    {
+        let value = TEST_PREFERRED_PORT.load(std::sync::atomic::Ordering::SeqCst);
+        if value != 0 {
+            return value;
+        }
+    }
+    PREFERRED_PORT
+}
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(45);
 const HEALTH_TIMEOUT: Duration = Duration::from_millis(400);
 
@@ -341,7 +357,9 @@ fn native_host_candidates() -> Vec<PathBuf> {
 
 #[allow(dead_code)]
 pub fn find_native_host() -> Option<PathBuf> {
-    native_host_candidates().into_iter().find(|path| path.is_file())
+    native_host_candidates()
+        .into_iter()
+        .find(|path| path.is_file())
 }
 
 /// Where the bundled Tor runtime lives, relative to the installed executable. The installer puts
@@ -369,12 +387,18 @@ fn discover_backend_launch() -> Result<(PathBuf, PathBuf, RuntimeMode), String> 
     #[cfg(test)]
     {
         if let Some((program, _)) = TEST_LAUNCH.lock().ok().and_then(|test| test.clone()) {
-            let cwd = program.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+            let cwd = program
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| PathBuf::from("."));
             return Ok((program, cwd, RuntimeMode::Packaged));
         }
     }
     if let Some(exe) = find_sidecar_exe() {
-        let cwd = exe.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+        let cwd = exe
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
         return Ok((exe, cwd, RuntimeMode::Packaged));
     }
     if packaged_required() {
@@ -417,7 +441,10 @@ pub(crate) fn base_backend_env(
         );
     if *mode == RuntimeMode::Packaged {
         command.env("ALEX_PACKAGED", "1");
-        command.env("CORS_ORIGINS", r#"["https://tauri.localhost","tauri://localhost"]"#);
+        command.env(
+            "CORS_ORIGINS",
+            r#"["https://tauri.localhost","tauri://localhost"]"#,
+        );
         command.env("ALEX_RUNTIME_MODE", "packaged");
         command.env("LLM_PROVIDER", "llamacpp");
         command.env("LLM_CONNECTION_MODE", "runpod");
@@ -522,7 +549,9 @@ fn spawn_owned(port: u16, instance: &str, secret: &str) -> Result<Live, String> 
         .append(true)
         .open(&log_path)
         .map_err(|_| "DATA_ROOT_UNAVAILABLE".to_string())?;
-    let err = log.try_clone().map_err(|_| "DATA_ROOT_UNAVAILABLE".to_string())?;
+    let err = log
+        .try_clone()
+        .map_err(|_| "DATA_ROOT_UNAVAILABLE".to_string())?;
     let token = load_or_create_runtime_token(&root).unwrap_or_default();
     let mut command = Command::new(&program);
     if mode != RuntimeMode::Packaged {
@@ -558,6 +587,17 @@ fn spawn_owned(port: u16, instance: &str, secret: &str) -> Result<Live, String> 
     };
     let job = crate::platform::own_child(&child);
     let pid = child.id();
+    // Whether the child really received the kill-on-close Job Object is the difference between a
+    // force-killed desktop that takes its sidecar with it and one that leaves it behind. Recorded
+    // at spawn time, because a forced kill never reaches the stop path that used to log it.
+    crate::diag::event(
+        "spawn_owned",
+        serde_json::json!({
+            "child_pid": pid,
+            "port": port,
+            "job_assigned": job.is_some(),
+        }),
+    );
     write_lock(&root, pid, port, instance, true);
     Ok(Live {
         child: Some(child),
@@ -578,16 +618,26 @@ fn protocol_compatible(body: &Value) -> bool {
     }
 }
 
-fn wait_ready(port: u16, instance: &str, timeout: Duration) -> Result<Value, String> {
+fn wait_ready(
+    port: u16,
+    instance: &str,
+    timeout: Duration,
+    probes: &mut u32,
+    last: &mut String,
+) -> Result<Value, String> {
     let url = url_for(port);
     let deadline = Instant::now() + timeout;
     while Instant::now() < deadline {
+        *probes += 1;
         if let Some(body) = alex_health(&url) {
             if body.get("instance").and_then(Value::as_str) == Some(instance)
                 || body.get("instance").and_then(Value::as_str).is_none()
             {
                 return Ok(body);
             }
+            *last = "instance_mismatch".into();
+        } else {
+            *last = "health_unreadable".into();
         }
         std::thread::sleep(Duration::from_millis(200));
     }
@@ -654,13 +704,35 @@ fn spawn_and_wait(sup: &mut Supervisor, port: u16, restarts: u8) -> Result<Backe
     }
     let mut live = spawn_owned(port, &instance, &secret)?;
     live.restarts = restarts;
+    crate::diag::event(
+        "spawn",
+        serde_json::json!({
+            "child_pid": live.pid,
+            "port": port,
+            "restarts": restarts,
+            "mode": format!("{:?}", live.mode),
+            "instance": instance,
+        }),
+    );
     let timeout = if live.mode == RuntimeMode::Packaged {
         Duration::from_secs(90)
     } else {
         STARTUP_TIMEOUT
     };
-    match wait_ready(port, &instance, timeout) {
+    let started = Instant::now();
+    let mut probes = 0u32;
+    let mut last = String::new();
+    match wait_ready(port, &instance, timeout, &mut probes, &mut last) {
         Ok(body) => {
+            crate::diag::event(
+                "ready",
+                serde_json::json!({
+                    "child_pid": live.pid,
+                    "port": port,
+                    "elapsed_ms": started.elapsed().as_millis(),
+                    "probes": probes,
+                }),
+            );
             if live.mode == RuntimeMode::Packaged && !protocol_compatible(&body) {
                 if let Some(mut child) = live.child.take() {
                     let _ = child.kill();
@@ -674,6 +746,17 @@ fn spawn_and_wait(sup: &mut Supervisor, port: u16, restarts: u8) -> Result<Backe
             Ok(status)
         }
         Err(code) => {
+            crate::diag::event(
+                "wait_timeout",
+                serde_json::json!({
+                    "child_pid": live.pid,
+                    "port": port,
+                    "elapsed_ms": started.elapsed().as_millis(),
+                    "probes": probes,
+                    "last": last,
+                    "code": code,
+                }),
+            );
             if let Some(mut child) = live.child.take() {
                 let _ = child.kill();
                 let wait = child.wait().ok().and_then(|status| status.code());
@@ -753,7 +836,7 @@ fn ensure_locked(sup: &mut Supervisor) -> Result<BackendStatus, String> {
     }
     sup.restarts = restart_from.max(sup.restarts);
 
-    let port = select_listen_port(PREFERRED_PORT)?;
+    let port = select_listen_port(preferred_port())?;
     match classify_port(port) {
         PortKind::Alex => {
             let body = alex_health(&url_for(port)).unwrap_or(json!({}));
@@ -811,22 +894,23 @@ static TEST_LAUNCH: std::sync::Mutex<Option<(std::path::PathBuf, Vec<String>)>> 
 pub fn start_watchdog() {
     static STARTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     STARTED.get_or_init(|| {
-        std::thread::spawn(|| {
-            loop {
-                std::thread::sleep(WATCHDOG_INTERVAL);
-                if shutting_down() {
-                    return;
-                }
-                observe_owned_child();
+        std::thread::spawn(|| loop {
+            std::thread::sleep(WATCHDOG_INTERVAL);
+            if shutting_down() {
+                return;
             }
+            observe_owned_child();
         });
     });
 }
 
 /// One watchdog pass: is the owned child still there, and what should happen if it is not?
 fn observe_owned_child() {
-    let Ok(mut sup) = supervisor().lock() else {
-        return;
+    let mut sup = match supervisor().try_lock() {
+        Ok(guard) => guard,
+        // A boot in progress is already the activity this pass would start.
+        Err(TryLockError::WouldBlock) => return,
+        Err(TryLockError::Poisoned(_)) => return,
     };
     let exited = match sup.live.as_mut() {
         Some(live) if live.ownership == Ownership::Owned => match live.child.as_mut() {
@@ -844,7 +928,12 @@ fn observe_owned_child() {
     }
     let attempts = sup.restarts;
     sup.live = None;
+    crate::diag::event(
+        "watchdog_restart",
+        serde_json::json!({"attempts": attempts, "limit": RESTART_LIMIT}),
+    );
     if attempts >= RESTART_LIMIT {
+        crate::diag::note("watchdog_exhausted", "code", "BACKEND_START_FAILED");
         let status = BackendStatus::error("BACKEND_START_FAILED", data_root());
         sup.last = status;
         return;
@@ -864,7 +953,17 @@ fn observe_owned_child() {
 }
 
 pub fn ensure_backend_blocking() -> Result<BackendStatus, String> {
-    let mut sup = supervisor().lock().map_err(|e| e.to_string())?;
+    crate::diag::note("ensure_enter", "origin", "ensure");
+    let mut sup = match supervisor().try_lock() {
+        Ok(guard) => guard,
+        // A boot already owns the supervisor. `spawn_and_wait` holds this lock for the whole boot
+        // (45 s in a developer runtime, 90 s packaged), so a second caller must report that boot
+        // instead of queueing behind it: every queued call used to boot again, the lock stayed held
+        // for minutes, and the window — which runs its sync status command on the main thread — was
+        // left permanently on «Проверяю локальный сервер…» with a healthy backend behind it.
+        Err(TryLockError::WouldBlock) => return Ok(boot_in_progress()),
+        Err(TryLockError::Poisoned(error)) => return Err(error.to_string()),
+    };
     match ensure_locked(&mut sup) {
         Ok(status) => Ok(status),
         Err(code) => {
@@ -875,15 +974,42 @@ pub fn ensure_backend_blocking() -> Result<BackendStatus, String> {
     }
 }
 
+/// What a caller sees while another call is booting the sidecar.
+///
+/// It is deliberately an honest `starting` snapshot: the boot that owns the supervisor is the one
+/// that will answer `ready`, and the frontend's health poll asks again. `diagnostic` names the
+/// reason so a log can tell this apart from a real boot in progress.
+fn boot_in_progress() -> BackendStatus {
+    BackendStatus {
+        state: BackendState::Starting,
+        ownership: Ownership::None,
+        url: None,
+        port: None,
+        pid: None,
+        error: None,
+        data_dir: data_root().to_string_lossy().into_owned(),
+        runtime_mode: RuntimeMode::None,
+        diagnostic: Some("BOOT_IN_PROGRESS".into()),
+    }
+}
+
 pub fn current_status() -> BackendStatus {
-    supervisor()
-        .lock()
-        .map(|sup| sup.last.clone())
-        .unwrap_or_else(|_| BackendStatus::error("supervisor_lock", data_root()))
+    match supervisor().try_lock() {
+        Ok(sup) => sup.last.clone(),
+        Err(TryLockError::WouldBlock) => boot_in_progress(),
+        Err(TryLockError::Poisoned(_)) => BackendStatus::error("supervisor_lock", data_root()),
+    }
 }
 
 pub fn restart_backend_blocking() -> Result<BackendStatus, String> {
-    let mut sup = supervisor().lock().map_err(|e| e.to_string())?;
+    crate::diag::note("restart_enter", "origin", "restart_backend_command");
+    let mut sup = match supervisor().try_lock() {
+        Ok(guard) => guard,
+        // The explicit restart has the same coalescing rule as `ensure`: while a boot owns the
+        // supervisor, that boot is already doing what the press asked for.
+        Err(TryLockError::WouldBlock) => return Ok(boot_in_progress()),
+        Err(TryLockError::Poisoned(error)) => return Err(error.to_string()),
+    };
     let root = data_root();
     if let Some(status) = stop_owned_locked(&mut sup, &root)? {
         sup.last = status.clone();
@@ -903,6 +1029,7 @@ pub fn restart_backend_blocking() -> Result<BackendStatus, String> {
 /// the sidecar in its one-shot ``--restore-backup`` mode while nothing holds the database.
 /// An external developer backend is never stopped: `Err` carries the refusal code.
 pub fn stop_backend_blocking() -> Result<BackendStatus, String> {
+    crate::diag::note("stop_enter", "origin", "stop_backend");
     let mut sup = supervisor().lock().map_err(|e| e.to_string())?;
     let root = data_root();
     if let Some(status) = stop_owned_locked(&mut sup, &root)? {
@@ -934,13 +1061,25 @@ fn stop_owned_locked(sup: &mut Supervisor, root: &Path) -> Result<Option<Backend
         let port = live.port;
         let pid = live.pid;
         let had_job = live.job.is_some();
-        let token = fs::read_to_string(root.join("runtime").join("shutdown.token")).unwrap_or_default();
+        crate::diag::event(
+            "stop_owned",
+            serde_json::json!({
+                "target_pid": pid,
+                "port": port,
+                "had_job": had_job,
+                "state": format!("{:?}", live.mode),
+            }),
+        );
+        let token =
+            fs::read_to_string(root.join("runtime").join("shutdown.token")).unwrap_or_default();
         request_managed_shutdown(port, token.trim());
         if let Some(mut child) = live.child.take() {
             let _ = child.kill();
             let _ = child.wait();
+            crate::diag::note("kill_child", "target_pid", pid.to_string());
         } else if pid != 0 {
             terminate_pid(pid);
+            crate::diag::note("terminate_pid", "target_pid", pid.to_string());
         }
         // Dropping the Job Object stops the sidecar tree (KILL_ON_JOB_CLOSE).
         drop(live);
@@ -950,12 +1089,25 @@ fn stop_owned_locked(sup: &mut Supervisor, root: &Path) -> Result<Option<Backend
         let _ = fs::remove_file(root.join("runtime").join("backend.lock"));
         // Wait for the port to free so ensure_locked spawns a fresh backend
         // instead of adopting the dying one as external.
+        let wait_started = Instant::now();
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline && port_connectable(port) {
             std::thread::sleep(Duration::from_millis(150));
         }
-        if port_connectable(port) {
-            return Ok(Some(BackendStatus::error("BACKEND_STOP_TIMEOUT", root.to_path_buf())));
+        let free = !port_connectable(port);
+        crate::diag::event(
+            "port_wait",
+            serde_json::json!({
+                "port": port,
+                "free": free,
+                "waited_ms": wait_started.elapsed().as_millis(),
+            }),
+        );
+        if !free {
+            return Ok(Some(BackendStatus::error(
+                "BACKEND_STOP_TIMEOUT",
+                root.to_path_buf(),
+            )));
         }
     }
     Ok(None)
@@ -1001,8 +1153,16 @@ pub async fn ensure_backend() -> Result<BackendStatus, String> {
 }
 
 #[tauri::command]
-pub fn backend_status() -> BackendStatus {
-    current_status()
+pub async fn backend_status() -> Result<BackendStatus, String> {
+    // Async on purpose: a synchronous command runs on the window's main thread, so one blocking
+    // supervisor read used to freeze every other IPC call with it.
+    tauri::async_runtime::spawn_blocking(backend_status_blocking)
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+fn backend_status_blocking() -> Result<BackendStatus, String> {
+    Ok(current_status())
 }
 
 #[tauri::command]
@@ -1051,7 +1211,10 @@ mod tests {
         // candidate, so a packaged build finds it either way and a dev checkout finds nothing.
         let candidates = tor_runtime_candidates(Path::new("C:/app"));
 
-        assert_eq!(candidates[0], Path::new("C:/app").join("runtime").join("tor"));
+        assert_eq!(
+            candidates[0],
+            Path::new("C:/app").join("runtime").join("tor")
+        );
         assert!(candidates.contains(
             &Path::new("C:/app")
                 .join("resources")
@@ -1062,7 +1225,9 @@ mod tests {
 
     #[test]
     fn an_explicit_tor_runtime_path_wins_over_the_search() {
-        let _guard = crate::credential::TEST_ENV_LOCK.lock().unwrap();
+        let _guard = crate::credential::TEST_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let previous = std::env::var("ALEX_TOR_RUNTIME_DIR").ok();
         let chosen = std::env::temp_dir().join(format!("alex-tor-{}", UuidLite::instance()));
         std::env::set_var("ALEX_TOR_RUNTIME_DIR", &chosen);
@@ -1076,7 +1241,9 @@ mod tests {
 
     #[test]
     fn data_root_ignores_cwd() {
-        let _guard = crate::credential::TEST_ENV_LOCK.lock().unwrap();
+        let _guard = crate::credential::TEST_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let previous = std::env::var("ALEX_LLM_DATA_DIR").ok();
         let temp = std::env::temp_dir().join(format!("alex-runtime-{}", UuidLite::instance()));
         std::env::set_var("ALEX_LLM_DATA_DIR", &temp);
@@ -1145,7 +1312,7 @@ mod tests {
         assert_eq!(classify_port(port), PortKind::Free);
     }
 
-        fn python_bin_or_name() -> PathBuf {
+    fn python_bin_or_name() -> PathBuf {
         // The development venv, whichever platform this checkout has: `Scripts/python.exe` on
         // Windows, `bin/python` elsewhere. Without one, the system interpreter is enough for a test
         // that only needs a process to own and stop.
@@ -1163,7 +1330,11 @@ mod tests {
                 return PathBuf::from(value);
             }
         }
-        PathBuf::from(if cfg!(windows) { "python.exe" } else { "python3" })
+        PathBuf::from(if cfg!(windows) {
+            "python.exe"
+        } else {
+            "python3"
+        })
     }
 
     /// The interpreter as an absolute path. A bare name makes the supervisor's working directory
@@ -1239,6 +1410,60 @@ ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
 "#;
 
     #[test]
+    fn a_second_ensure_never_queues_behind_a_boot() {
+        let _supervisor = supervisor_guard();
+        // Hold the supervisor the way `spawn_and_wait` does for the whole boot. Before the fix the
+        // second caller blocked on this lock, and a burst of them held it for minutes.
+        let held = supervisor().lock().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let answer = ensure_backend_blocking().map(|s| (s.state, s.diagnostic));
+            let _ = tx.send(answer);
+        });
+        let status = rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("ensure must answer instead of queueing behind the boot");
+        drop(held);
+        let (state, diagnostic) = status.expect("a coalesced ensure is not an error");
+        assert_eq!(state, BackendState::Starting);
+        assert_eq!(diagnostic.as_deref(), Some("BOOT_IN_PROGRESS"));
+    }
+
+    #[test]
+    fn status_answers_while_a_boot_owns_the_supervisor() {
+        let _supervisor = supervisor_guard();
+        let held = supervisor().lock().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(current_status());
+        });
+        let status = rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the status read must never block on a boot");
+        drop(held);
+        assert_eq!(status.state, BackendState::Starting);
+        assert_eq!(status.diagnostic.as_deref(), Some("BOOT_IN_PROGRESS"));
+    }
+
+    #[test]
+    fn restart_coalesces_with_a_boot_instead_of_stopping_it() {
+        let _supervisor = supervisor_guard();
+        let held = supervisor().lock().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let answer = restart_backend_blocking().map(|s| (s.state, s.diagnostic));
+            let _ = tx.send(answer);
+        });
+        let status = rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("restart must answer instead of stopping the boot that is running");
+        drop(held);
+        let (state, diagnostic) = status.expect("a coalesced restart is not an error");
+        assert_eq!(state, BackendState::Starting);
+        assert_eq!(diagnostic.as_deref(), Some("BOOT_IN_PROGRESS"));
+    }
+
+    #[test]
     fn quit_stops_owned_child_and_leaves_external() {
         let _supervisor = supervisor_guard();
         let python = python_bin();
@@ -1294,9 +1519,17 @@ ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
         use std::time::Instant;
 
         let _supervisor = supervisor_guard();
-        let _guard = crate::credential::TEST_ENV_LOCK.lock().unwrap();
+        let _guard = crate::credential::TEST_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let previous_root = std::env::var("ALEX_LLM_DATA_DIR").ok();
         let root = std::env::temp_dir().join(format!("alex-watchdog-{}", UuidLite::instance()));
+        // Never attach to the operator's running installation on the product port.
+        let isolated_port = {
+            let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("a free port");
+            probe.local_addr().expect("an address").port()
+        };
+        TEST_PREFERRED_PORT.store(isolated_port, std::sync::atomic::Ordering::SeqCst);
         std::env::set_var("ALEX_LLM_DATA_DIR", &root);
         *TEST_LAUNCH.lock().unwrap() = Some((python_bin(), vec!["-c".into(), FAKE_SIDECAR.into()]));
         resume_after_shutdown_for_tests();
@@ -1312,6 +1545,7 @@ ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
         };
         assert_eq!(first.state, BackendState::Ready);
         let first_pid = first.pid.expect("a pid");
+        assert_ne!(first_pid, 0, "the test must own the child it kills");
         let port = first.port.expect("a port");
 
         // Crash it the way a real sidecar dies: the process is gone, the handle is stale.
@@ -1352,7 +1586,10 @@ ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
         thread::sleep(Duration::from_secs(4));
         {
             let sup = supervisor().lock().unwrap();
-            assert!(sup.live.is_none(), "the watchdog resurrected a backend after Quit");
+            assert!(
+                sup.live.is_none(),
+                "the watchdog resurrected a backend after Quit"
+            );
         }
 
         *TEST_LAUNCH.lock().unwrap() = None;
@@ -1361,12 +1598,15 @@ ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
             Some(value) => std::env::set_var("ALEX_LLM_DATA_DIR", value),
             None => std::env::remove_var("ALEX_LLM_DATA_DIR"),
         }
+        TEST_PREFERRED_PORT.store(0, std::sync::atomic::Ordering::SeqCst);
         let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn packaged_mode_does_not_search_python() {
-        let _guard = crate::credential::TEST_ENV_LOCK.lock().unwrap();
+        let _guard = crate::credential::TEST_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let mode = std::env::var("ALEX_RUNTIME_MODE").ok();
         let sidecar = std::env::var("ALEX_BACKEND_SIDECAR").ok();
         std::env::set_var("ALEX_RUNTIME_MODE", "packaged");
@@ -1387,7 +1627,9 @@ ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
     fn protocol_accepts_missing_or_matching() {
         assert!(protocol_compatible(&json!({"product": "alex-llm"})));
         assert!(protocol_compatible(&json!({"runtime_protocol_version": 1})));
-        assert!(!protocol_compatible(&json!({"runtime_protocol_version": 99})));
+        assert!(!protocol_compatible(
+            &json!({"runtime_protocol_version": 99})
+        ));
     }
 
     #[test]

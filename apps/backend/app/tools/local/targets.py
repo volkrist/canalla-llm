@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 
 from ..contracts import ToolError
-from .paths import native_path
+from .paths import DRIVE, longest_existing_path, native_path
 
 FILE_OPS = {"read_file", "write_file", "hash_file", "patch_file", "delete_file"}
 FILE_EXT = (
@@ -73,9 +73,20 @@ def extract_absolute_paths(prompt: str) -> list[str]:
         value = match.group(0).rstrip(".,;:)")
         if value not in found:
             found.append(value)
+    # A regex cannot know where a path with spaces ends. The filesystem can: every real path on
+    # disk is recovered in full, so `C:\\...\\Canalla E2E 1.2.3\\readme with spaces.txt` is one
+    # target instead of `C:\\...\\Canalla` plus the word "spaces.txt". The same recovery runs for a
+    # POSIX path, which the whitespace regex truncates for exactly the same reason.
+    recovery = r"[A-Za-z]:[\\/]" if os.sep != "/" else r"(?:[A-Za-z]:[\\/]|(?<![A-Za-z0-9])/)"
+    for match in re.finditer(recovery, text):
+        value = longest_existing_path(text, match.start())
+        if value:
+            value = native_path(value)
+            if value not in found:
+                found.append(value)
     for match in QUOTED.finditer(prompt or ""):
         value = match.group(1).strip()
-        if re.match(r"(?:[A-Za-z]:\\|\\\\)", value) and value not in found:
+        if re.match(r"(?:[A-Za-z]:[\\/]|\\\\|/)", value) and value not in found:
             found.append(native_path(value))
     return found
 
@@ -103,7 +114,17 @@ def looks_like_file_path(path: str, roots: list[str] | None = None) -> bool:
     if not value or is_directory_path(value, roots):
         return False
     name = PureWindowsPath(value).name
-    return bool(name and FILENAME.fullmatch(name))
+    if not name:
+        return False
+    if FILENAME.fullmatch(name):
+        return True
+    # A real Windows file name may contain spaces (``readme with spaces.txt``). The extension is
+    # what identifies a file here, and the dot rule keeps a folder such as ``Canalla E2E 1.2.3``
+    # out of it.
+    stem, dot, extension = name.rpartition(".")
+    if not dot or not stem.strip() or not extension:
+        return False
+    return bool(re.fullmatch(FILE_EXT, extension, re.IGNORECASE))
 
 
 @dataclass(frozen=True)
@@ -215,6 +236,25 @@ def resolve_target(
     )
 
 
+def _anchor_relative(candidate: str, workspace_root: str) -> str:
+    """Resolve a relative target inside the workspace the user chose.
+
+    The host refuses a relative path on purpose, because it would resolve against a working
+    directory nobody chose. A model naming ``main.py`` is not wrong - the workspace root is the
+    directory that call belongs in - so the name is anchored there, and ``..`` keeps it out.
+    """
+    if not candidate or not workspace_root:
+        return candidate
+    value = native_path(candidate).strip()
+    if not value:
+        return candidate
+    if os.path.isabs(value) or DRIVE.match(value) or PureWindowsPath(value).is_absolute():
+        return candidate
+    if ".." in PureWindowsPath(value).parts:
+        return candidate
+    return str(Path(workspace_root) / value)
+
+
 def coerce_file_argument(
     tool: str,
     path: str,
@@ -226,6 +266,16 @@ def coerce_file_argument(
 ) -> str:
     if tool not in FILE_OPS:
         return path
+    # An absolute path the model supplied is authoritative. Prompt inference exists to *fill in*
+    # a missing target, never to replace a correct one: it used to rewrite
+    # ``C:\...\readme with spaces.txt`` into ``spaces.txt``, which the host then refused as
+    # ``path_denied``. That is a product bug, not a model mistake.
+    offered = native_path(path).strip()
+    absolute = bool(
+        offered and (os.path.isabs(offered) or DRIVE.match(offered) or PureWindowsPath(offered).is_absolute())
+    )
+    if absolute and not is_directory_path(offered, roots):
+        return offered
     resolved = resolve_target(
         prompt,
         workspace_root=workspace_root,
@@ -235,9 +285,10 @@ def coerce_file_argument(
         expect="file",
     )
     if resolved.kind == "file" and resolved.path and not is_directory_path(resolved.path, roots):
-        return resolved.path
+        return _anchor_relative(resolved.path, workspace_root)
     if is_directory_path(path, roots):
         raise ToolError("target_is_directory")
     if resolved.kind == "directory" and is_directory_path(path or resolved.path, roots):
         raise ToolError("target_is_directory")
-    return path or resolved.path
+    candidate = path or resolved.path
+    return _anchor_relative(candidate, workspace_root)

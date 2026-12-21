@@ -12,7 +12,7 @@ from app.models import Message
 from app.tools.broker import CredentialBroker
 from app.tools.contracts import ToolError
 from app.tools.executor import ExecutionContext, ToolExecutor
-from app.tools.local.coding import GitPushArgs, GitResetArgs
+from app.tools.local.coding import GitPushArgs, GitResetArgs, PatchArgs
 from app.tools.local.task import LocalTaskController
 from app.tools.local.workspace import looks_like_coding, workspace_from_settings
 from app.tools.models import LocalTask, ToolRun
@@ -134,7 +134,9 @@ def test_coding_planner_hides_non_coding_local_tools():
     assert "tor_search" not in names
     assert "copy_file" not in names
     assert "delete_file" not in names
-    assert "run_process" not in names
+    # The agent may run the code it writes; a shell escape hatch still needs an explicit request.
+    assert "run_process" in names
+    assert "run_powershell" not in names
     assert "git_push" not in names
 
 
@@ -293,6 +295,24 @@ def test_patch_conflict_and_coding_loop(setup, client):
         assert "password" not in str(saved.checkpoint)
 
 
+def test_patch_file_requires_the_replacement_text():
+    """A missing `new_text` must be a typed invalid_arguments, not a silent deletion.
+
+    A live H2 run produced `def add(a, b):` and nothing else: the model omitted the field and the
+    Pydantic default turned it into an empty replacement, which the tool then wrote successfully.
+    An explicit empty string stays legal, because deleting text is a real edit.
+    """
+    base = {
+        "path": r"C:\AlexWorkspace\app.py",
+        "old_text": "return a - b",
+        "expected_before_sha256": "a" * 64,
+    }
+    with pytest.raises(ValidationError):
+        PatchArgs(**base)
+    assert PatchArgs(**base, new_text="return a + b").new_text == "return a + b"
+    assert PatchArgs(**base, new_text="").new_text == ""
+
+
 def test_web_plus_local_fastapi_mock(setup, client):
     headers, context, events = setup
     context.mode = "on"
@@ -359,9 +379,12 @@ def test_destructive_contracts_are_not_live(setup, client):
         )
 
 
-def test_tor_search_stays_unconfigured_without_provider():
+def test_tor_search_ships_a_provider_instead_of_saying_not_configured():
+    # The owner's defect was exactly this sentence. A lawful default (Ahmia, fetched through
+    # SOCKS5h) replaces the empty list; an operator can still pin or clear it explicitly.
     from app.config import get_settings
 
-    assert get_settings().tor_search_providers == []
-    status_code = "tor_search_not_configured"
-    assert status_code == "tor_search_not_configured"
+    providers = get_settings().tor_search_providers
+    assert providers, "the default must not be empty"
+    assert all("{query}" in item["url_template"] for item in providers)
+    assert all(item["url_template"].startswith(("http://", "https://")) for item in providers)

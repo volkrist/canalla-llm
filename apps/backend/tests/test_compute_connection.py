@@ -37,7 +37,7 @@ def test_dynamic_connection_loading_readiness_recovery_and_stop(compute):  # noq
     async def scenario():
         nonlocal loaded
         await start(controller, user)
-        assert supplier.creates[0]["ports"] == ["9000/http"]
+        assert supplier.creates[0]["ports"] == ["9000/http", "9001/http"]
         assert "8080/http" not in supplier.creates[0]["ports"]
         assert supplier.creates[0]["env"]["ALEX_GATEWAY_KEY"] == settings.llm_api_key
         await controller.tick()

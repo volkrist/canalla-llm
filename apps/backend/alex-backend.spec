@@ -39,6 +39,8 @@ hidden += [
     "filelock",
     "pypdf",
     "docx",
+    "openpyxl",
+    "yaml",
     "numpy",
     "psycopg",
     "psycopg_binary",

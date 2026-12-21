@@ -1,5 +1,6 @@
 import asyncio
 import re
+import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -19,6 +20,8 @@ from ..models import Message, User, now
 from ..providers import LlamaCppProvider
 from ..security import can_start_compute
 from . import candidates as candidate_policy
+from . import lease, lease_remote
+from . import storage as storage_layout
 from .models import (
     ComputeControl,
     ComputeEvent,
@@ -28,11 +31,23 @@ from .models import (
     GenerationUsage,
 )
 from .runpod_api import ERROR_MESSAGES, RunPodAPI, RunPodError
-from .schemas import ComputePreferences, GpuOption, StartRequest, StopRequest
+from .schemas import ComputePreferences, GpuOption, PodInfo, StartRequest, StopRequest
 
 
 def utc(value: datetime):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+class ComputeBusy(HTTPException):
+    """Another compute operation holds the global lease.
+
+    A sibling of ``HTTPException`` on purpose: the routes already answer 409, while callers can
+    tell transient lease contention from a real policy refusal and wait for it instead of failing
+    the user's work. Nothing about the money policy is bypassed — a refusal is never this class.
+    """
+
+    def __init__(self, detail: str = "Операция compute уже выполняется. Дождитесь её завершения."):
+        super().__init__(409, detail)
 
 
 def estimate(session: ComputeSession, at: datetime):
@@ -75,6 +90,11 @@ class RunPodController:
             clock,
         )
         self.local_lock = asyncio.Lock()
+        # A lease row outlives the process that took it. The first operation of a fresh controller
+        # therefore reclaims it once: after a hard kill the old owner is provably gone, and leaving
+        # the row for its 120 s would fail the first request of the new process (a resumed
+        # generation) with `ComputeBusy`.
+        self._lease_reclaimed = False
         # Shared mode only: the Gateway owns the Pod, so readiness for a generation is the
         # Gateway's own state, supplied by the lifespan. ``None`` means "not shared".
         self.shared_ready: Callable[[], bool] | None = None
@@ -104,25 +124,56 @@ class RunPodController:
                     db.commit()
                 except IntegrityError:
                     db.rollback()
+            if not self._lease_reclaimed:
+                # Exactly once per controller instance (one backend process). A live lease from a
+                # *different* process is not honoured here because this installation runs a single
+                # backend, and a restart is the only way a new instance appears.
+                db.execute(
+                    update(ComputeControl)
+                    .where(ComputeControl.id == 1, ComputeControl.lease_owner.is_not(None))
+                    .values(lease_owner=None, lease_until=None)
+                )
+                db.commit()
+                self._lease_reclaimed = True
 
     @asynccontextmanager
-    async def operation(self):
+    async def operation(self, wait_seconds: float = 0.0):
+        """Run one compute operation under the single global lease.
+
+        The lease is what makes "one Pod, one provisioning attempt" true across processes. It is
+        not a user-facing lock: the background monitor holds it for every tick (up to several
+        provider round trips), so a chat request that arrives in that window used to fail with 409
+        and take the whole generation down with it. `wait_seconds` gives a *user-facing* caller a
+        bounded window to take the lease once the tick releases it; the monitor keeps 0 and simply
+        skips its tick, which is free. Policy refusals are never retried here — they are values or
+        non-409 errors, not lease contention.
+        """
         async with self.local_lock:
             self.initialize()
             owner = str(uuid4())
-            with self.sessions() as db:
-                result = db.execute(
-                    update(ComputeControl)
-                    .where(
-                        ComputeControl.id == 1,
-                        or_(ComputeControl.lease_owner.is_(None), ComputeControl.lease_until < self.clock()),
+            deadline = time.monotonic() + max(0.0, wait_seconds)
+            while True:
+                with self.sessions() as db:
+                    result = db.execute(
+                        update(ComputeControl)
+                        .where(
+                            ComputeControl.id == 1,
+                            or_(
+                                ComputeControl.lease_owner.is_(None),
+                                ComputeControl.lease_until < self.clock(),
+                            ),
+                        )
+                        .values(lease_owner=owner, lease_until=self.clock() + timedelta(seconds=120))
                     )
-                    .values(lease_owner=owner, lease_until=self.clock() + timedelta(seconds=120))
-                )
-                db.commit()
-                # An UPDATE always runs on a cursor; the base Result type does not expose rowcount.
-                if cast("CursorResult[Any]", result).rowcount != 1:
-                    raise HTTPException(409, "Операция compute уже выполняется. Дождитесь её завершения.")
+                    db.commit()
+                    # An UPDATE always runs on a cursor; the base Result type does not expose rowcount.
+                    acquired = cast("CursorResult[Any]", result).rowcount == 1
+                if acquired:
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ComputeBusy("Операция compute уже выполняется. Дождитесь её завершения.")
+                await asyncio.sleep(min(0.25, remaining))
             try:
                 async with asyncio.timeout(90):
                     yield
@@ -156,8 +207,16 @@ class RunPodController:
             db.commit()
         return preferences
 
+    def _lease_wait(self) -> float:
+        """Bounded wait for the global lease, for operations the user is waiting on.
+
+        A transient collision with the 5-second monitor tick is not a policy answer, so it must not
+        end a generation. The background tick itself keeps a zero wait and skips.
+        """
+        return max(0.0, float(getattr(self.settings, "compute_lease_wait_seconds", 12) or 0))
+
     async def update_preferences(self, user, preferences):
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             preferences.enforce(self.settings)
             with self.sessions() as db:
                 control = control_row(db)
@@ -332,6 +391,59 @@ class RunPodController:
     get_current_compute = get_compute_status
     get_cost_status = get_compute_status
 
+    def primary_placement(self) -> candidate_policy.Placement:
+        """The placement this deployment runs on, from the *storage* it is configured with.
+
+        A regional Network Volume can only be mounted in its own datacenter, so the datacenter is
+        the volume's. A global volume belongs to none, so its declared home is only a preference
+        and the allocator may book the card wherever the catalogue reports stock.
+        """
+        if self.settings.runpod_storage_mode == storage_layout.GLOBAL_VOLUME:
+            return candidate_policy.Placement(
+                datacenter=self.settings.runpod_datacenter,
+                volume_id=self.settings.runpod_global_volume_id,
+                storage_type=storage_layout.GLOBAL_VOLUME,
+            )
+        return candidate_policy.Placement(
+            datacenter=self.settings.runpod_datacenter,
+            volume_id=self.settings.runpod_network_volume_id,
+            storage_type=storage_layout.REGIONAL_VOLUME,
+        )
+
+    def storage_payload(self) -> dict:
+        """Where the model is mounted, derived from the configured storage, plus its verdict.
+
+        READ-ONLY and never secret. The measured ``start-llm.sh`` writes its log and pid file next
+        to the model, so a global (object-backed) mount is reported as an incompatible launch path
+        until the script is changed to write elsewhere. Saying so here is the point: a switch that
+        silently creates a Pod that cannot serve the model is worse than an honest refusal.
+        """
+        mode = self.settings.runpod_storage_mode
+        is_global = mode == storage_layout.GLOBAL_VOLUME
+        plan = storage_layout.resolve(
+            (
+                storage_layout.Attachment(
+                    mode=mode,
+                    volume_id=(
+                        self.settings.runpod_global_volume_id
+                        if is_global
+                        else self.settings.runpod_network_volume_id
+                    ),
+                    mount_path=self.settings.runpod_global_mount_path if is_global else "",
+                    has_model=True,
+                    has_runtime=True,
+                ),
+            )
+        )
+        verdict, reasons = storage_layout.check_compatibility(plan)
+        return {
+            **plan.audit(),
+            "compatibility": verdict,
+            "compatibility_reasons": list(reasons),
+            "launch_path_writes_to_storage": True,
+            "runtime_on_storage": True,
+        }
+
     def allocation_policy_payload(self) -> dict:
         """The allocation policy of this deployment, in the product's own words.
 
@@ -341,10 +453,7 @@ class RunPodController:
         """
         placements = candidate_policy.parse_placements(
             self.settings.runpod_datacenters,
-            primary=candidate_policy.Placement(
-                datacenter=self.settings.runpod_datacenter,
-                volume_id=self.settings.runpod_network_volume_id,
-            ),
+            primary=self.primary_placement(),
         )
         allow = bool(self.settings.runpod_allow_community_cloud)
         blocked = candidate_policy.community_blocked_by(allow_community=allow, placements=placements)
@@ -356,27 +465,71 @@ class RunPodController:
             "candidate_limit": candidate_policy.MAX_CANDIDATE_ATTEMPTS,
             "candidate_call_timeout_seconds": candidate_policy.CANDIDATE_CALL_TIMEOUT_SECONDS,
             "allocation_timeout_seconds": candidate_policy.ALLOCATION_WINDOW_SECONDS,
+            "storage": self.storage_payload(),
         }
 
     async def list_gpu_options(self, user_id):
         prefs = self.preferences(user_id).enforce(self.settings)
         await self.api.volume()
-        return await self.api.gpu_options(prefs)
+        options, _ = self.placement_options(await self.api.gpu_offers(), prefs)
+        return options
+
+    def _placement_plan(self, rows, prefs):
+        """The one ordered candidate set every decision in this controller starts from."""
+        placements = candidate_policy.parse_placements(
+            self.settings.runpod_datacenters,
+            primary=self.primary_placement(),
+        )
+        return candidate_policy.build_plan(
+            rows,
+            min_vram_gb=prefs.min_vram_gb,
+            max_hourly_price=prefs.max_hourly_price,
+            placements=placements,
+            tiers=candidate_policy.cloud_tiers(
+                allow_community=bool(prefs.allow_community and self.settings.runpod_allow_community_cloud)
+            ),
+            selection="manual" if prefs.gpu_id else prefs.selection,
+            gpu_id=prefs.gpu_id,
+            strategy=prefs.strategy,
+        )
+
+    def placement_options(self, rows, prefs) -> tuple[list[GpuOption], str | None]:
+        """What the user may start right now, across every placement the model can be mounted in.
+
+        The quote used to be projected from the configured datacenter alone. A second Network
+        Volume with a bookable card was therefore invisible: the search answered
+        `gpu_unavailable` for US-TX-3 while the allocator could have booked exactly that card one
+        datacenter over, and the window told the user there was no GPU at all. The candidate
+        policy is the one place that decides bookability, so the quote reads it too.
+        """
+        plan = self._placement_plan(rows, prefs)
+        options: dict[str, GpuOption] = {}
+        for candidate in plan.candidates:
+            if candidate.gpu_id in options:
+                continue
+            options[candidate.gpu_id] = GpuOption(
+                id=candidate.gpu_id,
+                name=candidate.gpu_name,
+                vram_gb=candidate.vram_gb,
+                hourly_rate=candidate.hourly_rate,
+                availability=candidate.availability,
+                compatible=True,
+                selectable=True,
+            )
+        # Keep every card the single-placement projection used to explain, so the GPU table can
+        # still say "нет в наличии" or "выше вашего предела" instead of hiding it.
+        for option in self.api.project_options(rows, prefs):
+            if option.id not in options:
+                options[option.id] = option
+        ordered = sorted(options.values(), key=lambda gpu: (gpu.hourly_rate, gpu.id))
+        code = None if any(option.selectable for option in ordered) else plan.reason
+        return ordered, code
 
     async def _search(self, user_id, prefs):
         prefs.enforce(self.settings)
         await self.api.volume()
-        options = await self.api.gpu_options(prefs)
+        options, code = self.placement_options(await self.api.gpu_offers(), prefs)
         available = [gpu for gpu in options if gpu.selectable]
-        if available:
-            code = None
-        elif not any(gpu.compatible for gpu in options):
-            code = "no_compatible_gpu"
-        elif not any(gpu.compatible and gpu.availability != "NONE" for gpu in options):
-            # Compatible hardware exists but none of it can be booked: capacity, not price.
-            code = "gpu_unavailable"
-        else:
-            code = "price_limit"
         with self.sessions() as db:
             control = control_row(db)
             quote = ComputeQuote(
@@ -417,7 +570,9 @@ class RunPodController:
             }
 
     async def search_gpu(self, user, prefs):
-        async with self.operation():
+        # An explicit search (the Compute button) is a start request: it lifts manual-off.
+        self._allow_manual()
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 control = control_row(db)
                 if control.active_session_id:
@@ -527,7 +682,9 @@ class RunPodController:
     async def start_compute(self, user, request: StartRequest):
         if self.settings.alex_ai_mode == "shared":
             raise RunPodError("gateway_managed_compute", 409)
-        async with self.operation():
+        # An explicit Start is a user invitation, so it lifts a previous manual stop.
+        self._allow_manual()
+        async with self.operation(wait_seconds=self._lease_wait()):
             return await self._start_compute_locked(user, request)
 
     async def _start_compute_locked(self, user, request: StartRequest, managed_lifecycle=False):
@@ -618,6 +775,18 @@ class RunPodController:
                 raise RunPodError("price_changed", 409)
             self.resume_search(user.id, prefs)
             return self.get_compute_status(user)
+        # Fail closed: a paid Pod is never created unless the independent guard has proved, with its
+        # own provider credential and a live tick, that it can stop it. This is the check that the
+        # directive's A26 section requires; a missing URL is not "probably fine".
+        if lease_remote.required(self.settings):
+            guard_ok, guard_detail = lease_remote.ready(self.settings)
+            if not guard_ok:
+                with self.sessions() as db:
+                    self.event(db, "lease_guard_refused", None, user.id)
+                    control_row(db).error_code = "lease_guard_unavailable"
+                    control_row(db).search_state = "offline"
+                    db.commit()
+                raise RunPodError("lease_guard_unavailable", 503)
         session = self.new_session(user, request, candidates[0][0], prefs)
         session.max_hourly_price = min(prefs.max_hourly_price, approved.hourly_rate)
         with self.sessions() as db:
@@ -628,6 +797,45 @@ class RunPodController:
             control.next_search_at, control.search_quote_id, control.error_code = None, None, None
             self.event(db, "creating", session, user.id)
             db.commit()
+        # The allocation intent is registered *before* the provider call. From this moment the
+        # independent guard knows the exact Pod name that may start billing; a process that dies
+        # between the create and the lease registration leaves a resource the guard will still find
+        # and stop. This is the only ordering that closes that window: registering afterwards is
+        # exactly the gap a crash used to fall through.
+        if lease_remote.required(self.settings):
+            balance = 0.0
+            try:
+                snapshot = await self.api.account_balance()
+                balance = float(snapshot.get("balance") or 0)
+            except (RunPodError, TypeError, ValueError):
+                # An unreadable balance must not become a zero: 0 means "unknown" to the intent and
+                # the guard then relies on the session budget, which the user set.
+                balance = 0.0
+            registered, detail = lease_remote.intent(
+                self.settings,
+                session.pod_name,
+                intent_id=session.id,
+                session_id=session.id,
+                gpu=str(candidates[0][0].id or ""),
+                max_hourly=float(session.max_hourly_price or 0),
+                session_budget=float(session.session_budget or 0),
+                balance_usd=balance,
+                created_at=str(session.created_at or ""),
+            )
+            if not registered:
+                with self.sessions() as db:
+                    row = session_row(db, session.id)
+                    row.status, row.error_code, row.stopped_at = (
+                        "error",
+                        "lease_guard_unavailable",
+                        self.clock(),
+                    )
+                    control = control_row(db)
+                    control.active_session_id, control.search_state = None, "offline"
+                    control.error_code = "lease_guard_unavailable"
+                    self.event(db, "lease_intent_refused", row, user.id)
+                    db.commit()
+                raise RunPodError("lease_guard_unavailable", 503)
         # One total budget for the whole walk (never per candidate), and one bounded provider
         # call at a time: a candidate can never consume the budget that belongs to the others.
         deadline = self.clock() + timedelta(seconds=candidate_policy.ALLOCATION_WINDOW_SECONDS)
@@ -652,6 +860,7 @@ class RunPodController:
                     cloud=candidate.cloud,
                     datacenter=candidate.datacenter,
                     volume_id=candidate.volume_id,
+                    storage_type=candidate.storage_type,
                     timeout=min(float(candidate_policy.CANDIDATE_CALL_TIMEOUT_SECONDS), max(1.0, remaining)),
                 )
             except RunPodError as error:
@@ -679,16 +888,37 @@ class RunPodController:
                         control_row(db).search_state = "error"
                     self.event(db, row.status, row, user.id, row.error_code)
                     db.commit()
+                if not unknown and lease_remote.configured(self.settings):
+                    # A definitive refusal created nothing, so the intent must not stay open.
+                    lease_remote.withdraw_intent(
+                        self.settings, str(session.id), session_id=str(session.id)
+                    )
                 return self.get_compute_status(user)
+            if not isinstance(pod, PodInfo):
+                # `create_pod` also returns the dry-run request body. A body is not a created Pod:
+                # recording it would put a non-existent id in the session and skip every guard.
+                raise RunPodError("malformed_response", 502)
             with self.sessions() as db:
                 row = session_row(db, session.id)
                 row.pod_id, row.status = pod.id, "starting_pod"
-                self.record_pod(row, pod)
+                watch = self.record_pod(row, pod)
                 self.event(db, "starting_pod", row, user.id)
                 db.commit()
             if pod.cost > min(prefs.max_hourly_price, approved.hourly_rate):
                 await self._terminate(session.id, "price_violation")
+            elif (
+                lease_remote.required(self.settings)
+                and watch is not None
+                and not watch.get("confirmed")
+            ):
+                # A created Pod the guard did not acknowledge is a Pod nothing would stop if this
+                # process died now. Refuse to keep it: the terminate is the fail-closed path.
+                await self._terminate(session.id, "lease_registration_failed")
             return self.get_compute_status(user)
+        if lease_remote.configured(self.settings):
+            # The walk ended without a Pod: withdraw the intent so the guard does not hold a window
+            # open for an allocation that never happened.
+            lease_remote.withdraw_intent(self.settings, str(session.id), session_id=str(session.id))
         with self.sessions() as db:
             row = session_row(db, session.id)
             row.status, row.error_code, row.stopped_at = "error", "placement_rejected", self.clock()
@@ -712,10 +942,7 @@ class RunPodController:
         """
         placements = candidate_policy.parse_placements(
             self.settings.runpod_datacenters,
-            primary=candidate_policy.Placement(
-                datacenter=self.settings.runpod_datacenter,
-                volume_id=self.settings.runpod_network_volume_id,
-            ),
+            primary=self.primary_placement(),
         )
         plan = candidate_policy.build_plan(
             rows,
@@ -747,17 +974,65 @@ class RunPodController:
         ]
 
     def record_pod(self, row, pod):
+        """Persist one observation and keep both protection layers in step.
+
+        Returns the guard's announcement (or None when no guard is configured) so the create path
+        can fail closed on an unconfirmed registration instead of waiting for a later tick.
+        """
         if not row.started_at and pod.started_at and pod.cost > 0:
             row.started_at = utc(datetime.fromisoformat(pod.started_at.replace("Z", "+00:00")))
             row.hourly_rate = pod.cost
         row.billable_seconds, row.estimated_cost = estimate(row, self.clock())
         row.updated_at = self.clock()
+        watch = None
+        # Refresh the in-Pod lease only for the Pod this session actually owns. When this process
+        # stops refreshing (sleep, crash, no network), the runtime inside the Pod exits by itself.
+        if pod.status in lease.LIVE_STATUSES:
+            token = lease.session_token(self.settings.llm_api_key, row.pod_name or pod.id)
+            lease.ensure_heartbeat(pod.id, self.settings.runpod_heartbeat_port, token)
+            # The second, independent layer: a controller that outlives this computer terminates
+            # the Pod when these announcements stop. Parking alone keeps billing.
+            if lease_remote.configured(self.settings):
+                watch = lease_remote.announce(
+                    self.settings,
+                    pod.id,
+                    session_id=str(row.id),
+                    intent_id=str(row.id),
+                    gpu=str(row.gpu_type or ""),
+                    max_hourly=float(row.max_hourly_price or 0),
+                    created_at=str(row.created_at or ""),
+                )
+                if watch.get("conflict"):
+                    # The guard says another session owns this Pod. It must not be stopped from
+                    # here: doing so would release someone else's allocation, which is the exact
+                    # mistake the session check exists to prevent.
+                    row.pending_stop = False
+                    row.stop_reason = "lease_foreign"
+                    row.error_code = "lease_foreign"
+                elif not watch.get("confirmed") and lease_remote.compromised(self.settings, pod.id):
+                    # The guard has not confirmed this Pod for most of its TTL. Nothing would stop
+                    # it if this process died, so the safe direction is to stop it now. `ERROR` is
+                    # not proof either way: only the guard's confirmation counts.
+                    row.pending_stop = True
+                    row.stop_reason = "lease_guard_lost"
+                    row.error_code = "lease_guard_lost"
+        elif pod.status in {"EXITED", "TERMINATED", "ERROR"}:
+            lease.stop_heartbeat(pod.id, self.settings.runpod_heartbeat_port)
+            if lease_remote.configured(self.settings):
+                # Intent, not proof: the guard verifies the Pod before it closes its record.
+                lease_remote.release(self.settings, pod.id, session_id=str(row.id))
+        return watch
 
     def finish_stopped(self, db, row, reason):
         row.status, row.stopped_at, row.stop_reason = "stopped", self.clock(), reason
         row.pending_stop = False
         row.billable_seconds, row.estimated_cost = estimate(row, self.clock())
         row.updated_at = self.clock()
+        # The keeper belongs to this Pod's lifecycle. Once the session is finished there is nothing
+        # to refresh, and a thread that keeps posting to a terminated Pod is the noise the
+        # session-events log showed from 06:49 to 07:19.
+        if row.pod_id:
+            lease.stop_heartbeat(row.pod_id, self.settings.runpod_heartbeat_port)
         if reason == "session_budget":
             row.error_code = "COMPUTE_BUDGET_REACHED"
         control = control_row(db)
@@ -779,11 +1054,15 @@ class RunPodController:
             if not row.pod_id:
                 raise RunPodError("create_unknown", 409)
             row.pending_stop, row.stop_reason = True, reason
-            if self.active_generations(db) and reason not in {"session_budget", "price_violation"}:
+            if self.active_generations(db) and reason not in {
+                "session_budget",
+                "price_violation",
+                "lease_lost",
+            }:
                 db.commit()
                 return
             row.status = "stopping"
-            if reason in {"startup_failed", "startup_timeout", "price_violation"}:
+            if reason in {"startup_failed", "startup_timeout", "price_violation", "lease_lost"}:
                 row.error_code = reason
             if reason == "session_budget":
                 row.error_code = "COMPUTE_BUDGET_REACHED"
@@ -804,12 +1083,21 @@ class RunPodController:
     async def stop_compute(self, user, request: StopRequest):
         if self.settings.alex_ai_mode == "shared":
             raise RunPodError("gateway_managed_compute", 409)
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             self.rate_limit(user.id, "stop")
             with self.sessions() as db:
                 control = control_row(db)
+                # A manual Stop/Disconnect also ends a parked retry. Leaving `next_search_at`
+                # alive let the background tick start the next attempt (and create a Pod)
+                # seconds after the user had stopped AI.
+                control.next_search_at = None
+                control.search_user_id = None
+                control.search_quote_id = None
                 row = db.get(ComputeSession, control.active_session_id) if control.active_session_id else None
                 if not row:
+                    control.search_state = "offline"
+                    db.commit()
+                    self._mark_manual_off()
                     return self.get_compute_status(user)
                 if not row.managed and (user.role != "admin" or not request.confirm_external):
                     raise HTTPException(
@@ -819,10 +1107,38 @@ class RunPodController:
                     raise HTTPException(409, "AI генерирует ответ. Выберите остановку после ответа.")
                 sid = row.id
             await self._terminate(sid, "manual" if row.managed else "manual_confirmed_external")
+            self._mark_manual_off()
         return self.get_compute_status(user)
 
+    # The shared and direct lifecycles share one latch file: a manual stop means "do not start
+    # again until the user asks", in both provider modes.
+    def _manual_off_path(self):
+        from ..data_paths import application_data
+
+        return application_data(self.settings) / "runtime" / "compute.manual_off"
+
+    def _manual_off(self) -> bool:
+        try:
+            return self._manual_off_path().is_file()
+        except Exception:
+            return False
+
+    def _mark_manual_off(self) -> None:
+        try:
+            path = self._manual_off_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("manual_disconnect", encoding="utf-8")
+        except OSError:
+            pass
+
+    def _allow_manual(self) -> None:
+        try:
+            self._manual_off_path().unlink(missing_ok=True)
+        except OSError:
+            pass
+
     async def begin_generation(self, user_id, chat_id, provider):
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 if db.scalar(
                     select(GenerationUsage.id).where(
@@ -902,6 +1218,25 @@ class RunPodController:
         if self.api.configured:
             await self.tick()
 
+    async def _pod_really_gone(self, pod_id: str) -> bool:
+        """Confirm that a Pod is gone before a single read is allowed to close the session.
+
+        The supplier's read path is eventually consistent: one 404 (or one `EXITED`) while a Pod is
+        being registered made a live Pod look gone. The session was closed as `external_stop`, and
+        the next chat ensure bought a *second* Pod while the first was still billing. Two bounded
+        confirmations are cheap compared with a duplicate GPU.
+        """
+        for _ in range(2):
+            await asyncio.sleep(2.0)
+            try:
+                pod = await self.api.get_pod(pod_id)
+            except RunPodError as error:
+                if error.code != "not_found":
+                    raise
+                continue
+            return str(pod.status).upper() in {"EXITED", "TERMINATED", "GONE"}
+        return True
+
     async def tick(self):
         if not self.api.configured:
             return
@@ -910,6 +1245,12 @@ class RunPodController:
                 control = control_row(db)
                 row = db.get(ComputeSession, control.active_session_id) if control.active_session_id else None
                 if not row:
+                    # No managed session means no Pod whose lease this process is responsible for
+                    # refreshing. Any surviving keeper is an orphan and is stopped here.
+                    lease.stop_all()
+                    if self._manual_off():
+                        # A parked retry must not resurrect what the user stopped by hand.
+                        return
                     if (
                         control.next_search_at
                         and utc(control.next_search_at) <= self.clock()
@@ -953,6 +1294,10 @@ class RunPodController:
                 else:
                     pod = await self.api.get_pod(row.pod_id)
             except RunPodError as error:
+                if error.code == "not_found" and row.pod_id:
+                    if not await self._pod_really_gone(row.pod_id):
+                        # A transient absence is not a stop: the next tick reads again.
+                        return
                 with self.sessions() as db:
                     saved = session_row(db, row.id)
                     if error.code == "not_found" and row.pod_id:
@@ -966,6 +1311,8 @@ class RunPodController:
                 saved.pod_id = pod.id
                 self.record_pod(saved, pod)
                 if pod.status in {"EXITED", "TERMINATED"}:
+                    if not await self._pod_really_gone(pod.id):
+                        return
                     self.finish_stopped(db, saved, saved.stop_reason or "external_stop")
                     db.commit()
                     return
@@ -1032,6 +1379,12 @@ class RunPodController:
             if phase == "error":
                 await self._terminate(row.id, "startup_failed")
                 return
+            if phase == "lease_expired":
+                # The Pod lost its compute session and parked: it refuses inference and holds no
+                # authorized work. Exiting inside the container does not stop billing (the
+                # provider restarts it), so the owner of the provider key terminates it here.
+                await self._terminate(row.id, "lease_lost")
+                return
             llm_error = None
             if self.llm and pod.status == "RUNNING":
                 observed = await self.llm.status()
@@ -1060,7 +1413,7 @@ class RunPodController:
     async def refresh_billing(self, user):
         if user.role != "admin":
             raise HTTPException(403, "Требуются права администратора")
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 rows = db.scalars(
                     select(ComputeSession)
@@ -1163,6 +1516,16 @@ class RunPodController:
                 "compute_state": compute.get("state"),
                 "search_active": search_active,
                 "search_deadline": search_deadline,
+                # The same A30-A32 transition contract the Gateway reports, from the local
+                # authority. `current_stage` is left None on purpose: the interface derives it
+                # from `compute_state`, so there is exactly one vocabulary for both modes.
+                "observed_at": compute.get("server_now"),
+                "operation_id": (compute.get("session") or {}).get("id"),
+                "last_success_at": (compute.get("session") or {}).get("ready_at"),
+                "startup_deadline": None,
+                "readiness_valid_until": None,
+                "terminal_state": None,
+                "typed_error": compute.get("error_code"),
             },
         }
         if self.settings.llm_provider == "llamacpp":
@@ -1224,7 +1587,10 @@ class RunPodController:
             raise HTTPException(403, "Запуск GPU доступен владельцу этого компьютера")
         if not self.api.configured:
             return self._demand_result(user, "unavailable", "not_configured")
-        async with self.operation():
+        if self._manual_off():
+            # An automatic chat request does not override a manual Stop/Disconnect.
+            return self._demand_result(user, "unavailable", "manual_disconnect")
+        async with self.operation(wait_seconds=self._lease_wait()):
             return await self._ensure_on_demand_locked(
                 user, chat_id=chat_id, task_id=task_id, confirm=confirm
             )
@@ -1365,7 +1731,7 @@ class RunPodController:
                 control.confirmation_run_id = None
                 db.commit()
                 already = True
-            if not already and not confirm and chat_id:
+            if not already and not confirm and chat_id and not prefs.auto_start:
                 row = request_start_confirmation(
                     db, user=user, chat_id=chat_id, task_id=task_id, gpu=gpu, hourly=hourly
                 )
@@ -1379,7 +1745,9 @@ class RunPodController:
                         tool=self._public_confirm(row),
                         prompt=money_prompt(gpu.name or gpu.id, hourly),
                     )
-            if not already and confirm:
+            if not already and (confirm or prefs.auto_start):
+                # ``auto_start`` is the user's own standing permission; it is recorded exactly like
+                # a click so the audit shows what was spent and against which card and price.
                 control.last_confirmed_gpu = gpu.id
                 control.last_confirmed_hourly = hourly
                 control.last_confirmed_at = self.clock()
@@ -1471,7 +1839,7 @@ class RunPodController:
 
     async def shutdown_managed(self, reason="app_quit"):
         """Stop Alex-managed compute only. Never deletes the Network Volume. Never touches external Pods."""
-        async with self.operation():
+        async with self.operation(wait_seconds=self._lease_wait()):
             with self.sessions() as db:
                 control = control_row(db)
                 row = db.get(ComputeSession, control.active_session_id) if control.active_session_id else None

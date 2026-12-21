@@ -58,9 +58,11 @@ test("Web settings warnings and explicit Browser commands require per-action app
   await expect(
     page.getByText("TinyFish API: Not configured", { exact: true }),
   ).toBeVisible();
+  // A lawful provider (Ahmia) ships by default, so the old "not configured" warning is gone.
   await expect(
     page.getByText(/Tor Search provider not configured/),
-  ).toBeVisible();
+  ).toHaveCount(0);
+  await expect(page.getByText(/Tor Browser:/)).toBeVisible();
   await expect(
     page.getByLabel("Computer mode default", { exact: true }),
   ).toHaveValue("ask");

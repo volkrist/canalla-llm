@@ -139,7 +139,9 @@ function Get-ProductionPassword {
     # password, to the test key, or to an unsigned artifact.
     throw 'production_signing_secret_unavailable'
   }
-  return $secret
+  # Credential blobs can carry a trailing NUL or line break; the signer treats such a value as a
+  # malformed filename instead of an incorrect password (Os code 123).
+  return $secret.Trim([char]0, [char]10, [char]13, [char]32)
 }
 
 function New-RandomSecret {
@@ -178,20 +180,24 @@ function Quote-Argument {
 
 function Invoke-TauriSigner {
   param([string[]]$Arguments, [string]$Password)
-  $previous = $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+  # Pass each argument separately. Going through `cmd /c` with pre-quoted strings turned a path
+  # into a filename that contained quote characters (tauri signer: Os code 123 InvalidFilename).
+  # The password is passed with -p because this CLI does not decrypt from the environment variable;
+  # it is therefore briefly visible as a process argument, which is stated in the release report.
+  $signArgs = @($Arguments)
+  if ($Password) { $signArgs = @($Arguments[0], '-p', $Password) + @($Arguments[1..($Arguments.Count - 1)]) }
+  $ErrorActionPreference = 'Continue'
+  Push-Location (Join-Path $repo 'apps\desktop')
   try {
-    # The signer reads the password from this variable, so it never appears as a process argument.
-    if ($Password) { $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $Password }
-    $command = 'npx tauri signer ' + (($Arguments | ForEach-Object { Quote-Argument $_ }) -join ' ')
-    $result = Invoke-NativeCommand -Command $command -WorkingDirectory (Join-Path $repo 'apps\desktop')
-    if ($result.Code -ne 0) {
-      throw "tauri signer failed ($($result.Code)): $($result.Output)"
-    }
-    return $result.Output
+    $output = & npx tauri signer @signArgs 2>&1
+    $code = $LASTEXITCODE
   } finally {
-    if ($null -eq $previous) { Remove-Item Env:\TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue }
-    else { $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $previous }
+    Pop-Location
   }
+  if ($code -ne 0) {
+    throw "tauri signer failed ($code): $(($output | Out-String))"
+  }
+  return ($output | Out-String)
 }
 
 function Get-KeyId {
@@ -312,6 +318,9 @@ switch ($Action) {
 
   'Sign' {
     if (-not $File) { throw '-File is required' }
+    # The signer runs from apps/desktop, so a relative artifact path would resolve there. Resolve
+    # it against the caller's directory first: a missing output directory surfaces as Os 123.
+    $File = (Resolve-Path -LiteralPath $File).Path
     $password = Get-ProductionPassword -Target $CredentialTarget
     $signed = Invoke-TauriSigner -Arguments @('sign', '-f', $KeyPath, $File) -Password $password
     Write-Output ($signed | Select-Object -Last 2)
@@ -331,23 +340,41 @@ switch ($Action) {
     }
     $previousKey = $env:TAURI_SIGNING_PRIVATE_KEY
     $previousPassword = $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+    $previousGatewayUrl = $env:ALEX_GATEWAY_URL
     $env:TAURI_SIGNING_PRIVATE_KEY = (Get-Content $KeyPath -Raw)
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $password
+    # The compiled enrollment default (`option_env!` in gateway.rs). A release build must never
+    # omit it: 1.2.0 shipped without it and a fresh install could not enroll without a human
+    # typing the address. An explicit value still wins.
+    if (-not $env:ALEX_GATEWAY_URL) { $env:ALEX_GATEWAY_URL = 'https://gateway.12testers.store' }
+    Write-Output "ALEX_GATEWAY_URL=$($env:ALEX_GATEWAY_URL)"
     try {
       $result = Invoke-NativeCommand -Command 'npx tauri build --bundles nsis' -WorkingDirectory (Join-Path $repo 'apps\desktop')
       if ($result.Code -ne 0) {
         throw "the release build failed ($($result.Code)): $($result.Output)"
       }
       Write-Output $result.Output
+      # Fail the release instead of shipping a client that does not know its Gateway.
+      $builtExe = @(
+        (Join-Path $repo 'apps\desktop\src-tauri\target\release\alex-llm.exe'),
+        (Join-Path $repo 'apps\desktop\src-tauri\target\release\Canalla LLM.exe')
+      ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+      if (-not $builtExe) { throw 'PACKAGED_EXE_MISSING: no built desktop executable to verify' }
+      $python = Join-Path $repo 'apps\backend\.venv\Scripts\python.exe'
+      & $python (Join-Path $repo 'scripts\verify-packaged-gateway-url.py') $builtExe
+      if ($LASTEXITCODE -ne 0) { throw 'GATEWAY_URL_NOT_BAKED: the client would not know its Gateway' }
     } finally {
       $env:TAURI_SIGNING_PRIVATE_KEY = $previousKey
       if ($null -eq $previousPassword) { Remove-Item Env:\TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue }
       else { $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $previousPassword }
+      if ($null -eq $previousGatewayUrl) { Remove-Item Env:\ALEX_GATEWAY_URL -ErrorAction SilentlyContinue }
+      else { $env:ALEX_GATEWAY_URL = $previousGatewayUrl }
     }
   }
 
   'TestRecovery' {
     if (-not $File) { throw '-File is required' }
+    $File = (Resolve-Path -LiteralPath $File).Path
     $password = Get-ProductionPassword -Target $CredentialTarget
     Invoke-TauriSigner -Arguments @('sign', '-f', $KeyPath, $File) -Password $password | Out-Null
     if (-not (Test-Path "$File.sig")) { throw 'the signer produced no .sig' }

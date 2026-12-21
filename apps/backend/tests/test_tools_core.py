@@ -77,6 +77,46 @@ def test_registry_schema_and_unknown():
         registry.get("send_secrets")
 
 
+def test_a_helper_in_the_task_scratch_is_not_a_system_change(tmp_path):
+    """The task's own scratch is Alex-owned: a helper there needs no click.
+
+    A live build asked to confirm a `live_api_check.py` written into its scratch directory and
+    waited five minutes for an answer nobody was there to give.
+    """
+    from app.tools.local.provider import WriteArgs
+
+    policy = ToolPolicy()
+    write = replace(
+        definition(),
+        name="write_file",
+        risk_level=RiskLevel.NORMAL_CHANGE,
+        capability="local_fs",
+    )
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    settings = WebSettings(computer_mode="trusted", workspace_roots=[str(workspace)], default_mode="off")
+    helper = WriteArgs.model_validate({"path": str(scratch / "check.py"), "content": "x"})
+    project = WriteArgs.model_validate({"path": str(workspace / "main.py"), "content": "x"})
+    outside = WriteArgs.model_validate({"path": str(tmp_path / "outside.py"), "content": "x"})
+
+    def decide(args, scratch_root=""):
+        return policy.validate(
+            write,
+            settings,
+            mode="off",
+            computer_mode="trusted",
+            args=args,
+            scratch=scratch_root,
+        )
+
+    assert decide(helper, str(scratch)) == "allowed"
+    assert decide(project) == "allowed"
+    assert decide(helper) == "confirmation_required"
+    assert decide(outside, str(scratch)) == "confirmation_required"
+
+
 def test_policy_cannot_be_overridden_by_model():
     policy = ToolPolicy()
     write = replace(definition(), risk_level=RiskLevel.NORMAL_CHANGE)
@@ -155,7 +195,14 @@ def test_exact_one_time_confirmation(setup, client, allow):
         if value["status"] == "waiting_confirmation":
             route = f"/tools/runs/{value['id']}/confirm"
             assert client.post(route, headers=headers, json={"allow": allow}).status_code == 200
-            assert client.post(route, headers=headers, json={"allow": True}).status_code == 409
+            replay = client.post(route, headers=headers, json={"allow": True})
+            if allow:
+                # Idempotent: the click did what it says, and nothing runs twice.
+                assert replay.status_code == 200
+                assert replay.json().get("already") is True
+            else:
+                # Denying is final for this run; a later allow is a real conflict.
+                assert replay.status_code == 409
 
     context.emit = confirm
     if allow:
@@ -171,8 +218,12 @@ def test_invalid_args_never_call_provider(setup):
     _, context, _ = setup
     provider, registry = FakeProvider(), ToolRegistry()
     registry.register(definition(), provider)
-    for args in ("{", '{"query":"x","confirmed":true}', '{"query":123}'):
-        with pytest.raises(ToolError, match="invalid_arguments"):
+    for args, code in (
+        ("{", "invalid_json"),
+        ('{"query":"x","confirmed":true}', "invalid_arguments"),
+        ('{"query":123}', "invalid_arguments"),
+    ):
+        with pytest.raises(ToolError, match=code):
             asyncio.run(ToolExecutor(registry).execute("test_read", args, context))
     assert provider.called == 0
 

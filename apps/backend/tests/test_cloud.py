@@ -40,6 +40,63 @@ def sse(payload: dict) -> bytes:
     return ("data: " + json.dumps(payload, ensure_ascii=False) + "\n\n").encode("utf-8")
 
 
+def planner_events(message: dict) -> bytes:
+    """SSE frames for a planner message, with tool arguments split across deltas.
+
+    Splitting arguments proves the client accumulates fragments instead of trusting one frame.
+    """
+    chunks: list[bytes] = []
+    content = message.get("content")
+    if isinstance(content, str) and content:
+        chunks.append(sse({"choices": [{"delta": {"content": content}}]}))
+    for index, call in enumerate(message.get("tool_calls") or []):
+        function = call.get("function") or {}
+        name = str(function.get("name") or "")
+        arguments = str(function.get("arguments") or "")
+        chunks.append(
+            sse(
+                {
+                    "choices": [
+                        {
+                            "delta": {
+                                "tool_calls": [
+                                    {
+                                        "index": index,
+                                        "id": call.get("id") or f"call-{index}",
+                                        "type": "function",
+                                        "function": {"name": name, "arguments": arguments[:1]},
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            )
+        )
+        for start in range(1, max(1, len(arguments)), 8):
+            chunks.append(
+                sse(
+                    {
+                        "choices": [
+                            {
+                                "delta": {
+                                    "tool_calls": [
+                                        {
+                                            "index": index,
+                                            "function": {"arguments": arguments[start : start + 8]},
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                )
+            )
+    chunks.append(sse({"usage": {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7}}))
+    chunks.append(b"data: [DONE]\n\n")
+    return b"".join(chunks)
+
+
 def next_step(script: list[dict], current: dict) -> dict:
     """One scripted Gateway answer per call; the last one keeps answering."""
     if not script:
@@ -69,9 +126,42 @@ class FakeGateway:
         self.balance_calls = 0
         self.models_calls = 0
         self.chat_calls = 0
+        # Tool-enabled chats make one planner turn before the streaming answer. The planner is a
+        # stream of its own now, so it is counted separately: the tests that mean "exactly one
+        # generation" count only the final answer stream.
+        self.stream_calls = 0
+        self.planner_calls = 0
         self.ensure_calls = 0
+        # Transport failures (a lost response) before the scripted ensure answer. The state read
+        # that follows is what proves the Gateway's attempt exists.
+        self.ensure_transport_failures = 0
         self.stop_calls = 0
+        self.wait_cancel_calls = 0
         self.ensure_bodies: list[dict] = []
+        # Tool planning through the Gateway: the body is captured so a test can prove `tools`
+        # really reached the model endpoint, and the answer is scripted independently of the
+        # plain-chat default.
+        self.planner_bodies: list[dict] = []
+        self.stream_bodies: list[dict] = []
+        self.planner_message: dict = {"role": "assistant", "content": "Привет из облака"}
+        self.planner_status: int | None = None
+        # Transient planner failures before the scripted answer; proves bounded retry/backoff.
+        self.planner_failures = 0
+        # A response the Gateway completed but the client never received (a lost response).
+        self.planner_headers_timeouts = 0
+        self.stream_headers_timeouts = 0
+        # A response whose body dies before the first event/token (headers arrived, then the
+        # connection was lost). Nothing was produced, so a retry is safe.
+        self.planner_iter_timeouts = 0
+        self.stream_iter_timeouts = 0
+        # An SSE that ends with no [DONE] and no content (a dropped connection).
+        self.planner_empty_stream = False
+        # Silence after the stream has started: the S7 defect. The first delay proves the
+        # pre-first-chunk allowance, the second proves the inter-chunk deadline.
+        self.planner_silence_before_first: float | None = None
+        self.planner_silence_after_first: float | None = None
+        self.stream_silence_after_first: float | None = None
+        self.planner_detail = "AI отклонил запрос (400). tools are not supported by this build"
         # Scripted answers: one payload per call, and the last one keeps answering. A test can
         # therefore pin the exact Gateway sequence a request produces without any timing.
         self.ensure_results: list[dict] = []
@@ -82,6 +172,21 @@ class FakeGateway:
         self.time = datetime(2026, 9, 21, tzinfo=timezone.utc)
         self.token_ttl = 900
         self.stream_closed = False
+
+    async def stalled_planner(self):
+        if self.planner_silence_before_first is not None:
+            await asyncio.sleep(float(self.planner_silence_before_first))
+        content = str(self.planner_message.get("content") or "начало")
+        yield sse({"choices": [{"delta": {"content": content}}]})
+        if self.planner_silence_after_first is not None:
+            await asyncio.sleep(float(self.planner_silence_after_first))
+        yield sse({"usage": {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7}})
+        yield b"data: [DONE]\n\n"
+
+    async def stalled_generation(self):
+        yield sse({"choices": [{"delta": {"content": "Привет"}}]})
+        await asyncio.sleep(float(self.stream_silence_after_first or 0))
+        yield b"data: [DONE]\n\n"
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -128,6 +233,9 @@ class FakeGateway:
         if path == "/compute/ensure":
             self.ensure_calls += 1
             self.ensure_bodies.append(json.loads(request.content))
+            if self.ensure_transport_failures > 0:
+                self.ensure_transport_failures -= 1
+                raise httpx.ReadTimeout("lost response", request=request)
             self.compute = next_step(self.ensure_results, self.compute)
             return httpx.Response(200, json=self.compute)
         if path == "/compute/stop":
@@ -141,6 +249,20 @@ class FakeGateway:
                 "managed": False,
                 "session": None,
                 "search": None,
+            }
+            return httpx.Response(200, json=self.compute)
+        if path == "/compute/wait/cancel":
+            self.wait_cancel_calls += 1
+            self.compute = {
+                **self.compute,
+                "state": "offline",
+                "ai": "off",
+                "ai_label": "AI Off",
+                "error_code": None,
+                "managed": False,
+                "session": None,
+                "search": None,
+                "wait": None,
             }
             return httpx.Response(200, json=self.compute)
         if path == "/balance":
@@ -165,13 +287,68 @@ class FakeGateway:
         if path == "/v1/chat/completions":
             self.chat_calls += 1
             body = json.loads(request.content)
-            if not body.get("stream"):
+            if "tool_choice" in body:
+                self.planner_calls += 1
+                self.planner_bodies.append(body)
+                if self.planner_headers_timeouts:
+                    self.planner_headers_timeouts -= 1
+                    raise httpx.ReadTimeout("lost planner response", request=request)
+                if self.planner_iter_timeouts:
+                    self.planner_iter_timeouts -= 1
+
+                    async def dead_planner():
+                        raise httpx.ReadTimeout("lost planner body", request=request)
+                        yield b""  # pragma: no cover - the raise is the point
+
+                    return httpx.Response(
+                        200, headers={"content-type": "text/event-stream"}, content=dead_planner()
+                    )
+                if self.planner_failures:
+                    self.planner_failures -= 1
+                    return httpx.Response(
+                        503, json={"detail": "temporarily busy", "code": "gateway_unavailable"}
+                    )
+                if self.planner_empty_stream:
+                    return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=b"")
+                if (
+                    self.planner_silence_before_first is not None
+                    or self.planner_silence_after_first is not None
+                ):
+                    return httpx.Response(
+                        200,
+                        headers={"content-type": "text/event-stream"},
+                        content=self.stalled_planner(),
+                    )
+                if self.planner_status is not None:
+                    return httpx.Response(
+                        self.planner_status,
+                        json={"detail": self.planner_detail, "code": "gateway_upstream_rejected"},
+                    )
                 return httpx.Response(
                     200,
-                    json={
-                        "choices": [{"message": {"role": "assistant", "content": "Привет из облака"}}],
-                        "usage": {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7},
-                    },
+                    headers={"content-type": "text/event-stream"},
+                    content=planner_events(self.planner_message),
+                )
+            self.stream_calls += 1
+            self.stream_bodies.append(body)
+            if self.stream_headers_timeouts:
+                self.stream_headers_timeouts -= 1
+                raise httpx.ReadTimeout("lost answer response", request=request)
+            if self.stream_iter_timeouts:
+                self.stream_iter_timeouts -= 1
+
+                async def dead_answer():
+                    raise httpx.ReadTimeout("lost answer body", request=request)
+                    yield b""  # pragma: no cover - the raise is the point
+
+                return httpx.Response(
+                    200, headers={"content-type": "text/event-stream"}, content=dead_answer()
+                )
+            if self.stream_silence_after_first is not None:
+                return httpx.Response(
+                    200,
+                    headers={"content-type": "text/event-stream"},
+                    content=self.stalled_generation(),
                 )
             owner = self
 
@@ -214,6 +391,55 @@ def client_for(gateway, **extra):
 
 
 # --------------------------------------------------------------------------------- config
+
+
+def test_the_legacy_client_sees_a_named_refusal_not_a_502():
+    """A11: a 1.2.0 client's Stop against compute it does not own must read as forbidden.
+
+    The Gateway answers ``gateway_stop_forbidden``; the local backend must map it to a clear
+    message and a 4xx, not fall through to the generic 502 that would read as an outage.
+    """
+    from app.cloud.client import CloudError, map_code
+    from app.cloud.routes import _http
+
+    assert map_code("gateway_stop_forbidden") == "gateway_stop_forbidden"
+    assert map_code("gateway_budget_denied") == "gateway_budget_denied"
+    assert _http(CloudError("gateway_stop_forbidden")).status_code == 409
+    assert _http(CloudError("gateway_budget_denied")).status_code == 409
+
+
+def test_a_configured_proxy_is_never_silently_bypassed(monkeypatch):
+    """A custom transport object disables httpx's env-proxy mounting.
+
+    The H6 fault proxy and an operator proxy both ride on `HTTPS_PROXY`. The IPv4-preferred
+    transport must only be used when no proxy is configured, or the fault would never reach the
+    backend and H6 would test nothing.
+    """
+    for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    settings = shared_settings()
+
+    assert GatewayClient(settings)._transport() is not None
+
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:8765")
+    assert GatewayClient(settings)._transport() is None
+
+
+def test_the_stream_read_budget_covers_the_gateway_queue_admission():
+    """A32: the client must not expire before the product's own staged budgets.
+
+    The Gateway admits an inference request into its queue for up to 120 s before the first byte,
+    and the interface then allows up to 300 s of "prefill" (STAGE_BUDGET_SECONDS) — so a stream
+    read budget must cover 420 s of legitimate wait, with a short connect. The plain 30 s request
+    timeout would expire inside the queue window and blame the model.
+    """
+    client = GatewayClient(shared_settings())
+    plain = client.timeout()
+    stream = client.stream_timeout()
+    assert plain.read == 30
+    assert stream.read >= 120 + 300  # queue admission + prefill budget
+    assert stream.read < 1800  # bounded: never an open-ended wait
+    assert stream.connect == plain.connect == 10
 
 
 def test_remote_plaintext_gateway_is_rejected():
@@ -385,6 +611,9 @@ def test_streaming_inference_goes_through_the_gateway(gateway):
     assert "".join(parts) == "Привет, облако"
     assert gateway.chat_calls == 1
     assert gateway.stream_closed is True
+    # The final answer must use the same no-hidden-thinking contract as the planner. Without
+    # this, a Qwen reasoning channel produces no content deltas and the stream looks silent.
+    assert gateway.stream_bodies[0]["chat_template_kwargs"] == {"enable_thinking": False}
 
 
 def test_usage_is_reported_from_the_gateway_stream(gateway):
@@ -396,6 +625,270 @@ def test_usage_is_reported_from_the_gateway_stream(gateway):
 
     run(scenario())
     assert usage == {"input_tokens": 3, "output_tokens": 4, "total_tokens": 7}
+
+
+def test_planning_sends_the_tools_through_the_gateway(gateway):
+    """Production shared mode is the one mode that used to forbid tools entirely."""
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "web_fetch",
+                "description": "Read a public URL",
+                "parameters": {"type": "object", "properties": {"urls": {"type": "array"}}},
+            },
+        }
+    ]
+    gateway.planner_message = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": "call-1",
+                "type": "function",
+                "function": {"name": "web_fetch", "arguments": '{"urls":["https://example.com"]}'},
+            }
+        ],
+    }
+    usage: dict = {}
+
+    message = run(provider.plan_tools([{"role": "user", "content": "открой example.com"}], tools, usage))
+
+    assert provider.supports_tools is True
+    assert message["tool_calls"][0]["function"]["name"] == "web_fetch"
+    body = gateway.planner_bodies[0]
+    assert body["tools"] == tools
+    assert body["tool_choice"] == "auto"
+    # A streaming planner is not bounded by the Gateway's non-streaming upstream timeout.
+    assert body["stream"] is True
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    assert gateway.planner_calls == 1 and gateway.stream_calls == 0
+    assert usage["_planner_calls"] == 1 and usage["prompt_tokens"] == 3
+
+
+def test_a_transient_planner_outage_is_retried_within_the_turn(gateway):
+    """A 90 s transport failure used to end the whole multi-step task; one blip must not."""
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+    gateway.planner_failures = 1
+    gateway.planner_message = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": "call-1",
+                "type": "function",
+                "function": {"name": "read_file", "arguments": '{"path":"C:/x.txt"}'},
+            }
+        ],
+    }
+
+    message = run(provider.plan_tools([{"role": "user", "content": "read it"}], [], {}))
+
+    assert gateway.planner_calls == 2
+    assert message["tool_calls"][0]["function"]["name"] == "read_file"
+    assert message["tool_calls"][0]["function"]["arguments"] == '{"path":"C:/x.txt"}'
+
+
+def test_the_planner_waits_a_bounded_first_response_not_the_full_task_budget(gateway, monkeypatch):
+    """A lost response must be detected long before the 450 s stream read budget.
+
+    The first-response bound is its own setting: it covers the Gateway's 120 s queue admission
+    plus a margin, and it is short enough that one retry still fits inside the task window.
+    """
+    captured: dict = {}
+    original = GatewayClient.stream_client
+
+    def capture(self, timeout=None):
+        captured["timeout"] = timeout
+        return original(self, timeout)
+
+    monkeypatch.setattr(GatewayClient, "stream_client", capture)
+    settings = shared_settings(alex_gateway_plan_timeout_seconds=300)
+    provider = GatewayProvider(
+        settings, GatewayClient(settings, transport=httpx.MockTransport(gateway.handle))
+    )
+    run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+
+    assert captured["timeout"] == settings.alex_gateway_first_response_seconds
+    assert captured["timeout"] < settings.alex_gateway_plan_timeout_seconds
+
+
+def test_a_lost_planner_response_is_retried_once(gateway):
+    """The 25 Oct live failure: the Gateway answered, the client never received the headers.
+
+    Nothing was produced, so one retry cannot duplicate a tool call; without it the turn waited
+    out the whole read budget and reported a dead model for a healthy generation.
+    """
+    gateway.planner_headers_timeouts = 1
+    gateway.planner_message = {"role": "assistant", "content": "Хорошо"}
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+
+    message = run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+
+    assert gateway.planner_calls == 2
+    assert message["content"] == "Хорошо"
+
+
+def test_a_lost_answer_response_is_retried_before_anything_was_shown(gateway):
+    gateway.stream_headers_timeouts = 1
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+
+    async def collect():
+        return [part async for part in provider.stream_chat([{"role": "user", "content": "x"}])]
+
+    parts = run(collect())
+
+    assert gateway.stream_calls == 2
+    assert "".join(parts) == "Привет, облако"
+
+
+def test_a_planner_stream_that_dies_before_any_event_is_retried(gateway):
+    """Headers arrived, the body died: nothing reached the planner, so one retry is safe."""
+    gateway.planner_iter_timeouts = 1
+    gateway.planner_message = {"role": "assistant", "content": "Ок"}
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+
+    message = run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+
+    assert gateway.planner_calls == 2
+    assert message["content"] == "Ок"
+
+
+def test_an_answer_stream_that_dies_before_any_token_is_retried(gateway):
+    gateway.stream_iter_timeouts = 1
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+
+    async def collect():
+        return [part async for part in provider.stream_chat([{"role": "user", "content": "x"}])]
+
+    parts = run(collect())
+
+    assert gateway.stream_calls == 2
+    assert "".join(parts) == "Привет, облако"
+
+
+def test_a_mid_stream_stall_is_never_replayed(gateway):
+    """A duplicated prefix is worse than a typed interruption: only a zero-token turn retries."""
+    from app.providers import LLMError
+
+    gateway.stream_silence_after_first = 5
+    provider = GatewayProvider(shared_settings(llm_stream_stall_seconds=0.05), client_for(gateway))
+
+    async def collect():
+        return [part async for part in provider.stream_chat([{"role": "user", "content": "x"}])]
+
+    with pytest.raises(LLMError) as error:
+        run(collect())
+
+    assert error.value.code == "llm_stalled"
+    assert gateway.stream_calls == 1
+
+
+def test_a_silent_planner_after_the_first_event_is_a_typed_stall(gateway):
+    """S7: after the first event, 240 s of silence looked like a dead provider.
+
+    The first chunk is still allowed to wait (queue admission and prefill); once an
+    event arrived, a gap is a typed stall and the turn ends instead of hanging.
+    """
+    from app.providers import LLMError
+
+    gateway.planner_silence_after_first = 5
+    provider = GatewayProvider(shared_settings(llm_stream_stall_seconds=0.05), client_for(gateway))
+
+    with pytest.raises(LLMError) as error:
+        run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+
+    assert error.value.code == "llm_stalled"
+    assert gateway.planner_calls == 1
+
+
+def test_a_silent_generation_after_the_first_chunk_is_a_typed_stall(gateway):
+    from app.providers import LLMError
+
+    gateway.stream_silence_after_first = 5
+    provider = GatewayProvider(shared_settings(llm_stream_stall_seconds=0.05), client_for(gateway))
+
+    async def scenario():
+        return [part async for part in provider.stream_chat([{"role": "user", "content": "x"}])]
+
+    with pytest.raises(LLMError) as error:
+        run(scenario())
+
+    assert error.value.code == "llm_stalled"
+
+
+def test_the_first_chunk_is_not_cut_by_the_stall_deadline(gateway):
+    """A slow queue or prefill is not a stall; only silence after the first event is."""
+    gateway.planner_silence_before_first = 0.2
+    gateway.planner_message = {"role": "assistant", "content": "Хорошо"}
+    provider = GatewayProvider(shared_settings(llm_stream_stall_seconds=0.05), client_for(gateway))
+
+    message = run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+
+    assert message["content"] == "Хорошо"
+
+
+def test_a_planner_that_never_sends_a_first_event_is_bounded_and_retried(gateway):
+    """Headers arrived, then nothing: the 25 Oct lost-response class.
+
+    The first event is now bounded separately from the inter-chunk gap, and because no token
+    or tool call was produced the planner may retry. Before this, the turn either waited the
+    whole transport budget or (after the mid-stream guard) reported `llm_stalled`, telling the
+    user to resend a message the server had already accepted.
+    """
+    import time
+
+    from app.providers import LLMError
+
+    gateway.planner_silence_before_first = 5
+    provider = GatewayProvider(
+        shared_settings(llm_stream_first_line_seconds=0.05, llm_stream_stall_seconds=0.2),
+        client_for(gateway),
+    )
+    started = time.monotonic()
+    with pytest.raises(LLMError) as error:
+        run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+
+    assert error.value.code == "llm_unavailable"
+    assert gateway.planner_calls >= 2, "a header-only silence must be retried, not accepted"
+    assert time.monotonic() - started < 10, "the first-line budget is a guard, not a 60 s wait"
+
+
+def test_a_stream_break_is_reported_as_interrupted(gateway):
+    """An SSE that ends before [DONE] and produced nothing is not a completed empty answer."""
+    from app.providers import LLMError
+
+    gateway.planner_empty_stream = True
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+    with pytest.raises(LLMError) as error:
+        run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+    assert error.value.code == "stream_interrupted"
+
+
+def test_a_rejected_tool_schema_is_a_typed_failure(gateway):
+    """No --jinja on the server must read as tools_unsupported, not as a network outage."""
+    from app.providers import LLMError
+
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+    gateway.planner_status = 400
+
+    with pytest.raises(LLMError) as error:
+        run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+
+    assert error.value.code == "tools_unsupported"
+
+
+def test_planner_does_not_retry_an_auth_failure(gateway):
+    """Only a moment in time is retried; a revoked credential is a conclusion."""
+    from app.providers import LLMError
+
+    provider = GatewayProvider(shared_settings(), client_for(gateway))
+    gateway.rejects_token = True
+    with pytest.raises(LLMError) as error:
+        run(provider.plan_tools([{"role": "user", "content": "x"}], [], {}))
+    assert error.value.code in {"gateway_auth_failed", "llm_unavailable"}
+    assert gateway.planner_calls == 0
 
 
 def test_provider_maps_gateway_failures_to_user_codes(gateway):

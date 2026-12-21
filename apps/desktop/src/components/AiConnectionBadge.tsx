@@ -18,6 +18,8 @@ const HINT: Partial<Record<AiConnectionCode, string>> = {
   off: "Запустить AI можно в управлении compute.",
   stopping: "Остановка идёт; новое состояние появится само.",
   configured_only: "Готовность подтвердится, когда модель ответит.",
+  expired:
+    "Попытка подключения завершена: нажмите «Повторить», чтобы начать заново.",
 };
 
 /**
@@ -36,6 +38,14 @@ export function AiConnectionDetail({
   onAction: (action: RecoveryAction) => void;
 }) {
   const hint = HINT[connection.code];
+  const stageLine =
+    connection.stage === null
+      ? null
+      : `${connection.stage}${
+          connection.elapsedSeconds === null
+            ? ""
+            : ` · ${connection.elapsedSeconds} с`
+        }`;
   return (
     <div
       className="status-detail connection-detail"
@@ -44,6 +54,13 @@ export function AiConnectionDetail({
       <p>
         <strong>AI: {connection.label}</strong> — {connection.reason}
       </p>
+      {/* The stage is a fact (what is happening now), never a progress bar: no percentages are
+          invented for a GPU or a model that reports none. */}
+      {stageLine ? (
+        <p className="connection-stage" data-testid="ai-connection-stage">
+          Стадия: {stageLine}
+        </p>
+      ) : null}
       {rows.length ? (
         <dl>
           {rows.map(([label, value]) => (
@@ -67,6 +84,11 @@ export function AiConnectionDetail({
         </div>
       </dl>
       {hint ? <p className="connection-hint">{hint}</p> : null}
+      <p className="connection-hint">
+        «Отключить AI» останавливает оплачиваемую сессию и не отзывает
+        установку. Отзыв enrollment — отдельное действие «Отключить Canalla
+        Cloud» в Settings.
+      </p>
       {connection.action ? (
         <button
           type="button"
@@ -96,22 +118,42 @@ export default function AiConnectionBadge({
   backendReady,
   cloud,
   onAction,
+  onStopAi,
+  stopping = false,
+  reconnecting = false,
 }: {
   snapshot: StatusSnapshot | null;
   stale: boolean;
   backendReady: boolean;
   cloud: { state: string | null; enrolled: boolean };
   onAction: (action: RecoveryAction) => void;
+  /** Stops the paid AI session now. Never revokes the Canalla Cloud enrollment. */
+  onStopAi?: () => void;
+  stopping?: boolean;
+  /** A status retry is in flight after a transient miss. */
+  reconnecting?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const connection = aiConnection({ snapshot, stale, backendReady });
+  const connection = aiConnection({
+    snapshot,
+    stale,
+    backendReady,
+    cloudState: cloud.state,
+  });
   // A stale snapshot is never a source of detail rows either: it is history.
-  const rows = aiConnectionRows(snapshot, stale);
+  const rows = aiConnectionRows(snapshot, stale, connection);
   const infra = aiInfrastructure({
     backendReady,
     cloudState: cloud.state,
     cloudEnrolled: cloud.enrolled,
   });
+  const paidSession = Boolean(snapshot?.balance?.active_session);
+  const canStop =
+    Boolean(onStopAi) && (connection.state !== "disconnected" || paidSession);
+  const reason =
+    reconnecting && !stale
+      ? `${connection.reason} · переподключение`
+      : connection.reason;
 
   return (
     <div className="connection-slot" role="status" aria-live="polite">
@@ -121,14 +163,35 @@ export default function AiConnectionBadge({
         data-testid="ai-connection"
         data-state={connection.state}
         data-code={connection.code}
+        data-reconnecting={reconnecting ? "true" : undefined}
         aria-expanded={open}
-        aria-label={`AI: ${connection.label}. ${connection.reason}`}
-        title={`AI · ${connection.label} — ${connection.reason}`}
+        aria-label={`AI: ${connection.label}. ${reason}`}
+        title={
+          connection.stage
+            ? `AI · ${connection.label} — ${connection.stage}${
+                connection.elapsedSeconds === null
+                  ? ""
+                  : ` (${connection.elapsedSeconds} с)`
+              }`
+            : `AI · ${connection.label} — ${reason}`
+        }
         onClick={() => setOpen(!open)}
       >
         <span className="tiny-dot" />
         {connection.label}
       </button>
+      {canStop ? (
+        <button
+          type="button"
+          className="connection-stop"
+          data-testid="ai-stop"
+          disabled={stopping}
+          title="Остановить оплачиваемую GPU-сессию. Подключение к Canalla Cloud не отзывается."
+          onClick={() => onStopAi?.()}
+        >
+          {stopping ? "Останавливаем…" : "Отключить AI"}
+        </button>
+      ) : null}
       {open ? (
         <AiConnectionDetail
           connection={connection}

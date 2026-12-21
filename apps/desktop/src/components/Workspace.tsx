@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   AudioLines,
@@ -22,7 +22,8 @@ import ComputeBar from "./ComputeBar";
 import ComputerBar from "./ComputerBar";
 import StatusChips, { StatusBilling } from "./StatusChips";
 import AiConnectionBadge from "./AiConnectionBadge";
-import { useCloud } from "../lib/cloud";
+import { useCloud, stopCloudCompute, refreshCloud } from "../lib/cloud";
+import { stopPaidAi } from "../lib/stop-ai";
 import { useStatus } from "../hooks/useStatus";
 import type { RecoveryAction } from "../lib/status";
 import { recoveryPlan } from "../lib/errors";
@@ -41,6 +42,7 @@ import {
   type DeviceStatus,
 } from "../lib/host";
 import { DEVICE_REFRESH_EVENT, publishDevice } from "../lib/device";
+import { taskStatusLine } from "../lib/task-status";
 
 export default function Workspace({
   api,
@@ -60,12 +62,15 @@ export default function Workspace({
   onSettings: () => void;
 }) {
   const chat = useChat(api, onLogout);
+  // The task status line is the single authority while a task runs. When it is active, the
+  // composer and the message placeholder must not claim a separate «model is processing» state.
+  const taskActive = Boolean(chat.task && !taskStatusLine(chat.task).terminal);
   // While the user is waiting for an answer, an update install must not restart the app.
   useEffect(() => {
-    if (chat.busy) markBusy("generation");
+    if (chat.streaming) markBusy("generation");
     else clearBusy("generation");
     return () => clearBusy("generation");
-  }, [chat.busy]);
+  }, [chat.streaming]);
   const status = useStatus(api, true);
   // The same store the cloud panels read: the badge only reports it, it never polls it. The
   // installation may be enrolled but still be unable to reach the Gateway, so both facts travel.
@@ -76,6 +81,54 @@ export default function Workspace({
   };
   const [sidebar, setSidebar] = useState(false);
   const [browser, setBrowser] = useState(false);
+  const [stoppingAi, setStoppingAi] = useState(false);
+  const [stopError, setStopError] = useState("");
+  // Files uploaded through the paperclip for the next message. The content reaches the model
+  // through the product's document/RAG pipeline; these chips show what was actually attached.
+  const [attachments, setAttachments] = useState<string[]>([]);
+  useEffect(() => {
+    const add = (event: Event) => {
+      const names =
+        (event as CustomEvent<{ names?: string[] }>).detail?.names || [];
+      setAttachments((previous) =>
+        Array.from(new Set([...previous, ...names.filter(Boolean)])),
+      );
+    };
+    window.addEventListener("alex-attachments-added", add);
+    return () => window.removeEventListener("alex-attachments-added", add);
+  }, []);
+  useEffect(() => setAttachments([]), [chat.selected]);
+  const rootsRef = useRef<string[]>([]);
+  const stopAi = useCallback(async () => {
+    setStoppingAi(true);
+    setStopError("");
+    try {
+      // The same Gateway operation the chat uses; it also writes the manual-off latch, so no
+      // automatic request recreates the Pod after this click. The generation is aborted first:
+      // otherwise the Gateway (correctly) waits for the answer and the Pod keeps billing.
+      await stopPaidAi({
+        stopGeneration: () => chat.stop(),
+        stopCompute: async () => {
+          try {
+            await stopCloudCompute();
+          } catch {
+            // Direct (dev/private) mode has no shared Gateway: use the local compute stop.
+            await api.json("/compute/stop", { method: "POST", body: "{}" });
+          }
+        },
+        refresh: async () => {
+          await status.refresh();
+          await refreshCloud();
+        },
+      });
+    } catch (error) {
+      setStopError(
+        error instanceof Error ? error.message : "Не удалось остановить AI",
+      );
+    } finally {
+      setStoppingAi(false);
+    }
+  }, [api, chat, status]);
   const [device, setDevice] = useState<DeviceStatus>({
     paired: false,
     online: false,
@@ -87,46 +140,74 @@ export default function Workspace({
   }, []);
   useEffect(() => {
     let live = true;
-    const token = api.authToken();
-    if (!token) return;
-    const refresh = async () => {
+    // Heartbeat and job execution are deliberately separate loops. A missed heartbeat must not
+    // stop the host from claiming jobs, and a busy generation must not pause either one.
+    const heartbeat = async () => {
+      const token = api.authToken();
+      if (!token) return;
       try {
         const prefs = await api.json<{
           device_display_name?: string;
           workspace_roots?: string[];
         }>("/tools/preferences");
+        rootsRef.current = prefs.workspace_roots || [];
         const alias = prefs.device_display_name?.trim() || "Windows device";
-        await pairLocalDevice(api.base, token, alias);
-        const status = await readDeviceStatus();
+        const heartbeat = await pairLocalDevice(
+          api.base,
+          token,
+          alias,
+          user.id,
+        );
+        const local = await readDeviceStatus();
+        const status = {
+          ...local,
+          paired: true,
+          display_name: heartbeat.display_name || local.display_name,
+          online: !!heartbeat.online,
+        };
         if (live) {
           setDevice(status);
-          // Single source of truth: chips, the compact bar and Settings subscribe to this.
           publishDevice(status);
         }
-        await runHostJobs(api.base, token, prefs.workspace_roots || []);
       } catch {
-        const status = await readDeviceStatus().catch(() => ({
+        const local = await readDeviceStatus().catch(() => ({
           paired: false,
           online: false,
         }));
         if (live) {
+          const status = { ...local, online: false };
           setDevice(status);
           publishDevice(status);
         }
       }
     };
-    void refresh();
-    const timer = setInterval(() => void refresh(), 8000);
-    const onJobs = () => void refresh();
+    const runJobs = async () => {
+      const token = api.authToken();
+      if (!token) return;
+      try {
+        await runHostJobs(api.base, token, rootsRef.current);
+      } catch {
+        // The next tick retries; a failed claim is not a reason to drop the heartbeat.
+      }
+    };
+    void heartbeat();
+    void runJobs();
+    const heartbeatTimer = setInterval(() => void heartbeat(), 8000);
+    const jobsTimer = setInterval(() => void runJobs(), 2000);
+    const onJobs = () => {
+      void heartbeat();
+      void runJobs();
+    };
     window.addEventListener("alex-host-jobs", onJobs);
     window.addEventListener(DEVICE_REFRESH_EVENT, onJobs);
     return () => {
       live = false;
-      clearInterval(timer);
+      clearInterval(heartbeatTimer);
+      clearInterval(jobsTimer);
       window.removeEventListener("alex-host-jobs", onJobs);
       window.removeEventListener(DEVICE_REFRESH_EVENT, onJobs);
     };
-  }, [api]);
+  }, [api, user.id]);
   const prefix = draftPrefix(api.base, user.id);
   const [draft, updateDraft] = useState(() => readDraft(prefix, null));
   const setDraft = (value: string) => {
@@ -209,7 +290,7 @@ export default function Workspace({
         chats={chat.chats}
         selected={chat.selected}
         user={user}
-        busy={chat.busy}
+        busy={chat.loading}
         open={sidebar}
         onClose={() => setSidebar(false)}
         onSelect={(id) => {
@@ -246,6 +327,7 @@ export default function Workspace({
             onAction={statusAction}
             api={api}
             stale={status.stale}
+            reconnecting={status.reconnecting}
           />
           <AiConnectionBadge
             snapshot={status.snapshot}
@@ -253,10 +335,18 @@ export default function Workspace({
             backendReady={Boolean(health)}
             cloud={cloud}
             onAction={statusAction}
+            onStopAi={() => void stopAi()}
+            stopping={stoppingAi}
+            reconnecting={status.reconnecting}
           />
         </header>
         <div className="status-line">
           <StatusBilling snapshot={status.snapshot} />
+          {stopError && (
+            <span className="error" role="alert">
+              {stopError}
+            </span>
+          )}
         </div>
         <ComputerBar
           snapshot={status.stale ? null : status.snapshot}
@@ -312,9 +402,10 @@ export default function Workspace({
             api={api}
             messages={chat.messages}
             streaming={chat.streaming}
+            taskActive={taskActive}
             fontSize={settings.fontSize}
             settings={settings}
-            busy={chat.busy}
+            busy={chat.loading}
             onEdit={chat.edit}
             onResend={(id, content) =>
               chat.send(content, { kind: "resend", messageId: id })
@@ -333,11 +424,7 @@ export default function Workspace({
             <p>Один вопрос может стать началом чего-то большего.</p>
             <div className="suggestions">
               {ideas.map((idea) => (
-                <button
-                  key={idea.title}
-                  disabled={chat.busy}
-                  onClick={() => setDraft(idea.text)}
-                >
+                <button key={idea.title} onClick={() => setDraft(idea.text)}>
                   <idea.icon size={21} strokeWidth={1.5} />
                   <span>{idea.title}</span>
                   <ArrowUpRight size={16} />
@@ -370,6 +457,14 @@ export default function Workspace({
             Backend недоступен. Проверьте адрес в Settings и запустите сервер.
           </p>
         )}
+        <TaskPanel
+          task={chat.task}
+          busy={chat.streaming}
+          api={api}
+          onPause={() => void chat.pauseTask()}
+          onResume={() => void chat.resumeTask()}
+          onStop={() => void chat.stopTask()}
+        />
         <Composer
           webMode={chat.webMode}
           setWebMode={chat.setWebMode}
@@ -380,8 +475,10 @@ export default function Workspace({
           deviceLabel={device.display_name || "Windows device"}
           deviceOnline={!!device.online}
           phase={chat.phase}
-          busy={chat.busy}
+          busy={chat.loading}
           streaming={chat.streaming}
+          taskActive={taskActive}
+          queued={chat.queued}
           connected={!!health}
           onSend={(text, mode) => chat.send(text, undefined, mode)}
           onStop={chat.stop}
@@ -390,13 +487,13 @@ export default function Workspace({
           enterSends={settings.enterSends}
           contextUsage={contextUsage.usage}
           contextFailed={contextUsage.failed}
-        />
-        <TaskPanel
-          task={chat.task}
-          busy={chat.busy}
-          onPause={() => void chat.pauseTask()}
-          onResume={() => void chat.resumeTask()}
-          onStop={() => void chat.stopTask()}
+          attachments={attachments}
+          onRemoveAttachment={(name) =>
+            setAttachments((previous) =>
+              previous.filter((item) => item !== name),
+            )
+          }
+          onAttachmentsSent={() => setAttachments([])}
         />
         <TaskHistory
           tasks={chat.tasks}
@@ -409,6 +506,7 @@ export default function Workspace({
           runs={chat.toolRuns}
           state={chat.webState}
           error={chat.webError}
+          onRefresh={chat.refreshTools}
         />
       </main>
       {browser && (

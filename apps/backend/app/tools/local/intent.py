@@ -3,6 +3,8 @@
 import os
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 from .paths import native_path
 from .plan import looks_like_computer
@@ -14,6 +16,17 @@ CONTENT_PHRASE = re.compile(
     r"(?i)(?:"
     r"с текстом|with(?: the)? text|containing|содерж(?:ащ(?:им|ий|ее)?|ит)"
     r")\s+(?:[«\"']([^\"'«»]+)[»\"']|(\S+))"
+)
+# An explicit body phrase may contain spaces and quotes: ``content is exactly print(2 + 2)``.
+# The old heuristic then fell through to the first quoted token in the prompt, which in a coding
+# request is the *filename* used by ``argv`` (``["agent_hello.py"]``), so the controller wrote the
+# filename into the file. The body phrase is the only trustworthy source here.
+EXACT_CONTENT = re.compile(
+    r"(?i)(?:"
+    r"content\s*(?:is|:|=)|"
+    r"содержим(?:ое|ым)(?:\s+файла)?\s*(?:—|:|=)?|"
+    r"содержит"
+    r")\s*(?:exactly\s+|ровно\s+|буквально\s+)?"
 )
 
 
@@ -50,8 +63,59 @@ def marker(prompt: str) -> str:
     return match.group(0) if match else ""
 
 
+def _balanced_sentence(rest: str) -> str:
+    """The body expression after a phrase, without swallowing the next sentence."""
+    value = re.split(r"(?:\.\s|\.$|;\s|\n)", rest, maxsplit=1)[0]
+    depth = 0
+    for index, character in enumerate(value):
+        if character in "([{":
+            depth += 1
+        elif character in ")]}":
+            depth = max(0, depth - 1)
+        elif character == "," and depth == 0 and value[index + 1 : index + 2] == " ":
+            value = value[:index]
+            break
+    return value.strip(" \t\r\n«»\"',;.")
+
+
+def _exact_content(text: str) -> str:
+    match = EXACT_CONTENT.search(text)
+    if not match:
+        return ""
+    # «подтверди, что содержимое совпадает» is a comparison, not a file body. The deterministic
+    # route used to read the word after «содержимое» and write it to the requested file before the
+    # model acted: the 14 Dec 2026 installed-build run pre-wrote notes.txt containing «совпадает».
+    prefix_sentence = re.split(r"(?:[.!?;]\s|\n)", text[: match.start()])[-1]
+    if re.search(
+        r"(?i)(подтверд|проверь|проверить|сравн|убедись|verify|confirm|check|compare)",
+        prefix_sentence,
+    ):
+        return ""
+    rest = text[match.end() :]
+    if rest.startswith("`"):
+        end = rest.find("`", 1)
+        if end > 0:
+            return rest[1:end].strip()
+    if rest[:1] in {'"', "'", "«"}:
+        close = {'"': '"', "'": "'", "«": "»"}[rest[:1]]
+        end = rest.find(close, 1)
+        if end > 0:
+            return rest[1:end].strip()
+    value = _balanced_sentence(rest)
+    if re.fullmatch(
+        r"(?i)(совпада\w*|верн\w*|корректн\w*|правильн\w*|такое же|то же|"
+        r"identical|the same|matches?|correct|true)",
+        value.strip(" \t\r\n.,;:!?"),
+    ):
+        return ""
+    return value
+
+
 def requested_file_content(prompt: str) -> str:
     text = prompt or ""
+    value = _exact_content(text)
+    if value:
+        return value
     match = CONTENT_PHRASE.search(text)
     if match:
         value = (match.group(1) or match.group(2) or "").strip(" «»\"',.;:")
@@ -60,10 +124,8 @@ def requested_file_content(prompt: str) -> str:
     token = marker(text)
     if token:
         return token
-    for match in re.finditer(r"[«\"']([^\"'«»]{1,400})[»\"']", text):
-        value = match.group(1).strip()
-        if value and not re.search(r"[\\/]|\.txt$", value, re.I) and " " not in value:
-            return value
+    # No quoted-token fallback: in a coding request the quoted token is usually the filename or an
+    # argv entry. An unknown body must be supplied by the model, never guessed from the path.
     return ""
 
 
@@ -83,7 +145,7 @@ def select_local_route(prompt: str, context=None) -> LocalDecision:
         r"(?i)прочитай файл|прочитай .{0,80}\.\w{1,8}|read .{0,80}\.\w{1,8}|"
         r"создай .{0,80}\.\w{1,8}|create .{0,40}file|write .{0,20}file|"
         r"with(?: the)? text|с текстом|sha256|get_system_info|останови процесс|"
-        r"найди в этой папке|перечитай|hash .{0,80}\.\w{1,8}|посчитай.{0,24}хеш",
+        r"найди в этой папке|перечитай|hash .{0,80}\.\w{1,8}|посчитай.{0,24}хеш|winget",
         text,
     ):
         return LocalDecision(None, {}, "not_local")
@@ -162,24 +224,67 @@ def select_local_route(prompt: str, context=None) -> LocalDecision:
     )
     if creating_file:
         content = requested_file_content(text)
+        if not content:
+            # The filename is not a body. Let the planner/model supply the real content instead of
+            # writing a path into the file and calling that a completed action.
+            return LocalDecision(None, {}, "content_unknown")
         path_write = resolved.path if resolved.kind == "file" else _join(root, name)
-        extra = (("read_file", {"path": path_write, "purpose": "verify write"}),)
+        extra: list[tuple[str, dict[str, Any]]] = [
+            ("read_file", {"path": path_write, "purpose": "verify write"})
+        ]
+        if path_write.lower().endswith(".py") and re.search(
+            r"(?i)run_python|запусти|выполни|execute|run (?:the )?(?:script|file|program)", text
+        ):
+            # The prompt asked for the script to be executed. A write plus a read is not that
+            # action; the deterministic route must run the file it just wrote.
+            extra.append(
+                (
+                    "run_python",
+                    {
+                        "argv": [os.path.basename(path_write)],
+                        "cwd": os.path.dirname(path_write) or root,
+                        "purpose": "run written script",
+                    },
+                )
+            )
         return LocalDecision(
             "write_file",
             {"path": path_write, "content": content, "purpose": "create file"},
             "write_file",
-            extra,
+            tuple(extra),
         )
-    if re.search(r"(?i)создай.{0,24}папк|create.{0,24}folder|create_directory", text) and not re.search(
-        r"(?i)файл|\.txt", text
-    ):
-        folder = path or (_join(root, name) if name else target)
-        if folder:
+    # "Создай в этой папке проект" asks to create files *inside* a folder, not to create a folder
+    # named after the first file in the sentence. That ambiguity turned `calc.py` into a directory
+    # before the controller ever wrote it, and the real file write then failed on a path the user
+    # never asked for. The route now needs an explicit folder object and a name that is not a file.
+    folder_request = re.search(
+        r"(?i)(?:создай|создайте|create)\s+(?:новую\s+|a\s+|the\s+)?"
+        r"(?:папку|каталог|директорию|folder|directory)\b",
+        text,
+    )
+    creating_in_folder = re.search(
+        r"(?i)(?:в\s+(?:этой\s+|указанной\s+)?папке|in\s+(?:this\s+|the\s+)?(?:folder|directory))",
+        text,
+    )
+    if folder_request and not creating_in_folder and not re.search(r"(?i)файл|\.txt", text):
+        absolute = extract_absolute_paths(text)
+        folder = path or (_join(root, name) if name else (absolute[0] if absolute else target))
+        # A folder request that resolves to something with a file extension is not a folder. The
+        # user asked to create files inside the folder, not a directory named `calc.py`.
+        if folder and not Path(native_path(folder)).suffix:
             return LocalDecision(
                 "create_directory", {"path": folder, "purpose": "create folder"}, "create_directory"
             )
-    if re.search(r"(?i)установи|install .{0,12}(jq|winget)|winget install", text):
-        package = "jqlang.jq" if re.search(r"(?i)\bjq\b", text) else "JanDeDobbeleer.OhMyPosh"
+    # Only an explicitly named package is an install request. The old rule fired on any sentence
+    # that merely contained "установи" - including "установи необходимые зависимости" - and
+    # decided on its own to install an unrelated tool. That server-policy step blocked a paid LIVE
+    # for five minutes and lost the attempt before the model could answer.
+    explicit = re.search(
+        r"(?i)(?:установи(?:ть)?|install)\s+(?:пакет\s+|package\s+|the\s+)?(jq|oh-?my-?posh)\b",
+        text,
+    ) or re.search(r"(?i)winget\s+install\s+(jq|oh-?my-?posh)\b", text)
+    if explicit:
+        package = "jqlang.jq" if explicit.group(1).lower() == "jq" else "JanDeDobbeleer.OhMyPosh"
         return LocalDecision(
             "install_software",
             {"package": package, "purpose": "install requested package"},

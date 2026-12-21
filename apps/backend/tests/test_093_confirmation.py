@@ -20,7 +20,9 @@ from app.tools.confirmation import (
 )
 from app.tools.contracts import RiskLevel, ToolDefinition, ToolError, ToolRegistry
 from app.tools.executor import ExecutionContext, ToolExecutor
-from app.tools.models import ToolRun
+from app.tools.local import machine
+from app.tools.local.task import LocalTaskController, recover_interrupted
+from app.tools.models import LocalTask, ToolRun
 from app.tools.policy import ToolLimits
 from tests.db_helpers import require_row
 from tests.test_tools_core import FakeProvider, public_dns
@@ -71,6 +73,37 @@ def _run(registry, context, arguments=None):
     )
 
 
+def test_an_approved_tool_leaves_the_confirmation_state(setup):
+    """A confirmed tool is EXECUTING, not still waiting for the click.
+
+    Leaving the task in WAITING_CONFIRMATION while the host ran made a restart during a long
+    tool look like a parked task: recovery kept it parked instead of marking it INTERRUPTED.
+    """
+    headers, context, client, user_id = setup
+    with SessionLocal() as db:
+        task = LocalTask(
+            user_id=user_id,
+            chat_id=context.chat_id,
+            title="confirmed tool",
+            status=machine.WAITING_CONFIRMATION,
+            original_user_request="run a confirmed tool",
+            tool_budget=40,
+            file_change_budget=20,
+        )
+        db.add(task)
+        db.commit()
+        db.refresh(task)
+        context.task_id = task.id
+        LocalTaskController().checkpoint(db, context, machine.EXECUTING)
+        db.refresh(task)
+        assert task.status == machine.EXECUTING
+
+        # The restart recovery is the half that turns an in-flight run into INTERRUPTED.
+        recover_interrupted()
+        db.refresh(task)
+        assert task.status == machine.INTERRUPTED
+
+
 def test_canonical_payload_is_order_independent():
     left = canonical_payload({"b": 1, "a": {"z": 2, "y": 3}})
     right = canonical_payload({"a": {"y": 3, "z": 2}, "b": 1})
@@ -90,9 +123,12 @@ def test_same_payload_allowed_once(setup):
             route = f"/tools/runs/{value['id']}/confirm"
             first = client.post(route, headers=headers, json={"allow": True})
             assert first.status_code == 200
+            # A second click on a decision that is already made is the same decision, not an
+            # error: it reports success and must not approve or execute anything twice. The
+            # exactly-once invariant lives in consume_if_valid, not in the HTTP status.
             replay = client.post(route, headers=headers, json={"allow": True})
-            assert replay.status_code == 409
-            assert "confirmation_already_used" in str(replay.json())
+            assert replay.status_code == 200
+            assert replay.json().get("already") is True
 
     context.emit = confirm
     result = _run(registry, context, {"path": "a.txt", "amount": "1.00", "recipient": "bob", "note": "hi"})

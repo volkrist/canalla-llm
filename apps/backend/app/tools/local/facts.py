@@ -1,5 +1,6 @@
 """Verified facts from successful tools. Secrets never stored."""
 
+import json
 import os
 import re
 from datetime import datetime, timezone
@@ -28,17 +29,25 @@ ALLOWED_KINDS = {
     "PROCESS_STARTED",
     "PROCESS_STOPPED",
     "BROWSER_PAGE",
+    "BROWSER_ACTION",
+    "BROWSER_STATE",
     "BROWSER_ERROR",
     "RESEARCH_SOURCE",
     "DIRECTORY_CREATED",
     "KNOWN_FOLDERS",
     "FILE_TARGET",
     "BROWSER_CLOSED",
+    "WINDOW_OBSERVED",
+    "WINDOW_ACTED",
 }
 
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def _norm_title(value) -> str:
+    return " ".join(str(value or "").split()).casefold()
 
 
 def _clean(value):
@@ -160,6 +169,18 @@ def public_block(facts: dict) -> str:
         elif kind == "BROWSER_PAGE":
             lines.append(
                 f"browser_page url={item.get('url')} title={item.get('title')} source={item.get('source_id')}"
+            )
+        elif kind == "BROWSER_STATE":
+            controls = []
+            for element in (item.get("elements") or [])[:12]:
+                label = element.get("name") or element.get("id") or element.get("selector")
+                state = element.get("value")
+                if state in {None, ""}:
+                    state = "checked" if element.get("checked") else ""
+                controls.append(f"{label}={state}" if state else str(label))
+            lines.append(
+                f"browser_state url={item.get('url')} title={item.get('title')} "
+                f"controls={'; '.join(controls)}"
             )
         elif kind == "BROWSER_ERROR":
             lines.append(
@@ -335,6 +356,45 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             tool=name,
             tool_run_id=tool_run_id,
         )
+    elif name == "window_act" and not (output or {}).get("error"):
+        payload = record(
+            payload,
+            "WINDOW_ACTED",
+            {
+                "action": meta.get("gui_action") or args.get("action"),
+                "ok": meta.get("ok") is not False,
+                "window": args.get("window") or "",
+                "name": args.get("name") or "",
+                "observed": str(meta.get("observed") or "")[:300],
+            },
+            tool=name,
+            tool_run_id=tool_run_id,
+        )
+    elif name == "window_inspect" and not (output or {}).get("error"):
+        windows = meta.get("windows") or []
+        titles = []
+        if isinstance(windows, list):
+            for window in windows[:30]:
+                if isinstance(window, dict):
+                    titles.append(
+                        {
+                            "title": str(window.get("title") or "")[:200],
+                            "class_name": str(window.get("class_name") or "")[:100],
+                            "process_id": window.get("process_id"),
+                        }
+                    )
+        payload = record(
+            payload,
+            "WINDOW_OBSERVED",
+            {
+                "action": meta.get("gui_action") or args.get("action"),
+                "ok": meta.get("ok") is not False,
+                "observed": str(meta.get("observed") or "")[:300],
+                "windows": titles,
+            },
+            tool=name,
+            tool_run_id=tool_run_id,
+        )
     elif name == "web_browser" and (output or {}).get("error"):
         payload = record(
             payload,
@@ -347,6 +407,27 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             tool=name,
             tool_run_id=tool_run_id,
         )
+        operation = str(args.get("operation") or "")
+        if operation in {"type", "select", "click", "press", "download", "upload"}:
+            # A failed action is still evidence: it must never satisfy the goal, and the
+            # controller has to be able to tell "tried and failed" from "never tried".
+            payload = record(
+                payload,
+                "BROWSER_ACTION",
+                {
+                    "operation": operation,
+                    "selector": str(args.get("selector") or "")[:300],
+                    "text": str(args.get("text") or "")[:200],
+                    "tag": "",
+                    "type": "",
+                    "label": "",
+                    "url": str(meta.get("current_url") or args.get("url") or "")[:2048],
+                    "file": "",
+                    "ok": False,
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
     elif name == "web_browser" and (args.get("operation") or "") == "close":
         payload = record(
             payload,
@@ -360,7 +441,76 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             tool_run_id=tool_run_id,
         )
     elif name == "web_browser":
+        operation = str(args.get("operation") or "")
         source = (output.get("sources") or [{}])[0] if (output or {}).get("sources") else {}
+        failed = bool((output or {}).get("error")) or str(meta.get("session_status") or "") == "ERROR"
+        if operation in {"type", "select", "click", "press", "download", "upload"}:
+            payload = record(
+                payload,
+                "BROWSER_ACTION",
+                {
+                    "operation": operation,
+                    "selector": str(args.get("selector") or "")[:300],
+                    "text": str(args.get("text") or "")[:200],
+                    "tag": str(meta.get("clicked_tag") or "")[:24],
+                    "type": str(meta.get("clicked_type") or "")[:24],
+                    "label": str(meta.get("clicked_label") or "")[:200],
+                    "url": str(meta.get("current_url") or args.get("url") or "")[:2048],
+                    "url_before": str(meta.get("url_before") or "")[:2048],
+                    "in_form": bool(meta.get("clicked_form")),
+                    "navigated": bool(meta.get("navigated")),
+                    "submit_event": bool(meta.get("submit_event")),
+                    "submit_status": int(meta.get("submit_status") or 0),
+                    "document_requests": int(meta.get("document_requests") or 0),
+                    "submit_requests": int(meta.get("submit_requests") or 0),
+                    "form_method": str(meta.get("form_method") or "")[:16],
+                    "form_action": str(meta.get("form_action") or "")[:300],
+                    "file": str(meta.get("download_path") or "")[:1024],
+                    "ok": not failed,
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
+        observed: dict = {}
+        elements = meta.get("elements")
+        if not isinstance(elements, list) and operation == "snapshot":
+            # A snapshot's tool text is its JSON. A write carries the same elements in metadata.
+            try:
+                observed = json.loads(text) if text.strip().startswith("{") else {}
+            except ValueError:
+                observed = {}
+            elements = observed.get("elements") if isinstance(observed, dict) else None
+        if isinstance(elements, list):
+            payload = record(
+                payload,
+                "BROWSER_STATE",
+                {
+                    "url": str(observed.get("url") or meta.get("current_url") or "")[:2048],
+                    "title": str(observed.get("title") or meta.get("title") or "")[:200],
+                    "frame": observed.get("frame"),
+                    "elements": [
+                        {
+                            key: item[key]
+                            for key in (
+                                "tag",
+                                "type",
+                                "role",
+                                "name",
+                                "id",
+                                "value",
+                                "selector",
+                                "text",
+                                "checked",
+                            )
+                            if key in item
+                        }
+                        for item in elements[:60]
+                        if isinstance(item, dict) and item.get("selector")
+                    ],
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
         title = str(meta.get("title") or source.get("title") or (text.split("\n", 1)[0] if text else ""))[
             :200
         ]
@@ -372,28 +522,30 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             or args.get("url")
             or ""
         )
-        if title or url:
-            existing = [
-                item
-                for item in store(payload)
-                if item.get("kind") == "BROWSER_PAGE"
-                and str(item.get("url") or "").rstrip("/") == url.rstrip("/")
-            ]
-            if not existing:
-                payload = record(
-                    payload,
-                    "BROWSER_PAGE",
-                    {
-                        "url": url,
-                        "title": title,
-                        "source_id": source.get("label"),
-                        "page_index": 1
-                        + len([item for item in store(payload) if item.get("kind") == "BROWSER_PAGE"]),
-                        "verified": True,
-                    },
-                    tool=name,
-                    tool_run_id=tool_run_id,
-                )
+        if (title or url) and not failed:
+            pages = [item for item in store(payload) if item.get("kind") == "BROWSER_PAGE"]
+            last_page = pages[-1] if pages else {}
+            # Record a page when the browser moved to a *new* state. Repeating the same snapshot
+            # on the same page must not flood the fact log, but a return to the same URL after a
+            # submit (a new result) must still be visible in chronological order.
+            if last_page and str(last_page.get("url") or "").rstrip("/") == url.rstrip("/") and _norm_title(
+                last_page.get("title") or ""
+            ) == _norm_title(title):
+                return payload
+            payload = record(
+                payload,
+                "BROWSER_PAGE",
+                {
+                    "url": url,
+                    "title": title,
+                    "source_id": source.get("label"),
+                    "page_index": 1 + len(pages),
+                    "excerpt": str(meta.get("page_text_excerpt") or text or "")[:1600],
+                    "verified": True,
+                },
+                tool=name,
+                tool_run_id=tool_run_id,
+            )
     if name in {"read_file", "write_file", "hash_file", "patch_file", "delete_file"} and path:
         from .targets import looks_like_file_path
 

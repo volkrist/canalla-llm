@@ -70,11 +70,13 @@ async def lifespan(application):
         if settings.app_env != "test" and settings.tor_managed_enabled
         else None
     )
-    compute = getattr(application.state, "compute_override", None) or RunPodController(settings)
+    compute: RunPodController = getattr(application.state, "compute_override", None) or RunPodController(
+        settings
+    )
     application.state.compute = compute
     if compute.llm:
         application.state.provider = compute.llm
-    cloud = getattr(application.state, "cloud_override", None) or CloudState(settings)
+    cloud: CloudState = getattr(application.state, "cloud_override", None) or CloudState(settings)
     application.state.cloud = cloud
     if cloud.shared:
         # Production shared mode: inference and balance come from Alex Cloud, and the local
@@ -105,13 +107,14 @@ async def lifespan(application):
 
     async def queue_monitor():
         from .compute.demand import resume_parked_demand
-        from .tools.local.continue_task import continue_pending
+        from .tools.local.continue_task import continue_pending, sweep_stalled
         from .tools.registry import make_orchestrator
 
         while True:
             await asyncio.sleep(2)
             try:
                 await resume_parked_demand(application.state.compute)
+                sweep_stalled()
                 await continue_pending(
                     make_orchestrator(application.state.tools),
                     application.state.provider,
@@ -120,11 +123,23 @@ async def lifespan(application):
             except Exception as error:
                 logging.getLogger(__name__).warning("queue_monitor_failure type=%s", type(error).__name__)
 
+    # A restart leaves any actively driven task without its driver. `reconcile_tools()` in the
+    # lifespan prologue already recovered it (READY + auto_continue + RECOVERED, same task_id)
+    # before the generic INTERRUPTED sweep could hide it, so the queue monitor below continues it.
     queue_task = asyncio.create_task(queue_monitor()) if settings.app_env != "test" else None
     try:
         await compute.recover()
     except RunPodError as error:
         logging.getLogger(__name__).warning("compute_recovery_failure code=%s", error.code)
+    except Exception as error:  # noqa: BLE001 - recovery must never abort the application
+        # A hard-killed backend leaves its compute lease behind. `operation()` refuses a second
+        # owner with 409 and that exception used to escape: uvicorn reported "Application startup
+        # failed" and exited, so a backend killed with a live Pod could not come back at all. The
+        # lease is short (120 s) and the monitor retries, so skipping one recovery tick is safe;
+        # dying is not.
+        logging.getLogger(__name__).warning(
+            "compute_recovery_skipped type=%s detail=%s", type(error).__name__, str(error)[:200]
+        )
 
     async def monitor():
         while True:
@@ -156,9 +171,9 @@ async def lifespan(application):
                 await tor_task
         with suppress(asyncio.CancelledError):
             await presence_task
-        cloud = getattr(application.state, "cloud", None)
-        if cloud is not None:
-            await cloud.stop()
+        stopping_cloud = getattr(application.state, "cloud", None)
+        if stopping_cloud is not None:
+            await stopping_cloud.stop()
         if queue_task:
             queue_task.cancel()
             with suppress(asyncio.CancelledError):
@@ -226,6 +241,7 @@ async def cloud_error(request, error):
         "gateway_auth_failed": 409,
         "gateway_protocol_mismatch": 409,
         "gateway_budget_denied": 409,
+        "gateway_stop_forbidden": 409,
     }.get(error.code, 502)
     return JSONResponse(
         status_code=status_code,
@@ -274,12 +290,17 @@ async def llm_error(request, error):
 
 @app.get("/health")
 async def health():
+    from .packaging import build_info
+
     return {
         "status": "ok",
         "provider": settings.llm_provider,
         "llm_ready": await app.state.provider.health(),
         "product": PRODUCT,
         "version": VERSION,
+        # Which binary is answering. Non-secret hashes only, so an acceptance run can bind its
+        # evidence to the sidecar it actually talked to instead of the one on disk.
+        "build": build_info(),
         "runtime_protocol_version": RUNTIME_PROTOCOL_VERSION,
         "instance": os.environ.get("ALEX_BACKEND_INSTANCE") or None,
     }

@@ -82,6 +82,33 @@ def compact_tool_output(name: str, output: dict, secrets=(), limit: int = 4000) 
             "delete_status",
             "registry_removed",
             "session_created",
+            # Browser evidence. Without these the goal contract can never see a submit event or the
+            # live controls a write left behind, so `browser_submit` and `browser_fill` were
+            # structurally unverifiable even when the page really did submit.
+            "elements",
+            "frame",
+            "frames",
+            "tabs",
+            "clicked_tag",
+            "clicked_type",
+            "clicked_label",
+            "clicked_form",
+            "submit_event",
+            "submit_status",
+            "submit_requests",
+            "document_requests",
+            "navigated",
+            "url_before",
+            "form_method",
+            "form_action",
+            "download_path",
+            "page_text_excerpt",
+            "screenshot_available",
+            "ok",
+            "gui_action",
+            "observed",
+            "windows",
+            "gui_error",
         )
         if key in meta
     }

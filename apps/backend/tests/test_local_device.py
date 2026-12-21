@@ -33,6 +33,41 @@ def test_secret_and_path_policy():
         assert_local_path(r"\\server\share\file.txt")
 
 
+def test_host_result_accepts_real_windows_exit_codes():
+    """9009 and negative crash codes are results, not malformed payloads.
+
+    The old `-1..255` bound made the host's delivery a 422; the host retried it every two
+    seconds and the tool ended as `timeout`, hiding the real exit code and the stderr.
+    """
+    from app.tools.local.devices import HostResult
+
+    for code in (0, 1, 255, 256, 9009, -1073741510):
+        parsed = HostResult(digest="a" * 64, claim_id="claim", exit_code=code)
+        assert parsed.exit_code == code
+
+
+def test_a_host_failure_is_surfaced_not_rewritten():
+    """A host's `path_denied` must reach the model as `path_denied`.
+
+    H1 live: write_file into a new package directory was denied by the host, but the executor's
+    write verification replaced the cause with `write_verification_failed`; the model could not
+    learn that the directory was missing.
+    """
+    from types import SimpleNamespace
+
+    from app.tools.local.provider import LocalDeviceProvider
+
+    provider = LocalDeviceProvider("local_fs")
+    context = SimpleNamespace(
+        preview={"host_result": {"error": "path_denied", "exit_code": 1, "text": "path_denied"}}
+    )
+
+    with pytest.raises(ToolError) as error:
+        asyncio.run(provider.execute(SimpleNamespace(path="C:/work/pkg/module.py"), context))
+
+    assert error.value.code == "path_denied"
+
+
 def test_trusted_reduces_normal_change_confirmations():
     policy = ToolPolicy()
     registry = make_registry()
@@ -240,6 +275,7 @@ def test_paired_device_host_result(setup, client):
                     headers=device_headers,
                     json={
                         "digest": digest_value,
+                        "claim_id": job.get("claim_id"),
                         "status": "completed",
                         "exit_code": 0,
                         "stdout": "file-contents",
@@ -335,11 +371,19 @@ def test_planner_hides_paid_tools_and_keeps_channels_independent():
     assert "tor_search" not in names
     assert "read_file" in names
     assert "run_python" in names
-    assert "delete_file" in names
-    assert "registry_write" in names
-    assert "patch_file" in names
-    assert "git_status" in names
+    # Destructive/registry tools need an explicit request in the prompt; they are not part of
+    # the always-available core.
+    assert "delete_file" not in names
+    assert "registry_write" not in names
+    # The coding surface is scoped to coding tasks (14 Dec 2026 live measurement: a Notepad task
+    # paid 23 424 characters of schema per turn); `find_tools` adds anything else on request.
+    assert "patch_file" not in names
+    assert "git_status" not in names
+    assert "find_tools" in names
     assert "git_push" not in names
+    local_on.user_prompt = "Удали временный файл и измени значение в реестре."
+    explicit = {item.name for item in orch.planner_definitions(local_on)}
+    assert "delete_file" in explicit and "registry_write" in explicit
     local_on.user_prompt = "Через Tor найди официальный onion-ресурс Tor Project."
     names = {item.name for item in orch.planner_definitions(local_on)}
     assert "tor_search" in names
@@ -386,6 +430,38 @@ def test_heartbeats_never_duplicate_the_device(setup, client):
     assert second.json()["online"] is True
     listed = client.get("/tools/devices", headers=headers).json()
     assert [row["device_id"] for row in listed] == [paired["device_id"]]
+
+
+def test_a_repair_revokes_the_device_it_replaces(setup, client):
+    """A re-pair is one installation continuing, not a second machine.
+
+    The client sends the id it owned; the old row is revoked (never deleted) so a token-expiry
+    reconnect cannot leave one active row per hour, and the Devices list keeps one entry.
+    """
+    headers, _context, _events = setup
+    first = client.post("/tools/devices/pair", headers=headers, json={"platform": "windows"}).json()
+    second = client.post(
+        "/tools/devices/pair",
+        headers=headers,
+        json={"platform": "windows", "previous_device_id": first["device_id"]},
+    ).json()
+    assert second["device_id"] != first["device_id"]
+    listed = client.get("/tools/devices", headers=headers).json()
+    assert [row["device_id"] for row in listed] == [second["device_id"]]
+    old = {
+        "X-Alex-Device-Id": first["device_id"],
+        "X-Alex-Device-Credential": first["credential"],
+    }
+    assert client.post("/tools/devices/heartbeat", headers={**headers, **old}).status_code == 401
+    # Another user's row is never touched even if its id is presented.
+    assert (
+        client.post(
+            "/tools/devices/pair",
+            headers=headers,
+            json={"platform": "windows", "previous_device_id": "00000000-0000-0000-0000-000000000000"},
+        ).status_code
+        == 200
+    )
 
 
 def test_sensitive_explanation_and_immutable_digest(setup, client):
@@ -446,6 +522,7 @@ def test_sensitive_explanation_and_immutable_digest(setup, client):
                     headers=device_headers,
                     json={
                         "digest": digest_value,
+                        "claim_id": job.get("claim_id"),
                         "status": "completed",
                         "text": "deleted",
                         "stdout": "deleted",
@@ -535,6 +612,7 @@ def test_explicit_execute_uses_preference_computer_mode(setup, client):
                     headers=device_headers,
                     json={
                         "digest": digest_value,
+                        "claim_id": job.get("claim_id"),
                         "status": "completed",
                         "text": "platform=windows",
                         "stdout": "platform=windows",

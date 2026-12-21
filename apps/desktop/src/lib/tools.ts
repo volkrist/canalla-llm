@@ -22,23 +22,107 @@ export interface AutonomousTask {
   current_phase: string;
   plan_revision: number;
   tool_calls_used: number;
-  tool_budget: number;
+  // null = the owner chose "no fixed limit". Never rendered as 0 or as a number.
+  tool_budget: number | null;
   files_changed: number;
-  file_change_budget: number;
+  file_change_budget: number | null;
   elapsed_runtime: number;
-  runtime_budget: number;
+  runtime_budget: number | null;
   last_error: string | null;
   completion_summary: string | null;
   message: string;
   queue_position?: number | null;
   promoted_from_queue?: boolean;
   steps: TaskStep[];
+  // The authoritative status derived by the backend (`app/tools/local/status.py`). Optional so an
+  // older payload still renders; the UI then falls back to the persisted status, never to
+  // "completed".
+  phase?: string;
+  terminal?: boolean;
+  waiting?: boolean;
+  current_action?: string;
+  current_action_key?: string;
+  completed_count?: number;
+  worked_count?: number;
+  remaining_count?: number;
+  last_progress_at?: string | null;
+  idle_seconds?: number;
+  stall_after_seconds?: number | null;
+  stalled?: boolean;
+  stop_reason?: string | null;
+  error_code?: string | null;
+  recoverable?: boolean;
+  resume_available?: boolean;
+  limit?: Record<string, string | number> | null;
+  budgets?: {
+    tools_used: number;
+    tools_max: number | null;
+    files_changed: number;
+    files_max: number | null;
+    seconds_used: number;
+    seconds_max: number | null;
+  };
+  web?: {
+    searches: number;
+    fetches: number;
+    tor_searches: number;
+    tor_fetches: number;
+    pages_requested: number;
+    pages_opened: number;
+    pages_failed: number;
+    by_origin: Record<string, number>;
+  };
+  security?: SecurityAssessment | null;
+  security_scope?: SecurityScope | null;
   events?: {
     id: string;
     kind: string;
     payload: Record<string, string>;
     created_at: string;
   }[];
+}
+
+export interface SecurityFinding {
+  rule: string;
+  kind?: string;
+  severity: string;
+  confidence?: string;
+  file?: string;
+  line?: number | null;
+  cwe?: string;
+  evidence?: string;
+  advice?: string;
+  advisory?: string;
+  aliases?: string[];
+  fixed?: string[];
+  package?: string;
+  version?: string;
+  summary?: string;
+  known_exploited?: boolean;
+}
+
+export interface SecurityAssessment {
+  findings: SecurityFinding[];
+  counts: Record<string, number>;
+  blocking: number;
+  ok: boolean;
+  files_scanned: number;
+  packages_checked: number;
+  advisories: string;
+  kev?: string;
+  reason?: string;
+  assessed_at?: string;
+  fresh?: boolean;
+  summary?: string;
+}
+
+export interface SecurityScope {
+  targets: string[];
+  environment: string;
+  checks: string[];
+  forbidden: string[];
+  external_targets: string[];
+  notes: string[];
 }
 export interface ToolRun {
   id: string;
@@ -54,6 +138,8 @@ export interface ToolRun {
   result_metadata: Record<string, unknown>;
   error_code: string | null;
   origin?: string;
+  /** "write", "command", "python", … — what the dialog may offer to remember. */
+  category?: string;
 }
 export const WEB_TOOLS = new Set([
   "web_search",
@@ -150,6 +236,11 @@ export const toolStates: Record<string, string> = {
   running_agent: "Выполнение web-задачи",
   waiting_confirmation: "Ожидание подтверждения",
   waiting_host: "Выполнение на компьютере",
+  claimed: "Выполнение на компьютере",
+  started: "Выполнение на компьютере",
+  result_awaiting_ack: "Выполнение на компьютере",
+  acknowledged: "Завершено",
+  unknown: "Исход неизвестен — нужна проверка",
   approved: "Подтверждено",
   browser_working: "Работа браузера",
   finishing: "Подготовка ответа",
@@ -168,8 +259,19 @@ export const toolErrors: Record<string, string> = {
   provider_auth: "Не удалось авторизовать TinyFish.",
   billing_required: "TinyFish отклонил запрос по условиям оплаты.",
   rate_limited: "Достигнут лимит запросов TinyFish.",
-  provider_timeout: "Истекло время ожидания TinyFish.",
+  provider_timeout:
+    "Истекло время ожидания TinyFish (повтор будет выполнен автоматически).",
   provider_unavailable: "TinyFish временно недоступен.",
+  search_failed: "Поиск не вернул результаты и сообщил об ошибке.",
+  fetch_failed: "Не удалось загрузить запрошенные страницы.",
+  malformed_search_result: "Поиск вернул некорректный результат.",
+  malformed_fetch_result: "Загрузка вернула некорректный результат.",
+  browser_navigation_failed: "Браузер не смог открыть страницу.",
+  browser_session_lost:
+    "Браузерная сессия была закрыта; страница будет открыта заново.",
+  tool_limit: "Достигнут лимит числа вызовов инструментов в задаче.",
+  search_limit: "Достигнут лимит поисковых запросов в задаче.",
+  page_limit: "Достигнут лимит загруженных страниц в задаче.",
   unsafe_url: "Разрешены только публичные HTTP/HTTPS-адреса.",
   unsafe_redirect: "Источник перенаправляет на недопустимый адрес.",
   tool_disabled: "Инструмент выключен в настройках.",
@@ -183,7 +285,11 @@ export const toolErrors: Record<string, string> = {
   credentials_not_supported:
     "Ввод паролей и платёжных данных не поддерживается.",
   model_tools_unsupported: "Эта модель не поддерживает вызовы инструментов.",
-  timeout: "Достигнут лимит времени инструмента.",
+  browser_no_page_result:
+    "Браузер не вернул страницу: ни один результат не получен.",
+  timeout: "Инструмент не ответил за отведённое ему время.",
+  task_runtime_limit:
+    "Исчерпан лимит времени всей задачи (не отдельного инструмента).",
   tor_not_configured: "Tor не настроен.",
   tor_unavailable: "Tor недоступен.",
   tor_route_unsupported:
@@ -195,8 +301,23 @@ export const toolErrors: Record<string, string> = {
   tor_browser_not_ready: "Tor Browser automation недоступна.",
   download_blocked: "Загрузка файлов через Tor Browser заблокирована.",
   computer_disabled: "Режим компьютера выключен.",
-  host_offline: "Локальный компьютер недоступен.",
+  host_offline:
+    "Связь с локальным хостом потеряна; задача продолжится после восстановления.",
+  host_result_unknown:
+    "Команда могла выполниться, но результат не подтверждён. Проверьте результат вручную; повтор не выполняется.",
   path_denied: "Путь недоступен или запрещён.",
+  path_invalid:
+    "Путь пустой или содержит недопустимые символы. Укажите обычный путь Windows.",
+  path_unc:
+    "Сетевые пути \\\\server\\share не поддерживаются этими инструментами.",
+  path_parent_traversal:
+    "Путь содержит «..». Укажите полный путь без переходов вверх.",
+  path_not_absolute:
+    "Нужен полный путь (например, C:\\Users\\…\\project\\file.py) или путь внутри рабочего пространства.",
+  path_missing:
+    "Такого файла или каталога нет. Проверьте путь или создайте его.",
+  access_denied:
+    "Windows не разрешил доступ к этому пути для текущего пользователя. Проверьте права или выберите другой путь.",
   secret_path: "Чтение этого файла запрещено.",
   confirmation_denied: "Действие отклонено.",
   confirmation_mismatch: "Payload изменился. Нужно новое подтверждение.",
@@ -207,7 +328,6 @@ export const toolErrors: Record<string, string> = {
   git_not_installed: "Git не установлен на этом компьютере.",
   task_file_limit: "Достигнут лимит изменённых файлов в задаче.",
   task_budget: "Исчерпан бюджет вызовов инструментов.",
-  task_runtime_limit: "Исчерпан лимит времени задачи.",
   task_paused: "Задача приостановлена.",
   task_stopped: "Задача остановлена.",
   workspace_busy: "Workspace занят другой задачей.",
@@ -250,6 +370,9 @@ export function groupStatus(runs: ToolRun[]) {
         "reading",
         "running",
         "waiting_host",
+        "claimed",
+        "started",
+        "result_awaiting_ack",
         "browser_working",
         "running_agent",
       ].includes(run.status),
@@ -262,11 +385,23 @@ export function groupStatus(runs: ToolRun[]) {
     return "Завершено";
   return toolStates[runs.at(-1)?.status || ""] || "Выполняется";
 }
-export function summarizeFamily(
+export function familyStatus(
   family: "web" | "tor" | "computer",
   runs: ToolRun[],
 ) {
   const status = groupStatus(runs);
+  if (status !== "Завершено") return status;
+  // «Завершено» under a collapsed family read as «задача завершена». A family can only say
+  // that its own actions are done; the task outcome comes from the task status line.
+  if (family === "web") return "веб-инструменты завершены";
+  if (family === "tor") return "Tor-инструменты завершены";
+  return "инструменты завершены";
+}
+export function summarizeFamily(
+  family: "web" | "tor" | "computer",
+  runs: ToolRun[],
+) {
+  const status = familyStatus(family, runs);
   if (family === "web") {
     const searches = runs.filter(
       (run) => run.tool_name === "web_search",
@@ -299,9 +434,20 @@ export function summarizeFamily(
       (sum, run) => sum + Number(run.result_metadata?.duration_seconds || 0),
       0,
     );
+    const pagesOpened = runs.reduce(
+      (sum, run) =>
+        sum +
+        Number(
+          (run.result_metadata?.web as { opened?: number } | undefined)
+            ?.opened || 0,
+        ),
+      0,
+    );
     const parts = [
-      `Веб · ${runs.length} запросов · ${searches} Search · ${fetches} Fetch · ${status}`,
+      `Веб · ${runs.length} запросов · ${searches} Search · ${fetches} Fetch · страниц открыто ${pagesOpened} · ${status}`,
     ];
+    if (searches > 0 && pagesOpened === 0)
+      parts.push("источники найдены, страницы не прочитаны");
     if (agents.length)
       parts.push(
         `TinyFish Agent · ${agentSteps} steps · ~$${agentCost.toFixed(3)}`,

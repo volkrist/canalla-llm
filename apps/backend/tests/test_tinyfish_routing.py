@@ -80,6 +80,41 @@ def test_planner_hides_paid_tools_in_auto():
     assert "web_agent" not in coding and "web_browser" not in coding
 
 
+def test_browser_is_visible_for_a_url_and_an_action_without_the_word_browser():
+    """A real browser task must not depend on the literal word "browser" in the prompt."""
+    orch = ToolOrchestrator(make_registry(), None)
+    prompt = (
+        'Перейди на https://example.org/registry и введи в поле named full_name значение "Ada", '
+        "затем submit форму."
+    )
+    names = [
+        item.name
+        for item in orch.planner_definitions(_context(prompt, mode="on", settings=WebSettings(browser_mode="auto")))
+    ]
+    assert "web_browser" in names, names
+
+
+def test_a_browser_task_does_not_ship_the_whole_computer_surface():
+    """The schema is paid for on every turn: a page task used to carry 51 tools (~10 800 tokens)."""
+    import json
+
+    orch = ToolOrchestrator(make_registry(), None)
+    prompt = "В браузере перейди на https://example.org и заполни поле named full_name"
+    defs = orch.planner_definitions(_context(prompt, mode="on", settings=WebSettings(browser_mode="on")))
+    names = {definition.name for definition in defs}
+    assert "web_browser" in names
+    assert len(defs) <= 18, sorted(names)
+    assert not names & {"delete_registry_key", "windows_service_control", "list_volumes", "credential_list"}
+    blob = json.dumps(
+        [
+            {"name": d.name, "description": d.description, "parameters": d.input_schema}
+            for d in defs
+        ],
+        ensure_ascii=False,
+    )
+    assert len(blob) < 20_000, len(blob)
+
+
 def test_budget_preflight_blocks_before_paid_call():
     settings = SimpleNamespace(
         tinyfish_paid_hard_usd=2.0,
@@ -129,6 +164,15 @@ def test_web_browser_schema_has_no_script_surface():
         "back",
         "wait",
         "close",
+        "snapshot",
+        "scroll",
+        "type",
+        "select",
+        "press",
+        "tabs",
+        "tab",
+        "download",
+        "upload",
     }
 
 
@@ -209,6 +253,18 @@ def test_local_computer_and_math_never_select_paid():
         ),
     )
     assert local.paid is None and local.reason == "local_computer_only"
+
+
+def test_an_explicit_browser_request_is_not_swallowed_by_computer_mode():
+    prompt = (
+        "Open https://www.selenium.dev/selenium/web/web-form.html in the browser, "
+        "fill the form and submit it."
+    )
+    decision = select_tinyfish_route(
+        prompt,
+        _context(prompt, mode="auto", computer_mode="trusted", browser_mode="auto"),
+    )
+    assert decision.paid == "browser", decision.reason
 
 
 def test_server_injects_browser_and_agent_before_model():

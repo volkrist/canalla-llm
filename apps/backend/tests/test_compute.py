@@ -28,16 +28,31 @@ class Supplier:
         self.creates = []
         self.actions = []
         self.failure = None
+        self.balance_reads = 0
         # The cheapest selectable fictional GPU must fit the product's default policy
         # ($0.52/h), otherwise every default-policy test would stop at "searching".
         self.price = 0.48
         self.hidden = set()  # GPUs that vanish from the catalogue between quote and start
         self.phase = "ready"
+        # How many upcoming single-Pod reads answer 404. A bool would not model the real glitch:
+        # the supplier missed a live Pod for a short window and then reported it again.
+        self.pod_reads_missing = 0
 
     def handle(self, request):
         path = request.url.path
         assert request.url.host == "api.runpod.io"
         assert request.headers["Authorization"] == "Bearer test-only-fake-key"
+        if path.endswith("/graphql"):
+            # Read-only balance, taken before the allocation intent so the guard knows the limit.
+            self.balance_reads += 1
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "myself": {"clientBalance": 4.5, "currentSpendPerHr": 0}
+                    }
+                },
+            )
         if path.endswith("/catalog/gpus"):
             return httpx.Response(
                 200,
@@ -113,6 +128,9 @@ class Supplier:
             }
             return httpx.Response(200, text="data: " + json.dumps(marker) + "\n\n")
         if path.endswith("/pods/pod-test"):
+            if self.pod_reads_missing > 0:
+                self.pod_reads_missing -= 1
+                return httpx.Response(404, json={"error": "not found"})
             return httpx.Response(200, json=self.pods[0])
         raise AssertionError(f"Unexpected supplier request {request.method} {path}")
 
@@ -257,6 +275,47 @@ def test_idle_stop_preserves_volume(compute):
     assert supplier.actions == [{"action": "terminate"}]
 
 
+def test_a_transient_missing_pod_is_not_an_external_stop(compute):
+    """One 404 is not a stopped Pod.
+
+    Regression from the 1f89625c attempt: the supplier stopped reporting a live Pod for a moment,
+    the session was closed as `external_stop`, and the next chat ensure bought a second Pod while
+    the first was still billing. That is a duplicate GPU, not a status glitch.
+    """
+    controller, supplier, user = compute
+
+    async def scenario():
+        await start(controller, user)
+        await controller.tick()
+        supplier.pod_reads_missing = 1
+        await controller.tick()
+        assert controller.get_compute_status(user)["state"] != "stopped"
+        assert supplier.actions == []
+        supplier.time += timedelta(seconds=30)
+        await controller.tick()
+        assert controller.get_compute_status(user)["state"] in {"ready", "starting"}
+
+    asyncio.run(scenario())
+    with SessionLocal() as db:
+        row = require_scalar(db, select(ComputeSession))
+        assert row.stopped_at is None
+
+
+def test_a_confirmed_missing_pod_still_closes_the_session(compute):
+    controller, supplier, user = compute
+
+    async def scenario():
+        await start(controller, user)
+        await controller.tick()
+        supplier.pod_reads_missing = 5
+        await controller.tick()
+
+    asyncio.run(scenario())
+    with SessionLocal() as db:
+        row = require_scalar(db, select(ComputeSession))
+        assert row.stop_reason == "external_stop"
+
+
 def test_session_owner_sees_pod_id_not_volume(compute):
     controller, supplier, admin = compute
 
@@ -350,13 +409,35 @@ def test_startup_timeout_terminates_managed_compute(compute):
     async def scenario():
         await start(controller, user)
         supplier.pods[0]["status"] = "STARTING"
-        supplier.time += timedelta(seconds=901)
+        # The deadline is a product setting (now 3600 s so a cold 20 GB load can finish); the
+        # test must sit just past whatever is configured instead of past a hardcoded 900.
+        supplier.time += timedelta(seconds=controller.settings.runpod_startup_timeout + 1)
         await controller.tick()
         assert controller.get_compute_status(user)["state"] == "stopped"
 
     asyncio.run(scenario())
     with SessionLocal() as db:
         assert require_scalar(db, select(ComputeSession)).stop_reason == "startup_timeout"
+
+
+def test_a_parked_pod_is_terminated_by_the_owner_of_the_key(compute):
+    """Lease expiry parks the Pod; the backend is what actually ends the billing.
+
+    Exiting the container is not a stop: the provider restarted a real Pod about four seconds
+    later and it returned to `ready`. The runtime now reports `lease_expired` and refuses
+    inference, and this is the termination that ends the cost.
+    """
+    controller, supplier, user = compute
+
+    async def scenario():
+        await start(controller, user)
+        supplier.phase = "lease_expired"
+        await controller.tick()
+
+    asyncio.run(scenario())
+    assert supplier.actions == [{"action": "terminate"}]
+    with SessionLocal() as db:
+        assert require_scalar(db, select(ComputeSession)).stop_reason == "lease_lost"
 
 
 def test_search_cancel_and_other_user_quote_access(compute):
@@ -451,6 +532,30 @@ def test_auto_search_repeats_without_restart_and_never_creates(compute):
     asyncio.run(scenario())
 
 
+def test_manual_stop_cancels_a_parked_search(compute):
+    """A Stop must not be followed by the background loop creating the next Pod."""
+    controller, supplier, user = compute
+
+    async def scenario():
+        supplier.price = 4  # nothing inside the limit: the search parks
+        await controller.search_gpu(user, ComputePreferences(auto_connect=True, gpu_id="gpu-48"))
+        assert controller.get_compute_status(user)["next_search_at"] is not None
+
+        await controller.stop_compute(user, StopRequest())
+        assert controller.get_compute_status(user)["next_search_at"] is None
+
+        supplier.price = 0.48
+        supplier.time += timedelta(seconds=60)
+        await controller.tick()
+        assert not supplier.creates
+
+        # Only an explicit new search lifts the manual stop.
+        await controller.search_gpu(user, ComputePreferences(auto_connect=True, gpu_id="gpu-48"))
+        assert supplier.creates
+
+    asyncio.run(scenario())
+
+
 def test_disappeared_gpu_resumes_search_without_create(compute):
     controller, supplier, user = compute
 
@@ -524,17 +629,19 @@ def test_auto_connect_waits_for_exact_gpu_not_cheaper_fallback(compute):
 
 def test_auto_connect_rechecks_price_and_cancel_disarms(compute):
     controller, supplier, user = compute
-    original = controller.api.gpu_options
+    original = controller.api.gpu_offers
     count = 0
 
-    async def changing(prefs):
+    async def changing():
         nonlocal count
         count += 1
         if count > 1:
             supplier.price = 1.1
-        return await original(prefs)
+        return await original()
 
-    controller.api.gpu_options = changing
+    # Since 1.2.7 the quote and the start both read the catalogue once, through `gpu_offers`;
+    # patching the projection it replaced would no longer influence the decision.
+    controller.api.gpu_offers = changing
 
     async def scenario():
         await controller.search_gpu(user, ComputePreferences(auto_connect=True, gpu_id="gpu-48"))

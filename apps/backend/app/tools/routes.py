@@ -1,6 +1,9 @@
 import asyncio
+import logging
+import re
 import socket
-from datetime import timedelta, timezone
+import threading
+from datetime import timedelta
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -15,13 +18,24 @@ from ..database import get_db
 from ..models import Chat, Message, User, now
 from ..security import current_user
 from .contracts import ToolError
-from .executor import ExecutionContext, ToolExecutor, public_job, public_run, public_source
-from .local.devices import HostResult, PairRequest, public_device, require_device
+from .executor import (
+    MAX_TOOL_ARGUMENT_CHARS,
+    ExecutionContext,
+    ToolExecutor,
+    public_job,
+    public_run,
+    public_source,
+)
+from .local.devices import HostClaim, HostResult, PairRequest, public_device, require_device
 from .models import PairedDevice, ToolPreferences, ToolRun, WebSourceSnapshot
 from .policy import ToolLimits, WebSettings, preferences
 from .tor.browser import browser_status
 
 router = APIRouter(tags=["tools"])
+logger = logging.getLogger(__name__)
+
+# The window a live chat turn has to consume an approval before a parked task is resumed instead.
+RESUME_DELAY_SECONDS = 3.0
 
 
 def _device(
@@ -133,7 +147,7 @@ async def execute_tool(
 
     if not db.scalar(select(Chat.id).where(Chat.id == body.chat_id, Chat.user_id == user.id)):
         raise HTTPException(404, "Диалог не найден")
-    if len(json.dumps(body.arguments)) > 16000:
+    if len(json.dumps(body.arguments)) > MAX_TOOL_ARGUMENT_CHARS:
         raise HTTPException(422, "Слишком большой запрос инструмента")
     owner = user.id
     prefs = preferences(db, user.id)
@@ -187,7 +201,15 @@ async def execute_tool(
             result = await task
             yield (
                 "event: tool_result\ndata: "
-                + json.dumps({"text": result.text, "metadata": result.metadata}, ensure_ascii=False)
+                + json.dumps(
+                    {
+                        "text": result.text,
+                        "metadata": result.metadata,
+                        "sources": result.sources,
+                        "errors": result.errors,
+                    },
+                    ensure_ascii=False,
+                )
                 + "\n\n"
             )
             yield "event: done\ndata: {}\n\n"
@@ -344,6 +366,11 @@ def runs(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
+    from .confirmation import expire_stale
+
+    # A dialog that outlived its TTL is a ghost: nothing can drive it and it would stay in front of
+    # every later visit. Expire before reading, so the list is what can still be answered.
+    expire_stale(db, user_id=user.id)
     query = select(ToolRun).where(ToolRun.user_id == user.id)
     if chat_id:
         query = query.where(ToolRun.chat_id == chat_id)
@@ -362,6 +389,13 @@ class Confirmation(BaseModel):
     model_config = ConfigDict(extra="forbid")
     allow: bool
     digest: str | None = Field(default=None, max_length=64)
+    # "Remember my choice" from the dialog. It never widens the scope by itself: the rule is bound
+    # to this user, this run's own workspace and this exact tool, and irreversible actions ignore it.
+    remember: bool = False
+    # "Allow this category of action here": one approval for ordinary commands, Python, tests or
+    # writes in this workspace instead of one click per invocation. Never for an irreversible,
+    # credential or system action.
+    remember_category: bool = False
 
 
 def _confirm_error(error: ToolError):
@@ -369,20 +403,204 @@ def _confirm_error(error: ToolError):
     raise HTTPException(status, detail={"code": error.code, "message": error.code}) from error
 
 
-@router.post("/tools/runs/{key}/confirm")
-def confirm(key: str, body: Confirmation, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    from .confirmation import confirm_allow, confirm_deny
+def resume_if_unconsumed(key: str, user_id: str) -> None:
+    """After a click, let a parked task continue when no live turn took the approval.
 
+    A live chat turn consumes the approval inside ``wait_confirmation`` within a quarter second.
+    If the row is still approved a few seconds later, the request that created it is gone (reload,
+    reconnect, backend restart) and nothing would ever execute it — the exact "I clicked allow and
+    nothing happens" case. The task is promoted to READY with auto-continue and the approved
+    payload is granted to it once, so the retry does not ask the same question again.
+    """
+    from ..database import SessionLocal
+    from ..tools.local import machine
+    from ..tools.local.journal import append_event
+    from ..tools.models import LocalTask
+    from .confirmation import supersede
+    from .permissions import grant_for_task
+
+    with SessionLocal() as session:
+        row = session.get(ToolRun, key)
+        if row is None or row.user_id != user_id or row.status != "approved":
+            return
+        task = session.get(LocalTask, row.task_id) if row.task_id else None
+        # A live turn consumes the approval and drives the tool itself. Only a task that is *parked*
+        # on this confirmation needs the resume, and touching anything else would race that turn.
+        if task is None or task.status != machine.WAITING_CONFIRMATION or task.stop_requested:
+            return
+        grant_for_task(session, task, tool_name=row.tool_name, digest_value=row.input_digest)
+        supersede(session, row, reason="task_resume")
+        facts = dict(task.facts or {})
+        facts["auto_continue"] = True
+        facts["task_continuation"] = True
+        task.facts = facts
+        if machine.can_transition(task.status, machine.RECOVERING):
+            machine.transition(task, machine.RECOVERING)
+        machine.transition(task, machine.READY)
+        task.updated_at = now()
+        append_event(session, task.id, "RESUMED", {"reason": "confirmation_approved"})
+        session.commit()
+
+
+def _schedule_resume(key: str, user_id: str) -> None:
+    """Run the resume off the request path.
+
+    It must not hold the confirm response open: the answer is already committed, and a client
+    (or a test) that waits three more seconds for its 200 would look like the click did nothing.
+    """
+
+    def run() -> None:
+        try:
+            resume_if_unconsumed(key, user_id)
+        except Exception:  # noqa: BLE001 - a resume failure is retried by the next click/monitor
+            logger.warning("confirmation_resume_failed", exc_info=True)
+
+    timer = threading.Timer(RESUME_DELAY_SECONDS, run)
+    timer.daemon = True
+    timer.start()
+
+
+@router.post("/tools/runs/{key}/confirm")
+def confirm(
+    key: str,
+    body: Confirmation,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    from .confirmation import confirm_allow, confirm_deny
+    from .models import LocalTask
+    from .permissions import (
+        AUTO_CATEGORIES,
+        category_of_name,
+        grant_for_task,
+        remember,
+        scope_host,
+        task_workspace,
+    )
+
+    remembered = None
+    remembered_category = None
     try:
         if body.allow:
-            confirm_allow(db, run_id=key, user_id=user.id, digest_value=body.digest)
+            row = confirm_allow(db, run_id=key, user_id=user.id, digest_value=body.digest)
+            task = db.get(LocalTask, row.task_id) if row.task_id else None
+            workspace = task_workspace(task)
+            reversible = str(row.risk_level or "") != "CRITICAL"
+            host = scope_host(dict(row.input_summary or {}))
+            if body.remember and workspace and reversible:
+                rule = remember(
+                    db,
+                    user_id=user.id,
+                    workspace=workspace,
+                    tool_name=row.tool_name,
+                    capability=(row.result_metadata or {}).get("capability", ""),
+                    constraints={"host": host} if host else {},
+                )
+                remembered = rule.id if rule is not None else None
+            if (
+                body.remember_category
+                and workspace
+                and str(row.risk_level or "") not in {"CRITICAL", "SENSITIVE"}
+            ):
+                category = category_of_name(row.tool_name, "", row.risk_level)
+                if category in AUTO_CATEGORIES:
+                    rule = remember(
+                        db,
+                        user_id=user.id,
+                        workspace=workspace,
+                        tool_name="*",
+                        capability=category,
+                        constraints={"host": host} if host else {},
+                        kind="category",
+                    )
+                    remembered_category = category if rule is not None else None
+            # A resumed retry of this exact payload is already answered.
+            grant_for_task(db, task, tool_name=row.tool_name, digest_value=row.input_digest)
+            _schedule_resume(key, user.id)
         else:
             confirm_deny(db, run_id=key, user_id=user.id)
     except ToolError as error:
         db.rollback()
+        # A second click on a decision that is already made is not an error: the click did what it
+        # says. Reporting 409 here made a double submit look like a failure.
+        if error.code == "confirmation_already_used":
+            existing = db.get(ToolRun, key)
+            if (
+                existing is not None
+                and existing.user_id == user.id
+                and existing.status
+                in {
+                    "approved",
+                    "consumed",
+                }
+            ):
+                return {"status": "approved", "already": True, "remembered": None}
         _confirm_error(error)
     db.commit()
-    return {"status": "approved" if body.allow else "stopped"}
+    return {
+        "status": "approved" if body.allow else "stopped",
+        "already": False,
+        "remembered": remembered,
+        "remembered_category": remembered_category,
+    }
+
+
+class PermissionOut(BaseModel):
+    id: str
+    tool_name: str
+    workspace: str
+    capability: str
+    kind: str = "tool"
+    constraints: dict
+    created_at: Any = None
+    last_used_at: Any = None
+    uses: int = 0
+    revoked: bool = False
+
+
+def _permission_out(row) -> dict:
+    return {
+        "id": row.id,
+        "tool_name": row.tool_name,
+        "workspace": row.workspace,
+        "capability": row.capability,
+        "kind": getattr(row, "kind", "tool") or "tool",
+        "constraints": row.constraints or {},
+        "created_at": row.created_at,
+        "last_used_at": row.last_used_at,
+        "uses": int(row.uses or 0),
+        "revoked": row.revoked_at is not None,
+    }
+
+
+@router.get("/tools/permissions")
+def permissions(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Everything the user has saved, including revoked rows, so the state is honest."""
+    from .models import ToolPermission
+
+    rows = db.scalars(
+        select(ToolPermission)
+        .where(ToolPermission.user_id == user.id)
+        .order_by(ToolPermission.created_at.desc())
+        .limit(200)
+    ).all()
+    return [_permission_out(row) for row in rows]
+
+
+@router.delete("/tools/permissions/{key}")
+def revoke_permission(key: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from .permissions import revoke
+
+    if not revoke(db, user_id=user.id, rule_id=key):
+        raise HTTPException(404, "Правило не найдено")
+    return {"revoked": True}
+
+
+@router.delete("/tools/permissions")
+def revoke_every_permission(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from .permissions import revoke_all
+
+    return {"revoked": revoke_all(db, user_id=user.id)}
 
 
 @router.post("/tools/devices/{key}/forget")
@@ -411,13 +629,25 @@ def rotate_device(key: str, user: User = Depends(current_user), db: Session = De
     return payload
 
 
+def _label_used(content: str | None, label: str) -> bool:
+    """Did the answer actually cite this source?
+
+    A source that was fetched but never referenced informed nothing. Detecting the citation the
+    product already asks the model to write (`[W1]`, `[T1]`) is the only honest way to claim
+    «использовано», and it cannot overcount a page that was merely downloaded.
+    """
+    if not content or not label:
+        return False
+    return re.search(r"\[" + re.escape(label) + r"\]", content) is not None
+
+
 @router.get("/messages/{key}/web-sources")
 def sources(key: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     message = db.scalar(select(Message).join(Chat).where(Message.id == key, Chat.user_id == user.id))
     if not message:
         raise HTTPException(404, "Сообщение не найдено")
     return [
-        public_source(row)
+        {**public_source(row), "used": _label_used(message.content, row.label)}
         for row in db.scalars(
             select(WebSourceSnapshot)
             .where(WebSourceSnapshot.generation_id == key, WebSourceSnapshot.user_id == user.id)
@@ -431,6 +661,18 @@ def pair_device(body: PairRequest, user: User = Depends(current_user), db: Sessi
     from .local.devices import hash_credential, issue_credential
 
     credential = issue_credential()
+    if body.previous_device_id:
+        previous = db.scalar(
+            select(PairedDevice).where(
+                PairedDevice.id == body.previous_device_id,
+                PairedDevice.user_id == user.id,
+                PairedDevice.revoked_at.is_(None),
+            )
+        )
+        if previous is not None:
+            # A deliberate re-pair supersedes the old row. It is revoked, never deleted: the
+            # audit trail and any historical tool runs keep a valid device reference.
+            previous.revoked_at = now()
     row = PairedDevice(
         user_id=user.id,
         display_name=body.display_name,
@@ -441,6 +683,22 @@ def pair_device(body: PairRequest, user: User = Depends(current_user), db: Sessi
     )
     db.add(row)
     db.commit()
+    if body.previous_device_id:
+        # A re-pair is the same installation asking for a new credential, so open tasks that were
+        # bound to the old row belong to this host. Moving them here keeps automatic revive
+        # working without ever letting an unrelated device adopt someone else's task.
+        from .local import machine
+        from .models import LocalTask
+
+        for task in db.scalars(
+            select(LocalTask).where(
+                LocalTask.user_id == user.id,
+                LocalTask.device_id == body.previous_device_id,
+                LocalTask.status.notin_(machine.TERMINAL),
+            )
+        ):
+            task.device_id = row.id
+        db.commit()
     payload = public_device(row)
     payload["credential"] = credential
     return payload
@@ -464,14 +722,134 @@ def device_heartbeat(device: PairedDevice = Depends(_device)):
 def device_jobs(
     user: User = Depends(current_user), db: Session = Depends(get_db), device: PairedDevice = Depends(_device)
 ):
-    rows = db.scalars(
-        select(ToolRun).where(
+    """Hand the device the jobs it may run, claiming an unclaimed one at most once.
+
+    The claim is the durable guard against a duplicate side effect: a poll that does not
+    change the stored claim hands back the *same* lease, so a device that lost its result
+    POST can retry delivery without a second execution. An expired lease that never began
+    executing is released so the job can be claimed again; a started lease is never
+    released, because its effect may already have run.
+    """
+    from .host_protocol import (
+        CLAIM_TTL_SECONDS,
+        CLAIMED,
+        PENDING,
+        RESULT_AWAITING_ACK,
+        STARTED,
+        claim_expired,
+        new_claim_id,
+    )
+
+    current = now()
+    candidates = db.scalars(
+        select(ToolRun)
+        .where(
             ToolRun.user_id == user.id,
             ToolRun.assigned_device_id == device.id,
-            ToolRun.status == "waiting_host",
+            ToolRun.status.in_([PENDING, CLAIMED, STARTED, RESULT_AWAITING_ACK]),
+        )
+        .order_by(ToolRun.started_at)
+    ).all()
+    jobs = []
+    for row in candidates:
+        if row.status != PENDING:
+            released = False
+            if (
+                row.status == CLAIMED
+                and row.claim_owner == device.id
+                and row.exec_started_at is None
+                and claim_expired(row.claim_expires_at, current)
+            ):
+                db.execute(
+                    update(ToolRun)
+                    .where(ToolRun.id == row.id, ToolRun.status == CLAIMED, ToolRun.claim_id == row.claim_id)
+                    .values(
+                        status=PENDING,
+                        claim_id=None,
+                        claim_owner=None,
+                        claimed_at=None,
+                        claim_expires_at=None,
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+                db.commit()
+                # expire_on_commit is off, so the in-session row is still the pre-UPDATE copy.
+                db.refresh(row)
+                released = True
+            if not released:
+                # This device's own in-flight job: it must be able to finish or retry delivery.
+                jobs.append(public_job(row))
+                continue
+        claim_id = new_claim_id()
+        changed = db.execute(
+            update(ToolRun)
+            .where(ToolRun.id == row.id, ToolRun.status == PENDING)
+            .values(
+                status=CLAIMED,
+                claim_id=claim_id,
+                claim_owner=device.id,
+                claimed_at=now(),
+                claim_expires_at=now() + timedelta(seconds=CLAIM_TTL_SECONDS),
+                attempt_count=ToolRun.attempt_count + 1,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+        # An UPDATE always runs on a cursor; the base Result type does not expose rowcount.
+        if cast("CursorResult[Any]", changed).rowcount != 1:
+            # Another poll claimed it first. Nothing was created and nothing will run here.
+            continue
+        db.refresh(row)
+        jobs.append(public_job(row))
+    return jobs
+
+
+def _load_host_run(db: Session, key: str, user: User, device: PairedDevice) -> ToolRun:
+    row = db.scalar(
+        select(ToolRun).where(
+            ToolRun.id == key,
+            ToolRun.user_id == user.id,
+            ToolRun.assigned_device_id == device.id,
         )
     )
-    return [public_job(row) for row in rows]
+    if not row:
+        raise HTTPException(404, "Запуск не найден")
+    return row
+
+
+@router.post("/tools/runs/{key}/host-started")
+def host_started(
+    key: str,
+    body: HostClaim,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    device: PairedDevice = Depends(_device),
+):
+    """Record that the device is about to perform the effect.
+
+    After this the lease is no longer releasable: a crash from here on leaves an effect of
+    unknown outcome, so the backend must not hand the job to anyone else to run again.
+    """
+    from .host_protocol import CLAIMED, STARTED
+
+    row = _load_host_run(db, key, user, device)
+    if row.claim_id and body.claim_id and body.claim_id != row.claim_id:
+        raise HTTPException(409, "claim_mismatch")
+    if row.status == STARTED:
+        return {"status": STARTED, "claim_id": row.claim_id}
+    if row.status != CLAIMED:
+        # Already delivered, unknown or terminal: never claim a start that did not happen.
+        return {"status": row.status, "claim_id": row.claim_id}
+    changed = db.execute(
+        update(ToolRun)
+        .where(ToolRun.id == key, ToolRun.status == CLAIMED, ToolRun.claim_id == row.claim_id)
+        .values(status=STARTED, exec_started_at=now())
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()
+    if cast("CursorResult[Any]", changed).rowcount != 1:
+        raise HTTPException(409, "claim_mismatch")
+    return {"status": STARTED, "claim_id": row.claim_id}
 
 
 @router.post("/tools/runs/{key}/host-result")
@@ -482,23 +860,26 @@ def host_result(
     db: Session = Depends(get_db),
     device: PairedDevice = Depends(_device),
 ):
+    from .host_protocol import (
+        CLAIMED,
+        IN_FLIGHT,
+        RESULT_AWAITING_ACK,
+        STARTED,
+        UNKNOWN,
+        result_digest,
+    )
     from .security import sanitized
 
-    row = db.scalar(
-        select(ToolRun).where(
-            ToolRun.id == key,
-            ToolRun.user_id == user.id,
-            ToolRun.assigned_device_id == device.id,
-            ToolRun.status == "waiting_host",
-        )
-    )
-    if not row:
-        raise HTTPException(404, "Запуск не найден")
+    row = _load_host_run(db, key, user, device)
+    if row.claim_id and body.claim_id and body.claim_id != row.claim_id:
+        raise HTTPException(409, "claim_mismatch")
     if row.input_digest != body.digest:
         raise HTTPException(409, "confirmation_mismatch")
-    started = row.started_at.replace(tzinfo=timezone.utc) if row.started_at.tzinfo is None else row.started_at
-    if started < now() - timedelta(minutes=5):
-        raise HTTPException(409, "confirmation_expired")
+    if row.status == UNKNOWN:
+        # Idempotent: a device retrying a delivery of an unknown outcome gets the same answer.
+        return {"status": UNKNOWN, "claim_id": row.claim_id}
+    if row.status not in IN_FLIGHT:
+        raise HTTPException(409, "already_delivered")
     metadata = {
         **row.result_metadata,
         "host_result": {
@@ -542,14 +923,75 @@ def host_result(
             },
         },
     }
+    delivered = metadata["host_result"]
+    digest_value = result_digest(
+        status=body.status,
+        exit_code=body.exit_code,
+        stdout=delivered["stdout"],
+        stderr=delivered["stderr"],
+        text=delivered["text"],
+        metadata=delivered,
+    )
+    if body.status == UNKNOWN:
+        # The device cannot tell whether its effect ran. Record that honestly and stop: nothing
+        # here is a success and nothing repeats the command.
+        changed = db.execute(
+            update(ToolRun)
+            .where(
+                ToolRun.id == key, ToolRun.status.in_([CLAIMED, STARTED]), ToolRun.claim_id == row.claim_id
+            )
+            .values(
+                status=UNKNOWN,
+                error_code="host_result_unknown",
+                result_metadata=metadata,
+                finished_at=now(),
+            )
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+        if cast("CursorResult[Any]", changed).rowcount != 1:
+            raise HTTPException(409, "claim_mismatch")
+        return {"status": UNKNOWN, "claim_id": row.claim_id}
+    if row.status == RESULT_AWAITING_ACK:
+        # A re-delivery of the same result is not a conflict; a different one is.
+        if row.result_digest != digest_value:
+            raise HTTPException(409, "result_conflict")
+        return {"status": RESULT_AWAITING_ACK, "claim_id": row.claim_id}
     changed = db.execute(
         update(ToolRun)
-        .where(ToolRun.id == key, ToolRun.status == "waiting_host", ToolRun.assigned_device_id == device.id)
-        .values(status="host_ready", result_metadata=metadata)
+        .where(ToolRun.id == key, ToolRun.status.in_([CLAIMED, STARTED]), ToolRun.claim_id == row.claim_id)
+        .values(status=RESULT_AWAITING_ACK, result_digest=digest_value, result_metadata=metadata)
         .execution_options(synchronize_session=False)
     )
     db.commit()
-    # An UPDATE statement always runs on a cursor; the base Result type does not expose rowcount.
     if cast("CursorResult[Any]", changed).rowcount != 1:
         raise HTTPException(409, "Результат уже принят")
-    return {"status": "host_ready"}
+    return {"status": RESULT_AWAITING_ACK, "claim_id": row.claim_id}
+
+
+@router.post("/tools/runs/{key}/host-ack")
+def host_ack(
+    key: str,
+    body: HostClaim,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    device: PairedDevice = Depends(_device),
+):
+    """Acknowledge a delivered result so the device may clear its local journal.
+
+    Idempotent and accepted after the executor has already consumed the result, so a device
+    that lost the response can confirm receipt on its next poll without a second execution.
+    """
+    from .host_protocol import ACKNOWLEDGED, COMPLETED, RESULT_AWAITING_ACK
+
+    row = _load_host_run(db, key, user, device)
+    if row.claim_id and body.claim_id and body.claim_id != row.claim_id:
+        raise HTTPException(409, "claim_mismatch")
+    if row.status == ACKNOWLEDGED or row.acknowledged_at is not None:
+        return {"status": ACKNOWLEDGED, "claim_id": row.claim_id}
+    if row.status not in {RESULT_AWAITING_ACK, COMPLETED}:
+        raise HTTPException(409, "not_delivered")
+    row.status = ACKNOWLEDGED
+    row.acknowledged_at = now()
+    db.commit()
+    return {"status": ACKNOWLEDGED, "claim_id": row.claim_id}

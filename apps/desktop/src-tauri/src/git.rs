@@ -35,7 +35,12 @@ fn str_arg(args: &Value, key: &str) -> String {
         .to_string()
 }
 
-pub fn run_git(name: &str, args: &Value, roots: &[String], tool_run_id: &str) -> crate::host::LocalOutcome {
+pub fn run_git(
+    name: &str,
+    args: &Value,
+    roots: &[String],
+    tool_run_id: &str,
+) -> crate::host::LocalOutcome {
     if name == "git_push" && args.get("force").and_then(Value::as_bool).unwrap_or(false) {
         return critical_blocked("git_push", args);
     }
@@ -56,11 +61,34 @@ pub fn run_git(name: &str, args: &Value, roots: &[String], tool_run_id: &str) ->
         "core.askPass=".into(),
     ];
     match name {
-        "git_status" => argv.extend(["status".into(), "--porcelain=v1".into(), "-b".into()]),
-        "git_diff" => argv.extend(["diff".into(), "--no-ext-diff".into()]),
+        "git_status" => argv.extend([
+            "status".into(),
+            "--porcelain=v1".into(),
+            "-b".into(),
+            // Scope to the workspace below `cwd`. Running git from a subdirectory still reports the
+            // whole repository, which put the host project's unrelated changes into the model's
+            // context during a task about a small subproject.
+            "--".into(),
+            ".".into(),
+        ]),
+        "git_diff" => argv.extend([
+            "diff".into(),
+            "--no-ext-diff".into(),
+            "--".into(),
+            ".".into(),
+        ]),
         "git_log" => {
-            let count = args.get("max_count").and_then(Value::as_u64).unwrap_or(10).min(50);
-            argv.extend(["log".into(), "-n".into(), count.to_string(), "--format=%h %s".into()]);
+            let count = args
+                .get("max_count")
+                .and_then(Value::as_u64)
+                .unwrap_or(10)
+                .min(50);
+            argv.extend([
+                "log".into(),
+                "-n".into(),
+                count.to_string(),
+                "--format=%h %s".into(),
+            ]);
         }
         "git_show" => {
             let rev = str_arg(args, "rev");
@@ -98,7 +126,10 @@ pub fn run_git(name: &str, args: &Value, roots: &[String], tool_run_id: &str) ->
                 let trimmed = path.trim();
                 if trimmed.is_empty()
                     || trimmed.starts_with('-')
-                    || matches!(trimmed, "-A" | "-a" | "--all" | "." | "*" | "**" | "/" | "\\")
+                    || matches!(
+                        trimmed,
+                        "-A" | "-a" | "--all" | "." | "*" | "**" | "/" | "\\"
+                    )
                 {
                     return err_public("invalid_arguments");
                 }
@@ -116,7 +147,12 @@ pub fn run_git(name: &str, args: &Value, roots: &[String], tool_run_id: &str) ->
             if message.is_empty() {
                 return err_public("invalid_arguments");
             }
-            argv.extend(["commit".into(), "-m".into(), message, "--no-gpg-sign".into()]);
+            argv.extend([
+                "commit".into(),
+                "-m".into(),
+                message,
+                "--no-gpg-sign".into(),
+            ]);
         }
         "git_restore" => {
             let path = str_arg(args, "path");
