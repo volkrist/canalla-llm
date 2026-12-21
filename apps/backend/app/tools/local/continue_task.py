@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from ...config import get_settings
 from ...context_builder import ContextBuilder
@@ -126,12 +126,21 @@ def recover_orphaned_tasks() -> list[str]:
     unknown and must be inspected before it is repeated), and the task is queued for automatic
     continuation. WAITING_CONFIRMATION is left for the user's click, STOPPED stays stopped.
     """
-    from ..models import ToolRun
     from ...models import now as _now
+    from ..models import ToolRun
 
     phases = DRIVEN_PHASES - {machine.WAITING_CONFIRMATION}
     recovered: list[str] = []
     with SessionLocal() as db:
+        # A crash can happen after claiming a continuation but before starting its first step.
+        # Only reclaim this driver's claims, never a user's unclaimed READY task.
+        for row in db.scalars(select(LocalTask).where(LocalTask.status == machine.READY)):
+            facts = dict(row.facts or {})
+            if not facts.pop("continuation_claimed", False):
+                continue
+            if not row.stop_requested and not row.pause_requested:
+                facts["auto_continue"] = True
+            row.facts = facts
         rows = db.scalars(select(LocalTask).where(LocalTask.status.in_(phases))).all()
         for row in rows:
             if row.stop_requested:
@@ -213,9 +222,24 @@ def claim_pending(db, user_id: str | None = None) -> list[str]:
             continue
         facts["auto_continue"] = False
         facts["task_continuation"] = True
-        row.facts = facts
-        ids.append(row.id)
+        facts["continuation_claimed"] = True
+        result = db.execute(
+            update(LocalTask)
+            .where(
+                LocalTask.id == row.id,
+                LocalTask.status == machine.READY,
+                LocalTask.facts["auto_continue"].as_boolean().is_(True),
+                LocalTask.stop_requested.is_(False),
+                LocalTask.pause_requested.is_(False),
+                LocalTask.updated_at == row.updated_at,
+            )
+            .values(facts=facts, updated_at=now())
+            .execution_options(synchronize_session=False)
+        )
+        if result.rowcount == 1:
+            ids.append(row.id)
     db.commit()
+    db.expire_all()
     return ids
 
 

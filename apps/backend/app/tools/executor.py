@@ -1294,8 +1294,10 @@ class ToolExecutor:
                 continue
             available = max(0, context.limits.max_chars - context.limits.chars)
             excerpt = sanitized(source.get("excerpt", ""), context.secrets, min(available, 6000))
+            if not excerpt and (not available or key in context.seen_canonical):
+                continue
             if not excerpt:
-                excerpt = sanitized(source.get("title", "") or "browser page", context.secrets, 400)
+                excerpt = sanitized(source.get("title", "") or "browser page", context.secrets, min(available, 400))
             if not excerpt:
                 continue
             if key in context.seen_canonical:
@@ -1362,7 +1364,17 @@ class ToolExecutor:
             )
             if not row:
                 return None
-            context.limits.chars += max(0, len(excerpt) - len(row.excerpt or ""))
+            previous = row.excerpt or ""
+            incoming = sanitized(source.get("url", ""), context.secrets, 2048)
+            old_anchor = (row.url or "").partition("#")[2]
+            new_anchor = incoming.partition("#")[2]
+            if row.kind == "fetch" and new_anchor and new_anchor != old_anchor and previous != excerpt:
+                # Two sections of one document count as one source. Most recent evidence first.
+                room = min(6000, len(previous) + len(excerpt))
+                excerpt = (excerpt[:3500] + "\n\n" + previous)[:room]
+            if incoming:
+                row.url = incoming
+            context.limits.chars += max(0, len(excerpt) - len(previous))
             row.excerpt = excerpt
             row.kind = "fetch"
             row.fetched_at = now()

@@ -2009,6 +2009,20 @@ fn winget_executable() -> String {
     "winget.exe".into()
 }
 
+fn winget_version(listing: &str, package: &str) -> Option<String> {
+    for line in listing.lines() {
+        let mut fields = line.split_whitespace();
+        if fields.any(|field| field.eq_ignore_ascii_case(package)) {
+            if let Some(version) = fields.next() {
+                if version.starts_with(|c: char| c.is_ascii_digit()) {
+                    return Some(version.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
 fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
     let package = str_arg(args, "package");
     if package.is_empty() {
@@ -2021,7 +2035,7 @@ fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
     let mut argv = vec![
         action.into(),
         "--id".into(),
-        package,
+        package.clone(),
         "-e".into(),
         "--accept-package-agreements".into(),
         "--accept-source-agreements".into(),
@@ -2029,7 +2043,33 @@ fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
     if !elevate {
         argv.extend(["--scope".into(), "user".into()]);
     }
-    run_host_command(tool_run_id, &winget_executable(), &argv, elevate)
+    let exe = winget_executable();
+    let mut result = run_host_command(tool_run_id, &exe, &argv, elevate);
+    if action != "install" || result.exit_code != Some(0) {
+        return result;
+    }
+    let check = run_host_command(
+        tool_run_id,
+        &exe,
+        &[
+            "list".into(),
+            "--id".into(),
+            package.clone(),
+            "--exact".into(),
+            "--disable-interactivity".into(),
+        ],
+        false,
+    );
+    let version = winget_version(&check.stdout, &package);
+    if check.exit_code != Some(0) || version.is_none() {
+        return err_text("install_unverified");
+    }
+    result.metadata = json!({
+        "package_id": package, "version": version, "verified": true,
+        "verification": "winget_list_exact"
+    });
+    result.text = format!("Verified installed: {} {}", package, version.unwrap_or_default());
+    result
 }
 
 fn set_environment(args: &Value, tool_run_id: &str) -> LocalOutcome {
@@ -2115,6 +2155,52 @@ impl IfEmpty for String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(windows)]
+    #[ignore = "requires the explicitly prepared local CLI fixture directory"]
+    fn live_project_cli_launchers() {
+        let root = std::path::PathBuf::from(
+            std::env::var_os("CANALLA_CLI_FIXTURES").expect("set CANALLA_CLI_FIXTURES"),
+        );
+        assert!(root.is_absolute());
+        let python = root.join("test-cli2");
+        let ts = root.join("ts2");
+        let run = |cwd: &std::path::Path, launcher: &str, argv: &[&str], id: &str| {
+            let exe = cwd.join(launcher);
+            assert!(exe.is_file());
+            run_local_tool(
+                "run_process",
+                &json!({"executable": exe, "argv": argv, "cwd": cwd, "wait": true}),
+                &[cwd.to_string_lossy().into_owned()],
+                id,
+                || false,
+            )
+        };
+        let html = run(
+            &python,
+            r".venv\Scripts\pygmentize.exe",
+            &["-f", "html", "probe.py"],
+            "cli-pygments",
+        );
+        assert_eq!(html.exit_code, Some(0));
+        assert!(html.stdout.contains("<span") && html.stdout.contains("probe_"));
+        let check = run(
+            &ts,
+            r"node_modules\.bin\tsc.cmd",
+            &["--noEmit", "probe.ts"],
+            "cli-tsc",
+        );
+        assert_eq!(check.exit_code, Some(0), "{}", check.stderr);
+    }
+
+    #[test]
+    fn winget_version_requires_the_exact_id_and_installed_column() {
+        let row = "Git Git.Git 2.56.0.3 2.56.1.2 winget";
+        assert_eq!(winget_version(row, "git.git").as_deref(), Some("2.56.0.3"));
+        assert_eq!(winget_version(row, "Git.GitHub"), None);
+        assert_eq!(winget_version("Git.Git unknown", "Git.Git"), None);
+    }
 
     #[test]
     fn write_file_keeps_leading_and_trailing_quotes_in_the_body() {

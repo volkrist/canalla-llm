@@ -90,7 +90,7 @@ def scan_injection(text: str) -> list[str]:
 
 def slots_for(question: str, explicit: list[str] | None = None) -> list[str]:
     if explicit:
-        return [slot for slot in explicit if slot in SLOT_PATTERNS][:8]
+        return list(dict.fromkeys(slot.strip() for slot in explicit if slot.strip()))[:8] or slots_for(question)
     lowered = (question or "").lower()
     found = [slot for slot, hints in SLOT_PATTERNS.items() if any(h in lowered for h in hints)]
     return found or ["version", "platform", "install"]
@@ -163,7 +163,7 @@ class ResearchResult:
 
     @property
     def evidence_ready(self) -> bool:
-        return bool(self.facts) and not self.gaps
+        return bool(self.facts) and not self.gaps and self.stopped_reason != "too_few_sources"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -171,6 +171,7 @@ class ResearchResult:
             "required_facts": self.required_facts,
             "facts": self.facts,
             "gaps": self.gaps,
+            "evidence_ready": self.evidence_ready,
             "queries": self.queries,
             "rounds": self.rounds,
             "stopped_reason": self.stopped_reason,
@@ -201,6 +202,11 @@ SearchFn = Callable[[str], Awaitable[list[dict[str, Any]]]]
 FetchFn = Callable[[str], Awaitable[dict[str, Any]]]
 
 
+def _supported(claims: list[str] | None) -> bool:
+    """Preserve labelled quotes, but never let quarantined text close a research gap."""
+    return any(not claim.endswith("(untrusted page, quarantined)") for claim in claims or ())
+
+
 class DeepResearch:
     def __init__(
         self,
@@ -215,7 +221,9 @@ class DeepResearch:
         self.budget = (budget or ResearchBudget()).bounded()
         self.clock = clock
 
-    async def run(self, question: str, required_facts: list[str] | None = None) -> ResearchResult:
+    async def run(
+        self, question: str, required_facts: list[str] | None = None, *, queries: list[str] | None = None
+    ) -> ResearchResult:
         started = self.clock()
         slots = slots_for(question, required_facts)
         result = ResearchResult(question=question, required_facts=slots)
@@ -223,19 +231,21 @@ class DeepResearch:
         seen_digests: set[str] = set()
         pages_read = 0
         queries_run = 0
-        pending = [question]
+        pending = list(dict.fromkeys([*(queries or []), question]))
+        unread: list[Source] = []
         facts: dict[str, list[str]] = {}
+        supporting = 0
 
         for round_index in range(self.budget.max_rounds):
             result.rounds = round_index + 1
             if self.clock() - started > self.budget.max_seconds:
                 result.stopped_reason = "time_budget"
                 break
-            if queries_run >= self.budget.max_queries:
+            if queries_run >= self.budget.max_queries and not unread:
                 result.stopped_reason = "query_budget"
                 break
 
-            round_sources: list[Source] = []
+            round_sources = unread
             for query in pending[: self.budget.max_queries - queries_run]:
                 queries_run += 1
                 result.queries.append(query)
@@ -261,6 +271,7 @@ class DeepResearch:
             # Rank: official domains first, then anything with a title, then discovery order.
             round_sources.sort(key=_rank)
             to_read = [s for s in round_sources if s.state == FOUND][: self.budget.pages_per_round]
+            unread = round_sources[len(to_read):]
             for source in to_read:
                 if pages_read >= self.budget.max_pages or self.clock() - started > self.budget.max_seconds:
                     break
@@ -268,27 +279,31 @@ class DeepResearch:
                 await self._read(source, seen_digests)
                 result.sources.append(source)
                 self._use(source, slots, facts)
+                if source.state == USED and not source.quarantined:
+                    supporting += 1
 
             result.facts = facts
-            result.gaps = [slot for slot in slots if not facts.get(slot)]
-            if not result.gaps and len(result.sources) >= 1:
+            result.gaps = [slot for slot in slots if not _supported(facts.get(slot))]
+            if not result.gaps and supporting >= self.budget.min_sources:
                 result.stopped_reason = "facts_covered"
+                break
+            if pages_read >= self.budget.max_pages:
+                result.stopped_reason = "round_budget"
                 break
             if not round_sources:
                 result.stopped_reason = "no_results"
                 break
-            pending = [f"{question} — {SLOT_QUERY[slot]}" for slot in result.gaps[:2]]
-            if not pending:
-                result.stopped_reason = "no_requery_possible"
-                break
+            pending = [f"{question} — {SLOT_QUERY.get(slot, slot)}" for slot in result.gaps[:2]]
+            if not pending and not unread:
+                pending = [f"{question} — {SLOT_QUERY.get(slot, slot)} official documentation" for slot in slots[:2]]
 
         result.facts = facts
-        result.gaps = [slot for slot in slots if not facts.get(slot)]
+        result.gaps = [slot for slot in slots if not _supported(facts.get(slot))]
         result.quarantined = [source.url for source in result.sources if source.quarantined]
         result.elapsed_seconds = self.clock() - started
         if not result.stopped_reason:
             result.stopped_reason = "round_budget"
-        if len(result.sources) < self.budget.min_sources and result.stopped_reason == "facts_covered":
+        if not result.gaps and supporting < self.budget.min_sources:
             result.stopped_reason = "too_few_sources"
         return result
 
@@ -300,8 +315,8 @@ class DeepResearch:
             source.state = OPENED
             return
         text = plain_text(str(page.get("text") or page.get("content") or ""))
-        if not text and source.snippet:
-            text = source.snippet
+        if not text:
+            return
         source.title = str(page.get("title") or source.title)[:200]
         source.retrieved_at = time.time()
         source.text_chars = len(text)
@@ -315,18 +330,21 @@ class DeepResearch:
         source.state = READ
         source._text = text  # type: ignore[attr-defined]
 
-    def _use(self, source: Source, slots: list[str], facts: dict[str, list[str]]) -> None:
-        text = getattr(source, "_text", "") or source.snippet
+    @staticmethod
+    def _use(source: Source, slots: list[str], facts: dict[str, list[str]]) -> None:
+        if source.state != READ:
+            return
+        text = getattr(source, "_text", "")
         if not text:
             return
         sentences = [s.strip() for s in SENTENCE.split(text) if 20 <= len(s.strip()) <= 400]
         for slot in slots:
-            if facts.get(slot):
+            if source.quarantined and _supported(facts.get(slot)):
                 continue
             hits = [
                 sentence
                 for sentence in sentences
-                if any(hint in sentence.lower() for hint in SLOT_PATTERNS[slot])
+                if any(hint in sentence.lower() for hint in SLOT_PATTERNS.get(slot, (slot.lower(),)))
             ]
             if not hits:
                 continue
@@ -334,7 +352,7 @@ class DeepResearch:
             source.claims.extend(hits[:2])
             if source.quarantined:
                 facts[slot] = [f"{hit} (untrusted page, quarantined)" for hit in hits[:1]]
-            else:
+            elif not _supported(facts.get(slot)):
                 facts[slot] = hits[:2]
             source.state = USED
 
@@ -355,6 +373,14 @@ OFFICIAL_HINTS = (
 
 def _rank(source: Source) -> tuple[int, int, int]:
     host = source.publisher.lower()
-    official = 0 if any(hint in host for hint in OFFICIAL_HINTS) else 1
+    # Registry records for a specific package outrank general GitHub search hits.
+    if re.fullmatch(r"https://(?:pypi[.]org/pypi/[\w.-]+/json|registry[.]npmjs[.]org/[\w.-]+/latest)", source.url):
+        return (-1, 0, len(source.url))
+    official = 0 if any(
+        host.startswith(hint) if hint.endswith(".")
+        else host.endswith(hint) if hint.startswith(".")
+        else host == hint or host.endswith("." + hint)
+        for hint in OFFICIAL_HINTS
+    ) else 1
     titled = 0 if source.title else 1
     return (official, titled, len(source.url))

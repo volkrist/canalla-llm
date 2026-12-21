@@ -17,14 +17,35 @@ def bounded_excerpt(text, purpose, limit=6000):
     text = str(text)
     if len(text) <= limit:
         return text
+    # Keep a definition and its following version notes together, ahead of navigation.
+    symbols = re.findall(r"\b[A-Za-z]\w*(?:[._]\w+)+", (purpose or "")[:2000])
+    best = None
+    for symbol in sorted(set(symbols), key=lambda s: (-len(s), s))[:8]:
+        name = symbol.rsplit(".", 1)[-1]
+        if len(name) < 3:
+            continue
+        for hit in re.finditer(r"(?i)(?<!\w)" + re.escape(name) + r"(?!\w)", text):
+            pos = hit.start()
+            context = text[pos : pos + 1100]
+            score = (
+                bool(re.match(r"\s*\(", text[hit.end() : hit.end() + 10])),
+                bool(re.search(r"(?i)versionchanged|changed in version|versionadded|added in version", context)),
+                symbol.casefold() in text[max(0, hit.end() - len(symbol)) : hit.end()].casefold(),
+            )
+            if best is None or score > best[0]:
+                best = (score, pos)
+    if best and limit >= 500:
+        start = max(0, best[1] - 160)
+        return text[start : start + limit - 22] + "\n[excerpt truncated]"
     terms = set(re.findall(r"[^\W_]{3,}", (purpose or "").casefold()))
     if not terms:
         return text[: limit - 22] + "\n[excerpt truncated]"
+    block_size = min(1800, max(1, limit - 26))
     blocks = [
         part
         for paragraph in text.split("\n\n")
-        for start in range(0, len(paragraph), 1800)
-        if (part := paragraph[start : start + 1800])
+        for start in range(0, len(paragraph), block_size)
+        if (part := paragraph[start : start + block_size])
     ]
     scored = sorted(
         enumerate(blocks),
@@ -81,7 +102,7 @@ class TinyFishSearchProvider(ToolProvider[SearchArgs]):
             for domain in params[key]:
                 if "/" in domain or ":" in domain:
                     raise ToolError("unsafe_url")
-                await validate_url("https://" + domain, context.resolver)
+                await validate_url("https://" + domain, getattr(context, "resolver", None))
             params[key] = ",".join(params[key])
             if not params[key]:
                 del params[key]
@@ -99,7 +120,7 @@ class TinyFishSearchProvider(ToolProvider[SearchArgs]):
                 errors.append("malformed_search_result")
                 continue
             try:
-                await validate_url(row.get("url", ""), context.resolver)
+                await validate_url(row.get("url", ""), getattr(context, "resolver", None))
             except ToolError:
                 errors.append("unsafe_source")
                 continue
@@ -162,7 +183,8 @@ class TinyFishFetchProvider(ToolProvider[FetchArgs]):
             except ToolError:
                 errors.append("unsafe_redirect")
                 continue
-            excerpt = bounded_excerpt(row.get("text", ""), args.purpose)
+            purpose = args.purpose or getattr(context, "user_prompt", "")
+            excerpt = bounded_excerpt(row.get("text", ""), purpose)
             sources.append(
                 {
                     "url": row["url"],

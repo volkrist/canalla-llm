@@ -34,6 +34,14 @@ def compact_text(text: str, limit: int = 4000) -> dict:
     }
 
 
+# Both the model-facing output and task facts need the same verified fields.
+EVIDENCE_FIELDS = {
+    "install_dependency": ("manager", "package", "version", "installed", "verified", "interpreter", "cwd"),
+    "install_software": ("package_id", "version", "verified"),
+    "browser_gui": ("gui_ok", "gui_failure"),
+}
+
+
 def compact_tool_output(name: str, output: dict, secrets=(), limit: int = 4000) -> dict:
     payload = dict(output or {})
     raw = str(payload.get("text") or "")
@@ -109,6 +117,7 @@ def compact_tool_output(name: str, output: dict, secrets=(), limit: int = 4000) 
             "observed",
             "windows",
             "gui_error",
+            *EVIDENCE_FIELDS.get(name, ()),
         )
         if key in meta
     }

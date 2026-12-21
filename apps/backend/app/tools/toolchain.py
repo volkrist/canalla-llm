@@ -32,12 +32,17 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from .contracts import RiskLevel, ToolDefinition, ToolError, ToolProvider, ToolResult
+from .local.env import BLOCKED_ENV
 
 PACKAGE = re.compile(
     r"^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*"
     r"(?:\[[a-z0-9,._-]+\])?"
     r"(?:[<>=!~]=?[0-9a-z.*+_-]+)?$",
     re.IGNORECASE,
+)
+NPM_PACKAGE = re.compile(
+    r"(?P<name>(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*)"
+    r"(?:@(?P<version>\d+\.\d+\.\d+))?", re.IGNORECASE,
 )
 NAME = re.compile(r"^[a-z0-9][a-z0-9._+-]*$", re.IGNORECASE)
 
@@ -64,9 +69,18 @@ class EnvironmentArgs(BaseModel):
 
 
 async def _run(argv: list[str], cwd: str, timeout: float = 240) -> tuple[int, str, str]:
+    # Version probes and package installers are external programs. They do not
+    # need the backend's credentials, even when launched in its environment.
+    env = {
+        key: value for key, value in os.environ.items()
+        if key.upper() not in BLOCKED_ENV
+        and not key.upper().endswith(("_SECRET", "_TOKEN", "_API_KEY", "_PASSWORD"))
+        and key.upper() != "DATABASE_URL"
+    }
     process = await asyncio.create_subprocess_exec(
         *argv,
         cwd=cwd,
+        env=env,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -181,14 +195,52 @@ class EnvironmentProvider(ToolProvider[EnvironmentArgs]):
         return ToolResult(text=json.dumps(payload, ensure_ascii=False), metadata=payload)
 
 
+def _npm_version(package: str, code: int, listing: str) -> str:
+    if code != 0:
+        return ""
+    try:
+        entry = json.loads(listing)["dependencies"][package]
+        if entry.get("invalid") or entry.get("missing") or entry.get("problems"):
+            return ""
+        version = entry.get("version")
+        return version if isinstance(version, str) else ""
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return ""
+
+
+def _npm_executables(cwd: Path, name: str, version: str) -> list[str]:
+    modules = cwd / "node_modules"
+    manifest = modules / name / "package.json"
+    try:
+        if not manifest.resolve().is_relative_to(cwd.resolve()) or manifest.stat().st_size > 1_000_000:
+            return []
+        info = json.loads(manifest.read_text(encoding="utf-8"))
+        if info.get("name") != name or info.get("version") != version:
+            return []
+        bins = info.get("bin")
+        names = [name.split("/")[-1]] if isinstance(bins, str) else list(bins) if isinstance(bins, dict) else []
+        paths = []
+        for command in names[:32]:
+            if not NAME.fullmatch(command):
+                continue
+            launcher = modules / ".bin" / (command + ".cmd" if os.name == "nt" else command)
+            if launcher.is_file() and launcher.resolve().is_relative_to(modules.resolve()):
+                paths.append(str(launcher))
+        return paths
+    except (OSError, ValueError, AttributeError, RuntimeError):
+        return []
+
+
 class InstallProvider(ToolProvider[InstallArgs]):
     async def execute(self, args: InstallArgs, context) -> ToolResult:
         package = args.package.strip()
-        if not PACKAGE.match(package):
+        npm_spec = NPM_PACKAGE.fullmatch(package) if args.manager == "npm" else None
+        if not (npm_spec if args.manager == "npm" else PACKAGE.fullmatch(package)):
             raise ToolError("package_name_invalid")
         cwd = Path(_absolute(args.cwd))
 
-        if args.manager == "npm":
+        if npm_spec:
+            name = npm_spec["name"]
             npm = shutil.which("npm")
             if not npm:
                 raise ToolError("npm_missing")
@@ -197,8 +249,10 @@ class InstallProvider(ToolProvider[InstallArgs]):
                 raise ToolError("install_failed")
             installed = ""
             try:
-                _c, listed, _e = await _run([npm, "ls", package, "--depth=0"], str(cwd), 60)
-                installed = listed.strip()[:400]
+                status, listed, _ = await _run([npm, "ls", name, "--depth=0", "--json"], str(cwd), 60)
+                installed = _npm_version(name, status, listed)
+                if npm_spec["version"] and installed != npm_spec["version"]:
+                    installed = ""
             except (ToolError, OSError):
                 installed = ""
             payload = {
@@ -208,9 +262,15 @@ class InstallProvider(ToolProvider[InstallArgs]):
                 "installed": True,
                 "verified": bool(installed),
                 "detail": installed,
+                "version": installed,
+                "executables": _npm_executables(cwd, name, installed) if installed else [],
                 "stdout": out[-1500:],
             }
-            return ToolResult(text=json.dumps(payload, ensure_ascii=False), metadata=payload)
+            return ToolResult(
+                text=json.dumps(payload, ensure_ascii=False),
+                metadata=payload,
+                errors=[] if installed else ["install_unverified"],
+            )
 
         python = _venv_python(cwd)
         if python is None:
@@ -243,6 +303,7 @@ class InstallProvider(ToolProvider[InstallArgs]):
             raise ToolError("install_failed")
 
         module = _module_of(package)
+        executables: list[str] = []
         verified = False
         version = ""
         if module:
@@ -250,30 +311,54 @@ class InstallProvider(ToolProvider[InstallArgs]):
                 vcode, vout, _verr = await _run(
                     [
                         str(python),
+                        "-I",
                         "-c",
-                        "import importlib,sys;m=importlib.import_module(sys.argv[1]);"
-                        "print(getattr(m,'__version__',''))",
+                        "import importlib,sys,re,json;from importlib import metadata as md;"
+                        "norm=lambda s:re.sub('[-_.]+','-',s).lower();"
+                        "name=sys.argv[1];dist=md.distribution(name);"
+                        "mods=[m for m,ds in md.packages_distributions().items() "
+                        "if any(norm(d)==norm(name) for d in ds) and m.isidentifier() and not m.startswith('_')];"
+                        "mod=sys.argv[2] if sys.argv[2] in mods else next(iter(sorted(mods)));"
+                        "importlib.import_module(mod);"
+                        "scripts=[p.name for p in dist.entry_points if p.group=='console_scripts'];"
+                        "print(json.dumps([mod,dist.version,scripts]))",
+                        re.split(r"[<>=!~\[]", package, 1)[0],
                         module,
                     ],
                     str(cwd),
                     90,
                 )
-                verified = vcode == 0
-                version = vout.strip().splitlines()[-1][:80] if vout.strip() else ""
-            except (ToolError, OSError):
+                if vcode == 0 and vout.strip():
+                    module, version, scripts = json.loads(vout.strip().splitlines()[-1])
+                    for name in scripts[:32]:
+                        if not NAME.fullmatch(name):
+                            continue
+                        launcher = python.parent / (name + ".exe" if os.name == "nt" else name)
+                        if launcher.is_file() and launcher.resolve().parent == python.parent.resolve():
+                            executables.append(str(launcher))
+                    verified = bool(module and version)
+            except (ToolError, OSError, ValueError, TypeError):
                 verified = False
         payload = {
             "manager": "pip",
             "package": package,
             "module": module,
             "interpreter": str(python),
+            "executables": executables,
             "installed": True,
             "verified": verified,
             "version": version,
             "stdout": out[-1500:],
         }
         return ToolResult(
-            text=json.dumps(payload, ensure_ascii=False),
+            text=json.dumps({
+                **payload,
+                "next_action": (
+                    "Use run_process with executable set to interpreter and argv starting with the script "
+                    "or -c. Use version above for the installed distribution. A module may lack __version__."
+                    if verified else "Check the distribution and import before using this dependency."
+                ),
+            }, ensure_ascii=False),
             metadata=payload,
             errors=[] if verified or not module else ["install_unverified"],
         )
@@ -314,7 +399,8 @@ def register_toolchain_tools(registry) -> None:
             "install_dependency",
             "Install one trusted dependency from PyPI into the project's own .venv, or from npm "
             "into the project, then prove it imports. Package names only (name, extras, a version "
-            "specifier); never a URL or a path. WHEN TO USE: the project needs a library that is "
+            "specifier for pip, name@x.y.z for npm). Returns local CLI paths in executables. "
+            "Never a URL or a path. WHEN TO USE: the project needs a library that is "
             "missing. WHEN NOT: to reinstall a broken system application — use install_software.",
             InstallArgs,
             "local_install",

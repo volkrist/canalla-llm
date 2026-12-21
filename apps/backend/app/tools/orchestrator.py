@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from ..context_builder import ContextBuilder
 from ..providers import LLMError
 from .contracts import ToolError
-from .local.compact import compact_tool_output
+from .local.compact import EVIDENCE_FIELDS, compact_tool_output
 from .local.plan import (
     looks_like_commit_request,
     looks_like_computer,
@@ -23,6 +23,7 @@ from .policy import (
     TOR_CAPABILITIES,
     computer_planner_tools,
     computer_prompt_tools,
+    project_install_only,
 )
 from .security import sanitized
 from .tor.router import (
@@ -117,8 +118,11 @@ class ToolOrchestrator:
         from .local.browser_goal import goal_from_prompt as _browser_goal_from_prompt
 
         browser_task = bool(_browser_goal_from_prompt(prompt)) and not coding
+        local_install = project_install_only(prompt)
         for definition in self.registry.definitions():
             capability = definition.capability
+            if local_install and definition.name in {"install_software", "uninstall_software"}:
+                continue
             if want_tor and capability in {"search", "fetch", "agent", "browser"}:
                 continue
             if capability in {"search", "fetch"} and context.mode != "off":
@@ -172,7 +176,9 @@ class ToolOrchestrator:
                 discovered = set(getattr(context, "discovered_tools", ()) or ())
                 if coding:
                     # A coding task keeps the coding surface plus its desktop/verification tools.
-                    allowed = set(CODING_PLANNER_TOOLS) | {
+                    allowed = set(CODING_PLANNER_TOOLS) | (discovered & {
+                        "install_dependency", "python_environment", "which_program",
+                    }) | {
                         "run_process",
                         "run_python",
                         "install_software",
@@ -616,15 +622,27 @@ class ToolOrchestrator:
             "Propose at most one tool call per turn. "
             "For credentials use a logical reference such as github-main, never a raw secret. "
             "Use web_search for current clearnet URLs and web_fetch to read them. "
+            "Search results are leads only. For a current claim read a primary source with fresh=true, "
+            "pass the exact symbol and version in purpose, and check its release date, not the crawl time. "
+            "If missing, retry once in the documentation language keeping all domain and network limits. "
+            "For a Python or npm package, query 'PyPI: NAME' or 'npm: NAME', fetch the registry record, "
+            "then read the publisher's instructions. A signature alone cannot prove when an option changed. "
+            "If the exact change is still unsupported, report that gap instead of guessing. "
             "Use web_browser only for a JS page or when asked to open a public page in a browser. "
             "Use web_agent only for complex read-only research across several public pages. "
             "Never use web_agent for forms, login, purchase, Tor or local files. "
             "Do not pick TinyFish paid tools for greetings, math, local files or Tor. "
             "If the user asks for Tor or a .onion address, call tor_search first, then tor_fetch "
             "on relevant onion URLs, then follow at most a few relevant internal onion links. "
+            "For a project-local CLI or library use install_dependency in the project root. "
+            "install_software is a Windows package manager, never a pip or npm installer. "
             "When a project needs a library that is not installed: call python_environment and "
             "which_program first, then install_dependency (pip or npm) with the project directory, "
             "then continue the task. Install one dependency at a time and read the verified flag. "
+            "Use the verified executable path in its environment, check --help, perform the requested work, "
+            "then reopen the output independently. For desktop software check the exact installed ID, "
+            "bind to its process and window, observe state after acting. An installer exit is not success. "
+            "If install_unverified, inspect local state before retrying. "
             "Never install from a URL or a path, never pass flags in the package name, and never "
             "disable TLS, Defender or UAC to make an install succeed. "
             "If the user prompt already contains an http(s) URL (an onion or a clearnet one) the "
@@ -2985,6 +3003,7 @@ class ToolOrchestrator:
                     "observed",
                     "windows",
                     "gui_error",
+                    *EVIDENCE_FIELDS.get(name, ()),
                 )
                 if result.metadata and key in result.metadata
             }

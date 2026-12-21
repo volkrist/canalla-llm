@@ -1,7 +1,7 @@
 import json
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..contracts import RiskLevel, ToolDefinition, ToolError, ToolProvider, ToolResult
 from .paths import assert_local_path
@@ -65,6 +65,16 @@ class InterpreterArgs(BaseModel):
     purpose: str | None = Field(default=None, max_length=500)
     elevate: bool = False
     wait: bool = True
+
+
+class PythonArgs(InterpreterArgs):
+    @field_validator("argv")
+    @classmethod
+    def omit_duplicate_interpreter(cls, argv: list[str]) -> list[str]:
+        # This tool supplies the interpreter. Preserve explicit paths for validation.
+        if len(argv) > 1 and argv[0].casefold() in {"python", "python.exe", "python3", "python3.exe"}:
+            return argv[1:]
+        return argv
 
 
 class ProcessIdArgs(BaseModel):
@@ -266,6 +276,12 @@ class LocalDeviceProvider(ToolProvider):
             text = f"sha256={sha}\n{text}"
         if stderr and stderr not in text:
             text = f"{text}\nstderr:\n{stderr}".strip()
+        if isinstance(args, PythonArgs) and payload.get("exit_code") not in (0, None):
+            text = (
+                "Python failed. Inspect stderr. For a local dependency switch to run_process "
+                "using the verified project interpreter, with the script as argv[0]. "
+                "Read installed versions from distribution metadata.\n" + text
+            )
         return ToolResult(
             text=text[:20000],
             metadata={
@@ -484,10 +500,12 @@ def register_local_tools(registry):
         ),
         (
             "run_python",
-            InterpreterArgs,
+            PythonArgs,
             "local_process",
             RiskLevel.NORMAL_CHANGE,
-            "Run Python or pytest on this PC. WHEN TO USE: run the script you wrote or project "
+            "Run system Python. argv begins with the script, -m or -c, omit python itself. "
+            "For project packages use run_process with executable=the verified interpreter path "
+            "returned by install_dependency. WHEN TO USE: run a standalone script or system "
             "tests. WHEN NOT: file search/hash/system info. wait=false starts a Job Object and "
             "returns a tool_run_id for process_status/stop_process.",
             process,

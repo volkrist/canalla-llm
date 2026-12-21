@@ -146,6 +146,33 @@ def _perform(page, step: GuiStep, shots: Path | None, index: int, console_errors
             _locator(page, step).select_option(step.value, timeout=step.timeout_ms)
         elif step.action == "wait":
             page.wait_for_timeout(min(max(step.timeout_ms, 50), 15000))
+        elif step.action == "expect_text_colors":
+            minimum = int(step.value or "2")
+            if not 1 <= minimum <= 256:
+                raise ValueError("expected minimum color count between 1 and 256")
+            count = _locator(page, step).evaluate(
+                """root => {
+                    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+                    const colors = new Set();
+                    const range = document.createRange();
+                    let visited = 0;
+                    while (walk.nextNode()) {
+                        if (++visited > 20000) throw Error('narrow the selector');
+                        const text = walk.currentNode, el = text.parentElement;
+                        if (!text.data.trim() || !el.checkVisibility({opacityProperty:true,
+                            visibilityProperty:true})) continue;
+                        range.selectNodeContents(text);
+                        if (range.getClientRects().length) colors.add(getComputedStyle(el).color);
+                    }
+                    return colors.size;
+                }""", timeout=step.timeout_ms,
+            )
+            state = _observe(page, step.action, step.expect, shots, index, console_errors)
+            state.observed = f"text_colors={count} minimum={minimum} " + state.observed
+            if count < minimum:
+                state.ok = False
+                state.error = "Too few rendered text colors. Inspect applied styles and repair the artifact."
+            return state
         elif step.action == "expect_text":
             pass
         else:

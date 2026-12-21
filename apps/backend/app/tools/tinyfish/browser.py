@@ -1012,15 +1012,17 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
             current = ""
         title = sanitized(await page.title(), (), 400)
         text = sanitized(await page.locator("body").inner_text(timeout=5000), (), 6000) if current else ""
-        locators = page.locator("a[href]")
-        try:
-            count = min(await locators.count(), 120) if current else 0
-        except Exception:
-            count = 0
+        # A navigation or hydration can replace the DOM between count() and nth().
+        # Capture the href, label and index in one browser turn.
+        anchors = await page.locator("a[href]").evaluate_all(
+            """nodes => nodes.slice(0, 120).map(node =>
+                [(node.getAttribute('href') || '').slice(0, 4096), (node.innerText || '').slice(0, 500)])"""
+        ) if current else []
         docs, other = [], []
-        for index in range(count):
-            raw = await locators.nth(index).get_attribute("href") or ""
-            label = sanitized(await locators.nth(index).inner_text(timeout=2000), (), 120)
+        for index, (raw, label) in enumerate(anchors):
+            if len(raw) >= 4096:
+                continue
+            label = sanitized(label, (), 120)
             item = normalize_browser_link(current, raw, label, index, "L0")
             if not item:
                 continue
@@ -1301,11 +1303,13 @@ class TinyFishBrowserProvider(ToolProvider[BrowserStartArgs | WebBrowserArgs]):
                 session.write_budget = 1
                 try:
                     try:
-                        await (
-                            session.page.locator("a[href]")
-                            .nth(int(match.get("index", 0)))
-                            .click(timeout=10000)
-                        )
+                        anchor = session.page.locator("a[href]").nth(int(match.get("index", 0)))
+                        href = await anchor.get_attribute("href", timeout=2000)
+                        if absolute_http_url(session.page.url, href or "") != target:
+                            method = "goto"
+                            await session.page.goto(target, wait_until="domcontentloaded", timeout=20000)
+                        else:
+                            await anchor.click(timeout=10000)
                     except Exception:
                         method = "goto"
                         await session.page.goto(target, wait_until="domcontentloaded", timeout=20000)

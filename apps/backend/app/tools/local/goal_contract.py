@@ -453,7 +453,7 @@ def from_browser_goal(goal: dict | None, root: str) -> list[dict]:
     return _assign_ids(result, "d")
 
 
-def test_baseline(root: str, limit: int = 400) -> dict[str, str]:
+def test_baseline(root: str, limit: int = 10000) -> dict[str, str]:
     """Digests of the test files a task promises not to modify.
 
     Recorded once, at contract time, so "the tests were not changed" is a fact the controller can
@@ -466,17 +466,31 @@ def test_baseline(root: str, limit: int = 400) -> dict[str, str]:
     if base is None or not base.is_dir():
         return {}
     seen: dict[str, str] = {}
-    patterns = ("test_*.py", "*_test.py", "tests/**/*.py", "test/**/*.py")
-    for pattern in patterns:
-        for path in base.glob(pattern):
-            if not path.is_file() or len(seen) >= limit:
+    excluded = {".git", ".venv", "venv", "node_modules", "target", "dist", "__pycache__"}
+    errors: list[OSError] = []
+    for parent, dirs, names in os.walk(base, onerror=errors.append):
+        here = Path(parent)
+        dirs[:] = [
+            sub for sub in dirs
+            if sub not in excluded and not (here / sub).is_symlink() and not (here / sub).is_junction()
+        ]
+        for name in names:
+            path = here / name
+            rel = path.relative_to(base)
+            in_tests = any(part.casefold() in {"tests", "test", "__tests__"} for part in rel.parts[:-1])
+            if not (
+                (in_tests and path.suffix.lower() in {".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".java"})
+                or re.search(r"(?i)(^test_.*[.]py$|_test[.](py|go)$|[.](test|spec)[.][cm]?[jt]sx?$)", name)
+            ):
                 continue
+            if len(seen) >= limit or path.is_symlink():
+                return {}  # An incomplete baseline cannot substantiate tests_unchanged.
             try:
-                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                with path.open("rb") as stream:
+                    seen[rel.as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
             except OSError:
-                continue
-            seen[str(path.relative_to(base)).replace("\\", "/")] = digest
-    return seen
+                return {}
+    return {} if errors else seen
 
 
 def seed(prompt: str, root: str) -> dict:
@@ -488,8 +502,9 @@ def seed(prompt: str, root: str) -> dict:
     # the digests recorded when the task starts, so "tests unchanged" is proven by content.
     if re.search(
         r"(?i)(не\s+(?:меняй|менять|трогай|изменяй|редактир\w*)\s+тест|"
-        r"тесты\s+(?:менять\s+)?нельзя|tests?\s+(?:must\s+)?(?:not\s+be\s+)?(?:change|modif|edit)"
-        r"|do\s+not\s+(?:change|modify|touch)\s+the\s+tests?)",
+        r"тесты\s+(?:менять\s+)?нельзя|остав\w*\s+тест\w*\s+без\s+изменений|"
+        r"tests?\s+(?:must|should|may)\s+not\s+(?:be\s+)?(?:chang|modif|edit|touch)\w*"
+        r"|do\s+not\s+(?:change|modify|touch|edit)\s+(?:the\s+)?tests?\b)",
         prompt or "",
     ):
         constraints.append(
@@ -752,7 +767,7 @@ def _browser_click_gap(item: dict, facts: dict) -> str | None:
     return f"contract_browser_click:{item.get('id') or ''}:{target}".replace("::", ":")
 
 
-def _browser_result_gap(item: dict, facts: dict) -> str | None:
+def _browser_result_gap(item: dict, facts: dict, request: str = "") -> str | None:
     from .browser_goal import status as browser_status
 
     verified = (facts or {}).get("verified") or []
@@ -761,6 +776,33 @@ def _browser_result_gap(item: dict, facts: dict) -> str | None:
     if not pages and not states:
         return f"contract_browser_result:{item.get('id') or ''}"
     submit = browser_status(facts or {})["submit_actions"]
+    # A model can choose browser_result even for an explicitly read-only request.
+    # Limit the exception to one exact target and a recorded browser observation.
+    urls = re.findall(r"https?://[^\s<>\"']+", request)
+    intent = re.sub(r"https?://\S+", "", request).casefold()
+    if (
+        item.get("source") == "model"
+        and len(urls) == 1
+        and re.search(r"\b(?:только чтение|read[ -]only)\b", intent)
+        and not re.search(
+            r"\b(?:отправ|введ|заполн|нажм|сохран|подтверд|форм|зарегистр|оплат|измен|"
+            r"submit|send|fill|click|save|upload|post|form|register|confirm|pay|enter|type|edit)", intent
+        )
+    ):
+        if submit:
+            return f"contract_browser_result:{item.get('id') or ''}:unexpected_submit"
+        target = urls[0].rstrip(".,;)")
+        observations = [
+            entry for entry in pages
+            if entry.get("url") == target and entry.get("verified") is True
+            and entry.get("source_tool_run_id") and str(entry.get("excerpt") or "").strip()
+        ]
+        if not observations:
+            return f"contract_browser_result:{item.get('id') or ''}:unobserved"
+        blob = " ".join(str(e.get("title") or "") + " " + str(e["excerpt"]) for e in observations).casefold()
+        if any(str(value).casefold() not in blob for value in item.get("must_mention") or []):
+            return f"contract_browser_result:{item.get('id') or ''}:missing_content"
+        return None
     if not submit:
         return f"contract_browser_result:{item.get('id') or ''}:not_submitted"
     at = max(str(action.get("timestamp") or "") for action in submit)
@@ -923,7 +965,7 @@ def unmet(
             if not browser_status(facts or {})["submitted"]:
                 missing.append(f"contract_browser_submit:{item.get('id') or ''}".rstrip(":"))
         elif kind == "browser_result":
-            gap = _browser_result_gap(item, facts)
+            gap = _browser_result_gap(item, facts, str(contract.get("original_request") or ""))
             if gap:
                 missing.append(gap)
         elif kind == "answer" and final_text is not None:

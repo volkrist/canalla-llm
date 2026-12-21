@@ -94,8 +94,13 @@ def isolated_runtime_environment():
     """
     snapshot = dict(os.environ)
     yield
-    os.environ.clear()
-    os.environ.update(snapshot)
+    # On Windows rewriting an inherited empty value can unset it for child processes.
+    # In particular Git requires every indexed GIT_CONFIG_VALUE to remain present.
+    for key in set(os.environ) - snapshot.keys():
+        del os.environ[key]
+    for key, value in snapshot.items():
+        if os.environ.get(key) != value:
+            os.environ[key] = value
 
 
 @pytest.fixture

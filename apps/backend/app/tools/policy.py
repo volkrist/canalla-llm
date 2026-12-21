@@ -176,6 +176,23 @@ NON_CODING_PLANNER_TOOLS = frozenset(
 )
 
 
+def project_install_only(prompt: str) -> bool:
+    """An explicit project-local install does not authorize a Windows installer."""
+    import re
+
+    text = prompt or ""
+    return bool(
+        re.search(r"(?i)\b(?:install\w*|установ\w*)", text)
+        and re.search(
+            r"(?i)\b(?:venv|virtualenv|project.local|workspace.only)\b|"
+            r"(?:inside|within|only in|locally in)\s+(?:this |the )?(?:project|workspace|folder|directory)|"
+            r"(?:внутри|только в|локально в)\s+(?:(?:эт\w*|рабоч\w*|указан\w*)\s+){0,3}"
+            r"(?:папк|проект|каталог|директори)|без изменений системы",
+            text,
+        )
+    )
+
+
 def computer_prompt_tools(prompt: str) -> set[str]:
     """Only the tools the user's own words ask for, never the always-available core.
 
@@ -193,7 +210,9 @@ def computer_prompt_tools(prompt: str) -> set[str]:
         allowed.add("run_powershell")
     if re.search(r"(?i)удал|delete", text):
         allowed.update({"delete_file", "delete_directory"})
-    if re.search(r"(?i)реестр|registry", text):
+    windows_registry = re.search(r"(?i)windows registry|реестр\w* windows|\bHK(?:LM|CU|CR|U|CC)\b|HKEY_", text)
+    packages = re.search(r"(?i)официальн\w* реестр|реестр\w* пакет|(?:package|npm|pypi) registry|\b(?:npm|pip|pypi)\b", text)
+    if windows_registry or (not packages and re.search(r"(?i)реестр|registry", text)):
         allowed.update({"registry_read", "registry_write"})
     if re.search(r"(?i)служб|service", text):
         allowed.update({"windows_service_status", "windows_service_control"})
@@ -210,6 +229,9 @@ def computer_prompt_tools(prompt: str) -> set[str]:
                 "python_environment",
             }
         )
+    if project_install_only(text):
+        allowed.difference_update({"install_software", "list_installed_software"})
+        allowed.update({"install_dependency", "which_program", "python_environment"})
     return allowed
 
 

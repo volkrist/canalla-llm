@@ -25,6 +25,7 @@ ALLOWED_KINDS = {
     "FILE_FOUND",
     "SYSTEM_INFO",
     "HASH_RESULT",
+    "PROJECT_DEPENDENCY",
     "SOFTWARE_INSTALLED",
     "PROCESS_STARTED",
     "PROCESS_STOPPED",
@@ -127,7 +128,9 @@ def public_block(facts: dict) -> str:
         "Do not claim you lack access if a successful local tool is listed.",
         "If the user asked for a value present here, include it. Never invent missing success.",
     ]
-    for item in items[-24:]:
+    # Keep recent local installations available across context compaction.
+    installs = [i for i in items[:-24] if i.get("kind") == "PROJECT_DEPENDENCY"]
+    for item in installs[-4:] + items[-24:]:
         kind = item.get("kind")
         if kind == "FILE_READ":
             lines.append(
@@ -153,6 +156,11 @@ def public_block(facts: dict) -> str:
             lines.append(
                 f"system_info windows={item.get('windows_version')} cpu={item.get('cpu')} "
                 f"ram={item.get('ram')} disk={item.get('disk')}"
+            )
+        elif kind == "PROJECT_DEPENDENCY":
+            lines.append(
+                f"project_dependency manager={item.get('manager')} package={item.get('package')} "
+                f"version={item.get('version')} location={item.get('location')}"
             )
         elif kind == "SOFTWARE_INSTALLED":
             lines.append(
@@ -218,6 +226,27 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
     args = arguments if isinstance(arguments, dict) else {}
     path = str(meta.get("path") or args.get("path") or args.get("destination") or "")
     payload = facts or {}
+    if name == "install_dependency":
+        manager = meta.get("manager")
+        location = meta.get("interpreter") if manager == "pip" else meta.get("cwd")
+        package = meta.get("package")
+        if (
+            not (output or {}).get("error") and meta.get("verified") is True
+            and meta.get("installed") is True and manager in ("npm", "pip")
+            and package and package == args.get("package") and location and meta.get("version")
+        ):
+            payload = dict(payload)
+            payload["verified"] = [
+                item for item in store(payload)
+                if not (item.get("kind") == "PROJECT_DEPENDENCY" and item.get("manager") == manager
+                        and item.get("location") == location and item.get("package") == package)
+            ]
+            return record(
+                payload, "PROJECT_DEPENDENCY",
+                {"manager": manager, "package": package, "version": meta["version"], "location": location},
+                tool=name, tool_run_id=tool_run_id,
+            )
+        return payload
     if name == "read_file" and text:
         digest = _digest_hex(meta.get("sha256") or meta.get("before_sha256") or "")
         body = text
@@ -344,7 +373,14 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             tool=name,
             tool_run_id=tool_run_id,
         )
-    elif name == "install_software" and not (output or {}).get("error"):
+    elif (
+        name == "install_software"
+        and not (output or {}).get("error")
+        and meta.get("verified") is True
+        and meta.get("version")
+        and meta.get("package_id") == args.get("package")
+        and args.get("package")
+    ):
         payload = record(
             payload,
             "SOFTWARE_INSTALLED",

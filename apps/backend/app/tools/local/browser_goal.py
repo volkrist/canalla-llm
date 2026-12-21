@@ -156,15 +156,40 @@ def _field_from_clause(clause: str) -> dict | None:
     return {"name": name, "value": value[:200], "clause": clause[:200]}
 
 
+_PROHIBITION = re.compile(
+    r"(?i)\b(?:не(?!\s+только\b)|нельзя|запрещ\w*|без|никогда|избегай|"
+    r"not(?!\s+only\b)|never|don['’]t|do\s+not|without|avoid|no)\b"
+)
+
+
+def _requested_actions(text: str) -> list[str]:
+    """A prohibition cannot become a positive completion requirement."""
+    result = []
+    for clause in _split_clauses(text):
+        masked = QUOTED.sub(lambda match: " " * len(match[0]), clause)
+        # Only trim the action list when an action actually follows the negative.
+        # Preserve requested fields before it and quoted values like "no thanks".
+        for negative in _PROHIBITION.finditer(masked):
+            tail = masked[negative.end():]
+            if SUBMIT.search(tail) or CLICK.search(tail) or FILL_VERB.search(tail):
+                clause = clause[:negative.start()].strip()
+                break
+        if clause:
+            result.append(clause)
+    return result
+
+
 def goal_from_prompt(prompt: str) -> dict | None:
     text = prompt or ""
     if not BROWSER.search(text):
         return None
     fields: list[dict] = []
-    for clause in _split_clauses(text):
+    clauses = _requested_actions(text)
+    for clause in clauses:
         field = _field_from_clause(clause)
         if field and field["name"] not in {item["name"] for item in fields}:
             fields.append(field)
+    text = " ".join(clauses)
     fills = len(fields) or len(FILL_VERB.findall(text))
     submit = bool(SUBMIT.search(text))
     clicks = len(CLICK.findall(text))

@@ -175,15 +175,13 @@ function credentialTargets() {
     "-Command",
     "cmdkey /list | Select-String 'Alex LLM'",
   ]);
-  // cmdkey wraps long lines, so drop ALL whitespace before matching, then rebuild the real
-  // target name (whose display form contains a space).
-  const text = (raw.stdout || Buffer.from(""))
-    .toString("latin1")
-    .replace(/\s+/g, "");
-  const keys = text.match(/AlexLLM\/[A-Za-z0-9._/-]+/g) || [];
-  return [
-    ...new Set(keys.map((key) => "Alex LLM/" + key.slice("AlexLLM/".length))),
-  ];
+  // Keep each matching line separate. Flattening the whole list joins adjacent targets.
+  if (raw.error || raw.status !== 0) throw new Error("Credential listing failed");
+  const lines = raw.stdout.toString("latin1").split(/\r?\n/);
+  const target = DEVICE_CREDENTIAL_TARGET.replace(/\s+/g, "");
+  return lines.some((line) => line.replace(/\s+/g, "").endsWith(target))
+    ? [DEVICE_CREDENTIAL_TARGET]
+    : [];
 }
 
 function launchApp() {

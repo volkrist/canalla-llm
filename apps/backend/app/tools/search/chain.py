@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import asyncio
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from urllib.parse import urlsplit
 
 from ..contracts import ToolError
@@ -33,11 +35,13 @@ from .providers import (
 TECHNICAL = re.compile(
     r"(?i)\b(python|javascript|typescript|rust|golang|java|sql|http|https|api|json|yaml|docker|"
     r"git|regex|exception|traceback|fastapi|django|flask|react|vue|node|npm|pip|cargo|sqlite|"
-    r"powershell|bash|linux|windows|async|class|function|library|framework|bug|error|install)\b"
+    r"powershell|bash|linux|windows|async|class|function|library|framework|bug|error|install|"
+    r"cli|command line|утилит\w*|командн\w+ строк\w*|установк\w*)\b"
 )
 SECURITY = re.compile(r"(?i)\b(cve|vulnerab|advis|security|уязвим|безопасн)\b")
 RECENCY = re.compile(
-    r"(?i)\b(latest|newest|recent|current|today|release notes|changelog|новейш|последн|актуальн|свеж)\b"
+    r"(?i)\b(latest|newest|recent|current|today|release notes|changelog|"
+    r"(?:новейш|последн|актуальн|свеж)\w*|сегодня)\b"
 )
 SITE = re.compile(r"\bsite:([^\s]+)", re.I)
 TOKEN = re.compile(r"[a-z0-9][a-z0-9._+-]*", re.I)
@@ -82,7 +86,24 @@ def official_candidates(query: str) -> list[tuple[str, str]]:
     text = query or ""
     lowered = text.lower()
     candidates: list[tuple[str, str]] = []
+    # Explicit registry intent only. A discovery URL never proves an installation.
+    for registry, template in (
+        ("pypi", "https://pypi.org/pypi/{}/json"),
+        ("npm", "https://registry.npmjs.org/{}/latest"),
+    ):
+        match = re.search(rf"\b{registry}\s*[:/ ]\s*([a-z0-9][a-z0-9._-]{{0,100}})(?=\s|$)", lowered)
+        if match and match[1] not in {
+            "install", "package", "latest", "version", "search", "run", "release",
+            "or", "and", "does", "do", "is", "what", "how", "which", "can", "the", "a", "on",
+        }:
+            candidates.append((template.format(match[1]), f"{registry} metadata for {match[1]}"))
     version = PYTHON_VERSION.search(text)
+    if (
+        not version and not candidates and re.search(r"\bpython\b", lowered)
+        and RECENCY.search(text) and RELEASE_INTENT.search(text)
+        and not re.search(r"\b(?:pip|library|package|библиотек\w*|пакет\w*)\b", lowered)
+    ):
+        candidates.append(("https://www.python.org/downloads/", "Python releases and download dates"))
     if version and "python" in lowered:
         major, minor = version.group(1), version.group(2)
         series = f"{major}.{minor}"
@@ -121,7 +142,8 @@ def parse_query(query: str) -> tuple[str, list[str]]:
 VERSION = re.compile(r"\b(?:v)?(\d+\.\d+(?:\.\d+){0,2})\b")
 CVE = re.compile(r"cve-\d{4}-\d{4,7}", re.IGNORECASE)
 RELEASE_INTENT = re.compile(
-    r"(?i)\b(latest|release notes?|releases?|changelog|what'?s new|whatsnew|изменени[еяй])\b"
+    r"(?i)\b(latest|release notes?|releases?|changelog|what'?s new|whatsnew|изменени[еяй]|"
+    r"релиз\w*|(?:последн|актуальн|новейш|стабильн)\w*\s+верси\w*)\b"
 )
 ADVISORY_INTENT = re.compile(r"(?i)\b(cve|vulnerab\w*|advisory|advisories|уязвим\w*)\b")
 
@@ -316,7 +338,7 @@ def to_source(hit: Hit) -> dict:
         "title": hit.title,
         "excerpt": hit.excerpt,
         "publisher": hit.publisher,
-        "published_at": hit.published_at,
+        "published_at": hit.publication_time or hit.published_at,
         "position": hit.position,
         "retrieval": "search",
         "provider": hit.provider,
@@ -332,9 +354,14 @@ async def free_search(
     include: list[str] | None = None,
     exclude: list[str] | None = None,
     adapters: list[SearchAdapter] | None = None,
+    accept_date: Callable[[str | None], bool] | None = None,
+    period: tuple[datetime | None, datetime] | None = None,
 ) -> SearchOutcome:
     clean_query, site_domains = parse_query(query)
-    allowed = list(include or []) + site_domains
+
+    def permitted(url: str) -> bool:
+        return _host_allowed(url, include or [], exclude or []) and _host_allowed(url, site_domains, [])
+
     chosen = adapters if adapters is not None else adapters_for(clean_query, domain_type)
     chosen = [adapter for adapter in chosen if adapter.available()]
     if not chosen:
@@ -344,16 +371,23 @@ async def free_search(
     for adapter in chosen:
         prepare = getattr(adapter, "prepare_query", None)
         prepared.append(prepare(clean_query, site_domains) if callable(prepare) else clean_query)
+
+    async def request(adapter, text):
+        limit = max(top, 10) if accept_date else top
+        if period and isinstance(adapter, (ArxivAdapter, StackExchangeAdapter)):
+            return await adapter.search(text, top=limit, language=language, period=period)
+        return await adapter.search(text, top=limit, language=language)
+
     results = await asyncio.gather(
-        *(
-            adapter.search(query_for, top=top, language=language)
-            for adapter, query_for in zip(chosen, prepared)
-        ),
+        *(request(adapter, text) for adapter, text in zip(chosen, prepared)),
         return_exceptions=True,
     )
     outcome = SearchOutcome()
     terms = query_terms(clean_query)
     subject = subject_terms(clean_query)
+    # Wikipedia search excerpts include incidental citations to unrelated tools.
+    docs_query = re.search(r"(?i)\b(?:docs?|documentation|документаци\w*)\b", clean_query)
+    docs_terms = terms - {"official"} if docs_query else set()
     intent = intent_of(clean_query)
     recency = bool(RECENCY.search(clean_query))
     scored: list[tuple[float, int, Hit]] = []
@@ -367,8 +401,11 @@ async def free_search(
             continue
         kept = 0
         for position, hit in enumerate(result):
-            if not _host_allowed(hit.url, allowed, exclude or []):
+            if not permitted(hit.url):
                 continue
+            if docs_terms and (urlsplit(hit.url).hostname or "").endswith(".wikipedia.org"):
+                if not docs_terms.intersection(query_terms(hit.title or "")):
+                    continue
             score = relevance(
                 hit,
                 terms,
@@ -380,6 +417,10 @@ async def free_search(
             )
             if score <= 0:
                 continue
+            if accept_date and not accept_date(hit.publication_time or hit.published_at):
+                if "outside_or_unknown_publication_window" not in outcome.errors:
+                    outcome.errors.append("outside_or_unknown_publication_window")
+                continue
             key = canonical_url(hit.url)
             if not key or key in seen:
                 continue
@@ -390,14 +431,17 @@ async def free_search(
             outcome.providers.append(adapter.name)
     scored.sort(key=lambda row: (-row[0], row[1]))
     outcome.sources = [to_source(hit) for _score, _position, hit in scored[: max(1, top)]]
-    if not outcome.sources:
-        # Generic search returned nothing usable. If this question has a stable official page, give
-        # the agent that page to open rather than an empty result. The URL is a *lead*, and the
-        # agent still has to fetch and read it before it can claim anything.
-        for position, (url, title) in enumerate(official_candidates(clean_query)):
-            if not _host_allowed(url, allowed, exclude or []):
+    candidates = official_candidates(clean_query)
+    prefer_primary = not site_domains and not intent["version"] and (
+        recency or re.search(r"(?i)\b(?:pypi|npm)\b", clean_query)
+    )
+    if not accept_date and (not outcome.sources or (domain_type == "web" and prefer_primary)):
+        # Rank the official lead ahead of general results. It still needs a fetch.
+        leads = []
+        for position, (url, title) in enumerate(candidates):
+            if not permitted(url):
                 continue
-            outcome.sources.append(
+            leads.append(
                 {
                     "url": url,
                     "title": title,
@@ -409,7 +453,10 @@ async def free_search(
                     "provider": "official-docs",
                 }
             )
-        if outcome.sources:
+        if leads:
+            urls = {canonical_url(s["url"]) for s in leads}
+            others = [s for s in outcome.sources if canonical_url(s["url"]) not in urls]
+            outcome.sources = (leads + others)[:max(1, top)]
             outcome.providers.append("official-docs")
             outcome.errors = [error for error in outcome.errors if error != "no_relevant_results"]
     if not outcome.sources and site_domains:
@@ -427,6 +474,12 @@ async def search_sources(
     domain_type: str = "web",
     include: list[str] | None = None,
     exclude: list[str] | None = None,
+    recency_minutes: int | None = None,
+    after_date: date | None = None,
+    before_date: date | None = None,
+    accept_date: Callable[[str | None], bool] | None = None,
+    period: tuple[datetime | None, datetime] | None = None,
+    context=None,
 ) -> SearchOutcome:
     """TinyFish when a key exists, the free public APIs otherwise.
 
@@ -443,16 +496,24 @@ async def search_sources(
             result = await TinyFishSearchProvider().execute(
                 SearchArgs(
                     query=query,
+                    recency_minutes=recency_minutes,
+                    after_date=after_date,
+                    before_date=before_date,
                     language=language,
                     domain_type=domain_type,  # type: ignore[arg-type]
                     include_domains=include or [],
                     exclude_domains=exclude or [],
                     top_results=max(1, min(top, 10)),
                 ),
-                None,
+                context,
             )
+            _, sites = parse_query(query)
             outcome = SearchOutcome(
-                sources=[public_source(source) for source in result.sources or []],
+                sources=[
+                    public_source(source) for source in result.sources or []
+                    if _host_allowed(source["url"], include or [], exclude or [])
+                    and _host_allowed(source["url"], sites, [])
+                ],
                 errors=list(result.errors or []),
                 providers=["tinyfish"],
                 paid=True,
@@ -470,6 +531,8 @@ async def search_sources(
         domain_type=domain_type,
         include=include,
         exclude=exclude,
+        accept_date=accept_date,
+        period=period,
     )
     if paid_error:
         outcome.errors.insert(0, paid_error)
