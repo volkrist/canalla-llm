@@ -1,7 +1,8 @@
 import json
+from pathlib import PureWindowsPath
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..contracts import RiskLevel, ToolDefinition, ToolError, ToolProvider, ToolResult
 from .paths import assert_local_path
@@ -55,6 +56,13 @@ class ProcessArgs(BaseModel):
     purpose: str | None = Field(default=None, max_length=500)
     elevate: bool = False
     wait: bool = True
+
+    @model_validator(mode="after")
+    def require_install_confirmation(self):
+        name = PureWindowsPath(self.executable.strip().strip('"')).name.casefold()
+        if name in {"winget", "winget.exe"} and self.argv and self.argv[0].casefold() in {"install", "add"}:
+            raise ValueError("Use install_software for WinGet installation with scope and confirmation.")
+        return self
 
 
 class InterpreterArgs(BaseModel):

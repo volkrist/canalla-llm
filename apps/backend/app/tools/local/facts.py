@@ -401,6 +401,8 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             "SOFTWARE_INSTALLED",
             {
                 "package_id": args.get("package"),
+                # The Windows host pins both install and list to --scope user when not elevated.
+                "scope": "user" if args.get("elevate", False) is False else "unspecified",
                 "version": meta.get("version") or text[:80],
                 "verification_result": text[:200],
             },

@@ -88,7 +88,7 @@ pub fn run_job(
         return err("elevation_unavailable");
     }
     if elevate {
-        return run_elevated(exe, args, cwd);
+        return run_elevated(exe, args, cwd, timeout);
     }
     let mut command = Command::new(exe);
     command
@@ -261,12 +261,12 @@ fn err(code: &str) -> LocalOutcome {
 /// A Windows UAC prompt; Alex never stores an admin password or bypasses UAC. A platform without an
 /// equivalent the product may drive says so instead of pretending.
 #[cfg(windows)]
-fn run_elevated(exe: &str, args: &[String], cwd: Option<&str>) -> LocalOutcome {
+fn run_elevated(exe: &str, args: &[String], cwd: Option<&str>, timeout: Duration) -> LocalOutcome {
     fn ps_quote(value: &str) -> String {
         format!("'{}'", value.replace('\'', "''"))
     }
     let mut command = format!(
-        "Start-Process -Verb RunAs -Wait -FilePath {}",
+        "$child = Start-Process -ErrorAction Stop -Verb RunAs -PassThru -Wait -FilePath {}",
         ps_quote(exe)
     );
     if !args.is_empty() {
@@ -280,6 +280,8 @@ fn run_elevated(exe: &str, args: &[String], cwd: Option<&str>) -> LocalOutcome {
     if let Some(dir) = cwd {
         command.push_str(&format!(" -WorkingDirectory {}", ps_quote(dir)));
     }
+    // Preserve the installer's exit code, not the status of Start-Process itself.
+    command.push_str("; exit $child.ExitCode");
     let powershell = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
     run_job(
         "elevate",
@@ -291,7 +293,7 @@ fn run_elevated(exe: &str, args: &[String], cwd: Option<&str>) -> LocalOutcome {
             command,
         ],
         None,
-        Duration::from_secs(120),
+        timeout.max(Duration::from_secs(120)),
         || false,
         false,
         true,
@@ -299,7 +301,12 @@ fn run_elevated(exe: &str, args: &[String], cwd: Option<&str>) -> LocalOutcome {
 }
 
 #[cfg(not(windows))]
-fn run_elevated(_exe: &str, _args: &[String], _cwd: Option<&str>) -> LocalOutcome {
+fn run_elevated(
+    _exe: &str,
+    _args: &[String],
+    _cwd: Option<&str>,
+    _timeout: Duration,
+) -> LocalOutcome {
     // Linux has no elevation helper the product drives: a privileged action is the user's own
     // business through their own tools, and Canalla never asks for a password.
     err("elevation_unavailable")
@@ -309,7 +316,9 @@ fn run_elevated(_exe: &str, _args: &[String], _cwd: Option<&str>) -> LocalOutcom
 mod tests {
     #[test]
     fn sanitized_env_omits_application_secrets() {
-        let _guard = crate::credential::TEST_ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = crate::credential::TEST_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         std::env::set_var("RUNPOD_API_KEY", "secret");
         std::env::set_var("TINYFISH_API_KEY", "secret");
         std::env::set_var("LLM_API_KEY", "secret");

@@ -1,5 +1,6 @@
 """Regression tests for registry lookup and independently confirmed installation."""
 import json
+import os
 
 import pytest
 
@@ -64,6 +65,55 @@ def test_npm_rejects_non_registry_input(value):
     from app.tools.toolchain import NPM_PACKAGE
 
     assert not NPM_PACKAGE.fullmatch(value)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows install locations")
+def test_windows_which_lists_only_matching_candidates_without_running_them(tmp_path, monkeypatch):
+    import asyncio
+    import shutil
+    from pathlib import Path
+
+    from app.tools import toolchain
+
+    program_files, local = tmp_path / "Program Files", tmp_path / "Local"
+    monkeypatch.setenv("ProgramFiles", str(program_files))
+    monkeypatch.setenv("ProgramFiles(x86)", str(tmp_path / "Other"))
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    directories = [
+        program_files / "Example" / "bin",
+        program_files / "Another",
+        local / "Microsoft" / "WinGet" / "Links",
+        local / "Programs" / "App" / "bin",
+    ]
+    for directory in directories + [program_files / "Example" / "nested" / "bin"]:
+        directory.mkdir(parents=True)
+        for name in ("where.exe", "canalla-not-on-path.exe", "unrelated.exe"):
+            (directory / name).touch()
+    original_path = os.environ["PATH"]
+    old = shutil.which("where.exe")
+    assert old
+    probe = toolchain._run
+
+    async def guard(argv, cwd, timeout):
+        assert argv[0] == old, "candidate was executed"
+        return await probe(argv, cwd, timeout)
+
+    monkeypatch.setattr(toolchain, "_run", guard)
+    args = toolchain.WhichArgs(names=["where.exe", "canalla-not-on-path", r"..\where", "../where"])
+    output = asyncio.run(toolchain.WhichProvider().execute(args, None))
+    present, absent, *invalid = json.loads(output.text)["programs"]
+    assert present["path"] == old and present["found"]
+    assert not absent["path"] and not absent["found"]
+    for item, name in [(present, "where.exe"), (absent, "canalla-not-on-path.exe")]:
+        assert set(map(Path, item["candidates"])) == {d / name for d in directories}
+    assert all(item["error"] == "invalid_name" for item in invalid)
+    assert os.environ["PATH"] == original_path
+    for i in range(6):
+        app = program_files / f"App{i}"
+        app.mkdir()
+        (app / "where.exe").touch()
+    paths = toolchain.WhichProvider._windows_candidates("where.exe", str(directories[2] / "where.exe"))
+    assert len(paths) == 5 and str(directories[2] / "where.exe") not in paths
 
 
 def test_toolchain_child_does_not_inherit_backend_credentials(tmp_path, monkeypatch):
@@ -208,6 +258,9 @@ def test_installation_goal_requires_proof_for_requested_scope():
     args = {"package": "Vendor.App"}
     system = from_tool({}, "install_software", {"metadata": win}, args)
     assert not pending("system", system)
+    assert not pending("user", system)
+    assert pending("user", project)
+    assert pending("user", from_tool({}, "install_software", {"metadata": win}, dict(args, elevate=True)))
     assert pending("project", system)
     assert pending("system", from_tool({}, "install_software", {"metadata": dict(win, exit_code=1)}, args))
 
@@ -246,3 +299,13 @@ def test_tor_research_does_not_require_every_page_title():
     assert not issue_for("Пересказ страницы", facts, "Прочитай через Tor, для чего нужен браузер")
     error = {"sources": [{"url": "https://example.org", "reachable": False, "excerpt": "HTTP 404"}]}
     assert not latest(from_tool({}, "tor_fetch", error, {}), "RESEARCH_SOURCE")
+
+
+def test_winget_install_requires_dedicated_confirmation_but_search_and_list_work():
+    from app.tools.local.provider import ProcessArgs
+
+    for action in ("search", "list", "show"):
+        assert ProcessArgs(executable="winget", argv=[action, "Vendor.App"])
+    for command in ("install", "add"):
+        with pytest.raises(ValueError, match="install_software"):
+            ProcessArgs(executable=r"C:\WindowsApps\WinGet.EXE", argv=[command, "Vendor.App"])

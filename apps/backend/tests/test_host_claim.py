@@ -20,6 +20,7 @@ import pytest
 
 from app.database import SessionLocal
 from app.models import Message
+from app.tools.contracts import ToolError
 from app.tools.executor import ExecutionContext, ToolExecutor, reconcile_tools
 from app.tools.models import ToolRun
 from app.tools.policy import ToolLimits
@@ -210,6 +211,55 @@ def _context(account):
         mode="off",
         computer_mode="trusted",
     )
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "message"),
+    [(-1978335212, "No package found"), (-1978335216, "No applicable installer")],
+)
+def test_completed_host_delivery_of_failed_winget_keeps_diagnostics(account, client, exit_code, message):
+    context = _context(account)
+    context.secrets = ("private-marker",)
+    stdout = "." * 600 + " private-marker " + message
+
+    async def deliver(event, value):
+        if event != "tool":
+            return
+        if value["status"] == "waiting_confirmation":
+            client.post(
+                f"/tools/runs/{value['id']}/confirm",
+                headers=account["headers"],
+                json={"allow": True, "digest": value["input_digest"]},
+            ).raise_for_status()
+        if value["status"] == "waiting_host":
+            headers = account["device_headers"]
+            (job,) = client.get("/tools/devices/jobs", headers=headers).json()
+            client.post(
+                f"/tools/runs/{job['id']}/host-result",
+                headers=headers,
+                json={
+                    "digest": _digest_of(job),
+                    "claim_id": job["claim_id"],
+                    "status": "completed",
+                    "exit_code": exit_code,
+                    "stdout": stdout,
+                },
+            ).raise_for_status()
+
+    context.emit = deliver
+    executor = ToolExecutor(client.app.state.tools)
+    with pytest.raises(ToolError) as failure:
+        asyncio.run(executor.execute("install_software", {"package": "Vendor.App"}, context))
+    assert failure.value.code == "install_failed"
+    detail = failure.value.detail
+    assert f"exit_code={exit_code}" in detail and message in detail
+    assert "winget search" in detail and "winget show" in detail and "--scope user" in detail
+    assert "private-marker" not in detail and len(detail) <= 500
+    with SessionLocal() as db:
+        row = require_row(db, ToolRun, context.run_id)
+        assert row.status == "failed" and row.error_code == "install_failed"
+        assert row.result_metadata["host_result"]["exit_code"] == exit_code
+        assert row.result_metadata["host_result"]["stdout"] == stdout
 
 
 # --------------------------------------------------------------------------------------

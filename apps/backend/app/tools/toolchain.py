@@ -139,15 +139,51 @@ def _module_of(package: str) -> str:
 
 
 class WhichProvider(ToolProvider[WhichArgs]):
+    @staticmethod
+    def _windows_candidates(name: str, path: str | None) -> list[str]:
+        """A new installer may leave an older executable on this process's PATH."""
+        exe = name if name.lower().endswith(".exe") else name + ".exe"
+        seen = {Path(path)} if path else set()
+        candidates: list[str] = []
+
+        def consider(directory: Path) -> None:
+            candidate = directory / exe
+            if candidate not in seen and candidate.is_file():
+                seen.add(candidate)
+                candidates.append(str(candidate))
+
+        roots = [Path(os.environ.get(key, "")) for key in ("ProgramFiles", "ProgramFiles(x86)")]
+        local = Path(os.environ.get("LOCALAPPDATA", ""))
+        if local.is_absolute() and len(local.drive) == 2:
+            consider(local / "Microsoft" / "WinGet" / "Links")
+            roots.append(local / "Programs")
+        for root in roots:
+            if not root.is_absolute() or len(root.drive) != 2:
+                continue
+            try:
+                for app in root.iterdir():
+                    if app.is_symlink() or app.is_junction() or not app.is_dir():
+                        continue
+                    for directory in (app, app / "bin"):
+                        if not directory.is_symlink() and not directory.is_junction():
+                            consider(directory)
+                        if len(candidates) >= 5:
+                            return candidates
+            except OSError:
+                continue
+        return candidates
+
     async def execute(self, args: WhichArgs, context) -> ToolResult:
         result = []
         for name in args.names:
             clean = name.strip()
-            if not NAME.match(clean):
+            if not NAME.fullmatch(clean) or ".." in clean:
                 result.append({"name": clean, "found": False, "error": "invalid_name"})
                 continue
             path = shutil.which(clean)
             entry: dict = {"name": clean, "found": bool(path), "path": path or ""}
+            if os.name == "nt":
+                entry["candidates"] = self._windows_candidates(clean, path)
             if path:
                 for flag in ("--version", "-v"):
                     try:
@@ -368,7 +404,9 @@ def register_toolchain_tools(registry) -> None:
     registry.register(
         ToolDefinition(
             "which_program",
-            "Find installed programs and their versions (PATH). WHEN TO USE: before installing "
+            "Find installed programs and their versions (PATH). Windows candidates are alternate "
+            "absolute paths, never executed here. Verify the new binary by path after installation "
+            "even if PATH finds an older copy. WHEN TO USE: before installing "
             "anything, or to choose an interpreter/package manager that already exists. "
             "WHEN NOT: for files — use list_directory/search_files.",
             WhichArgs,

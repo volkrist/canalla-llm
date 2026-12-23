@@ -1021,6 +1021,18 @@ class ToolExecutor:
                     raise
                 if definition.name in PROCESS_TOOLS:
                     self._note_process_changes(context, changes_before, workspace_root, result=result)
+                if definition.name == "install_software" and result.metadata.get("exit_code") != 0:
+                    # The host completed delivery. A failing WinGet must not be replayed as success.
+                    exit_code = result.metadata.get("exit_code")
+                    output = sanitized(result.text, context.secrets).strip()[-250:]
+                    scope = "" if args.elevate else " --scope user"
+                    raise ToolError(
+                        "install_failed",
+                        f"WinGet exit_code={exit_code}. {output}\n"
+                        "Check installed state first. For a missing package or incompatible installer, "
+                        f"verify the ID with winget search and compatibility with winget show{scope} "
+                        "--id <ID> --exact before retrying.",
+                    )
                 if definition.name == "write_file":
                     actual = str((result.metadata or {}).get("after_sha256") or "")
                     if getattr(args, "mode", "overwrite") == "append":
@@ -1148,6 +1160,12 @@ class ToolExecutor:
                     if not isinstance(error, asyncio.CancelledError):
                         await context.emit("tool", public_run(row))
             if isinstance(error, asyncio.CancelledError):
+                raise
+            if (
+                definition.name == "install_software"
+                and isinstance(error, ToolError)
+                and code == "install_failed"
+            ):
                 raise
             raise ToolError(code) from None
 

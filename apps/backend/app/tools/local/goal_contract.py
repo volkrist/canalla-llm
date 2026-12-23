@@ -994,11 +994,13 @@ def unmet(
             target = item.get("target") or "any"
             accepted = {
                 "system": {"SOFTWARE_INSTALLED"},
+                "user": {"SOFTWARE_INSTALLED"},
                 "project": {"PROJECT_DEPENDENCY"},
                 "any": {"SOFTWARE_INSTALLED", "PROJECT_DEPENDENCY"},
             }.get(target, set())
             if not any(
                 fact.get("kind") in accepted and fact.get("confidence") == "verified"
+                and (target != "user" or fact.get("scope") == "user")
                 and fact.get("version") and (fact.get("package_id") or fact.get("package"))
                 for fact in (facts or {}).get("verified", []) if isinstance(fact, dict)
             ):
