@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-BROWSER = re.compile(r"(?i)(\bbrowser\b|\bбраузер|https?://|\bсайт|\bстраниц\w*|\bsite\b|\bpage\b)")
+BROWSER = re.compile(r"(?i)(\bbrowser\b|\bбраузер|https?://|\bсайт|\bстраниц\w*|\b(?:site|page)\b(?!\.\w))")
 FILL_VERB = re.compile(r"(?i)\b(fill|type|enter|input|set|введ\w*|заполн\w*)\b")
 SUBMIT = re.compile(r"(?i)\b(submit|отправ\w*|подтверд\w*)\b")
 CLICK = re.compile(r"(?i)\b(click|press|нажм\w*)\b")
@@ -164,6 +164,8 @@ _PROHIBITION = re.compile(
 
 def _requested_actions(text: str) -> list[str]:
     """A prohibition cannot become a positive completion requirement."""
+    # Keep a negative list together until its final noun, even across commas.
+    text = re.sub(r"(?i)\bбез\b[^.!?;\n]{0,150}?\bотправки\b", "без передачи", text)
     result = []
     for clause in _split_clauses(text):
         masked = QUOTED.sub(lambda match: " " * len(match[0]), clause)

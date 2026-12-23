@@ -614,6 +614,12 @@ def merge(*contracts: dict | None) -> dict:
             dict.fromkeys([*base["unresolved_obligations"], *(extra.get("unresolved_obligations") or [])])
         )
     base["version"] = VERSION
+    if re.search(r"(?i)\b(?:без (?:пере)?установки|не (?:пере)?устанавливай|without reinstalling)\b",
+                 base.get("original_request") or ""):
+        base["deliverables"] = [
+            item for item in base["deliverables"]
+            if item.get("kind") != "installation" or item.get("source") != "model"
+        ]
     base["deliverables"] = _assign_ids(base["deliverables"], "d")
     base["constraints"] = _assign_ids(base["constraints"], "c")
     base["required_outcomes"] = _assign_ids(base["required_outcomes"], "o")
