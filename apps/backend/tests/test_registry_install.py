@@ -186,3 +186,63 @@ def test_negated_form_steps_never_become_positive_goals():
 def test_registry_ignores_english_question_words():
     assert not official_candidates("npm: does this package support Windows?")
     assert not official_candidates("npm or PyPI")
+
+
+def test_installation_goal_requires_proof_for_requested_scope():
+    from app.tools.local.goal_contract import from_model, unmet
+
+    def pending(target, facts):
+        contract = from_model({"goal": "Install a program", "deliverables": [
+            {"kind": "installation", "target": target}
+        ]}, "")
+        return unmet(contract, "", facts)
+
+    meta = {"package": "sample", "manager": "pip", "installed": True, "verified": True,
+            "version": "2.0", "interpreter": "venv/python"}
+    project = from_tool({}, "install_dependency", {"metadata": meta}, {"package": "sample"})
+    assert pending("system", project)
+    assert not pending("project", project)
+    assert not pending("any", project)
+    assert pending("any", {})
+    win = {"exit_code": 0, "package_id": "Vendor.App", "version": "3.2", "verified": True}
+    args = {"package": "Vendor.App"}
+    system = from_tool({}, "install_software", {"metadata": win}, args)
+    assert not pending("system", system)
+    assert pending("project", system)
+    assert pending("system", from_tool({}, "install_software", {"metadata": dict(win, exit_code=1)}, args))
+
+
+def test_windows_install_survives_long_task_compaction():
+    from app.tools.local.facts import public_block, record
+
+    meta = {"exit_code": 0, "package_id": "Vendor.App", "version": "3.2", "verified": True}
+    facts = from_tool({}, "install_software", {"metadata": meta}, {"package": "Vendor.App"})
+    for i in range(100):
+        facts = record(facts, "FILE_CREATED", {"path": f"file-{i}"})
+    assert facts["verified_count"] == 80
+    assert latest(facts, "FILE_CREATED")["path"] == "file-99"
+    assert public_block(facts).count("software_installed package=Vendor.App version=3.2") == 1
+
+
+def test_windows_install_is_not_a_host_summary_or_a_file_read():
+    from app.tools.local.goal_contract import seed, unmet
+    from app.tools.local.grounding import goal_met, simple_factual
+    from app.tools.local.intent import select_local_route
+
+    prompt = "Найди инструмент для Windows, установи через WinGet и прочитай файл sample.dat"
+    assert not select_local_route(prompt).action
+    assert not simple_factual(prompt)
+    facts = {"verified": [{"kind": "SYSTEM_INFO", "windows_version": "11"}]}
+    assert not goal_met(facts, prompt)
+    assert "contract_installation_missing:system" in unmet(seed(prompt, ""), "", facts)
+    for question in ("Как установить через WinGet?", "Не установи пакет через winget", "Версия Windows"):
+        assert not unmet(seed(question, ""), "", {})
+
+
+def test_tor_research_does_not_require_every_page_title():
+    from app.tools.local.grounding import issue_for
+
+    facts = {"tor_research": True, "verified": [{"kind": "BROWSER_PAGE", "title": "Site title"}]}
+    assert not issue_for("Пересказ страницы", facts, "Прочитай через Tor, для чего нужен браузер")
+    error = {"sources": [{"url": "https://example.org", "reachable": False, "excerpt": "HTTP 404"}]}
+    assert not latest(from_tool({}, "tor_fetch", error, {}), "RESEARCH_SOURCE")

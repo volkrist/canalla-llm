@@ -67,6 +67,21 @@ def store(facts: dict) -> list:
     return list(items) if isinstance(items, list) else []
 
 
+def _recent_facts(items: list, limit: int) -> list:
+    if len(items) <= limit:
+        return items
+    installs = [
+        i for i, item in enumerate(items)
+        if item.get("kind") in {"PROJECT_DEPENDENCY", "SOFTWARE_INSTALLED"}
+    ][-4:]
+    keep = set(installs)
+    for i in range(len(items) - 1, -1, -1):
+        if len(keep) >= limit:
+            break
+        keep.add(i)
+    return [items[i] for i in sorted(keep)]
+
+
 def record(facts: dict, kind: str, data: dict, *, tool=None, tool_run_id=None, step_id=None) -> dict:
     if kind not in ALLOWED_KINDS:
         return facts or {}
@@ -94,7 +109,7 @@ def record(facts: dict, kind: str, data: dict, *, tool=None, tool_run_id=None, s
     if isinstance(cleaned, dict):
         entry.update(cleaned)
     items.append(entry)
-    payload["verified"] = items[-80:]
+    payload["verified"] = _recent_facts(items, 80)
     payload["verified_count"] = len(payload["verified"])
     return payload
 
@@ -129,8 +144,7 @@ def public_block(facts: dict) -> str:
         "If the user asked for a value present here, include it. Never invent missing success.",
     ]
     # Keep recent local installations available across context compaction.
-    installs = [i for i in items[:-24] if i.get("kind") == "PROJECT_DEPENDENCY"]
-    for item in installs[-4:] + items[-24:]:
+    for item in _recent_facts(items, 28):
         kind = item.get("kind")
         if kind == "FILE_READ":
             lines.append(
@@ -375,6 +389,7 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
         )
     elif (
         name == "install_software"
+        and meta.get("exit_code") in (0, None)
         and not (output or {}).get("error")
         and meta.get("verified") is True
         and meta.get("version")
@@ -595,6 +610,8 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             )
     if (output or {}).get("sources") and str(name).startswith(("web_", "tor_")):
         for source in (output.get("sources") or [])[:8]:
+            if source.get("reachable") is False:
+                continue
             payload = record(
                 payload,
                 "RESEARCH_SOURCE",

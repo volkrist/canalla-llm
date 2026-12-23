@@ -3,6 +3,7 @@
 import re
 
 from .facts import latest, public_block, store
+from .intent import asks_system_info, requests_winget_install
 
 
 def _is_docs_page(item: dict) -> bool:
@@ -91,7 +92,7 @@ def incomplete(text: str, facts: dict, prompt: str) -> str | None:
     ):
         return "missing_file_content"
     info = latest(facts, "SYSTEM_INFO")
-    if info and re.search(r"(?i)windows|cpu|ram|диск", asked):
+    if info and asks_system_info(asked):
         token = str(info.get("windows_version") or info.get("cpu") or "")
         if token and token not in value:
             return "missing_system_info"
@@ -100,7 +101,7 @@ def incomplete(text: str, facts: dict, prompt: str) -> str | None:
         name = str(found.get("path") or "").replace("\\", "/").rsplit("/", 1)[-1]
         if name and name.casefold() not in value.casefold():
             return "missing_search_filename"
-    if re.search(r"(?i)браузер|browser|заголовок|title|документ|documentation", asked):
+    if not facts.get("tor_research") and re.search(r"(?i)браузер|browser|заголовок|title|документ|documentation", asked):
         remaining = browser_goal_remaining(facts, asked)
         if remaining:
             return "missing_browser_title"
@@ -329,7 +330,7 @@ def goal_met(facts: dict, prompt: str) -> bool:
         return True
     if latest(facts, "FILE_FOUND") and re.search(r"(?i)найди|имя файла|which file", asked):
         return True
-    if latest(facts, "SYSTEM_INFO") and re.search(r"(?i)windows|cpu|ram|диск|system info", asked):
+    if latest(facts, "SYSTEM_INFO") and asks_system_info(asked) and not requests_winget_install(asked):
         return True
     if latest(facts, "FILE_READ") and re.search(
         r"(?i)прочитай|перечитай|что внутри|что записано|read (the )?file|содержим", asked
@@ -373,6 +374,8 @@ def browser_goal_remaining(facts: dict, prompt: str) -> list[str]:
 
 
 def simple_factual(prompt: str) -> bool:
+    if requests_winget_install(prompt):
+        return False
     return bool(
         re.search(
             r"(?i)("

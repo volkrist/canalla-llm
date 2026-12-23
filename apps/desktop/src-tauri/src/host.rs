@@ -1655,12 +1655,22 @@ fn system32_exe(name: &str) -> String {
 }
 
 fn run_host_command(tool_run_id: &str, exe: &str, argv: &[String], elevate: bool) -> LocalOutcome {
+    run_host_command_with_timeout(tool_run_id, exe, argv, elevate, Duration::from_secs(60))
+}
+
+fn run_host_command_with_timeout(
+    tool_run_id: &str,
+    exe: &str,
+    argv: &[String],
+    elevate: bool,
+    timeout: Duration,
+) -> LocalOutcome {
     let mut out = crate::process::run_job(
         tool_run_id,
         exe,
         argv,
         None,
-        Duration::from_secs(60),
+        timeout,
         || false,
         elevate,
         true,
@@ -2014,13 +2024,37 @@ fn winget_version(listing: &str, package: &str) -> Option<String> {
         let mut fields = line.split_whitespace();
         if fields.any(|field| field.eq_ignore_ascii_case(package)) {
             if let Some(version) = fields.next() {
-                if version.starts_with(|c: char| c.is_ascii_digit()) {
+                let number = version.strip_prefix(['v', 'V']).unwrap_or(version);
+                if number.starts_with(|c: char| c.is_ascii_digit()) {
                     return Some(version.to_string());
                 }
             }
         }
     }
     None
+}
+
+fn winget_args(action: &str, package: &str, elevate: bool) -> Vec<String> {
+    let mut argv = vec![
+        action.into(),
+        "--id".into(),
+        package.into(),
+        "-e".into(),
+        "--accept-source-agreements".into(),
+    ];
+    if action != "list" {
+        argv.push("--accept-package-agreements".into());
+    }
+    if action == "install" {
+        argv.push("--silent".into());
+    }
+    if matches!(action, "install" | "list") {
+        argv.push("--disable-interactivity".into());
+    }
+    if !elevate {
+        argv.extend(["--scope".into(), "user".into()]);
+    }
+    argv
 }
 
 fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
@@ -2032,32 +2066,21 @@ fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
         .get("elevate")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let mut argv = vec![
-        action.into(),
-        "--id".into(),
-        package.clone(),
-        "-e".into(),
-        "--accept-package-agreements".into(),
-        "--accept-source-agreements".into(),
-    ];
-    if !elevate {
-        argv.extend(["--scope".into(), "user".into()]);
-    }
+    let argv = winget_args(action, &package, elevate);
     let exe = winget_executable();
-    let mut result = run_host_command(tool_run_id, &exe, &argv, elevate);
-    if action != "install" || result.exit_code != Some(0) {
+    if action != "install" {
+        return run_host_command(tool_run_id, &exe, &argv, elevate);
+    }
+    // Reserve 60 s for the exact list check and 30 s for delivery within the 300 s backend limit.
+    let mut result =
+        run_host_command_with_timeout(tool_run_id, &exe, &argv, elevate, Duration::from_secs(210));
+    if result.exit_code != Some(0) {
         return result;
     }
     let check = run_host_command(
         tool_run_id,
         &exe,
-        &[
-            "list".into(),
-            "--id".into(),
-            package.clone(),
-            "--exact".into(),
-            "--disable-interactivity".into(),
-        ],
+        &winget_args("list", &package, elevate),
         false,
     );
     let version = winget_version(&check.stdout, &package);
@@ -2068,7 +2091,11 @@ fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
         "package_id": package, "version": version, "verified": true,
         "verification": "winget_list_exact"
     });
-    result.text = format!("Verified installed: {} {}", package, version.unwrap_or_default());
+    result.text = format!(
+        "Verified installed: {} {}",
+        package,
+        version.unwrap_or_default()
+    );
     result
 }
 
@@ -2200,6 +2227,28 @@ mod tests {
         assert_eq!(winget_version(row, "git.git").as_deref(), Some("2.56.0.3"));
         assert_eq!(winget_version(row, "Git.GitHub"), None);
         assert_eq!(winget_version("Git.Git unknown", "Git.Git"), None);
+        assert_eq!(winget_version("Git.Git vendor", "Git.Git"), None);
+        let prefixed = "Git Git.Git v1.2.3 v1.3.0 winget";
+        assert_eq!(
+            winget_version(prefixed, "Git.Git").as_deref(),
+            Some("v1.2.3")
+        );
+    }
+
+    #[test]
+    fn winget_install_and_verification_use_the_same_scope_and_exact_id() {
+        for action in ["install", "list"] {
+            let args = winget_args(action, "Vendor.App", false);
+            assert_eq!(&args[..4], &[action, "--id", "Vendor.App", "-e"]);
+            assert!(args.windows(2).any(|pair| pair == ["--scope", "user"]));
+            assert!(args.iter().any(|arg| arg == "--disable-interactivity"));
+            assert_eq!(
+                args.iter().any(|arg| arg == "--silent"),
+                action == "install"
+            );
+            let elevated = winget_args(action, "Vendor.App", true);
+            assert!(!elevated.iter().any(|arg| arg == "--scope"));
+        }
     }
 
     #[test]

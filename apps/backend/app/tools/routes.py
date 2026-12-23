@@ -917,6 +917,7 @@ def host_result(
                     "status",
                     "started_by_alex",
                     "verified_dead",
+                    *(("package_id", "version", "verified") if row.tool_name == "install_software" else ()),
                     "tool_run_id",
                 )
                 if field in body.metadata

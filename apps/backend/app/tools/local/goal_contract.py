@@ -27,6 +27,7 @@ DELIVERABLE_KINDS = {
     "browser_fill",
     "browser_click",
     "browser_submit",
+    "installation",
     "browser_result",
     "answer",
     "tests",
@@ -141,6 +142,12 @@ Rules:
   file_exists {path}, file_contains {path,text}, file_sha256 {path,sha256},
   browser_value {target,value}, tests_passed, answer_contains {text},
   command {target}, http_ok {target}, port_open {target}, window_present {target}.
+- If the user delegates selection of a program, use kind=installation (target=system for a
+  Windows install, project for project-only, otherwise any). It requires a verified install.
+  Do not pin a command, package, report file or version before research. If the user names
+  a required program, keep its exact command check. Output in chat uses kind=answer;
+  never turn input files into requested outputs. must_mention is only for verbatim strings
+  explicitly required by the user, not English labels for answers in other languages.
 - Use relative paths for files; they are resolved inside the workspace.
 - Name a constraint only when the user stated one.
 - Do not add requirements the user did not ask for. Do not omit a stated requirement.
@@ -329,6 +336,8 @@ def _deliverable(item: dict, root: str) -> dict | None:
     elif kind == "browser_result":
         # The user's “report the confirmation you see” is a value the observed page must contain.
         entry["must_mention"] = _strings(item.get("must_mention"))
+    elif kind == "installation":
+        entry["target"] = _text(item.get("target"), 32).lower() or "any"
     elif kind == "tests":
         entry["description"] = entry["description"] or "the project's own tests pass"
         # `tests_passed` only satisfies an explicitly requested test check.
@@ -514,6 +523,11 @@ def seed(prompt: str, root: str) -> dict:
                 "source": "user",
             }
         )
+    from .intent import requests_winget_install
+
+    deliverables = from_browser_goal(browser, root)
+    if requests_winget_install(prompt):
+        deliverables.append({"kind": "installation", "target": "system", "source": "user"})
     return {
         "version": VERSION,
         "source": "deterministic",
@@ -522,7 +536,7 @@ def seed(prompt: str, root: str) -> dict:
         # revision can never lose the user's actual words, however long the request is.
         "original_request": str(prompt or ""),
         "constraints": _assign_ids(constraints, "c"),
-        "deliverables": from_browser_goal(browser, root),
+        "deliverables": _assign_ids(deliverables, "d"),
         "required_outcomes": [],
         "verification_requirements": [],
         "subtasks": [],
@@ -976,6 +990,23 @@ def unmet(
             ]
             if absent:
                 missing.append("contract_answer:" + ",".join(absent[:3]))
+        elif kind == "installation":
+            target = item.get("target") or "any"
+            accepted = {
+                "system": {"SOFTWARE_INSTALLED"},
+                "project": {"PROJECT_DEPENDENCY"},
+                "any": {"SOFTWARE_INSTALLED", "PROJECT_DEPENDENCY"},
+            }.get(target, set())
+            if not any(
+                fact.get("kind") in accepted and fact.get("confidence") == "verified"
+                and fact.get("version") and (fact.get("package_id") or fact.get("package"))
+                for fact in (facts or {}).get("verified", []) if isinstance(fact, dict)
+            ):
+                missing.append(f"contract_installation_missing:{target}")
+            if item.get("check"):
+                gap = _check_gap(item["check"], facts, scope, verification)
+                if gap:
+                    missing.append(gap)
         elif kind == "tests":
             state = (verification or {}).get("tests")
             if item.get("required", True) and state != "passed":

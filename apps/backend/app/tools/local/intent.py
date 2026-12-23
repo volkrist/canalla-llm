@@ -139,8 +139,28 @@ def _join(root: str, name: str) -> str:
     return name
 
 
+def asks_system_info(prompt: str) -> bool:
+    return bool(re.search(
+        r"(?i)\b(?:cpu|ram|system info|system information|get_system_info)\b|свободное место|"
+        r"информаци.{0,12}компьютер|верси\w*\s+(?:ос\s+)?windows|"
+        r"windows\s+(?:version|build)|version of windows|какая (?:у меня )?windows",
+        prompt or "",
+    ))
+
+
+def requests_winget_install(prompt: str) -> bool:
+    text = prompt or ""
+    if re.search(r"(?i)\b(?:не\s+устан|без установки|не нужно устанавливать|do not install|don't install|how to install|как установить)", text):
+        return False
+    return bool(re.search(r"(?i)\bwinget\b", text) and re.search(r"(?i)\b(?:установи|install)\b", text))
+
+
 def select_local_route(prompt: str, context=None) -> LocalDecision:
     text = prompt or ""
+    if requests_winget_install(text) and re.search(
+        r"(?i)найди|выбери|изучи|используй|прочитай|research|choose|find|then use", text
+    ):
+        return LocalDecision(None, {}, "multi_step_install")
     if not looks_like_computer(text) and not re.search(
         r"(?i)прочитай файл|прочитай .{0,80}\.\w{1,8}|read .{0,80}\.\w{1,8}|"
         r"создай .{0,80}\.\w{1,8}|create .{0,40}file|write .{0,20}file|"
@@ -193,7 +213,7 @@ def select_local_route(prompt: str, context=None) -> LocalDecision:
         )
     if re.search(r"(?i)sha256|посчитай.{0,24}хеш|hash", text) and resolved.kind == "file":
         return LocalDecision("hash_file", {"path": resolved.path, "purpose": "sha256"}, "hash_file")
-    if re.search(r"(?i)windows|cpu|ram|свободное место|system info|информаци.{0,12}компьютер", text):
+    if asks_system_info(text):
         return LocalDecision("get_system_info", {"purpose": "host summary"}, "system_info")
     if token and re.search(r"(?i)найди|find", text):
         match = PATH.search(text)

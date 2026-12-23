@@ -440,6 +440,48 @@ def test_closed_tor_listener_fails_the_fetch_with_a_typed_code(monkeypatch, rout
     assert attempts == []
 
 
+@pytest.mark.parametrize("status", [404, 503])
+def test_tor_fetch_http_error_is_not_a_reachable_document(route_service, status):
+    body = '<title>Wrong page</title><script>ignored()</script><a href="/other">untrusted</a>'
+    with FakeSocks5hServer(status=status, body=body) as server:
+        service = route_service(FakeTorService(server.endpoint, verified=True))
+        result = asyncio.run(TorFetchProvider().execute(TorFetchArgs(urls=["http://example.com/"]), None))
+    source = result.sources[0]
+    assert source["status"] == status
+    assert source["reachable"] is False
+    assert source["authority"] not in (REACHABLE_UNVERIFIED, OFFICIAL_AND_REACHABLE)
+    assert source["excerpt"] == f"HTTP {status}"
+    assert not source["links"] and not source["needs_browser"]
+    assert service.recovery_calls == 0
+
+
+def test_tor_fetch_visible_html_preserves_links_and_plain_code(route_service):
+    html = (
+        "<html><head><title>Manual</title><style>"
+        + "body{color:red}" * 600
+        + '</style></head><body><p>A &amp; B</p><a href="/more">More</a></body></html>'
+    )
+    code = "if left < value and value > right:\n    print('&amp;')"
+
+    def responder(host, port, request):
+        mime, text = ("text/plain", code) if request.startswith(b"GET /code ") else ("text/html", html)
+        body = text.encode()
+        return (
+            f"HTTP/1.1 200 OK\r\nContent-Type: {mime}; charset=utf-8\r\n"
+            f"Content-Length: {len(body)}\r\n\r\n".encode()
+            + body
+        )
+
+    with FakeSocks5hServer(responder=responder) as server:
+        route_service(FakeTorService(server.endpoint, verified=True))
+        args = TorFetchArgs(urls=["http://example.com/", "http://example.com/code"])
+        document, plain = asyncio.run(TorFetchProvider().execute(args, None)).sources
+    assert document["title"] == "Manual"
+    assert document["excerpt"] == "Manual A & B More"
+    assert document["links"][0]["url"] == "http://example.com/more"
+    assert plain["excerpt"] == code
+
+
 def test_partial_tor_failure_keeps_the_unreachable_source(route_service):
     """One URL refused, one served: the action returns what it has (with the wording the executor
     reads ``reachable`` from) instead of failing as a whole."""

@@ -1474,7 +1474,7 @@ class ToolExecutor:
             depth = 0 if definition.capability == "tor_search" else max(parent_depth, 1)
             source["depth"] = source.get("depth", depth)
             source["search_query"] = source.get("search_query") or query
-            source["reachable"] = "not reachable" not in (source.get("excerpt") or "").lower()
+            source.setdefault("reachable", "not reachable" not in (source.get("excerpt") or "").lower())
             if definition.capability in {"tor_fetch", "tor_browser"}:
                 for item in context.tor_candidates:
                     if normalize_http_url(item.get("url") or "") == key:

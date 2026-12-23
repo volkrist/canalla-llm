@@ -302,6 +302,7 @@ class LocalDeviceProvider(ToolProvider):
                         "status",
                         "started_by_alex",
                         "verified_dead",
+                        *(("package_id", "version", "verified") if self.capability == "local_install" else ()),
                         "files_changed",
                         "reference",
                         "available",
