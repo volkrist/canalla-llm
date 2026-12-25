@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canalla LLM 1.2.22 · Публикация R13</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Canalla LLM 1.2.22 · Публикация R13</h1>
+<p>25 декабря 2026 года. Windows x64. Канал stable.</p>
+<h2>Итог</h2>
+<p>R13 опубликована поверх 1.2.20. Установленная на основном ПК версия 1.2.22 совпадает с опубликованной. Приложение открыто и отвечает. Пользователям предыдущих версий обновление предлагается через штатный канал.</p>
+<h2>Задача и выполнение</h2>
+<p>Владелец поручил обновить канал и отправить накопленные изменения в Git. В отправку вошли изменения R12 и R13, тесты, отчёты и проверочные данные. Публикация выполнена штатным скриптом с резервной копией прежнего манифеста. Изменения относятся к клиенту Windows и встроенному серверу. Веса модели не менялись.</p>
+<h2>Артефакт и проверки</h2>
+<ul>
+<li><a href="https://gateway.12testers.store/downloads/Canalla%20LLM_1.2.22_x64-setup.exe">Установщик Windows x64</a> · 132238180 байт.</li>
+<li>SHA-256 локального файла и повторной загрузки с сервера совпал · <code>4d55e987ff0fee4d2b078964ab9bf2dd1f89f5cc37e5adbbc7f6dc378d02babd</code>.</li>
+<li>Проверены подпись обновления, соответствие ключа, версия, адрес шлюза и коммит. Прошли 8 проверок выпуска. Это подпись обновления Tauri, а не сертификат Authenticode.</li>
+<li>Контрольная серия перед публикацией · 36 пройденных тестов, 2 предупреждения. Подтверждено соответствие 10 модулей установленного сервера исходникам.</li>
+<li>Клиенты 1.2.17, 1.2.20 и 1.2.21 получили HTTP 200, версию 1.2.22 и совпадающие URL, подпись и описание. Клиент 1.2.22 получил HTTP 204.</li>
+</ul>
+<h2>Инфраструктура и расходы</h2>
+<p>Загрузка на существующий шлюз. Новые сеансы GPU для публикации не запускались. В предыдущих живых испытаниях изменение баланса составило около $0,42. Аккаунты и пользовательские базы при публикации не менялись.</p>
+<h2>Исправления и пределы проверки</h2>
+<p>Релиз включает выбор программ по данным каталога, работу с меню и справкой и проверку реального изменения файла. В ходе предыдущей отладки подтверждены 7 из 15 попыток с учётом повторов. Устойчивое управление любыми программами не доказано. Публикация подтверждает доступность пакета. Фактическая установка на REGYNA не проверена, поскольку наблюдался только основной ПК и сервер обновлений.</p>
+<h2>Git и доказательства</h2>
+<ul>
+<li>Ветка <code>feature/canalla-1.2.7-overnight</code>. <a href="https://github.com/volkrist/canalla-llm/commit/72553204e57a41750afd244458dcb65575b166fd">Коммит приложения на GitHub</a> · 25 файлов. Удалённая ветка проверена после отправки.</li>
+<li>В репозиторий включены отчёты R12 и R13, журналы результатов Canalla-R12-evidence.json и Canalla-R13-evidence.json. Рабочие файлы диагностики и финансового состояния не включены.</li>
+<li>Повторная проверка из apps/backend · <code>python -m pytest -q tests/test_r12_outcomes.py tests/test_r13_learning.py tests/test_version_consistency.py</code>.</li>
+<li><a href="https://gateway.12testers.store/updates/latest?target=windows&amp;arch=x86_64&amp;current_version=1.2.20">Проверить предложение для версии 1.2.20</a>. Для сверки установщика в PowerShell выполнить <code>Get-FileHash -Algorithm SHA256 'Canalla LLM_1.2.22_x64-setup.exe'</code>.</li>
+</ul>
+<p>По правилу проекта идентичные версии отчёта в Markdown и автономном HTML сохранены на рабочем столе и в artifacts/reports. Этот отчёт дополняет сведения о публикации в ранее составленных отчётах.</p>
+</body>
+</html>
