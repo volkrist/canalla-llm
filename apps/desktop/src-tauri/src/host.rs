@@ -1303,6 +1303,22 @@ fn fs_search_code(args: &Value, roots: &[String]) -> LocalOutcome {
     ok_text(hits.join("\n"))
 }
 
+fn replace_patch_text(text: &str, old_text: &str, new_text: &str) -> Option<String> {
+    // Keep the original bytes outside the match. Only translate line endings
+    // when the file has a single unambiguous convention.
+    let crlf = text.contains("\r\n");
+    let mixed = crlf && text.split("\r\n").any(|line| line.contains(['\r', '\n']));
+    if mixed || (!crlf && (!text.contains('\n') || text.contains('\r'))) {
+        return text.contains(old_text).then(|| text.replacen(old_text, new_text, 1));
+    }
+    let adapt = |s: &str| {
+        let lf = s.replace("\r\n", "\n");
+        if crlf { lf.replace('\n', "\r\n") } else { lf }
+    };
+    let old = adapt(old_text);
+    text.contains(&old).then(|| text.replacen(&old, &adapt(new_text), 1))
+}
+
 fn fs_patch(args: &Value, roots: &[String]) -> LocalOutcome {
     let path = str_arg(args, "path");
     let Ok(file) = crate::fs_guard::resolve(&path, roots) else {
@@ -1329,10 +1345,9 @@ fn fs_patch(args: &Value, roots: &[String]) -> LocalOutcome {
     let Ok(text) = String::from_utf8(bytes) else {
         return err_text("read_failed");
     };
-    if !text.contains(old_text) {
+    let Some(updated) = replace_patch_text(&text, old_text, new_text) else {
         return err_text("patch_mismatch");
-    }
-    let updated = text.replacen(old_text, new_text, 1);
+    };
     let mut write_args = args.clone();
     if let Some(object) = write_args.as_object_mut() {
         object.insert("content".into(), json!(updated));
@@ -1655,12 +1670,22 @@ fn system32_exe(name: &str) -> String {
 }
 
 fn run_host_command(tool_run_id: &str, exe: &str, argv: &[String], elevate: bool) -> LocalOutcome {
+    run_host_command_with_timeout(tool_run_id, exe, argv, elevate, Duration::from_secs(60))
+}
+
+fn run_host_command_with_timeout(
+    tool_run_id: &str,
+    exe: &str,
+    argv: &[String],
+    elevate: bool,
+    timeout: Duration,
+) -> LocalOutcome {
     let mut out = crate::process::run_job(
         tool_run_id,
         exe,
         argv,
         None,
-        Duration::from_secs(60),
+        timeout,
         || false,
         elevate,
         true,
@@ -2009,6 +2034,44 @@ fn winget_executable() -> String {
     "winget.exe".into()
 }
 
+fn winget_version(listing: &str, package: &str) -> Option<String> {
+    for line in listing.lines() {
+        let mut fields = line.split_whitespace();
+        if fields.any(|field| field.eq_ignore_ascii_case(package)) {
+            if let Some(version) = fields.next() {
+                let number = version.strip_prefix(['v', 'V']).unwrap_or(version);
+                if number.starts_with(|c: char| c.is_ascii_digit()) {
+                    return Some(version.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+fn winget_args(action: &str, package: &str, elevate: bool) -> Vec<String> {
+    let mut argv = vec![
+        action.into(),
+        "--id".into(),
+        package.into(),
+        "-e".into(),
+        "--accept-source-agreements".into(),
+    ];
+    if action != "list" {
+        argv.push("--accept-package-agreements".into());
+    }
+    if action == "install" {
+        argv.push("--silent".into());
+    }
+    if matches!(action, "install" | "list") {
+        argv.push("--disable-interactivity".into());
+    }
+    if !elevate {
+        argv.extend(["--scope".into(), "user".into()]);
+    }
+    argv
+}
+
 fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
     let package = str_arg(args, "package");
     if package.is_empty() {
@@ -2018,18 +2081,37 @@ fn winget_op(action: &str, args: &Value, tool_run_id: &str) -> LocalOutcome {
         .get("elevate")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let mut argv = vec![
-        action.into(),
-        "--id".into(),
-        package,
-        "-e".into(),
-        "--accept-package-agreements".into(),
-        "--accept-source-agreements".into(),
-    ];
-    if !elevate {
-        argv.extend(["--scope".into(), "user".into()]);
+    let argv = winget_args(action, &package, elevate);
+    let exe = winget_executable();
+    if action != "install" {
+        return run_host_command(tool_run_id, &exe, &argv, elevate);
     }
-    run_host_command(tool_run_id, &winget_executable(), &argv, elevate)
+    // Reserve 60 s for the exact list check and 30 s for delivery within the 300 s backend limit.
+    let mut result =
+        run_host_command_with_timeout(tool_run_id, &exe, &argv, elevate, Duration::from_secs(210));
+    if result.exit_code != Some(0) {
+        return result;
+    }
+    let check = run_host_command(
+        tool_run_id,
+        &exe,
+        &winget_args("list", &package, elevate),
+        false,
+    );
+    let version = winget_version(&check.stdout, &package);
+    if check.exit_code != Some(0) || version.is_none() {
+        return err_text("install_unverified");
+    }
+    result.metadata = json!({
+        "package_id": package, "version": version, "verified": true,
+        "verification": "winget_list_exact"
+    });
+    result.text = format!(
+        "Verified installed: {} {}",
+        package,
+        version.unwrap_or_default()
+    );
+    result
 }
 
 fn set_environment(args: &Value, tool_run_id: &str) -> LocalOutcome {
@@ -2115,6 +2197,74 @@ impl IfEmpty for String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(windows)]
+    #[ignore = "requires the explicitly prepared local CLI fixture directory"]
+    fn live_project_cli_launchers() {
+        let root = std::path::PathBuf::from(
+            std::env::var_os("CANALLA_CLI_FIXTURES").expect("set CANALLA_CLI_FIXTURES"),
+        );
+        assert!(root.is_absolute());
+        let python = root.join("test-cli2");
+        let ts = root.join("ts2");
+        let run = |cwd: &std::path::Path, launcher: &str, argv: &[&str], id: &str| {
+            let exe = cwd.join(launcher);
+            assert!(exe.is_file());
+            run_local_tool(
+                "run_process",
+                &json!({"executable": exe, "argv": argv, "cwd": cwd, "wait": true}),
+                &[cwd.to_string_lossy().into_owned()],
+                id,
+                || false,
+            )
+        };
+        let html = run(
+            &python,
+            r".venv\Scripts\pygmentize.exe",
+            &["-f", "html", "probe.py"],
+            "cli-pygments",
+        );
+        assert_eq!(html.exit_code, Some(0));
+        assert!(html.stdout.contains("<span") && html.stdout.contains("probe_"));
+        let check = run(
+            &ts,
+            r"node_modules\.bin\tsc.cmd",
+            &["--noEmit", "probe.ts"],
+            "cli-tsc",
+        );
+        assert_eq!(check.exit_code, Some(0), "{}", check.stderr);
+    }
+
+    #[test]
+    fn winget_version_requires_the_exact_id_and_installed_column() {
+        let row = "Git Git.Git 2.56.0.3 2.56.1.2 winget";
+        assert_eq!(winget_version(row, "git.git").as_deref(), Some("2.56.0.3"));
+        assert_eq!(winget_version(row, "Git.GitHub"), None);
+        assert_eq!(winget_version("Git.Git unknown", "Git.Git"), None);
+        assert_eq!(winget_version("Git.Git vendor", "Git.Git"), None);
+        let prefixed = "Git Git.Git v1.2.3 v1.3.0 winget";
+        assert_eq!(
+            winget_version(prefixed, "Git.Git").as_deref(),
+            Some("v1.2.3")
+        );
+    }
+
+    #[test]
+    fn winget_install_and_verification_use_the_same_scope_and_exact_id() {
+        for action in ["install", "list"] {
+            let args = winget_args(action, "Vendor.App", false);
+            assert_eq!(&args[..4], &[action, "--id", "Vendor.App", "-e"]);
+            assert!(args.windows(2).any(|pair| pair == ["--scope", "user"]));
+            assert!(args.iter().any(|arg| arg == "--disable-interactivity"));
+            assert_eq!(
+                args.iter().any(|arg| arg == "--silent"),
+                action == "install"
+            );
+            let elevated = winget_args(action, "Vendor.App", true);
+            assert!(!elevated.iter().any(|arg| arg == "--scope"));
+        }
+    }
 
     #[test]
     fn write_file_keeps_leading_and_trailing_quotes_in_the_body() {
@@ -2374,6 +2524,22 @@ mod tests {
             out.stdout.len()
         );
         assert!(out.stdout.starts_with("xxx"));
+    }
+
+    #[test]
+    fn patch_preserves_line_endings() {
+        for end in ["\n", "\r\n"] {
+            let before = ["header", "first", "second", "tail"].join(end);
+            let after = ["header", "A", "B", "tail"].join(end);
+            for incoming in ["\n", "\r\n"] {
+                let needle = ["first", "second"].join(incoming);
+                let value = ["A", "B"].join(incoming);
+                assert_eq!(replace_patch_text(&before, &needle, &value), Some(after.clone()));
+            }
+            assert!(replace_patch_text(&before, "first\nwrong", "x").is_none());
+        }
+        assert!(replace_patch_text("a\r\nb\nc", "a\nb", "X").is_none());
+        assert_eq!(replace_patch_text("é\né\n", "é", "x").unwrap(), "x\né\n");
     }
 
     #[test]

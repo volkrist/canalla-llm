@@ -20,6 +20,7 @@ import pytest
 
 from app.database import SessionLocal
 from app.models import Message
+from app.tools.contracts import ToolError
 from app.tools.executor import ExecutionContext, ToolExecutor, reconcile_tools
 from app.tools.models import ToolRun
 from app.tools.policy import ToolLimits
@@ -210,6 +211,55 @@ def _context(account):
         mode="off",
         computer_mode="trusted",
     )
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "message"),
+    [(-1978335212, "No package found"), (-1978335216, "No applicable installer")],
+)
+def test_completed_host_delivery_of_failed_winget_keeps_diagnostics(account, client, exit_code, message):
+    context = _context(account)
+    context.secrets = ("private-marker",)
+    stdout = "." * 600 + " private-marker " + message
+
+    async def deliver(event, value):
+        if event != "tool":
+            return
+        if value["status"] == "waiting_confirmation":
+            client.post(
+                f"/tools/runs/{value['id']}/confirm",
+                headers=account["headers"],
+                json={"allow": True, "digest": value["input_digest"]},
+            ).raise_for_status()
+        if value["status"] == "waiting_host":
+            headers = account["device_headers"]
+            (job,) = client.get("/tools/devices/jobs", headers=headers).json()
+            client.post(
+                f"/tools/runs/{job['id']}/host-result",
+                headers=headers,
+                json={
+                    "digest": _digest_of(job),
+                    "claim_id": job["claim_id"],
+                    "status": "completed",
+                    "exit_code": exit_code,
+                    "stdout": stdout,
+                },
+            ).raise_for_status()
+
+    context.emit = deliver
+    executor = ToolExecutor(client.app.state.tools)
+    with pytest.raises(ToolError) as failure:
+        asyncio.run(executor.execute("install_software", {"package": "Vendor.App"}, context))
+    assert failure.value.code == "install_failed"
+    detail = failure.value.detail
+    assert f"exit_code={exit_code}" in detail and message in detail
+    assert "winget search" in detail and "winget show" in detail and "--scope user" in detail
+    assert "private-marker" not in detail and len(detail) <= 500
+    with SessionLocal() as db:
+        row = require_row(db, ToolRun, context.run_id)
+        assert row.status == "failed" and row.error_code == "install_failed"
+        assert row.result_metadata["host_result"]["exit_code"] == exit_code
+        assert row.result_metadata["host_result"]["stdout"] == stdout
 
 
 # --------------------------------------------------------------------------------------
@@ -564,3 +614,48 @@ def test_a_user_jwt_without_the_device_cannot_deliver_a_result(account, client):
         json={"digest": "0" * 64, "status": "completed", "metadata": {}},
     )
     assert response.status_code == 401
+
+
+def test_computer_mode_patch_preserves_existing_scope(account, client):
+    url = "/tools/preferences/computer"
+    headers = account["headers"]
+    assert client.patch(url, json={"computer_mode": "trusted"}).status_code in (401, 403)
+    for bad in ({"computer_mode": "always"}, {"computer_mode": "trusted", "workspace_roots": []}):
+        assert client.patch(url, headers=headers, json=bad).status_code == 422
+    for mode in ("ask", "trusted", "off", "ask"):
+        client.patch(url, headers=headers, json={"computer_mode": mode}).raise_for_status()
+        saved = client.get("/tools/preferences", headers=headers).json()
+        assert saved["computer_mode"] == mode
+        assert saved["workspace_roots"] == [r"C:\AlexWorkspace"]
+        if mode != "off":
+            assert saved["autonomy_mode"] == ("trusted" if mode == "trusted" else "remember")
+
+
+def test_tool_results_remain_visible_after_large_previous_output(account, client):
+    context = _context(account)
+    executor = ToolExecutor(client.app.state.tools)
+    context.limits.max_chars = 64
+    first = asyncio.run(executor.execute("which_program", {"names": ["python", "git"]}, context))
+    assert len(first.text) == context.limits.max_chars
+    for name in ("no-such-test-binary-canalla", "python"):
+        result = asyncio.run(executor.execute("which_program", {"names": [name]}, context))
+        assert name in result.text and len(result.text) <= context.limits.max_chars
+    assert context.limits.chars > context.limits.max_chars
+
+
+def test_change_of_purpose_alone_is_not_a_repair(account, client):
+    from app.tools.models import LocalTask
+    from app.tools.orchestrator import ToolOrchestrator
+
+    context = _context(account)
+    with SessionLocal() as db:
+        task = LocalTask(user_id=context.user_id, chat_id=context.chat_id)
+        db.add(task)
+        db.commit()
+        context.task_id = task.id
+    registry = client.app.state.tools
+    check = ToolOrchestrator(registry, ToolExecutor(registry))._repeated_failure_note
+    assert not check(context, "run_python", '{"argv":["a.py"],"purpose":"check"}', "exit_code=2")
+    note = check(context, "run_python", '{"purpose":"retry", "argv": ["a.py"]}', "exit_code=2")
+    assert "Change the arguments" in note
+    assert not check(context, "run_python", '{"argv":["b.py"]}', "exit_code=2")

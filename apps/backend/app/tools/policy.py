@@ -10,6 +10,24 @@ from .local.paths import inside_trusted
 from .models import ToolPreferences
 
 
+def owner_auto_approval(settings, context, *, external: bool = False):
+    """Machine-local opt-in, independent of model input and exported preferences."""
+    if getattr(settings, "computer_mode", "") != "trusted" or getattr(settings, "autonomy_mode", "") != "trusted":
+        return False
+    user = getattr(context, "user_id", None)
+    if not user:
+        return False
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Canalla LLM") as key:
+            if winreg.QueryValueEx(key, "AutoApproveUser")[0] != str(user):
+                return False
+            return not external or winreg.QueryValueEx(key, "AutoApproveExternalUser")[0] == str(user)
+    except (ImportError, OSError):
+        return False
+
+
 class WebSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     search_enabled: bool = True
@@ -176,6 +194,23 @@ NON_CODING_PLANNER_TOOLS = frozenset(
 )
 
 
+def project_install_only(prompt: str) -> bool:
+    """An explicit project-local install does not authorize a Windows installer."""
+    import re
+
+    text = prompt or ""
+    return bool(
+        re.search(r"(?i)\b(?:install\w*|установ\w*)", text)
+        and re.search(
+            r"(?i)\b(?:venv|virtualenv|project.local|workspace.only)\b|"
+            r"(?:inside|within|only in|locally in)\s+(?:this |the )?(?:project|workspace|folder|directory)|"
+            r"(?:внутри|только в|локально в)\s+(?:(?:эт\w*|рабоч\w*|указан\w*)\s+){0,3}"
+            r"(?:папк|проект|каталог|директори)|без изменений системы",
+            text,
+        )
+    )
+
+
 def computer_prompt_tools(prompt: str) -> set[str]:
     """Only the tools the user's own words ask for, never the always-available core.
 
@@ -193,7 +228,9 @@ def computer_prompt_tools(prompt: str) -> set[str]:
         allowed.add("run_powershell")
     if re.search(r"(?i)удал|delete", text):
         allowed.update({"delete_file", "delete_directory"})
-    if re.search(r"(?i)реестр|registry", text):
+    windows_registry = re.search(r"(?i)windows registry|реестр\w* windows|\bHK(?:LM|CU|CR|U|CC)\b|HKEY_", text)
+    packages = re.search(r"(?i)официальн\w* реестр|реестр\w* пакет|(?:package|npm|pypi) registry|\b(?:npm|pip|pypi)\b", text)
+    if windows_registry or (not packages and re.search(r"(?i)реестр|registry", text)):
         allowed.update({"registry_read", "registry_write"})
     if re.search(r"(?i)служб|service", text):
         allowed.update({"windows_service_status", "windows_service_control"})
@@ -210,6 +247,9 @@ def computer_prompt_tools(prompt: str) -> set[str]:
                 "python_environment",
             }
         )
+    if project_install_only(text):
+        allowed.difference_update({"install_software", "list_installed_software"})
+        allowed.update({"install_dependency", "which_program", "python_environment"})
     return allowed
 
 
@@ -666,6 +706,8 @@ class ToolPolicy:
             raise ToolError("tool_disabled")
         risk = effective_risk(definition, args, context)
         if capability in LOCAL_CAPABILITIES:
+            if computer_mode == "trusted" and owner_auto_approval(settings, context):
+                return "allowed"
             if risk in {RiskLevel.SENSITIVE, RiskLevel.CRITICAL}:
                 return "allowed" if confirmed else "confirmation_required"
             if computer_mode == "ask":
@@ -703,6 +745,11 @@ class ToolPolicy:
             ):
                 return "allowed"
             return "allowed" if confirmed else "confirmation_required"
+        # An additional, per-Windows-user opt-in. Re-evaluated at execution time.
+        # A trusted folder, chat text or a synced preference cannot grant it.
+        if (capability in EXTERNAL_CAPABILITIES | WEB_CAPABILITIES | TOR_CAPABILITIES
+                and risk != RiskLevel.READ and owner_auto_approval(settings, context, external=True)):
+            return "allowed"
         if capability == "browser" and risk == RiskLevel.NORMAL_CHANGE:
             # A form write or a submit/save click is covered by the explicit browser assignment.
             # Arbitrary clicks and uploads are SENSITIVE above and still need confirmation.

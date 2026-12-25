@@ -253,3 +253,14 @@ def test_compaction_keeps_open_obligations_visible(tmp_path):
     rendered = json.dumps(result.messages, ensure_ascii=False) if result else ""
     assert "index.md" in rendered and "totals.json" in rendered
     assert "OBLIGATIONS" in rendered
+
+
+def test_format_description_is_not_part_of_filename(tmp_path):
+    request = "Для создания самостоятельной HTML-страницы sample.html с подсветкой кода из sample.py."
+    items = collect(request, tmp_path)
+    assert [i["target"] for i in items if i["kind"] == "artifact"] == ["sample.html"]
+    assert unmet(items, tmp_path, request=request) == ["sample.html"]
+    (tmp_path / "sample.html").write_text("<html>OK</html>", encoding="utf8")
+    assert not unmet(items, tmp_path, request=request)
+    quoted = collect('Создай "HTML-страницы sample.html"', tmp_path)
+    assert any(i["target"] == "HTML-страницы sample.html" for i in quoted)

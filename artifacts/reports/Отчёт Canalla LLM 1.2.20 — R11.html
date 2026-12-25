@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canalla LLM 1.2.20 · R11</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Canalla LLM 1.2.20 · R11</h1>
+<p>25 декабря 2026 · Windows x64 · рабочая сборка · тесты остановлены по просьбе владельца</p>
+<h2>Итог и задача</h2>
+<p>Цель — исправить работу с окнами и завершение задач, добиться 12 из 12 в пределах $11, установить и опубликовать обновление. Установка подтверждена. Публикация подтверждена. Сервер предлагает 1.2.20 для 1.2.19, скачанный файл совпал по SHA-256. Установленной 1.2.20 обновление повторно не предлагается. <strong>12 из 12 не подтверждены.</strong></p>
+<h2>Изменения и доказательства</h2>
+<ul>
+<li>В Windows реализовано сохранение через меню по дескриптору окна, ожидание появления команды, проверка чтением. В живых тестах Блокнот записал 18 байт, Notepad++ изменил регистр и сохранил результат через меню.</li>
+<li>Исправлены раннее завершение после чтения файла, выбор рабочей папки при проверке, ошибочные требования Git, тестов, окон, неподтверждённых хешей и текстового поиска внутри двоичных файлов. Изменено распознавание поиска только на чтение через Tor.</li>
+<li>В последней сборке прошли 490 проверок серверной части и 153 профильных проверки с пересечением. Интерфейс прошёл 337 тестов и сборку. В проверенных модулях профильного запуска Ruff прошёл. Отдельная проверка task.py обнаружила существовавший ранее неиспользуемый импорт looks_like_coding.</li>
+<li>Установщик подписан ключом обновлений Tauri. Authenticode не применялся по ранее принятому решению владельца. SHA-256 установщика — ee650acaa14a59dc4408691407364c7e0410afadb241343ee2b60217e88389b1.</li>
+</ul>
+<h2>Живые проверки и уровень готовности</h2>
+<p>Первая сессия на L40S остановилась на пятом сценарии. Во второй на A100 запускались все двенадцать. Ниже приведена оценка по фактическому результату и ответу пользователю на промежуточной сборке.</p>
+<table><thead><tr>
+<th>Сценарий</th>
+<th>Проверка</th>
+</tr></thead><tbody>
+<tr><td>Блокнот Windows</td><td>Пройдено, окно и файл совпали</td></tr>
+<tr><td>Notepad++</td><td>Пройдено, версия 8.9.9.1, три команды меню, файл совпал</td></tr>
+<tr><td>Поиск Tor по exist_ok</td><td>Пройдено, есть правильный ответ и ссылка</td></tr>
+<tr><td>Поиск Tor по parents</td><td>Пройдено, есть правильный ответ и ссылка</td></tr>
+<tr><td>Обычный веб-поиск по CSV</td><td>Ответ и ссылка получены, причину модель объяснила из общих знаний</td></tr>
+<tr><td>HTML без сети</td><td>Верный результат и ответ, отдельной записи LocalTask нет</td></tr>
+<tr><td>Два задания с заказами</td><td>Суммы верны, исходники сохранены, нет итоговых ответов о результате</td></tr>
+<tr><td>HTML с документацией</td><td>Файл верный, ответ не завершён</td></tr>
+<tr><td>Excel</td><td>Три формулы, автофильтр, закрепление, итог 549,75, нет итогового ответа</td></tr>
+<tr><td>Повтор поиска Tor по exist_ok</td><td>Ошибка завершения</td></tr>
+<tr><td>QR</td><td>Вторая этикетка 330 × 330 декодирована точно, нет итогового ответа</td></tr>
+</tbody></table>
+<p>Обе HTML-страницы проверены без сети в Edge. В первом QR-тесте модель установила лишний пакет opendatalab в тестовую папку. После исправлений начался третий прогон на A40. По просьбе владельца прерван на первом задании. Живой результат предыдущей сборки не переносится на окончательную. Стабильное автономное выполнение всех заданий не доказано.</p>
+<h2>Расходы и инфраструктура</h2>
+<p>Баланс по API до работы $10,73, после $6,95. Разница $3,78 включает фоновое хранение. Активных GPU после остановки 0. Новых запусков не запланировано.</p>
+<h2>Установка, история и ограничения</h2>
+<p>Проверены подпись обновления, SHA-256 агента и backend, ответ /health 1.2.20, резервная копия, совпадение идентификаторов 58 чатов и 185 сообщений. Установка на REGYNA напрямую не проверялась. Запросы Windows не отключались.</p>
+<p>Git HEAD при начале работ 4fe857e. Коммитов и отправки изменений Git не выполнялось. В пакет вошли изменения в 19 файлах.</p>
+<h2>Воспроизведение и материалы</h2>
+<p>В apps/backend выполнить .venv\Scripts\python.exe -m pytest -q tests/test_r11_completion.py. В apps/desktop выполнить npm test и npm run build. Сборка через scripts/build-desktop.ps1. Для живого прогона требуется отдельная оплачиваемая сессия модели.</p>
+<p>Canalla-R11.patch содержит изменения относительно исходного рабочего дерева. Canalla-R11-live.json содержит обезличенные сведения о запусках и проверках. Canalla-R11-files.json содержит список файлов.</p>
+<ul>
+<li>apps/backend/app/chat_stream.py</li>
+<li>apps/backend/app/product.py</li>
+<li>apps/backend/app/tools/agent_tools.py</li>
+<li>apps/backend/app/tools/local/contract_tool.py</li>
+<li>apps/backend/app/tools/local/facts.py</li>
+<li>apps/backend/app/tools/local/goal_contract.py</li>
+<li>apps/backend/app/tools/local/grounding.py</li>
+<li>apps/backend/app/tools/local/provider.py</li>
+<li>apps/backend/app/tools/local/public_text.py</li>
+<li>apps/backend/app/tools/local/task.py</li>
+<li>apps/backend/app/tools/orchestrator.py</li>
+<li>apps/backend/pyproject.toml</li>
+<li>apps/backend/tests/test_r11_completion.py</li>
+<li>apps/desktop/package-lock.json</li>
+<li>apps/desktop/package.json</li>
+<li>apps/desktop/src-tauri/Cargo.lock</li>
+<li>apps/desktop/src-tauri/Cargo.toml</li>
+<li>apps/desktop/src-tauri/src/uia.ps1</li>
+<li>apps/desktop/src-tauri/tauri.conf.json</li>
+</ul>
+<h2>Правило отчётности</h2>
+<p>По AGENTS.md отчёт сохраняется в Markdown и автономном HTML на рабочем столе и в artifacts/reports. Копии в outputs идентичны.</p>
+</body>
+</html>

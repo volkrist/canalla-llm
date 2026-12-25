@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import re
 import time
 from collections.abc import Callable
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..config import Settings
 from ..database import SessionLocal
-from ..models import Message, User, now
+from ..models import Chat, Message, User, now
 from ..providers import LlamaCppProvider
 from ..security import can_start_compute
 from . import candidates as candidate_policy
@@ -32,6 +33,8 @@ from .models import (
 )
 from .runpod_api import ERROR_MESSAGES, RunPodAPI, RunPodError
 from .schemas import ComputePreferences, GpuOption, PodInfo, StartRequest, StopRequest
+
+R9_PROFILE_INSTALLATION = "576fd860e2dbc0cbf23988282122e54588f5455cf9d63ddbf32e43e0fc9599c2"
 
 
 def utc(value: datetime):
@@ -187,6 +190,37 @@ class RunPodController:
                         .values(lease_owner=None, lease_until=None)
                     )
                     db.commit()
+
+    def apply_r9_compute_profile(self):
+        """One-time fleet setting for the enrolled second Windows installation.
+
+        Use the public installation ID, never its credential or the PC name.
+        Do not guess between local profiles or modify a running session.
+        """
+        settings = self.settings
+        if settings.alex_ai_mode != "shared" or not settings.alex_gateway_installation_id:
+            return
+        fingerprint = hashlib.sha256(settings.alex_gateway_installation_id.encode()).hexdigest()
+        if fingerprint != R9_PROFILE_INSTALLATION:
+            return
+        marker = "r9_compute_profile"
+        with self.sessions() as db:
+            if db.get(ComputeEvent, marker):
+                return
+            users = db.scalars(select(Chat.user_id).distinct().limit(2)).all()
+            if len(users) != 1:
+                return
+            user_id = users[0]
+            prefs = ComputePreferences(
+                max_hourly_price=Decimal("3"), session_budget=Decimal("5"),
+                selection="automatic", strategy="balanced", min_vram_gb=48,
+                auto_connect=True, auto_search=True, search_interval=30,
+                auto_stop_minutes=10, wait_for_capacity=True, allow_community=False,
+                background_start=False, auto_start=False,
+            ).enforce(settings)
+            db.merge(ComputePreference(user_id=user_id, values=prefs.model_dump(mode="json")))
+            db.add(ComputeEvent(id=marker, actor_id=user_id, kind=marker))
+            db.commit()
 
     def preferences(self, user_id):
         with self.sessions() as db:

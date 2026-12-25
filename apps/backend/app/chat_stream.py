@@ -470,11 +470,25 @@ async def stream_response(
                 status = "complete"
             else:
                 from .tools.local.facts import bump_metric, record, store
-                from .tools.local.grounding import fallback_answer, issue_for, repair_prompt, simple_factual
+                from .tools.local.grounding import (
+                    fallback_answer,
+                    issue_for,
+                    project_install,
+                    repair_prompt,
+                    simple_factual,
+                )
                 from .tools.tinyfish.classify import looks_like_browser_task
 
                 grounded = dict(facts)
+                tor_research = getattr(tool_context, "network_route", "") == "TOR_ONLY" and any(
+                    source.get("reachable") is not False and source.get("excerpt")
+                    for source in (getattr(tool_context, "sources", None) or [])
+                )
+                if tor_research:
+                    grounded["tor_research"] = True
                 for source in getattr(tool_context, "sources", None) or []:
+                    if source.get("reachable") is False:
+                        continue
                     grounded = record(
                         grounded,
                         "BROWSER_PAGE",
@@ -495,7 +509,7 @@ async def stream_response(
                         },
                         tool=source.get("provider") or "web_browser",
                     )
-                if looks_like_browser_task(prompt):
+                if not tor_research and not project_install(prompt) and looks_like_browser_task(prompt):
                     from .tools.local.browser_goal import goal_from_prompt
                     from .tools.local.browser_goal import unmet as browser_unmet
 
@@ -521,7 +535,7 @@ async def stream_response(
                     parts.append(text)
                     yield sse("delta", {"content": text})
                     status = "complete"
-                elif simple_factual(prompt) and store(grounded):
+                elif not tor_research and simple_factual(prompt) and store(grounded):
                     text = fallback_answer(grounded, prompt)
                     parts.append(text)
                     yield sse("delta", {"content": text})

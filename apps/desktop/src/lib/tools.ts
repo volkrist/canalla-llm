@@ -261,7 +261,9 @@ export const toolErrors: Record<string, string> = {
   rate_limited: "Достигнут лимит запросов TinyFish.",
   provider_timeout:
     "Истекло время ожидания TinyFish (повтор будет выполнен автоматически).",
-  provider_unavailable: "TinyFish временно недоступен.",
+  provider_unavailable:
+    "Запрос инструмента не выполнен. Причина в журнале задачи.",
+  provider_error: "Ошибка обработки данных инструмента.",
   search_failed: "Поиск не вернул результаты и сообщил об ошибке.",
   fetch_failed: "Не удалось загрузить запрошенные страницы.",
   malformed_search_result: "Поиск вернул некорректный результат.",

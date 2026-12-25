@@ -1021,6 +1021,18 @@ class ToolExecutor:
                     raise
                 if definition.name in PROCESS_TOOLS:
                     self._note_process_changes(context, changes_before, workspace_root, result=result)
+                if definition.name == "install_software" and result.metadata.get("exit_code") != 0:
+                    # The host completed delivery. A failing WinGet must not be replayed as success.
+                    exit_code = result.metadata.get("exit_code")
+                    output = sanitized(result.text, context.secrets).strip()[-250:]
+                    scope = "" if args.elevate else " --scope user"
+                    raise ToolError(
+                        "install_failed",
+                        f"WinGet exit_code={exit_code}. {output}\n"
+                        "Check installed state first. For a missing package or incompatible installer, "
+                        f"verify the ID with winget search and compatibility with winget show{scope} "
+                        "--id <ID> --exact before retrying.",
+                    )
                 if definition.name == "write_file":
                     actual = str((result.metadata or {}).get("after_sha256") or "")
                     if getattr(args, "mode", "overwrite") == "append":
@@ -1043,9 +1055,8 @@ class ToolExecutor:
                         "mode": getattr(args, "mode", "overwrite"),
                         "content_excerpt": (getattr(args, "content", "") or "")[:1500],
                     }
-                result.text = sanitized(
-                    result.text, context.secrets, max(0, context.limits.max_chars - context.limits.chars)
-                )
+                # chars is lifetime telemetry. The cap applies to one tool response.
+                result.text = sanitized(result.text, context.secrets, context.limits.max_chars)
                 context.limits.chars += len(result.text)
                 self._remember_tor(result, context, definition, args)
                 await self.save_sources(result, context, definition)
@@ -1065,6 +1076,9 @@ class ToolExecutor:
                 if definition.capability == "tor_browser":
                     context.tor_fetch_done = True
                     context.tor_browser_done = True
+                    if getattr(args, "operation", "") == "search":
+                        context.tor_search_done = True
+                        context.tor_queries.append(args.query)
                     if getattr(args, "operation", "open") in {"click", "navigate"}:
                         context.tor_browser_navigated = True
                 accounting = _web_accounting(definition, args, result)
@@ -1123,6 +1137,8 @@ class ToolExecutor:
                 if isinstance(error, TimeoutError) and context.limits.remaining <= 0
                 else "timeout"
                 if isinstance(error, TimeoutError)
+                else "provider_error"
+                if isinstance(error, (AttributeError, TypeError, KeyError))
                 else "provider_unavailable"
             )
             with SessionLocal() as db:
@@ -1148,6 +1164,12 @@ class ToolExecutor:
                     if not isinstance(error, asyncio.CancelledError):
                         await context.emit("tool", public_run(row))
             if isinstance(error, asyncio.CancelledError):
+                raise
+            if (
+                definition.name == "install_software"
+                and isinstance(error, ToolError)
+                and code == "install_failed"
+            ):
                 raise
             raise ToolError(code) from None
 
@@ -1267,6 +1289,7 @@ class ToolExecutor:
             # needs to see what the tool actually returned. Keep them on the result; never invent.
             return
         saved, returned = [], []
+        remaining = max(0, context.limits.max_chars - len(result.text or ""))
         channel = "tor" if definition.capability.startswith("tor") else "web"
         kind = "search" if definition.capability in {"search", "tor_search"} else "fetch"
         budget = 3 if kind == "search" else 10
@@ -1292,19 +1315,23 @@ class ToolExecutor:
             key = canonical_url(final_url)
             if not key:
                 continue
-            available = max(0, context.limits.max_chars - context.limits.chars)
+            available = remaining
             excerpt = sanitized(source.get("excerpt", ""), context.secrets, min(available, 6000))
+            if not excerpt and (not available or key in context.seen_canonical):
+                continue
             if not excerpt:
-                excerpt = sanitized(source.get("title", "") or "browser page", context.secrets, 400)
+                excerpt = sanitized(source.get("title", "") or "browser page", context.secrets, min(available, 400))
             if not excerpt:
                 continue
             if key in context.seen_canonical:
                 if kind == "fetch":
                     upgraded = self._upgrade_search_source(context, key, excerpt, source, definition)
                     if upgraded:
+                        remaining -= len(excerpt)
                         returned.append(upgraded)
                 continue
             context.seen_canonical.add(key)
+            remaining -= len(excerpt)
             context.limits.chars += len(excerpt)
             if channel == "tor":
                 context.tor_source_count += 1
@@ -1362,7 +1389,17 @@ class ToolExecutor:
             )
             if not row:
                 return None
-            context.limits.chars += max(0, len(excerpt) - len(row.excerpt or ""))
+            previous = row.excerpt or ""
+            incoming = sanitized(source.get("url", ""), context.secrets, 2048)
+            old_anchor = (row.url or "").partition("#")[2]
+            new_anchor = incoming.partition("#")[2]
+            if row.kind == "fetch" and new_anchor and new_anchor != old_anchor and previous != excerpt:
+                # Two sections of one document count as one source. Most recent evidence first.
+                room = min(6000, len(previous) + len(excerpt))
+                excerpt = (excerpt[:3500] + "\n\n" + previous)[:room]
+            if incoming:
+                row.url = incoming
+            context.limits.chars += max(0, len(excerpt) - len(previous))
             row.excerpt = excerpt
             row.kind = "fetch"
             row.fetched_at = now()
@@ -1462,7 +1499,7 @@ class ToolExecutor:
             depth = 0 if definition.capability == "tor_search" else max(parent_depth, 1)
             source["depth"] = source.get("depth", depth)
             source["search_query"] = source.get("search_query") or query
-            source["reachable"] = "not reachable" not in (source.get("excerpt") or "").lower()
+            source.setdefault("reachable", "not reachable" not in (source.get("excerpt") or "").lower())
             if definition.capability in {"tor_fetch", "tor_browser"}:
                 for item in context.tor_candidates:
                     if normalize_http_url(item.get("url") or "") == key:

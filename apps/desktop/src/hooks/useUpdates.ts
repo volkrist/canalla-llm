@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauriRuntime } from "../lib/backend";
+import { isBusy } from "../lib/busy";
 import {
   checkForUpdate,
   currentVersion,
@@ -53,11 +54,14 @@ export function useUpdates(options: { enabled: boolean; busy: boolean }) {
   const { enabled, busy } = options;
   const busyRef = useRef(busy);
   busyRef.current = busy;
+  const operation = useRef<"check" | "download" | "install" | null>(null);
+  const ready = useRef(false);
 
   const checkNow = useCallback(async (): Promise<UpdateState> => {
-    if (!isTauriRuntime()) return EMPTY;
+    if (!isTauriRuntime() || operation.current || ready.current) return EMPTY;
+    operation.current = "check";
     setState((prev) => ({ ...prev, phase: "checking", message: "" }));
-    const version = await currentVersion();
+    const version = await currentVersion().catch(() => null);
     const result = await checkForUpdate();
     const next: UpdateState = {
       phase:
@@ -78,11 +82,14 @@ export function useUpdates(options: { enabled: boolean; busy: boolean }) {
           : "",
       checkedAt: new Date().toISOString(),
     };
+    operation.current = null;
     setState(next);
     return next;
   }, []);
 
   const download = useCallback(async () => {
+    if (operation.current || ready.current) return;
+    operation.current = "download";
     setState((prev) => ({
       ...prev,
       phase: "downloading",
@@ -92,6 +99,8 @@ export function useUpdates(options: { enabled: boolean; busy: boolean }) {
     const result = await downloadUpdate((percent) =>
       setState((prev) => ({ ...prev, progress: percent })),
     );
+    operation.current = null;
+    ready.current = result.ok;
     setState((prev) =>
       result.ok
         ? { ...prev, phase: "ready", progress: 100, message: "" }
@@ -100,12 +109,21 @@ export function useUpdates(options: { enabled: boolean; busy: boolean }) {
   }, []);
 
   const install = useCallback(async () => {
-    const decision = installDecision(busyRef.current, state.phase === "ready");
+    if (operation.current) return false;
+    const decision = installDecision(
+      busyRef.current || isBusy(),
+      state.phase === "ready",
+    );
     if (!decision.allowed) {
       setState((prev) => ({ ...prev, message: decision.reason ?? "" }));
       return false;
     }
+    operation.current = "install";
     const result = await installAndRestart();
+    if (!result.ok) {
+      operation.current = null;
+      ready.current = false;
+    }
     if (!result.ok)
       setState((prev) => ({
         ...prev,
@@ -114,6 +132,40 @@ export function useUpdates(options: { enabled: boolean; busy: boolean }) {
       }));
     return result.ok;
   }, [state.phase]);
+
+  useEffect(() => {
+    if (!enabled || busy || !isTauriRuntime()) return;
+    if (state.phase === "available") {
+      void download();
+      return;
+    }
+    if (state.phase !== "ready") return;
+    // Allow a full quiet minute after a download, a task or the last interaction.
+    let timer: number;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (
+          busyRef.current ||
+          isBusy() ||
+          document.querySelector('dialog[open], [role="dialog"]')
+        ) {
+          schedule();
+          return;
+        }
+        void install();
+      }, 60_000);
+    };
+    const events = ["pointerdown", "keydown", "input", "wheel"];
+    events.forEach((name) => window.addEventListener(name, schedule, true));
+    schedule();
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((name) =>
+        window.removeEventListener(name, schedule, true),
+      );
+    };
+  }, [enabled, busy, state.phase, download, install]);
 
   useEffect(() => {
     if (!enabled || !isTauriRuntime()) return;

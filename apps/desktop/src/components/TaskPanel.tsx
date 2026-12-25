@@ -62,7 +62,7 @@ function webLine(task: AutonomousTask) {
 
 function securitySummary(task: AutonomousTask) {
   const result = task.security;
-  if (!result) return "";
+  if (!result || typeof result.blocking !== "number") return "";
   const risk = result.ok
     ? "проблем высокого риска нет"
     : `${result.blocking} проблем высокого риска`;
@@ -72,23 +72,23 @@ function securitySummary(task: AutonomousTask) {
       : result.kev?.startsWith("checked:")
         ? ` · CISA KEV: эксплуатируется ${result.kev.split(":")[1]}`
         : "";
-  return `Безопасность: ${risk} · файлов ${result.files_scanned} · пакетов ${result.packages_checked} · advisories: ${result.advisories}${kev}`;
+  return `Безопасность: ${risk} · файлов ${result.files_scanned ?? "—"} · пакетов ${result.packages_checked ?? "—"} · advisories: ${result.advisories ?? "—"}${kev}`;
 }
 
 function SecurityDetails({ task }: { task: AutonomousTask }) {
   const result = task.security;
-  if (!result) return null;
+  if (!result || !securitySummary(task)) return null;
   const scope = task.security_scope;
-  const fresh = result.fresh !== false;
+  const fresh = result.fresh === true;
   return (
     <div className="task-security">
       <p>{securitySummary(task)}</p>
       {scope && (
         <p className="muted">
-          Scope: {scope.targets.join(", ")} · {scope.environment}
+          Scope: {scope.targets?.join(", ")} · {scope.environment}
         </p>
       )}
-      {result.findings.length > 0 && (
+      {!!result.findings?.length && (
         <ol className="security-findings">
           {result.findings.slice(0, 12).map((finding, index) => (
             <li
@@ -231,6 +231,11 @@ export default function TaskPanel({
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [open, setOpen] = useState(false);
   const taskId = task?.id || "";
+  const [hiddenTask, setHiddenTask] = useState("");
+  const dismissal = taskId + ":" + task?.status + ":" + task?.tool_calls_used;
+  useEffect(() => {
+    if (!task || !taskStatusLine(task).terminal) setHiddenTask("");
+  }, [task]);
 
   useEffect(() => {
     if (!open || !api || !taskId) return;
@@ -250,6 +255,13 @@ export default function TaskPanel({
 
   if (!task) return null;
   const line: TaskStatusLine = taskStatusLine(task);
+  if (line.terminal && hiddenTask === dismissal) {
+    return (
+      <button className="restore-task" onClick={() => setHiddenTask("")}>
+        Показать итог задачи
+      </button>
+    );
+  }
   const total = task.steps.length;
   const done =
     typeof task.completed_count === "number"
@@ -271,6 +283,16 @@ export default function TaskPanel({
           {line.detail}
         </span>
         <span className="task-status-clock">{clock(task.elapsed_runtime)}</span>
+        {line.terminal && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Скрыть итог задачи"
+            onClick={() => setHiddenTask(dismissal)}
+          >
+            ×
+          </button>
+        )}
       </header>
       {limitLine(task) && (
         <p className="task-limit" role="alert">

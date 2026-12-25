@@ -33,6 +33,13 @@ class TestToolLLM(MockLLMProvider):
                     }
                 ]
             }
+        # The controller temporarily appends its planning state to the final message.
+        # The deterministic test provider expects only the serialized tool result.
+        if messages and messages[-1]["role"] == "tool":
+            body = messages[-1]["content"]
+            _, end = json.JSONDecoder().raw_decode(body)
+            if body[end:].startswith("\n\n"):
+                messages = [*messages[:-1], {**messages[-1], "content": body[:end]}]
         return await super().plan_tools(messages, tools, usage)
 
 

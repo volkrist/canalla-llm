@@ -231,6 +231,8 @@ export default function PermissionsSettings({ api }: { api: Api }) {
         body: JSON.stringify(body),
       });
       setTools(saved);
+      if ("computer_mode" in patch)
+        window.dispatchEvent(new Event("alex-tools-settings"));
       setNotice(message);
     } catch (e) {
       setTools(previous);

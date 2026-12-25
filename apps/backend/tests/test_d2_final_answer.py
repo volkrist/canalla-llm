@@ -491,3 +491,29 @@ def test_a_completed_task_can_report_its_own_work():
     assert text.startswith("Задача завершена")
     assert "core.py" in text
     assert "pid=13696" in text
+
+
+def test_completed_report_shows_requested_verified_numbers_only():
+    from app.tools.local.public_text import completion_summary
+
+    facts = {
+        "scope": {"primary_root": "C:/project"},
+        "goal_contract": {
+            "original_request": "Создай totals.json и сообщи суммы",
+            "deliverables": [{"kind": "file", "path": "totals.json"}],
+        },
+        "tests_passed": True,
+        "verified": [
+            {
+                "kind": "FILE_READ", "path": "C:/project/totals.json", "confidence": "verified",
+                "source_tool_run_id": "read", "content_excerpt": '{"North": 13.0}',
+            }
+        ],
+    }
+    summary = completion_summary(facts)
+    assert "North 13.0" in summary and "Тесты пройдены" in summary
+    facts["verified"][0]["content_excerpt"] = '{"token": 12345}'
+    assert "12345" not in completion_summary(facts)
+    facts["verified"][0]["content_excerpt"] = '{"North": 13.0}'
+    facts["verified"][0]["path"] = "C:/other/totals.json"
+    assert "North 13.0" not in completion_summary(facts)

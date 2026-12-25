@@ -136,3 +136,38 @@ def test_the_manual_strategy_needs_a_card_but_is_otherwise_accepted(client, auth
     assert accepted.status_code == 200, accepted.text
     body = read(client, headers)
     assert (body["strategy"], body["selection"], body["gpu_id"]) == ("manual", "manual", "NVIDIA L40S")
+
+
+def test_r9_profile_targets_one_shared_installation_once(client, auth, monkeypatch):
+    import hashlib
+
+    from app.cloud.demand import policy_caps
+    from app.compute import controller
+    from app.database import SessionLocal
+    from app.models import Chat
+
+    headers = auth()
+    assert client.post("/chats", headers=headers, json={"title": "Existing chat"}).status_code == 201
+    settings = get_settings()
+    target = "test-installation"
+    monkeypatch.setattr(controller, "R9_PROFILE_INSTALLATION", hashlib.sha256(target.encode()).hexdigest())
+    monkeypatch.setattr(settings, "alex_gateway_installation_id", target)
+    compute = RunPodController(settings)
+    original = read(client, headers)
+    compute.apply_r9_compute_profile()
+    assert read(client, headers) == original
+    monkeypatch.setattr(settings, "alex_ai_mode", "shared")
+    monkeypatch.setattr(settings, "alex_gateway_installation_id", "other")
+    compute.apply_r9_compute_profile()
+    assert read(client, headers) == original
+    monkeypatch.setattr(settings, "alex_gateway_installation_id", target)
+    compute.apply_r9_compute_profile()
+    with SessionLocal() as db:
+        user_id = db.query(Chat).one().user_id
+    caps = policy_caps(compute, user_id)
+    assert caps["max_hourly_price"] == 3 and caps["session_budget"] == 5
+    assert caps["wait_for_capacity"] and not caps["background_start"]
+    assert read(client, headers)["auto_connect"]
+    assert save(client, headers, max_hourly_price="1.25").status_code == 200
+    RunPodController(settings).apply_r9_compute_profile()
+    assert money(read(client, headers)["max_hourly_price"]) == Decimal("1.25")

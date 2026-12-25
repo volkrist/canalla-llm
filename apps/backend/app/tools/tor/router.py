@@ -87,6 +87,10 @@ FILE_LIKE_LABELS = frozenset(
         "ts",
         "tsx",
         "txt",
+        "xlsx",
+        "xls",
+        "docx",
+        "pptx",
         "xml",
         "yaml",
         "yml",
@@ -203,7 +207,13 @@ def http_urls_from_prompt(prompt: str) -> list[str]:
     for match in BARE_HOST_IN_PROMPT.finditer(text):
         if any(start <= match.start() < end for start, end in spans):
             continue
-        host = match.group(0).split("/", 1)[0].rstrip(".").lower()
+        raw_host = match.group(0).split("/", 1)[0].rstrip(".")
+        # Class.method in API documentation is not a user-supplied web address.
+        if re.fullmatch(r"[A-Z][a-zA-Z0-9]*\.[a-z][a-z0-9_]+", raw_host) and re.search(
+            r"(?i)\b(?:python|api|метод\w*|method)\b", text
+        ) and raw_host.rsplit(".", 1)[-1] not in {"com", "net", "org", "io", "ru", "dev"}:
+            continue
+        host = raw_host.lower()
         # A scheme-less onion is not a URL the user gave: onion handling stays exactly as it was.
         if is_onion(host) or host.rsplit(".", 1)[-1] in FILE_LIKE_LABELS:
             continue

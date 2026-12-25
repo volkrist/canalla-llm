@@ -90,6 +90,8 @@ OFFICIAL_HOSTS = (
     "developer.mozilla.org",
     "nodejs.org",
     "npmjs.com",
+    "registry.npmjs.org",
+    "pypi.org",
     "github.com",
     "raw.githubusercontent.com",
     "gitlab.com",

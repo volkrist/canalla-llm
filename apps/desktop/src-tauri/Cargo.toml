@@ -1,6 +1,6 @@
 [package]
 name = "alex-llm"
-version = "1.2.17"
+version = "1.2.20"
 description = "Alex LLM desktop client"
 edition = "2021"
 default-run = "alex-llm"

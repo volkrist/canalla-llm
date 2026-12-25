@@ -95,7 +95,9 @@ class SecurityScope:
 
 
 def looks_like_security(prompt: str) -> bool:
-    return bool(SECURITY_INTENT.search(prompt or ""))
+    # A directory name in an absolute file path is not a request to audit anything.
+    text = re.sub(r"(?i)(?:\b[a-z]:[\\/]|(?<!\S)/)(?:[\w.-]+[\\/])*audit(?=[\\/]|[\s,;]|$)", " ", prompt or "")
+    return bool(SECURITY_INTENT.search(text))
 
 
 def is_authorized(prompt: str) -> bool:

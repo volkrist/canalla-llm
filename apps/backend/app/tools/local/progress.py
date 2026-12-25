@@ -8,6 +8,16 @@ from pathlib import Path
 from .facts import bump_metric, store
 
 
+def fetch_id(name: str, arguments: dict) -> str:
+    """One failed address, irrespective of the model's explanation for retrying."""
+    if name not in {"web_fetch", "tor_fetch"} or not isinstance(arguments, dict):
+        return ""
+    urls = arguments.get("urls") or [arguments.get("url")]
+    if not isinstance(urls, list) or len(urls) != 1 or not urls[0]:
+        return ""
+    return signature(name, str(urls[0]).split("#", 1)[0].strip())
+
+
 def signature(name: str, arguments) -> str:
     if isinstance(arguments, str):
         payload = arguments
@@ -70,6 +80,9 @@ def _unchanged_on_disk(resolved: str, expected: str) -> bool:
 def should_block(facts: dict, name: str, arguments, prompt: str = "") -> str | None:
     asked = prompt or ""
     args = arguments if isinstance(arguments, dict) else {}
+    address = fetch_id(name, args)
+    if address and address in (facts or {}).get("missing_pages", []):
+        return "page_not_found"
     purpose = str(args.get("purpose") or "")
     if name == "read_file" and (
         re.search(r"(?i)перечитай|re-?read|заново прочит", asked + " " + purpose)
@@ -219,6 +232,8 @@ def replan_context(facts: dict, name: str) -> dict:
 
 
 def recommended(code: str) -> str:
+    if code == "page_not_found":
+        return "search_or_follow_a_different_observed_link"
     if code in {"duplicate_readonly", "already_applied"}:
         return "reuse_verified_fact"
     if code == "no_progress":

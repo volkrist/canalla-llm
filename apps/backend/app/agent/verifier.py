@@ -316,15 +316,39 @@ class Verifier:
                         detail={**detail, "example": example_for("file_contains")},
                     )
                 try:
-                    text = open(target, encoding="utf-8", errors="replace").read(500_000)
+                    with open(target, "rb") as stream:
+                        raw = stream.read(500_000)
+                    if raw.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"PK\x03\x04", b"GIF8")):
+                        return Evidence(
+                            "CHECK_INVALID", target, False, "text file",
+                            "Binary file: reopen using the proper reader and verify properties with a command.",
+                            source, detail=detail,
+                        )
+                    text = raw.decode("utf-8", errors="replace")
+                    found = needle in text
+                    if not found and target.lower().endswith((".html", ".htm")):
+                        # Syntax highlighters split source lines into per-token spans.
+                        # Only match in a single preformatted block, never across arbitrary markup.
+                        import html
+
+                        for block in re.findall(r"(?is)<pre\b[^>]*>(.*?)</pre\s*>", text):
+                            if "<span" not in block.lower():
+                                continue
+                            code = re.sub(r"(?i)</?span\b[^>]*>", "", block)
+                            if "<" not in code and html.unescape(needle) in html.unescape(code):
+                                detail = {**detail, "highlighted_text": True}
+                                found = True
+                                break
                 except OSError as error:
                     return Evidence(kind, target, False, needle, type(error).__name__, source, detail=detail)
                 return Evidence(
                     kind,
                     target,
-                    needle in text,
+                    found,
                     needle,
-                    "present" if needle in text else "absent",
+                    "present in highlighted code" if detail.get("highlighted_text") else (
+                        "present" if found else "absent"
+                    ),
                     source,
                     detail=detail,
                 )

@@ -1,5 +1,6 @@
 import os
 import tempfile
+import threading
 
 import pytest
 from fastapi.testclient import TestClient
@@ -64,6 +65,18 @@ def template_database(tmp_path_factory):
 def database():
     Base.metadata.create_all(engine)
     yield
+    # Confirmation replies start a delayed resume. Let it see the original
+    # task before dropping this test's tables or removing the temporary DB.
+    for timer in threading.enumerate():
+        if not isinstance(timer, threading.Timer):
+            continue
+        callback = timer.function
+        if (
+            getattr(callback, "__module__", "") == "app.tools.routes"
+            and getattr(callback, "__qualname__", "").startswith("_schedule_resume.")
+        ):
+            timer.join(timeout=8)
+            assert not timer.is_alive(), "confirmation resume did not finish"
     Base.metadata.drop_all(engine)
     app.state.generating.clear()
 
@@ -94,8 +107,13 @@ def isolated_runtime_environment():
     """
     snapshot = dict(os.environ)
     yield
-    os.environ.clear()
-    os.environ.update(snapshot)
+    # On Windows rewriting an inherited empty value can unset it for child processes.
+    # In particular Git requires every indexed GIT_CONFIG_VALUE to remain present.
+    for key in set(os.environ) - snapshot.keys():
+        del os.environ[key]
+    for key, value in snapshot.items():
+        if os.environ.get(key) != value:
+            os.environ[key] = value
 
 
 @pytest.fixture

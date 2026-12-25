@@ -1,0 +1,8 @@
+{
+ "check": "corrupted updater signature must be refused",
+ "installer_copy": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\artifacts\\private\\tampered-sig-1217\\Canalla LLM_1.2.17_x64-setup.exe",
+ "tampered_signature": "C:\\Users\\Volkr\\Documents\\Codex\\2026-09-13\\x20\\outputs\\worktrees\\alex-llm\\leafy-pass\\alex-llm\\artifacts\\private\\tampered-sig-1217\\Canalla LLM_1.2.17_x64-setup.exe.tampered.sig",
+ "returncode": 1,
+ "refused": true,
+ "stdout": "[PASS   ] artifact.exists вЂ” Canalla LLM_1.2.17_x64-setup.exe\n[PASS   ] artifact.name вЂ” Canalla LLM_1.2.17_x64-setup.exe\n[PASS   ] artifact.sha256 вЂ” 72cf6ee82fca2bfce11a1753ec4622f2a103f22d95b52aefd010f66a6eeffbba\n[PASS   ] artifact.key_identity вЂ” 9B328EFF111D1FB2\n[FAIL   ] artifact.signature_verifies вЂ” signature does not verify\n[PASS   ] artifact.signed_name вЂ” trusted comment: timestamp:1797257321\tfile:Canalla LLM_1.2.17_x64-setup.exe\n[PASS   ] artifact.gateway_url вЂ” https://gateway.12testers.store baked in alex-llm.exe (the installer is compressed)\n[SKIP   ] artifact.commit вЂ” HEAD 4fe857eac764ad3c5af15ad2d1dbc8028ad17209 (no --expect-commit)\n------------------------------------------------------------\n8 steps В· 1 FAIL В· 0 BLOCKED\nRELEASE GATE: FAIL\n"
+}

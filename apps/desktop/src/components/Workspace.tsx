@@ -4,6 +4,8 @@ import {
   AudioLines,
   Code2,
   Lightbulb,
+  Activity,
+  SlidersHorizontal,
   Menu,
   MessageSquare,
   X,
@@ -15,6 +17,7 @@ import Sidebar from "./Sidebar";
 import MessageList from "./MessageList";
 import Composer from "./Composer";
 import { draftPrefix, readDraft, writeDraft } from "../lib/drafts";
+import ContextUsageMeter from "./ContextUsageMeter";
 import { useContextUsage } from "../lib/context-usage";
 import { markBusy, clearBusy } from "../lib/busy";
 import ComputePanel from "./ComputePanel";
@@ -42,6 +45,7 @@ import {
   type DeviceStatus,
 } from "../lib/host";
 import { DEVICE_REFRESH_EVENT, publishDevice } from "../lib/device";
+import { isPendingConfirmation } from "../lib/tools";
 import { taskStatusLine } from "../lib/task-status";
 
 export default function Workspace({
@@ -71,6 +75,31 @@ export default function Workspace({
     else clearBusy("generation");
     return () => clearBusy("generation");
   }, [chat.streaming]);
+  const [pane, setPane] = useState<"services" | "activity" | null>(null);
+  const pending = chat.toolRuns.find(isPendingConfirmation)?.id;
+  const updateBlocked = Boolean(
+    pending ||
+      chat.busy ||
+      (taskActive && chat.task?.status !== "INTERRUPTED") ||
+      chat.tasks.some((task) => task.status !== "INTERRUPTED" && !taskStatusLine(task).terminal),
+  );
+  useEffect(() => {
+    if (updateBlocked) markBusy("local-task");
+    else clearBusy("local-task");
+    return () => clearBusy("local-task");
+  }, [updateBlocked]);
+  useEffect(() => {
+    if (pending) setPane("activity");
+  }, [pending]);
+  useEffect(() => {
+    if (!pane) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]"))
+        setPane(null);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [pane]);
   const status = useStatus(api, true);
   // The same store the cloud panels read: the badge only reports it, it never polls it. The
   // installation may be enrolled but still be unable to reach the Gateway, so both facts travel.
@@ -99,6 +128,7 @@ export default function Workspace({
   }, []);
   useEffect(() => setAttachments([]), [chat.selected]);
   const rootsRef = useRef<string[]>([]);
+  const [needsFolder, setNeedsFolder] = useState(false);
   const stopAi = useCallback(async () => {
     setStoppingAi(true);
     setStopError("");
@@ -149,8 +179,18 @@ export default function Workspace({
         const prefs = await api.json<{
           device_display_name?: string;
           workspace_roots?: string[];
+          access_mode?: string;
+          allowed_paths?: string[];
         }>("/tools/preferences");
         rootsRef.current = prefs.workspace_roots || [];
+        if (live)
+          setNeedsFolder(
+            !rootsRef.current.length &&
+              prefs.access_mode !== "all_user_files" &&
+              !(
+                prefs.access_mode === "selected" && prefs.allowed_paths?.length
+              ),
+          );
         const alias = prefs.device_display_name?.trim() || "Windows device";
         const heartbeat = await pairLocalDevice(
           api.base,
@@ -319,40 +359,28 @@ export default function Workspace({
             <Menu size={21} />
           </button>
           <div className="chat-title">{title}</div>
-          <StatusChips
-            compact
-            snapshot={status.snapshot}
-            error={status.error}
-            refreshing={status.refreshing}
-            onAction={statusAction}
-            api={api}
-            stale={status.stale}
-            reconnecting={status.reconnecting}
-          />
-          <AiConnectionBadge
-            snapshot={status.snapshot}
-            stale={status.stale}
-            backendReady={Boolean(health)}
-            cloud={cloud}
-            onAction={statusAction}
-            onStopAi={() => void stopAi()}
-            stopping={stoppingAi}
-            reconnecting={status.reconnecting}
-          />
+          <div className="panel-switches">
+            <button
+              type="button"
+              aria-expanded={pane === "services"}
+              aria-controls="services-pane"
+              onClick={() => setPane(pane === "services" ? null : "services")}
+            >
+              <SlidersHorizontal size={15} /> Сервисы
+            </button>
+            <button
+              type="button"
+              aria-expanded={pane === "activity"}
+              aria-controls="activity-pane"
+              onClick={() => setPane(pane === "activity" ? null : "activity")}
+            >
+              <Activity size={15} /> {pending ? "Разрешение" : "Задачи"}
+              {(pending || taskActive) && (
+                <span className="activity-dot" data-waiting={!!pending} />
+              )}
+            </button>
+          </div>
         </header>
-        <div className="status-line">
-          <StatusBilling snapshot={status.snapshot} />
-          {stopError && (
-            <span className="error" role="alert">
-              {stopError}
-            </span>
-          )}
-        </div>
-        <ComputerBar
-          snapshot={status.stale ? null : status.snapshot}
-          onAction={statusAction}
-        />
-        <ComputeBar api={api} llm={llm} />
         <PersonalPanel
           api={api}
           onLogout={onLogout}
@@ -385,18 +413,6 @@ export default function Workspace({
             {exportError}
           </p>
         )}
-        <div className="mode-line">
-          <span>
-            {health?.provider === "mock" ? "MOCK MODE" : "CANALLA LLM"}
-          </span>
-          <span>
-            {health?.provider === "mock"
-              ? "Демонстрационный режим · без GPU"
-              : health?.llm_ready
-                ? "Готов к диалогу"
-                : "Ожидание сервера"}
-          </span>
-        </div>
         {chat.messages.length ? (
           <MessageList
             api={api}
@@ -457,14 +473,6 @@ export default function Workspace({
             Backend недоступен. Проверьте адрес в Settings и запустите сервер.
           </p>
         )}
-        <TaskPanel
-          task={chat.task}
-          busy={chat.streaming}
-          api={api}
-          onPause={() => void chat.pauseTask()}
-          onResume={() => void chat.resumeTask()}
-          onStop={() => void chat.stopTask()}
-        />
         <Composer
           webMode={chat.webMode}
           setWebMode={chat.setWebMode}
@@ -485,8 +493,6 @@ export default function Workspace({
           draft={draft}
           setDraft={setDraft}
           enterSends={settings.enterSends}
-          contextUsage={contextUsage.usage}
-          contextFailed={contextUsage.failed}
           attachments={attachments}
           onRemoveAttachment={(name) =>
             setAttachments((previous) =>
@@ -495,20 +501,129 @@ export default function Workspace({
           }
           onAttachmentsSent={() => setAttachments([])}
         />
-        <TaskHistory
-          tasks={chat.tasks}
-          onOpen={(_id, chatId) => {
-            if (chatId) void chat.select(chatId);
-          }}
-        />
-        <ToolActivity
-          api={api}
-          runs={chat.toolRuns}
-          state={chat.webState}
-          error={chat.webError}
-          onRefresh={chat.refreshTools}
-        />
       </main>
+      <aside
+        className="workspace-pane"
+        hidden={!pane}
+        aria-label="Боковая панель"
+      >
+        <header className="pane-head">
+          <strong>
+            {pane === "services" ? "Сервисы и подключение" : "Ход работы"}
+          </strong>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Закрыть панель"
+            onClick={() => setPane(null)}
+          >
+            <X size={18} />
+          </button>
+        </header>
+        <div
+          className="pane-scroll"
+          id="services-pane"
+          hidden={pane !== "services"}
+        >
+          <StatusChips
+            compact
+            snapshot={status.snapshot}
+            error={status.error}
+            refreshing={status.refreshing}
+            onAction={statusAction}
+            api={api}
+            stale={status.stale}
+            reconnecting={status.reconnecting}
+          />
+          <AiConnectionBadge
+            snapshot={status.snapshot}
+            stale={status.stale}
+            backendReady={Boolean(health)}
+            cloud={cloud}
+            onAction={statusAction}
+            onStopAi={() => void stopAi()}
+            stopping={stoppingAi}
+            reconnecting={status.reconnecting}
+          />
+          <div className="status-line">
+            <StatusBilling snapshot={status.snapshot} />
+            {stopError && (
+              <span className="error" role="alert">
+                {stopError}
+              </span>
+            )}
+          </div>
+          <ComputerBar
+            snapshot={status.stale ? null : status.snapshot}
+            onAction={statusAction}
+          />
+          {chat.computerMode === "trusted" && needsFolder && (
+            <div className="compact-bar">
+              <p className="compact-text">
+                Доверенная папка не выбрана. Для обычных команд в проекте без
+                запросов добавьте его папку в настройках Computer → Trusted
+                workspace roots.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPane(null);
+                  onSettings();
+                }}
+              >
+                Настройки
+              </button>
+            </div>
+          )}
+          <ComputeBar api={api} llm={llm} />
+          <div className="mode-line">
+            <span>
+              {health?.provider === "mock" ? "MOCK MODE" : "CANALLA LLM"}
+            </span>
+            <span>
+              {health?.provider === "mock"
+                ? "Демонстрационный режим · без GPU"
+                : health?.llm_ready
+                  ? "Готов к диалогу"
+                  : "Ожидание сервера"}
+            </span>
+          </div>
+        </div>
+        <div
+          className="pane-scroll"
+          id="activity-pane"
+          hidden={pane !== "activity"}
+        >
+          <ContextUsageMeter
+            usage={contextUsage.usage}
+            failed={contextUsage.failed}
+          />
+          {!chat.task && !chat.toolRuns.length && !chat.webError && (
+            <p className="muted">В этом диалоге пока нет действий.</p>
+          )}
+          <TaskPanel
+            task={chat.task}
+            busy={chat.streaming}
+            api={api}
+            onPause={() => void chat.pauseTask()}
+            onResume={() => void chat.resumeTask()}
+            onStop={() => void chat.stopTask()}
+          />
+          <ToolActivity
+            api={api}
+            runs={chat.toolRuns}
+            state={chat.webState}
+            error={chat.webError}
+            onRefresh={chat.refreshTools}
+          />
+          <TaskHistory
+            tasks={chat.tasks}
+            onOpen={(_id, chatId) => {
+              if (chatId) void chat.select(chatId);
+            }}
+          />
+        </div>
+      </aside>
       {browser && (
         <BrowserPanel
           api={api}

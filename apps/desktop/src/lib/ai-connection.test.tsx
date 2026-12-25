@@ -634,3 +634,12 @@ describe("the global word belongs to the AI alone", () => {
     expect(markup).toContain("Backend не отвечает");
   });
 });
+
+it("explains a price refusal without reporting missing credentials", () => {
+  const ai = aiChip("unavailable", { configured: true }, { detail_code: "price_limit" });
+  const result = state({ ai });
+  expect(result.state).toBe("disconnected");
+  expect(result.label).toContain("лимит цены GPU");
+  expect(result.action).toBe("configure");
+  expect(state({ ai, stale: true }).code).not.toBe("price_limit");
+});

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canalla LLM 1.2.20 · R11</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0 auto; max-width: 1080px; padding: 48px 28px 96px;
+  font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1f24; background: #ffffff; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; margin: 42px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e7ec; }
+h3 { font-size: 1.14rem; margin: 28px 0 10px; }
+h4 { font-size: 1rem; margin: 22px 0 8px; }
+p { margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 22px; font-size: 0.94rem; }
+th, td { border: 1px solid #dfe3e8; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; font-weight: 600; }
+tbody tr:nth-child(even) { background: #fbfcfd; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em;
+  background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; font-size: 0.86rem; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-left: 4px solid #94a3b8;
+  background: #f8fafc; color: #334155; }
+hr { border: 0; border-top: 1px solid #e3e7ec; margin: 34px 0; }
+ul, ol { margin: 10px 0 14px; padding-left: 26px; }
+li { margin: 5px 0; }
+img { max-width: 100%; height: auto; border: 1px solid #dfe3e8; border-radius: 8px; margin: 12px 0; }
+a { color: #0b62d6; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0b0f14; color: #dbe3ec; }
+  h2 { border-color: #1f2a36; }
+  th { background: #131b24; }
+  th, td { border-color: #22303d; }
+  tbody tr:nth-child(even) { background: #0f151d; }
+  code { background: #151d27; }
+  blockquote { background: #111922; color: #b6c2cf; border-color: #33506b; }
+  a { color: #74b0ff; }
+}
+@media print { body { max-width: none; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<h1>Canalla LLM 1.2.20 · R11</h1>
+<p>25 декабря 2026 · Windows x64</p>
+<h2>Задача и результат</h2>
+<p>Проверены версия приложения, запуск с рабочего стола и готовность исходников к отправке в текущую ветку. Установлена последняя опубликованная версия 1.2.20.</p>
+<h2>Доказательства и контрольные суммы</h2>
+<ul>
+<li>Ярлык Canalla LLM.lnk указывает на установленный alex-llm.exe. Значок задан из этого файла.</li>
+<li>Запуск через ярлык создал новый процесс, окно видимо, локальный сервер вернул версию 1.2.20 и статус ok. До и после запуска сохранились 58 диалогов и 185 сообщений.</li>
+<li>Установщик проверен по SHA-256, канал прошёл 9 из 9 проверок. Повторный запрос от версии 1.2.19 получил 1.2.20, запрос от 1.2.20 получил HTTP 204.</li>
+<li>SHA-256 установленного клиента — d689bd56c330fef3f401c4498229b6dea1705191c232426f69cf4dcd1d8e4a19.</li>
+<li>Установленные агент и сервер совпадают с файлами проверенной сборки. Последний запуск тестов R11 охватывал 490 серверных проверок и 337 проверок интерфейса.</li>
+</ul>
+<h2>Расходы, готовность и ограничения</h2>
+<p>Платные проверки в рамках проверки ярлыка не запускались. Целевой показатель 12 из 12 живых заданий не подтверждён. Проверен только локальный компьютер. Исправлена привязка значка. Сервер обновлений менять не потребовалось.</p>
+<h2>Git и воспроизведение</h2>
+<p>Ветка feature/canalla-1.2.7-overnight, исходная ревизия 4fe857e. В коммит включены код, тесты, документация и отчёты. Временные каталоги сборки, необработанная диагностика, финансовые журналы и снимки экрана остаются локально.</p>
+<p>Для повторения открыть Canalla LLM на рабочем столе, проверить версию в приложении и ответ локального /health. Сопутствующие материалы находятся в отчёте R11 и файлах Canalla-R11-live.json и Canalla-R11-files.json.</p>
+<h2>Правило отчётности</h2>
+<p>Согласно AGENTS.md сохранены идентичные версии Markdown и автономного HTML в artifacts/reports, на рабочем столе и в outputs.</p>
+</body>
+</html>

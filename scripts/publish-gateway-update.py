@@ -119,6 +119,8 @@ def http_json(url: str) -> tuple[int, dict | None]:
     request = urllib.request.Request(url, headers={"User-Agent": "Canalla-Release/1.2.12"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
+            if response.status == 204:
+                return 204, None
             return response.status, json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
         if error.code == 204:
@@ -128,7 +130,7 @@ def http_json(url: str) -> tuple[int, dict | None]:
 
 def verify_published(manifest: dict, current_version: str) -> None:
     url = (
-        f"{BASE_URL}/updates/latest?target={PLATFORM}&arch=x86_64&current_version={current_version}"
+        f"{BASE_URL}/updates/latest?target=windows&arch=x86_64&current_version={current_version}"
     )
     status, body = http_json(url)
     if status != 200 or not body or body.get("version") != manifest["version"]:

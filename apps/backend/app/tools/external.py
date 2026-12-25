@@ -290,7 +290,7 @@ def register_external_tools(registry):
             SubmitFormArgs,
             "external_form",
             RiskLevel.SENSITIVE,
-            "Submit a previously filled local loopback form after confirmation.",
+            "Submit a previously filled local loopback form under the owner approval policy.",
             forms,
         ),
         (
@@ -306,7 +306,7 @@ def register_external_tools(registry):
             CheckoutArgs,
             "external_purchase",
             RiskLevel.CRITICAL,
-            "Local fake checkout only. Never a real purchase. Always CRITICAL confirmation.",
+            "Local fake checkout only. Never a real purchase. CRITICAL, subject to owner approval policy.",
             shop,
         ),
         (

@@ -180,7 +180,15 @@ def _gap_actions(gaps: list[str]) -> list[str]:
     actions: list[str] = []
     for gap in gaps[:8]:
         text = str(gap)
-        if text.startswith("browser_field:"):
+        if text == "editor_menu_save_required":
+            actions.append(
+                "Open the exact document using run_process (for Windows Notepad: notepad.exe with "
+                "the absolute filename as one argument). Wait for its unique window. Perform the "
+                "requested UI edits, then window_act invoke name=Save control_type=MenuItem."
+            )
+        elif text == "editor_readback_required":
+            actions.append("Read the same document from disk after the Save action and confirm its contents.")
+        elif text.startswith("browser_field:"):
             name = text.split(":", 1)[1]
             actions.append(f"Fill the control named {name} with the exact requested value, then snapshot it.")
         elif text == "browser_submit":
@@ -227,6 +235,13 @@ def _gap_actions(gaps: list[str]) -> list[str]:
                 "No recorded verification matches this requirement yet. Run verify_result for it "
                 "with the same kind and target; the controller reuses that evidence instead of "
                 "asking again."
+            )
+        elif text == "evidence_failed":
+            actions.append(
+                "Find the earlier failed verify_result check. Fix its cause and repeat that check "
+                "using verify_result with the SAME file or exact original command argv and cwd. "
+                "A different command or run_process will not clear it. Do not reinstall the tool "
+                "or rewrite the output unless the check demonstrates that they are broken."
             )
         elif text.startswith("contract_evidence_failed"):
             actions.append(
@@ -2031,6 +2046,10 @@ class LocalTaskController:
         # `tests_not_verified` while its own verification said the tests were not applicable.
         tests_required = coding and verification.get("tests") != "not_applicable"
         missing = []
+        from .grounding import editor_gap
+
+        if gap := editor_gap(row.original_user_request or "", facts):
+            missing.append(gap)
         if row.original_user_request and not (row.tool_calls_used or facts):
             missing.append("no_actions")
         if tests_required and verification.get("tests") != "passed":

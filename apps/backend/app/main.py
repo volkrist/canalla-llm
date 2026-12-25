@@ -79,6 +79,8 @@ async def lifespan(application):
     cloud: CloudState = getattr(application.state, "cloud_override", None) or CloudState(settings)
     application.state.cloud = cloud
     if cloud.shared:
+        if cloud.configured and isinstance(compute, RunPodController):
+            compute.apply_r9_compute_profile()
         # Production shared mode: inference and balance come from Alex Cloud, and the local
         # RunPod credential is deliberately ignored (it stays as the private/direct path).
         application.state.provider = GatewayProvider(

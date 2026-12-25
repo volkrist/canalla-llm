@@ -1,6 +1,9 @@
 """User-visible assistant text. Never surface raw tool protocol."""
 
+import json
+import math
 import re
+from pathlib import PureWindowsPath
 
 TOOL_PROTOCOL = re.compile(
     r"(?is)("
@@ -114,6 +117,9 @@ def _verified_lines(facts: dict, limit: int = 6) -> list[str]:
         label = labels.get(kind)
         if label and item.get("path"):
             target = str(item.get("path"))
+        elif (kind == "PROJECT_DEPENDENCY" and item.get("confidence") == "verified"
+              and item.get("source_tool_run_id") and item.get("package") and item.get("version")):
+            label, target = "зависимость проекта", f"{item['package']} {item['version']}"
         elif kind == "PROCESS_STARTED" and item.get("pid"):
             label, target = "запущен процесс", f"pid={item.get('pid')}"
         elif kind == "BROWSER_PAGE" and item.get("url"):
@@ -209,11 +215,57 @@ def failure_summary(facts: dict, code: str | None, *, missing_answer: bool = Fal
     return f"{head}" + ("\n" + note if note else "") + f"\nЧто реально выполнено инструментами (результаты сохранены):\n{body}"
 
 
+def _numeric_report(facts: dict) -> str:
+    """Summarize only a requested, independently read numeric JSON result."""
+    contract = facts.get("goal_contract") or {}
+    request = str(contract.get("original_request") or "")
+    if not re.search(r"(?i)\b(?:сумм\w*|итог\w*|totals?|amounts?)\b", request):
+        return ""
+    root = (facts.get("scope") or {}).get("primary_root")
+    if not root:
+        return ""
+    targets = {
+        PureWindowsPath(root, item["path"])
+        for item in contract.get("deliverables") or []
+        if item.get("kind") == "file" and str(item.get("path") or "").lower().endswith(".json")
+    }
+    for item in reversed(facts.get("verified") or []):
+        if item.get("kind") != "FILE_READ" or item.get("confidence") != "verified":
+            continue
+        path = PureWindowsPath(item.get("path") or "")
+        if path not in targets or path.name.casefold() not in request.casefold():
+            continue
+        if not path.is_relative_to(root) or ".." in path.parts or not item.get("source_tool_run_id"):
+            continue
+        try:
+            values = json.loads(item.get("content_excerpt") or "")
+        except (ValueError, TypeError, RecursionError):
+            return ""
+        if not isinstance(values, dict) or not 1 <= len(values) <= 20:
+            return ""
+        if not all(
+            re.fullmatch(r"[\w .-]{1,40}", key)
+            and not re.search(r"(?i)password|secret|token|key|pin|код|парол", key)
+            and type(value) in (int, float) and abs(value) < 10**15 and math.isfinite(value)
+            for key, value in values.items()
+        ):
+            return ""
+        return f"{path.name} — " + ", ".join(f"{key} {value}" for key, value in values.items())
+    return ""
+
+
 def completion_summary(facts: dict, detail: str | None = None) -> str:
     """A short report the controller can stand behind when the model wrote only an echo."""
     lines = _verified_lines(facts, limit=8)
+    numeric = _numeric_report(facts)
+    if numeric:
+        lines.insert(0, numeric)
+    if facts.get("tests_passed") is True and not facts.get("verification_stale"):
+        lines.insert(0, "Тесты пройдены.")
     head = "Задача завершена."
-    if detail:
+    # final_review's "Completed: ..." is a copy of the planned success criteria,
+    # not a list of observed actions (e.g. an unperformed git diff).
+    if detail and not detail.lstrip().startswith("Completed:"):
         head = f"Задача завершена: {detail}."
     if not lines:
         return head

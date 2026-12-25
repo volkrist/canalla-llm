@@ -1,0 +1,17 @@
+[PASS] manifest written to artifacts/acceptance-127/live/updates-manifest-1.2.16.json
+[PASS] installer sha256 c921fe113315a48426e5a608d07412d659cbc27b1cbde67016f49510022f0385
+[PASS] gateway serves 1.2.16 to 1.2.15 from https://gateway.12testers.store/downloads/Canalla%20LLM_1.2.16_x64-setup.exe
+[PASS] windows-x86_64 current='1.2.15' -> 200 (an older client gets the new release)
+[PASS] windows-x86_64 current='1.2.16' -> 204 (the current release gets nothing)
+[PASS] windows-x86_64 current='1.2.17' -> 204 (a newer client is never downgraded)
+[PASS] windows-x86_64 current='0.9.3' -> 200 (a much older client upgrades)
+[PASS] windows-x86_64 current=None -> 200 (an unknown version is answered, not crashed)
+[PASS] windows-x86_64 current='not-a-version' -> 200 (a malformed version is answered)
+[PASS] linux-x86_64 current='1.2.15' -> 204 (no Linux artifact is advertised)
+[PASS] darwin-aarch64 current='1.2.15' -> 204 (an unsupported platform gets nothing)
+[PASS] <none> current='1.2.15' -> 204 (a platform-less client gets nothing)
+[PASS] windows-x86_64 current='1.2.15' -> 200 (a repeated request is deterministic)
+[PASS] served signature is the .sig content
+[PASS] served sha256 is the installer digest
+[PASS] pub_date 2026-12-14T13:39:22Z is RFC 3339
+--- 13 checks, 0 FAIL ---

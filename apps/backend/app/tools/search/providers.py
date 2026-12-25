@@ -49,6 +49,7 @@ class Hit:
     published_at: str | None = None
     position: int | None = None
     provider: str = ""
+    publication_time: str | None = None
 
 
 def plain(markup: str, limit: int = 1500) -> str:
@@ -155,7 +156,7 @@ class WikipediaAdapter(SearchAdapter):
                     title=title,
                     excerpt=plain(str(row.get("snippet") or "")),
                     publisher="wikipedia.org",
-                    published_at=row.get("timestamp"),
+                    # Wikipedia timestamps describe edits, not original publication.
                     position=index + 1,
                     provider=self.name,
                 )
@@ -171,7 +172,10 @@ class ArxivAdapter(SearchAdapter):
     timeout = 12.0
     _next_call = 0.0
 
-    async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
+    async def search(
+        self, query: str, *, top: int, language: str | None = None,
+        period: tuple[datetime | None, datetime] | None = None,
+    ) -> list[Hit]:
         now = time.monotonic()
         wait = ArxivAdapter._next_call - now
         if wait > 0:
@@ -185,6 +189,11 @@ class ArxivAdapter(SearchAdapter):
             "max_results": str(max(1, min(top, 20))),
             "sortBy": "relevance",
         }
+        if period:
+            start, end = period
+            lower = start or datetime(1991, 1, 1, tzinfo=timezone.utc)
+            dates = f"submittedDate:[{lower:%Y%m%d%H%M} TO {end:%Y%m%d%H%M}]"
+            params.update(search_query=f"(all:{query}) AND {dates}", sortBy="submittedDate", sortOrder="descending")
         headers = {"Accept": "application/atom+xml"}
         # A single bounded retry on a timeout. The public arXiv API answers in well under a second
         # when it is healthy and occasionally stalls for the whole budget; a research task that
@@ -222,6 +231,7 @@ class ArxivAdapter(SearchAdapter):
                     excerpt=SPACE.sub(" ", (entry.findtext("atom:summary", "", namespace) or ""))[:1500],
                     publisher="arxiv.org",
                     published_at=(entry.findtext("atom:published", "", namespace) or "")[:10] or None,
+                    publication_time=entry.findtext("atom:published", "", namespace) or None,
                     position=index + 1,
                     provider=self.name,
                 )
@@ -233,12 +243,22 @@ class StackExchangeAdapter(SearchAdapter):
     name = "stackexchange"
     kinds = frozenset({"web"})
 
-    async def search(self, query: str, *, top: int, language: str | None = None) -> list[Hit]:
+    async def search(
+        self, query: str, *, top: int, language: str | None = None,
+        period: tuple[datetime | None, datetime] | None = None,
+    ) -> list[Hit]:
+        dates = {}
+        if period:
+            start, end = period
+            dates["todate"] = str(int(end.timestamp()))
+            if start:
+                dates["fromdate"] = str(int(start.timestamp()))
         response = await self._get(
             "https://api.stackexchange.com/2.3/search/advanced",
             {
                 "order": "desc",
-                "sort": "relevance",
+                "sort": "creation" if period else "relevance",
+                **dates,
                 "q": query,
                 "site": "stackoverflow",
                 "pagesize": str(max(1, min(top, 10))),
@@ -262,7 +282,7 @@ class StackExchangeAdapter(SearchAdapter):
             created = row.get("creation_date")
             published = None
             if isinstance(created, (int, float)):
-                published = datetime.fromtimestamp(created, tz=timezone.utc).strftime("%Y-%m-%d")
+                published = datetime.fromtimestamp(created, tz=timezone.utc).isoformat()
             hits.append(
                 Hit(
                     url=url,
@@ -315,7 +335,7 @@ class BingRssAdapter(SearchAdapter):
             raw_date = (item.findtext("pubDate") or "").strip()
             if raw_date:
                 try:
-                    published = parsedate_to_datetime(raw_date).strftime("%Y-%m-%d")
+                    published = parsedate_to_datetime(raw_date).isoformat()
                 except (TypeError, ValueError):
                     published = None
             hits.append(
@@ -588,7 +608,7 @@ class GitHubAdapter(SearchAdapter):
                                 f"{str(release.get('body') or '')[:400]}"
                             ).strip(),
                             publisher="github.com",
-                            published_at=str(release.get("published_at") or "")[:10] or None,
+                            published_at=str(release.get("published_at") or "") or None,
                             position=0,
                             provider=self.name,
                         )
@@ -608,7 +628,7 @@ class GitHubAdapter(SearchAdapter):
                         f"(stars={row.get('stargazers_count')}, language={row.get('language')})"
                     ).strip(),
                     publisher="github.com",
-                    published_at=str(row.get("updated_at") or "")[:10] or None,
+                    # Repository activity is not evidence of a new release.
                     position=index + 1,
                     provider=self.name,
                 )

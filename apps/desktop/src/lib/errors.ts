@@ -35,7 +35,7 @@ const CODE_CATEGORY: Record<string, ErrorCategory> = {
   runpod_invalid_request: "configuration",
   llm_key_missing: "configuration",
   volume_mismatch: "configuration",
-  price_limit: "configuration",
+  price_limit: "compute",
   gpu_unavailable: "compute",
   session_budget: "configuration",
   COMPUTE_BUDGET_REACHED: "configuration",
@@ -108,7 +108,7 @@ export function errorCard(input: {
     : input.fallback || "unknown";
   return {
     category,
-    title: CATEGORY_TITLE[category],
+    title: input.code === "price_limit" ? "Лимит цены GPU" : CATEGORY_TITLE[category],
     message: input.message || "Не удалось выполнить действие.",
     code: input.code || null,
     action: input.action ?? null,

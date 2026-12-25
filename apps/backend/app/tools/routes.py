@@ -4,7 +4,7 @@ import re
 import socket
 import threading
 from datetime import timedelta
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -251,6 +251,23 @@ def browser_screenshot(session_id: str, request: Request, user: User = Depends(c
 @router.get("/tools/preferences")
 def get_preferences(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return preferences(db, user.id)
+
+
+class ComputerModeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    computer_mode: Literal["off", "ask", "trusted"]
+
+
+@router.patch("/tools/preferences/computer")
+def set_computer_mode(body: ComputerModeUpdate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    current = preferences(db, user.id)
+    current.computer_mode = body.computer_mode
+    if body.computer_mode != "off":
+        if body.computer_mode == "trusted":
+            current.autonomy_mode = "trusted"
+        elif current.autonomy_mode == "trusted":
+            current.autonomy_mode = "remember"
+    return put_preferences(current, user, db)
 
 
 @router.put("/tools/preferences")
@@ -917,6 +934,7 @@ def host_result(
                     "status",
                     "started_by_alex",
                     "verified_dead",
+                    *(("package_id", "version", "verified") if row.tool_name == "install_software" else ()),
                     "tool_run_id",
                 )
                 if field in body.metadata

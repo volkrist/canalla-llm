@@ -1,0 +1,13 @@
+{
+ "version": "1.2.17",
+ "pub_date": "2026-12-14T14:12:34Z",
+ "channel": "stable",
+ "notes": "# Canalla LLM 1.2.17\n\n**Release candidate.** Startup recovery now continues an active task after a controlled restart (the 1.2.16 ordering bug); carries the 1.2.16 tool-outcome, budget, Goal Contract and packaged-browser fixes. Verified by the release gate, installed acceptance, rollback and updater checks.",
+ "platforms": {
+  "windows-x86_64": {
+   "url": "https://gateway.12testers.store/downloads/Canalla%20LLM_1.2.17_x64-setup.exe",
+   "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTeUh4MFIvNDR5bS9DV3RKc21UR1NGYVVOR0lOYlFoZFBEZEQrT29hVzFPOTNpWFhac2xRTTZQNWJodDA1Tkl2Nm40UlZSOVJ1NmQ3S1JVNDVtV1gvS3NWUGVjK2V2aFFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjU3MzIxCWZpbGU6Q2FuYWxsYSBMTE1fMS4yLjE3X3g2NC1zZXR1cC5leGUKS2hKL3VBYzdJbEJ5bnowTlVBbnh0ZmRGRWRXMklFZDg4OXhNanpXcmVJT1Y4eEtEcTVQVzd3VFR0QWZnVG54dVZiUWJvMG8vb0s3MnN4SXYxSm9NQUE9PQo=",
+   "sha256": "72cf6ee82fca2bfce11a1753ec4622f2a103f22d95b52aefd010f66a6eeffbba"
+  }
+ }
+}

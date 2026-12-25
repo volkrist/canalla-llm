@@ -39,6 +39,9 @@ export function useChat(api: Api, onExpired: () => void) {
   const [webMode, setWebMode] = useState<WebMode>("auto");
   const [torMode, setTorMode] = useState<TorMode>("auto");
   const [computerMode, setComputerMode] = useState<ComputerMode>("ask");
+  const savingComputer = useRef(false);
+  // A late preferences response must not undo an explicit selection in this chat.
+  const edits = useRef({ web: 0, tor: 0, computer: 0 });
   const [webState, setWebState] = useState("");
   const [webError, setWebError] = useState("");
   const [toolRuns, setToolRuns] = useState<ToolRun[]>([]);
@@ -51,7 +54,10 @@ export function useChat(api: Api, onExpired: () => void) {
   const lastRuns = useRef("");
   useEffect(() => {
     let live = true;
-    const refresh = () =>
+    let request = 0;
+    const refresh = () => {
+      const current = ++request;
+      const before = { ...edits.current };
       void api
         .json<{
           default_mode: WebMode;
@@ -59,13 +65,21 @@ export function useChat(api: Api, onExpired: () => void) {
           tor_mode: TorMode;
         }>("/tools/preferences")
         .then((value) => {
-          if (live) {
-            setWebMode(value.default_mode);
-            if (value.computer_mode) setComputerMode(value.computer_mode);
-            if (value.tor_mode) setTorMode(value.tor_mode);
+          if (live && current === request) {
+            if (before.web === edits.current.web)
+              setWebMode(value.default_mode);
+            if (
+              value.computer_mode &&
+              before.computer === edits.current.computer &&
+              !savingComputer.current
+            )
+              setComputerMode(value.computer_mode);
+            if (value.tor_mode && before.tor === edits.current.tor)
+              setTorMode(value.tor_mode);
           }
         })
         .catch(() => {});
+    };
     refresh();
     window.addEventListener("alex-tools-settings", refresh);
     return () => {
@@ -576,11 +590,36 @@ export function useChat(api: Api, onExpired: () => void) {
     busy: loading || streaming,
     phase,
     webMode,
-    setWebMode,
+    setWebMode: (mode: WebMode) => {
+      edits.current.web++;
+      setWebMode(mode);
+    },
     torMode,
-    setTorMode,
+    setTorMode: (mode: TorMode) => {
+      edits.current.tor++;
+      setTorMode(mode);
+    },
     computerMode,
-    setComputerMode,
+    setComputerMode: (mode: ComputerMode) => {
+      if (savingComputer.current) return;
+      edits.current.computer++;
+      savingComputer.current = true;
+      setComputerMode(mode);
+      void api
+        .json("/tools/preferences/computer", {
+          method: "PATCH",
+          body: JSON.stringify({ computer_mode: mode }),
+        })
+        .catch(() => {
+          setComputerMode(computerMode);
+          setError(
+            "Не удалось сохранить режим компьютера. Возвращена предыдущая настройка.",
+          );
+        })
+        .finally(() => {
+          savingComputer.current = false;
+        });
+    },
     webState,
     webError,
     toolRuns,

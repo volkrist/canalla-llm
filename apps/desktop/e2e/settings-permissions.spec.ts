@@ -144,7 +144,9 @@ test("autonomy mode, saved rules and GPU auto-start persist through a reopen", a
   await page
     .getByRole("button", { name: "Создать аккаунт", exact: true })
     .click();
-  await expect(page.getByTestId("ai-connection")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Сервисы", exact: true }),
+  ).toBeVisible();
 
   async function openPermissions() {
     await page.getByRole("button", { name: "Settings", exact: true }).click();

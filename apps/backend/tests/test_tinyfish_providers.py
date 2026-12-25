@@ -490,3 +490,24 @@ def test_potential_side_effect_goal_never_reaches_provider():
                 Context(),
             )
         )
+
+
+def test_contextless_search_and_read_still_validate_source_and_redirect():
+    url = "https://93.184.216.34/doc"
+    local = "http://127.0.0.1/"
+
+    def handler(request):
+        if str(request.url).startswith(SEARCH):
+            rows = [{"url": url, "title": "Documentation"}, {"url": local}]
+        else:
+            assert str(request.url) == FETCH
+            rows = [{"url": url, "text": "Reference"}, {"url": url, "final_url": local, "text": "ignored"}]
+        return httpx.Response(200, json={"results": rows})
+
+    service = client(handler)
+    found = asyncio.run(TinyFishSearchProvider(service).execute(SearchArgs(query="documentation"), None))
+    assert [row["url"] for row in found.sources] == [url]
+    assert found.errors == ["unsafe_source"]
+    fetched = asyncio.run(TinyFishFetchProvider(service).execute(FetchArgs(urls=[url]), None))
+    assert [row["excerpt"] for row in fetched.sources] == ["Reference"]
+    assert fetched.errors == ["unsafe_redirect"]

@@ -239,7 +239,11 @@ def summarise(
     files = list(checkpoint.get("changed_files") or [])
     commands = list(checkpoint.get("commands") or [])
     tests = checkpoint.get("test_results") or []
-    failures = (facts.get("last_failures") or "")[:2000]
+    # Test runners record a list of lines. Older checkpoints store one string.
+    raw_failures = facts.get("last_failures") or ""
+    if isinstance(raw_failures, list):
+        raw_failures = "\n".join(str(line) for line in raw_failures[:2000])
+    failures = str(raw_failures)[:2000]
     hashes = facts.get("file_hashes") or {}
     decisions = facts.get("decisions") or checkpoint.get("decisions") or []
     questions = facts.get("open_questions") or checkpoint.get("open_questions") or []

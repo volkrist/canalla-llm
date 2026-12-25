@@ -8,7 +8,9 @@ async function register(page: Page, email: string) {
   await page
     .getByRole("button", { name: "Создать аккаунт", exact: true })
     .click();
-  await expect(page.getByTestId("ai-connection")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Сервисы", exact: true }),
+  ).toBeVisible();
 }
 
 test("register, streamed markdown, copy, stop, history, isolation and delete", async ({
@@ -20,6 +22,9 @@ test("register, streamed markdown, copy, stop, history, isolation and delete", a
   await page.goto("/");
   await page.screenshot({ path: "test-results/login.png" });
   await register(page, email);
+  // A tool turn buffers its verified answer. Exercise token streaming in plain chat.
+  await page.getByLabel("Web mode", { exact: true }).selectOption("off");
+  await page.getByLabel("Tor mode", { exact: true }).selectOption("off");
   await page.screenshot({ path: "test-results/welcome.png" });
   await page
     .getByRole("textbox", { name: "Сообщение", exact: true })
@@ -120,6 +125,7 @@ test("small window, settings and offline recovery", async ({ page }) => {
   await page.route("**/health", (route) => route.abort());
   // Both liveness and the authoritative snapshot go away, which is what a real outage looks like.
   await page.route("**/status", (route) => route.abort());
+  await page.getByRole("button", { name: "Сервисы", exact: true }).click();
   await page.getByTestId("ai-connection").click();
   // The badge speaks for the AI; a backend that stops answering is its own labelled row.
   await expect(page.getByTestId("ai-connection-backend")).toHaveText(

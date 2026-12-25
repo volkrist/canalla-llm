@@ -1,5 +1,4 @@
-// Updates: check asynchronously, download only when asked, install only on a confirmed action and
-// never in the middle of work the user is waiting for.
+// The hook schedules automatic updates when enabled. Manual controls use the same guards.
 //
 // The cryptographic part is not here: the Tauri updater plugin verifies every downloaded package
 // against the public key compiled into the app, and refuses anything that does not match. What this

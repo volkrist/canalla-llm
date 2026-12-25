@@ -71,6 +71,14 @@ def _bare_names_in(window: str) -> list[str]:
         cursor = index - 1
         while cursor >= 0:
             candidate = tokens[cursor]
+            # A format descriptor such as "HTML-страницы" or "JSON-файл"
+            # is not part of the following file name. Quoted names stay literal.
+            if re.fullmatch(
+                EXTENSIONS + r"(?:[-‑–](?:страниц\w*|файл\w*|документ\w*|отч[её]т\w*|page|file))?",
+                candidate,
+                re.IGNORECASE,
+            ):
+                break
             if not WORD_ONLY.match(candidate) or not candidate[:1].isupper():
                 break
             parts.insert(0, candidate)
@@ -309,6 +317,23 @@ def artifacts_in(text: str, *, source: str = "prompt", base: Path | None = None)
             if not name or "/" in name and " " in name.strip("/"):
                 continue
             if name.casefold() in seen:
+                continue
+            # "Create output.json from input.csv" names one output, not two.
+            # A source must never need a write just to make verification succeed.
+            mentions = list(re.finditer(r"(?<![\w./-])" + re.escape(name) + r"(?![\w/-])", window, re.I))
+            if mentions and all(
+                re.search(
+                    r"(?i)\b(?:из|from)\s+(?:(?:файла|the file|file)\s+)?[«`'\"“]?$",
+                    window[:hit.start()],
+                )
+                for hit in mentions
+            ):
+                if re.search(
+                    r"(?i)\b(?:не (?:меняй|изменяй|изменять) (?:исходные данные|входные файлы)|"
+                    r"do not (?:modify|change) (?:the )?(?:inputs|source files))\b",
+                    text,
+                ):
+                    found.append(Obligation(kind="constraint", target=name, source=source))
                 continue
             seen.add(name.casefold())
             detail: dict = {}

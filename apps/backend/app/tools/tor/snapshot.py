@@ -23,9 +23,13 @@ MAX_TEXT = 8000
 MAX_HTML = 200_000
 
 
-def visible_text(html_text: str) -> str:
+def visible_text(html_text: str, *, purpose: str | None = None) -> str:
     text = VISIBLE.sub(" ", html_text or "")
     text = html_lib.unescape(re.sub(r"\s+", " ", text)).strip()
+    if purpose and len(text) > MAX_TEXT:
+        from ..tinyfish.web import bounded_excerpt
+
+        return bounded_excerpt(text, purpose, MAX_TEXT)
     return text[:MAX_TEXT]
 
 

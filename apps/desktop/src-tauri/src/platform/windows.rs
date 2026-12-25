@@ -149,13 +149,18 @@ pub fn sanitized_env() -> HashMap<String, String> {
             r"{root}\System32;{root}\System32\WindowsPowerShell\v1.0;{root}\System32\Wbem",
             root = system_root
         );
-        for git_dir in [
-            r"C:\Program Files\Git\cmd",
-            r"C:\Program Files (x86)\Git\cmd",
+        // npm's local .cmd launchers invoke node by name. Keep the fixed PATH
+        // allowlist and never copy the parent PATH or a project bin directory.
+        for (dir, binary) in [
+            (r"C:\Program Files\Git\cmd", "git.exe"),
+            (r"C:\Program Files (x86)\Git\cmd", "git.exe"),
+            (r"C:\Program Files\nodejs", "node.exe"),
+            (r"C:\Program Files (x86)\nodejs", "node.exe"),
         ] {
-            if Path::new(git_dir).exists() {
+            let directory = Path::new(dir);
+            if directory.join(binary).is_file() {
                 path.push(';');
-                path.push_str(git_dir);
+                path.push_str(dir);
             }
         }
         if let Ok(local) = std::env::var("LOCALAPPDATA") {

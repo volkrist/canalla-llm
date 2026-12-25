@@ -3,6 +3,7 @@
 import re
 
 from .facts import latest, public_block, store
+from .intent import asks_system_info, requests_winget_install
 
 
 def _is_docs_page(item: dict) -> bool:
@@ -62,6 +63,53 @@ def contradiction(text: str, facts: dict) -> str | None:
     return None
 
 
+def editor_save(prompt: str) -> bool:
+    value = prompt or ""
+    return bool(
+        re.search(r"(?i)блокнот|notepad|редактор|text editor", value)
+        and re.search(r"(?i)\b(?:сохрани(?:ть)?|save)\b.{0,45}\b(?:меню|menu)\b", value)
+        and not re.search(r"(?i)\b(?:не сохраняй|do not save|не сохрани)\b", value)
+    )
+
+
+def editor_gap(prompt: str, facts: dict) -> str:
+    """A file read before a menu save is not evidence of the saved document."""
+    if not editor_save(prompt):
+        return ""
+    saved = None
+    for entry in store(facts):
+        if not entry.get("source_tool_run_id") or entry.get("confidence") != "verified":
+            continue
+        if entry.get("kind") == "WINDOW_ACTED" and entry.get("ok"):
+            name = str(entry.get("name") or "").split(">")[-1].strip().replace("&", "").casefold()
+            if entry.get("action") == "invoke" and (
+                name in {"save", "сохранить"} or entry.get("automation_id") in {"Save", "SaveButton"}
+            ):
+                saved = entry
+            elif entry.get("action") in {"set_value", "send_keys"}:
+                saved = None
+        if saved and entry.get("kind") == "FILE_READ":
+            filename = str(entry.get("path") or "").replace("\\", "/").rsplit("/", 1)[-1].casefold()
+            title = str(saved.get("window") or "").casefold()
+            if (filename and filename in prompt.casefold() and filename in title
+                    and entry.get("content_excerpt")):
+                return ""
+    if not saved:
+        return "editor_menu_save_required"
+    if re.search(r"(?i)проверь файл|чтением файла|read.{0,20}file", prompt):
+        return "editor_readback_required"
+    return ""
+
+
+def project_install(prompt: str) -> bool:
+    """Reading a source is only an intermediate step when producing a project artifact."""
+    value = prompt or ""
+    return bool(
+        re.search(r"(?i)\b(?:установи|установить|установив|install|installing)\b", value)
+        and re.search(r"(?i)\.venv\b|\bpypi\b|\bpip\b|\bnpm\b|библиотек|утилит|проект|project", value)
+    )
+
+
 def incomplete(text: str, facts: dict, prompt: str) -> str | None:
     value = text or ""
     asked = prompt or ""
@@ -78,6 +126,7 @@ def incomplete(text: str, facts: dict, prompt: str) -> str | None:
     written_excerpt = (written or {}).get("content_excerpt") or ""
     if (
         excerpt
+        and (not project_install(asked) or re.search(r"(?i)что внутри|покажи содержимое|quote the file", asked))
         and re.search(r"(?i)прочитай|перечитай|что внутри|что записано|read (the )?file|содержим", asked)
         and excerpt[:24].strip()
         and excerpt[:24].strip() not in value
@@ -85,13 +134,14 @@ def incomplete(text: str, facts: dict, prompt: str) -> str | None:
         return "missing_file_content"
     if (
         written_excerpt
+        and not project_install(asked)
         and re.search(r"(?i)создай|запис|create|write|с текстом|with(?: the)? text", asked)
         and written_excerpt[:24].strip()
         and written_excerpt[:24].strip() not in value
     ):
         return "missing_file_content"
     info = latest(facts, "SYSTEM_INFO")
-    if info and re.search(r"(?i)windows|cpu|ram|диск", asked):
+    if info and asks_system_info(asked):
         token = str(info.get("windows_version") or info.get("cpu") or "")
         if token and token not in value:
             return "missing_system_info"
@@ -100,7 +150,7 @@ def incomplete(text: str, facts: dict, prompt: str) -> str | None:
         name = str(found.get("path") or "").replace("\\", "/").rsplit("/", 1)[-1]
         if name and name.casefold() not in value.casefold():
             return "missing_search_filename"
-    if re.search(r"(?i)браузер|browser|заголовок|title|документ|documentation", asked):
+    if not facts.get("tor_research") and re.search(r"(?i)браузер|browser|заголовок|title|документ|documentation", asked):
         remaining = browser_goal_remaining(facts, asked)
         if remaining:
             return "missing_browser_title"
@@ -324,12 +374,17 @@ def goal_met(facts: dict, prompt: str) -> bool:
         # A page visit alone never satisfies "fill and submit". The goal is the requested action
         # set, checked against the actions the task actually performed.
         return not browser_unmet(facts, browser_goal)
+    if editor_save(asked):
+        return not editor_gap(asked, facts)
+    if project_install(asked):
+        # Do not discard a planned verification just because a source file was read.
+        return False
     digest = str((latest(facts, "HASH_RESULT") or {}).get("digest") or "")
     if HEX64.fullmatch(digest) and re.search(r"(?i)sha256|хеш|hash", asked):
         return True
     if latest(facts, "FILE_FOUND") and re.search(r"(?i)найди|имя файла|which file", asked):
         return True
-    if latest(facts, "SYSTEM_INFO") and re.search(r"(?i)windows|cpu|ram|диск|system info", asked):
+    if latest(facts, "SYSTEM_INFO") and asks_system_info(asked) and not requests_winget_install(asked):
         return True
     if latest(facts, "FILE_READ") and re.search(
         r"(?i)прочитай|перечитай|что внутри|что записано|read (the )?file|содержим", asked
@@ -373,6 +428,8 @@ def browser_goal_remaining(facts: dict, prompt: str) -> list[str]:
 
 
 def simple_factual(prompt: str) -> bool:
+    if requests_winget_install(prompt) or project_install(prompt) or editor_save(prompt):
+        return False
     return bool(
         re.search(
             r"(?i)("

@@ -10,7 +10,9 @@ async function register(page: Page, email: string) {
   await page
     .getByRole("button", { name: "Создать аккаунт", exact: true })
     .click();
-  await expect(page.getByTestId("ai-connection")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Сервисы", exact: true }),
+  ).toBeVisible();
 }
 
 test("the UI stays navigable while a long answer is streaming", async ({
@@ -19,6 +21,9 @@ test("the UI stays navigable while a long answer is streaming", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await register(page, `nav-${Date.now()}@example.com`);
+  // A tool turn buffers its verified answer. Exercise token streaming in plain chat.
+  await page.getByLabel("Web mode", { exact: true }).selectOption("off");
+  await page.getByLabel("Tor mode", { exact: true }).selectOption("off");
 
   // The first chat is titled from the message, so the sidebar has its own unambiguous class.
   const newChat = page.locator("button.new-chat");

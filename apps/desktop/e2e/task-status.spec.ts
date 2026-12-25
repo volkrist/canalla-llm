@@ -16,7 +16,11 @@ async function register(page: Page, email: string) {
   await page
     .getByRole("button", { name: "Создать аккаунт", exact: true })
     .click();
+  await expect(page.getByTestId("ai-connection")).toBeHidden();
+  await page.getByRole("button", { name: "Сервисы", exact: true }).click();
   await expect(page.getByTestId("ai-connection")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".workspace-pane")).toBeHidden();
 }
 
 function payload(extra: Record<string, unknown>) {
@@ -125,6 +129,7 @@ async function openChatWithTask(page: Page, task: Record<string, unknown>) {
     }),
   );
   await page.locator(".chat-select").first().click();
+  await page.getByRole("button", { name: "Задачи", exact: true }).click();
   await expect(page.locator(".task-panel")).toBeVisible();
 }
 
@@ -218,4 +223,127 @@ test("a page limit names the limit and the counters", async ({ page }) => {
     path: "../../artifacts/acceptance-agent-status/status-page-limit.png",
     fullPage: false,
   });
+});
+
+test("failed task can be dismissed and restored on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 920, height: 820 });
+  await openChatWithTask(
+    page,
+    payload({
+      phase: "failed",
+      status: "FAILED",
+      terminal: true,
+      last_error: "provider_unavailable",
+      security: {},
+      resume_available: true,
+    }),
+  );
+  const panel = page.locator(".task-panel");
+  await expect(panel).not.toContainText("undefined");
+  await expect(panel).toContainText("Не удалось завершить");
+  await page.getByRole("button", { name: "Скрыть итог задачи" }).click();
+  await expect(panel).toBeHidden();
+  await page.getByRole("button", { name: "Показать итог задачи" }).click();
+  await expect(panel).toContainText("Resume");
+  await page.getByRole("button", { name: "Закрыть панель" }).click();
+  await expect(page.locator(".workspace-pane")).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Сообщение", exact: true }),
+  ).toBeVisible();
+});
+
+test("computer mode survives logout and login", async ({ page }) => {
+  const email = `prefs-${Date.now()}@example.com`;
+  await register(page, email);
+  const mode = page.getByLabel("Computer mode", { exact: true });
+  const updated = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PATCH" &&
+      r.url().endsWith("/tools/preferences/computer"),
+    { timeout: 8000 },
+  );
+  await mode.selectOption("trusted");
+  expect((await updated).ok()).toBeTruthy();
+  await page.reload();
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Пароль", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Войти в Canalla LLM" }).click();
+  await expect(mode).toHaveValue("trusted");
+});
+
+test("a historical failure after a successful retry stays inside the journal", async ({
+  page,
+}) => {
+  const run = {
+    id: "old",
+    tool_name: "web_search",
+    status: "failed",
+    error_code: "provider_unavailable",
+    input_summary: {},
+    result_metadata: {},
+    provider: "tinyfish",
+  };
+  await page.route(
+    (url) => url.pathname === "/tools/runs",
+    (route) =>
+      route.fulfill({
+        json: [
+          run,
+          { ...run, id: "retry", status: "completed", error_code: null },
+        ],
+      }),
+  );
+  await openChatWithTask(
+    page,
+    payload({ phase: "completed", status: "COMPLETED", terminal: true }),
+  );
+  const activity = page.locator(".tool-activity");
+  await expect(activity.locator("summary").first()).toBeVisible();
+  await expect(activity.locator(":scope > p")).toHaveCount(0);
+  await activity.locator("summary").first().click();
+  await expect(
+    activity.getByText(/Запрос инструмента не выполнен/),
+  ).toBeVisible();
+});
+
+test("late initial preferences never reset a new chat selection", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  let reads = 0;
+  let finished = 0;
+  await page.route(
+    (url) => url.pathname === "/tools/preferences",
+    async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      reads++;
+      await gate;
+      await route.fulfill({ response });
+      finished++;
+    },
+  );
+  await register(page, `slow-${Date.now()}@example.com`);
+  await expect.poll(() => reads).toBeGreaterThan(0);
+  const mode = page.getByLabel("Computer mode", { exact: true });
+  const saved = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PATCH" &&
+      r.url().endsWith("/tools/preferences/computer"),
+  );
+  await mode.selectOption("trusted");
+  expect((await saved).ok()).toBeTruthy();
+  await page.getByLabel("Web mode", { exact: true }).selectOption("off");
+  release();
+  await expect.poll(() => finished === reads).toBeTruthy();
+  await page.getByRole("button", { name: "Сервисы", exact: true }).click();
+  await expect(page.getByText(/Доверенная папка не выбрана/)).toBeVisible();
+  await expect(mode).toHaveValue("trusted");
+  await expect(page.getByLabel("Web mode", { exact: true })).toHaveValue("off");
+  await page.screenshot({ path: test.info().outputPath("services.png") });
 });

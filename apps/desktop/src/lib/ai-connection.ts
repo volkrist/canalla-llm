@@ -46,6 +46,7 @@ export type AiConnectionCode =
   | "starting"
   | "not_configured"
   | "credentials_missing"
+  | "price_limit"
   | "provider_unavailable"
   | "configured_only"
   | "off"
@@ -496,6 +497,18 @@ export function aiConnection({
         trace,
       );
     case "unavailable":
+      if (ai.detail_code === "price_limit" && configured !== false) {
+        return {
+          ...verdict(
+            "disconnected",
+            "price_limit",
+            "При последнем подборе цена GPU превысила лимит. Проверьте лимит и доступные площадки.",
+            "configure",
+            trace,
+          ),
+          label: "AI · лимит цены GPU",
+        };
+      }
       // The backend draws the same line: `configured` says whether there is a credential at all,
       // and the two failures need different words and different buttons.
       if (configured === false) {

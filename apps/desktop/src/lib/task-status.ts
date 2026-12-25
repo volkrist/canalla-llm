@@ -247,7 +247,13 @@ export function taskStatusLine(
   }
 
   if (phase === "partial" || phase === "failed") {
-    const reason = String(task.stop_reason || task.error_code || "").trim();
+    const raw = String(task.stop_reason || task.error_code || "").trim();
+    const reason =
+      raw === "provider_unavailable"
+        ? "Ошибка вызова инструмента"
+        : raw === "provider_error"
+          ? "Ошибка обработки результата"
+          : raw;
     // A skipped step is not completed work: the partial count is real completions only.
     const done = task.worked_count ?? task.completed_count ?? 0;
     const total = task.steps?.length ?? 0;

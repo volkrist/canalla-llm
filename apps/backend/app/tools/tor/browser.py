@@ -12,20 +12,27 @@ import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, quote_plus, urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from ...config import get_settings
 from ..contracts import ToolError, ToolProvider, ToolResult
+from ..tinyfish.web import bounded_excerpt
 from .classify import classify_authority
 from .marionette import MarionetteClient
 from .router import blocked_link, normalize_http_url
-from .snapshot import BrowserPageSnapshot, fetch_needs_browser, resolve_link_id, snapshot_from_html
+from .snapshot import (
+    MAX_TEXT,
+    BrowserPageSnapshot,
+    fetch_needs_browser,
+    resolve_link_id,
+    snapshot_from_html,
+)
 from .socks import Socks5hConnector
 from .urls import is_onion, validate_tor_url
 
-BROWSER_OPS = ("open", "content", "links", "click", "navigate", "back", "wait", "close")
+BROWSER_OPS = ("search", "open", "content", "links", "click", "navigate", "back", "wait", "close")
 UNSAFE_SCHEMES = {"file", "javascript", "data", "blob", "chrome", "about", "view-source"}
 TOR_BROWSER_REQUEST = (
     r"(?i)(tor browser|открой в tor browser|open( it)? in tor browser|"
@@ -36,6 +43,7 @@ NO_TOR_BROWSER = re.compile(
     r"без tor browser|without tor browser)"
 )
 PROMPT_URL = re.compile(r"https?://[^\s<>\"')\]]+")
+SEARCH_HOST = "duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion"
 CHECK_TOR_URL = "https://check.torproject.org/"
 TOR_PROJECT_URL = "https://www.torproject.org/"
 
@@ -43,6 +51,7 @@ TOR_PROJECT_URL = "https://www.torproject.org/"
 class TorBrowserArgs(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     operation: str = Field(default="open", max_length=20)
+    query: str | None = Field(default=None, min_length=1, max_length=240)
     url: str | None = Field(default=None, max_length=2048)
     link_id: str | None = Field(default=None, max_length=8)
     wait_ms: int | None = Field(default=None, ge=0, le=30000)
@@ -355,6 +364,7 @@ class TorBrowserController:
         self.socks_port = int(socks_port or settings.tor_socks_port)
         self.allow_loopback = allow_loopback
         self.session: TorBrowserSession | None = None
+        self.purpose: str | None = None
 
     async def start_session(self, *, tool_run_id=None):
         if self.session:
@@ -509,6 +519,9 @@ class TorBrowserController:
         title = await session.marionette.title()
         html = await session.marionette.page_source()
         text = await session.marionette.inner_text()
+        # Rank locally before the snapshot discards the end of a long document.
+        if self.purpose and len(text) > MAX_TEXT:
+            text = bounded_excerpt(text, self.purpose, MAX_TEXT)
         depth = session.depth + (1 if follow else 0)
         if follow:
             session.depth = depth
@@ -521,6 +534,14 @@ class TorBrowserController:
             parent_source=parent_source or session.parent_source,
             transport="tor",
         )
+        if urlsplit(url).hostname == SEARCH_HOST:
+            # navigate() still validates each destination on click.
+            for item in snapshot.links:
+                link = urlsplit(item.get("url", ""))
+                if link.hostname in {SEARCH_HOST, "duckduckgo.com"} and link.path.rstrip("/") == "/l":
+                    target = parse_qs(link.query).get("uddg", [""])[0]
+                    if target.startswith(("https://", "http://")) and not blocked_link(target):
+                        item["url"] = target
         session.snapshot = snapshot
         session.parent_source = parent_source or session.parent_source
         return snapshot
@@ -609,11 +630,20 @@ class TorBrowserProvider(ToolProvider[TorBrowserArgs]):
         if operation not in BROWSER_OPS:
             raise ToolError("unknown_tool")
         controller = self._controller(context)
+        if isinstance(controller, TorBrowserController):
+            controller.purpose = args.purpose
         snapshot = None
         if operation == "close":
             meta = await controller.close()
             return ToolResult(text="Tor Browser session closed.", metadata=meta)
-        if operation == "open":
+        if operation == "search":
+            if not args.query:
+                raise ToolError("invalid_arguments")
+            root = f"http://{SEARCH_HOST}/html/?q="
+            snapshot = await controller.open(
+                root + quote_plus(args.query), wait_ms=args.wait_ms or 1800, tool_run_id=getattr(context, "run_id", None)
+            )
+        elif operation == "open":
             if not args.url:
                 raise ToolError("unsafe_url")
             snapshot = await controller.open(

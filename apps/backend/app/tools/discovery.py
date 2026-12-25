@@ -49,11 +49,29 @@ def _words(query: str) -> list[str]:
     return [word for word in re.findall(r"[a-zа-яё0-9_]{3,}", (query or "").casefold()) if word]
 
 
+# Match Russian stems to capabilities. Only registered definitions can receive a score.
+_RU_TERMS = {
+    "git_status": ("репозит", "изменен", "статус", "состояни"),
+    "git_diff": ("разниц", "изменен", "сравн"),
+    "install_dependency": ("установ", "зависим", "пакет", "библиотек"),
+    "install_software": ("установ", "программ", "приложен"),
+    "which_program": ("найти", "программ", "утилит", "исполняем"),
+    "web_browser": ("браузер", "откры", "страниц", "вкладк"),
+    "deep_research": ("изуч", "документац", "исслед", "источник"),
+    "web_search": ("поиск", "интернет", "найти", "источник"),
+    "read_file": ("прочит", "файл", "содержим"),
+    "list_directory": ("папк", "каталог", "список"),
+    "window_inspect": ("осмотр", "окно", "элемент"),
+}
+
+
 def _score(definition: ToolDefinition, words: list[str]) -> int:
     name = definition.name.casefold()
     description = definition.description.casefold()
     score = 0
     for word in words:
+        if any(word.startswith(term) for term in _RU_TERMS.get(name, ())):
+            score += 4
         if word == name:
             score += 20
         elif word in name:
@@ -149,8 +167,8 @@ class FindToolsProvider(ToolProvider[FindToolsArgs]):
         if not task_id:
             return
         from ..database import SessionLocal
-        from .models import LocalTask
         from .local.journal import append_event
+        from .models import LocalTask
 
         with SessionLocal() as db:
             row = db.get(LocalTask, task_id)

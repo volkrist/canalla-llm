@@ -32,6 +32,7 @@ test("composer context meter shows the served window and its breakdown", async (
     "Canalla LLM",
   );
 
+  await page.getByRole("button", { name: "Задачи", exact: true }).click();
   const meter = page.locator(".context-meter");
   await expect(meter).toBeVisible();
   await expect(meter).toContainText("Context");

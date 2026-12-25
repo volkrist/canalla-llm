@@ -397,8 +397,10 @@ export default function ToolActivity({
   // One message per error code: a run's own detail and the global banner must never render the
   // same sentence twice (Playwright strict mode caught the duplicate, and so would a reader).
   // The banner is outside the collapsed groups, so it is the one guaranteed-visible copy.
-  const firstError = rest.find((run) => run.error_code)?.error_code;
-  const bannerError = error || firstError;
+  // A historical failure belongs to its own run. Replaying it after a
+  // successful retry (or reopening the chat) makes the provider look offline.
+  const bannerError =
+    error || (state === "failed" ? rest.at(-1)?.error_code : "");
   const seenCodes = new Set<string>();
   const hidden = new Set<string>();
   for (const run of rest) {

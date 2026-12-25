@@ -120,3 +120,21 @@ def test_http_urls_from_prompt_drops_unsafe_file_like_and_duplicate_candidates()
         "https://example.com/docs"
     ]
     assert http_urls_from_prompt("проверь example.com/setup.exe через tor") == []
+
+
+def test_tor_research_does_not_fetch_class_method_as_a_host():
+    prompt = "В Tor Browser найди в документации Python параметры Path.mkdir на docs.python.org"
+    assert http_urls_from_prompt(prompt) == ["https://docs.python.org"]
+    assert http_urls_from_prompt("Python API https://Example.dev") == ["https://Example.dev"]
+
+
+def test_tor_research_contract_is_separate_from_local_work():
+    from types import SimpleNamespace
+
+    from app.tools.orchestrator import _tor_read_only
+
+    ctx = SimpleNamespace(tor_mode="on", computer_mode="trusted")
+    assert _tor_read_only(ctx, "В Tor Browser найди в документации Python параметры Path.mkdir. Только чтение.")
+    assert not _tor_read_only(ctx, "Исправь report.py и запусти тесты.")
+    ctx.tor_mode = "off"
+    assert not _tor_read_only(ctx, "В Tor Browser найди документацию. Только чтение.")

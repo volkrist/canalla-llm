@@ -54,6 +54,10 @@ class ContractProvider(ToolProvider[ContractArgs]):
             model_contract = goal_contract.from_model(payload, root)
             if model_contract is None:
                 raise ToolError("invalid_arguments", "the contract declared no goal and no deliverables")
+            request = row.original_user_request or ""
+            problem = goal_contract.model_check_error(model_contract, request, facts, root=root)
+            if problem:
+                raise ToolError("invalid_arguments", problem)
             model_contract["source"] = "model"
             if args.mode == "replace":
                 # `replace` exists to fix entries the model cannot express observably. It must not

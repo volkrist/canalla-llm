@@ -18,7 +18,9 @@ async function register(page: Page, email: string) {
   await page
     .getByRole("button", { name: "Создать аккаунт", exact: true })
     .click();
-  await expect(page.getByTestId("ai-connection")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Сервисы", exact: true }),
+  ).toBeVisible();
 }
 
 const pendingRun = {

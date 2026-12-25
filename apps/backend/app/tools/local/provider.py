@@ -1,7 +1,9 @@
 import json
+import re
+from pathlib import PureWindowsPath
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..contracts import RiskLevel, ToolDefinition, ToolError, ToolProvider, ToolResult
 from .paths import assert_local_path
@@ -46,6 +48,13 @@ class SearchArgs(BaseModel):
     purpose: str | None = Field(default=None, max_length=500)
 
 
+def _require_targeted_keys(argv: list[str]) -> list[str]:
+    # PowerShell's global SendKeys has no target binding, including after a failed focus.
+    if re.search(r"(?i)(?:\bSendKeys\s*\]\s*::\s*Send(?:Wait)?\s*\(|\.SendKeys\s*\()", " ".join(argv)):
+        raise ValueError("Use window_act with a specific window and invoke or send_keys.")
+    return argv
+
+
 class ProcessArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     executable: str = Field(min_length=1, max_length=300)
@@ -56,8 +65,22 @@ class ProcessArgs(BaseModel):
     elevate: bool = False
     wait: bool = True
 
+    @model_validator(mode="after")
+    def require_install_confirmation(self):
+        name = PureWindowsPath(self.executable.strip().strip('"')).name.casefold()
+        if name in {"pwsh", "pwsh.exe", "powershell", "powershell.exe"}:
+            _require_targeted_keys(self.argv)
+        if name in {"winget", "winget.exe"} and self.argv and self.argv[0].casefold() in {"install", "add"}:
+            raise ValueError("Use install_software for WinGet installation with scope and confirmation.")
+        return self
+
 
 class InterpreterArgs(BaseModel):
+    @field_validator("argv")
+    @classmethod
+    def require_targeted_keys(cls, argv: list[str]) -> list[str]:
+        return _require_targeted_keys(argv)
+
     model_config = ConfigDict(extra="forbid")
     argv: list[str] = Field(min_length=1, max_length=32)
     cwd: str | None = Field(default=None, max_length=500)
@@ -65,6 +88,16 @@ class InterpreterArgs(BaseModel):
     purpose: str | None = Field(default=None, max_length=500)
     elevate: bool = False
     wait: bool = True
+
+
+class PythonArgs(InterpreterArgs):
+    @field_validator("argv")
+    @classmethod
+    def omit_duplicate_interpreter(cls, argv: list[str]) -> list[str]:
+        # This tool supplies the interpreter. Preserve explicit paths for validation.
+        if len(argv) > 1 and argv[0].casefold() in {"python", "python.exe", "python3", "python3.exe"}:
+            return argv[1:]
+        return argv
 
 
 class ProcessIdArgs(BaseModel):
@@ -266,6 +299,12 @@ class LocalDeviceProvider(ToolProvider):
             text = f"sha256={sha}\n{text}"
         if stderr and stderr not in text:
             text = f"{text}\nstderr:\n{stderr}".strip()
+        if isinstance(args, PythonArgs) and payload.get("exit_code") not in (0, None):
+            text = (
+                "Python failed. Inspect stderr. For a local dependency switch to run_process "
+                "using the verified project interpreter, with the script as argv[0]. "
+                "Read installed versions from distribution metadata.\n" + text
+            )
         return ToolResult(
             text=text[:20000],
             metadata={
@@ -286,6 +325,7 @@ class LocalDeviceProvider(ToolProvider):
                         "status",
                         "started_by_alex",
                         "verified_dead",
+                        *(("package_id", "version", "verified") if self.capability == "local_install" else ()),
                         "files_changed",
                         "reference",
                         "available",
@@ -309,6 +349,7 @@ class LocalDeviceProvider(ToolProvider):
                 **({
                     "ok": True,
                     "gui_action": structured.get("action"),
+                    "gui_window": structured.get("window") or {},
                     "observed": structured.get("observed"),
                     "windows": structured.get("windows"),
                     "gui_error": structured.get("error") or "",
@@ -452,6 +493,11 @@ def register_local_tools(registry):
             "Act on a Windows application through UI Automation: focus a window or an element, invoke "
             "a button/menu item, set a value (an editor's document, a dialog's file-name field), "
             "select, expand, scroll, close a window or send keys (^ Ctrl, % Alt, + Shift, {ENTER}, "
+            "{TAB}). For classic Windows menu bars, expand by visible menu name to list commands, "
+            "invoke by exact name or path like File > Save. Supply a handle and control_type MenuItem. "
+            "No focus required. Notepad++ supports Select All, UPPERCASE and Save by name. "
+            "Windows Notepad: set_value on Document, then invoke Save on MenuItem directly. "
+            "Other key examples include {ESC}, {ENTER}, "
             "{TAB}, {ESC}). `save_dialog` writes `path` into the open Save dialog and confirms the "
             "file exists — use it instead of guessing the dialog's buttons. Always act on the "
             "`handle` from list_windows when more than one window matches. Every action re-observes "
@@ -484,10 +530,12 @@ def register_local_tools(registry):
         ),
         (
             "run_python",
-            InterpreterArgs,
+            PythonArgs,
             "local_process",
             RiskLevel.NORMAL_CHANGE,
-            "Run Python or pytest on this PC. WHEN TO USE: run the script you wrote or project "
+            "Run system Python. argv begins with the script, -m or -c, omit python itself. "
+            "For project packages use run_process with executable=the verified interpreter path "
+            "returned by install_dependency. WHEN TO USE: run a standalone script or system "
             "tests. WHEN NOT: file search/hash/system info. wait=false starts a Job Object and "
             "returns a tool_run_id for process_status/stop_process.",
             process,

@@ -1,6 +1,4 @@
-// Settings → Обновления: the one place that answers "what version is this, is there a newer one,
-// and what happens if I install it". Downloading is a user action by default; installing is only
-// ever a confirmed action, and never while the app is busy.
+// Settings → Обновления. Installation waits for an idle app in both modes.
 
 import { useEffect, useState } from "react";
 import { UPDATE_CHANNEL } from "../lib/updates";
@@ -52,11 +50,7 @@ export default function UpdatesPanel({
   return (
     <section className="settings-section" aria-label="Обновления">
       <h3>Обновления</h3>
-      <p className="muted">
-        Канал: {UPDATE_CHANNEL}. Обновление скачивается только по вашему
-        действию, а устанавливается — только после подтверждения и только когда
-        ничего не выполняется.
-      </p>
+      <p className="muted">Канал обновлений — {UPDATE_CHANNEL}</p>
       <dl className="settings-facts">
         <div>
           <dt>Текущая версия</dt>
@@ -78,8 +72,13 @@ export default function UpdatesPanel({
           checked={autoCheck}
           onChange={(event) => onAutoCheck(event.target.checked)}
         />
-        <span>Проверять обновления автоматически</span>
+        <span>Скачивать и устанавливать обновления автоматически</span>
       </label>
+      <p className="muted">
+        {autoCheck
+          ? "Во время простоя Canalla сама скачает и установит новую версию, затем перезапустится. Выполняющиеся задачи не прервутся."
+          : "Чтобы обновить Canalla вручную, нажмите «Проверить обновления», затем «Скачать» и «Перезапустить и обновить»."}
+      </p>
 
       {state.available?.notes ? (
         <details className="compact-details" open>
@@ -145,15 +144,11 @@ export default function UpdatesPanel({
 
       {state.phase === "ready" && busy ? (
         <p className="muted">
-          Обновление готово. Установка начнётся, когда завершится текущая
-          операция.
+          {autoCheck
+            ? "Обновление скачано. Canalla дождётся завершения работы, установит обновление и перезапустится."
+            : "Обновление скачано. Когда текущая операция завершится, нажмите «Перезапустить и обновить»."}
         </p>
       ) : null}
-
-      <p className="muted">
-        Первая установка 1.2.0 выполняется вручную: обычная 1.1.x не умеет
-        обновляться сама. Дальше обновления приходят через этот раздел.
-      </p>
     </section>
   );
 }

@@ -33,6 +33,7 @@ test-results/
 .DS_Store
 .data/
 apps/desktop/src-tauri/sidecar/alex-backend/
+apps/desktop/src-tauri/sidecar/[0-9]*/
 apps/desktop/src-tauri/sidecar/*.exe
 apps/desktop/src-tauri/sidecar/SHA256SUMS.txt
 artifacts/final-acceptance/

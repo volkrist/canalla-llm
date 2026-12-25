@@ -1,0 +1,13 @@
+{
+ "version": "1.2.16",
+ "pub_date": "2026-12-14T13:39:22Z",
+ "channel": "stable",
+ "notes": "# Canalla LLM 1.2.14\n\n**Release candidate.** Tool outcomes, budget control, contract and restart recovery fixes; verified by the release gate, installed acceptance and a real model task.",
+ "platforms": {
+  "windows-x86_64": {
+   "url": "https://gateway.12testers.store/downloads/Canalla%20LLM_1.2.16_x64-setup.exe",
+   "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTeUh4MFIvNDR5bTd1ZURza2ZhU2pvbStBdk85K2I4Lzg1UzFWWXpISDlldnFNU0I2SU41NEJNeUxMa054d2EraG5hZTlscVNaZTZiQmNqRk9jYjNkRzUyamdZY1pDTUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjU0MzUwCWZpbGU6Q2FuYWxsYSBMTE1fMS4yLjE2X3g2NC1zZXR1cC5leGUKNEpHYVZLMGV1THI5S2J4VEg4QWQ0TVovbk9sd3U4ZUZQeUpudVNKUlNxNncwVjZlUmlDTExJZHZMeVQ1aFIweWVtQ2xXYVBLSnIvQVJSem1pZkk1Q2c9PQo=",
+   "sha256": "c921fe113315a48426e5a608d07412d659cbc27b1cbde67016f49510022f0385"
+  }
+ }
+}

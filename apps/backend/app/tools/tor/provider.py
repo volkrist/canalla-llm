@@ -8,11 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from ...config import get_settings
 from ..contracts import ToolError, ToolProvider, ToolResult
 from ..tinyfish.web import bounded_excerpt
-from .classify import classify_authority
+from .classify import REACHABLE_UNVERIFIED, classify_authority
 from .http_response import RESPONSE_ERRORS
 from .router import blocked_link, extract_page_links
 from .service import active_endpoint, active_service
-from .snapshot import fetch_needs_browser
+from .snapshot import fetch_needs_browser, visible_text
 from .socks import TorTransportProvider
 from .urls import validate_tor_url
 
@@ -405,12 +405,16 @@ class TorFetchProvider(ToolProvider[TorFetchArgs]):
                         "final_url": url,
                         "title": urlsplit(url).hostname or url,
                         "excerpt": "Source was not reachable through Tor.",
+                        "reachable": False,
                         "authority": classify_authority(url, False, settings),
                     }
                 )
                 continue
-            reachable = bool(page.get("text"))
-            if not reachable:
+            status = page.get("status")
+            http_error = status is not None and 400 <= status < 600
+            raw = page.get("text") or ""
+            reachable = bool(raw.strip()) and not http_error
+            if not reachable and not http_error:
                 logger.warning(
                     "tor_fetch_empty url=%s status=%s body_bytes=%s",
                     url,
@@ -418,17 +422,29 @@ class TorFetchProvider(ToolProvider[TorFetchArgs]):
                     (page.get("http") or {}).get("body_bytes"),
                 )
             reached += 1 if reachable else 0
-            raw_html = page.get("text") or ""
+            content_type = re.search(r"(?im)^content-type:[ \t]*([^;\s]+)", page.get("raw_headers") or "")
+            is_html = (
+                content_type[1].lower() in {"text/html", "application/xhtml+xml"}
+                if content_type
+                else re.match(r"(?i)\s*<(?:!doctype html|html|head|title|body|main|div|p|h[1-6]|a)\b", raw)
+            )
+            raw_html = raw if reachable and is_html else ""
+            excerpt = (
+                f"HTTP {status}"
+                if http_error
+                else bounded_excerpt(visible_text(raw_html, purpose=args.purpose) if raw_html else raw, args.purpose)
+            )
+            authority = classify_authority(url, reachable, settings)
+            if not reachable and authority == REACHABLE_UNVERIFIED:
+                authority = None
             links = extract_page_links(page.get("url") or url, raw_html)
             sources.append(
                 {
                     "url": url,
                     "final_url": page.get("url") or url,
                     "title": _title(raw_html) or urlsplit(url).hostname or url,
-                    "excerpt": bounded_excerpt(
-                        re.sub(r"(?is)<script.*?</script>", " ", raw_html), args.purpose
-                    ),
-                    "authority": classify_authority(url, reachable, settings),
+                    "excerpt": excerpt,
+                    "authority": authority,
                     "links": links,
                     "reachable": reachable,
                     "status": page.get("status"),
@@ -488,7 +504,7 @@ def register_tor_tools(registry):
     registry.register(
         ToolDefinition(
             "tor_browser",
-            "Read-only Tor Browser fallback: open/render/click L-ids through isolated Tor Browser. "
+            "Tor Browser: for research FIRST operation=search with query (DuckDuckGo), then click a returned link_id. "
             "Use only when HTTP fetch is a JS shell or the user asks for Tor Browser. Never submit forms.",
             TorBrowserArgs,
             "tor_browser",

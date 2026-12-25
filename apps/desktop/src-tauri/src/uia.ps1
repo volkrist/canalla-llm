@@ -35,6 +35,12 @@ using System;
 using System.Text;
 using System.Runtime.InteropServices;
 public static class CanallaNative {
+    [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern int GetMenuItemCount(IntPtr menu);
+    [DllImport("user32.dll")] public static extern IntPtr GetSubMenu(IntPtr menu, int position);
+    [DllImport("user32.dll")] public static extern int GetMenuItemID(IntPtr menu, int position);
+    [DllImport("user32.dll")] public static extern int GetMenuState(IntPtr menu, int item, int flags);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetMenuString(IntPtr menu, int pos, StringBuilder label, int size, int flags);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -206,11 +212,15 @@ function Find-Window([string]$title, [long]$handle = 0) {
     # restores earlier windows on launch, so several live windows share the title "… — Блокнот"
     # and a substring search silently returned the wrong one (a live run typed into a restored
     # window and then reported the requested file as missing).
-    $all = Get-Windows
     if ($handle -ne 0) {
-        foreach ($window in $all) { if ([long]$window.handle -eq $handle) { return $window } }
-        return $null
+        if (-not [CanallaNative]::IsWindow([IntPtr]$handle)) { return $null }
+        try {
+            $candidate = $AE::FromHandle([IntPtr]$handle)
+            if ($candidate.Current.ControlType -ne $CT::Window) { return $null }
+            return Get-WindowInfo $candidate
+        } catch { return $null }
     }
+    $all = Get-Windows
     if ([string]::IsNullOrEmpty($title)) { return $null }
     $needle = $title.ToLower()
     foreach ($window in $all) {
@@ -362,9 +372,11 @@ function Press-VirtualKey([int]$vk, [int[]]$modifiers) {
         $modScan = [byte]([CanallaNative]::MapVirtualKey([uint32]$mod, 0) -band 0xFF)
         [CanallaNative]::keybd_event([byte]$mod, $modScan, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 20
     }
-    [CanallaNative]::keybd_event([byte]$vk, $scan, 0, [UIntPtr]::Zero)
+    # Extended navigation keys otherwise share scan codes with the numeric keypad.
+    $flags = if (($vk -ge 0x21 -and $vk -le 0x28) -or $vk -in @(0x2D,0x2E)) { 1 } else { 0 }
+    [CanallaNative]::keybd_event([byte]$vk, $scan, $flags, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 25
-    [CanallaNative]::keybd_event([byte]$vk, $scan, [CanallaNative]::KEYEVENTF_KEYUP, [UIntPtr]::Zero)
+    [CanallaNative]::keybd_event([byte]$vk, $scan, ($flags -bor [CanallaNative]::KEYEVENTF_KEYUP), [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 20
     for ($i = $modifiers.Count - 1; $i -ge 0; $i--) {
         $modScan = [byte]([CanallaNative]::MapVirtualKey([uint32]$modifiers[$i], 0) -band 0xFF)
@@ -385,6 +397,8 @@ function Send-UnicodeText([string]$text) {
 }
 
 function Send-KeySequence([string]$sequence) {
+    if ($sequence -eq '%') { Press-VirtualKey 0x12 @(); return 1 }
+    if (-not $sequence -or $sequence -match '[+^%]$') { throw 'missing shortcut key' }
     $modifiers = New-Object System.Collections.ArrayList
     $sent = 0
     $i = 0
@@ -416,7 +430,13 @@ function Send-KeySequence([string]$sequence) {
             if ($null -eq $script:UsLayout) {
                 $script:UsLayout = [CanallaNative]::LoadKeyboardLayout('00000409', 0)
             }
-            $scan = [CanallaNative]::VkKeyScanEx($ch, $script:UsLayout)
+            # Modifier shortcuts address physical letter keys. Only + requests Shift.
+            if ($ch -cmatch '[A-Za-z]') {
+                $scan = [int][char]([string]$ch).ToUpperInvariant()
+            } else {
+                $scan = [CanallaNative]::VkKeyScanEx($ch, $script:UsLayout)
+                if ($scan -eq -1) { throw "cannot map '$ch' to a key" }
+            }
             if ($scan -eq -1 -and $ch -match '[A-Za-z0-9]') {
                 $scan = [int][char]([string]$ch).ToUpperInvariant()
             }
@@ -434,8 +454,143 @@ function Send-KeySequence([string]$sequence) {
         }
         $i++; $sent++
     }
+    if ($sent -lt 1) { throw 'no keys sent' }
     return $sent
 }
+
+# Classic menu entries may not be exposed by UI Automation until expanded.
+# Resolve the live, unique item by label and window. Never take a command ID from input.
+function Get-AppMenuEntries([IntPtr]$menu, [string]$prefix, [int]$depth) {
+    if ($menu -eq [IntPtr]::Zero -or $depth -gt 4) { return }
+    $count = [Math]::Min(150, [CanallaNative]::GetMenuItemCount($menu))
+    for ($index=0; $index -lt $count; $index++) {
+        $label = New-Object System.Text.StringBuilder 256
+        if ([CanallaNative]::GetMenuString($menu, $index, $label, 256, 0x400) -lt 1) { continue }
+        $parts = $label.ToString().Split([char]9)
+        $shortcut = if ($parts.Length -eq 2) { $parts[1].Trim() } else { '' }
+        $name = ($parts[0] -replace '&','').Trim()
+        if (-not $name -or $name -match '[\\/]') { continue }
+        $child = [CanallaNative]::GetSubMenu($menu, $index)
+        $state = [CanallaNative]::GetMenuState($menu, $index, 0x400)
+        if (($state -band 3) -ne 0) { continue }
+        $id = [CanallaNative]::GetMenuItemID($menu, $index)
+        $path = "$prefix$name"
+        [pscustomobject]@{ name=$name; path=$path; shortcut=$shortcut; child=$child; id=$id; parentMenu=$menu; position=$index }
+        if ($child -ne [IntPtr]::Zero) {
+            Get-AppMenuEntries $child "$path > " ($depth+1)
+        }
+    }
+}
+
+# Only resolve known equivalents against actual enabled menu items. No fuzzy matching.
+function Get-MenuLabels([string]$label) {
+    $label
+    foreach ($names in @(
+        @('File',([regex]::Unescape('\u0424\u0430\u0439\u043b'))),
+        @('Edit',([regex]::Unescape('\u041f\u0440\u0430\u0432\u043a\u0430')),([regex]::Unescape('\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c'))),
+        @('Save',([regex]::Unescape('\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c'))),
+        @('Select All',([regex]::Unescape('\u0412\u044b\u0434\u0435\u043b\u0438\u0442\u044c \u0432\u0441\u0435')),([regex]::Unescape('\u0412\u044b\u0434\u0435\u043b\u0438\u0442\u044c \u0432\u0441\u0451'))),
+        @('Convert Case to',([regex]::Unescape('\u041f\u0440\u0435\u043e\u0431\u0440\u0430\u0437\u043e\u0432\u0430\u043d\u0438\u0435 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430'))),
+        @('UPPERCASE','Upper case','To uppercase',([regex]::Unescape('\u0412\u0415\u0420\u0425\u041d\u0418\u0419 \u0420\u0415\u0413\u0418\u0421\u0422\u0420')),([regex]::Unescape('\u0412 \u0432\u0435\u0440\u0445\u043d\u0438\u0439 \u0440\u0435\u0433\u0438\u0441\u0442\u0440'))),
+        @('lowercase','Lower case','To lowercase',([regex]::Unescape('\u043d\u0438\u0436\u043d\u0438\u0439 \u0440\u0435\u0433\u0438\u0441\u0442\u0440')),([regex]::Unescape('\u0412 \u043d\u0438\u0436\u043d\u0438\u0439 \u0440\u0435\u0433\u0438\u0441\u0442\u0440')))
+    )) {
+        if ($label -in $names) { $names; return }
+    }
+}
+
+function Invoke-DocumentSave($info) {
+    # WinUI's flyout is transient. Resolve and invoke it in the same UIA call.
+    if ($info.class_name -ne 'Notepad') { return }
+    $window = Get-WindowElement $info
+    $file = Find-Element $window '' 'File' 'MenuItem' ''
+    if (!$file -or $file.Current.AutomationId -ne 'File') { return }
+    $flyout = Get-Pattern $file ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+    if (!$flyout) { return }
+    $filter = New-Condition '' '' 'MenuItem'
+    $names = @(Get-MenuLabels 'Save')
+    for ($try=0; $try -lt 2; $try++) {
+        if ($flyout.Current.ExpandCollapseState -eq 'Collapsed') { $flyout.Expand() }
+        for ($i=0; $i -lt 14; $i++) {
+            $items = @($window.FindAll($TS::Descendants,$filter) | Where-Object {
+                $_.Current.ClassName -eq 'MenuFlyoutItem' -and $_.Current.Name -in $names -and
+                $_.Current.IsEnabled -and !$_.Current.IsOffscreen -and $_.Current.ProcessId -eq $info.process_id
+            })
+            if ($items.Count -eq 1) {
+                $latest = Get-WindowInfo $window
+                if ($latest.title -ne $info.title -or $latest.handle -ne $info.handle -or
+                    $latest.process_id -ne $info.process_id) {
+                    Finish $false 'document changed' $null $info '' 'window_not_found'
+                }
+                $pattern = Get-Pattern $items[0] ([System.Windows.Automation.InvokePattern]::Pattern)
+                if ($pattern) {
+                    $pattern.Invoke()
+                    Start-Sleep -Milliseconds 350
+                    Finish $true 'Invoked File > Save. Read the file to verify the saved text.' $null $info '' ''
+                }
+            }
+            Start-Sleep -Milliseconds 90
+        }
+        $flyout.Collapse()
+        Start-Sleep -Milliseconds 120
+    }
+    Finish $false 'Save command not available in the target menu' $null $info '' 'element_not_found'
+}
+
+function Invoke-AppMenuByLabel($info, [string]$label, [string]$operation) {
+    $hwnd = [IntPtr]$info.handle
+    $menu = [CanallaNative]::GetMenu($hwnd)
+    if ($menu -eq [IntPtr]::Zero) { return }
+    $entries = @(Get-AppMenuEntries $menu '' 0)
+    $wanted = $label.Replace('&','').Trim()
+    if ($operation -eq 'shortcut') {
+        if ($wanted -notmatch '^\^(\+?)([a-z])$') { return }
+        $shortcut = if ($Matches[1]) { "Ctrl+Shift+$($Matches[2])" } else { "Ctrl+$($Matches[2])" }
+        $hits = @($entries | Where-Object { $_.shortcut -eq $shortcut })
+        $operation = 'invoke'
+    } else {
+        $hits = @($entries | Where-Object { $_.name -eq $wanted -or $_.path -eq $wanted })
+        if ($hits.Count -eq 0) {
+            $parts = @($wanted -split '\s*>\s*')
+            $labels = @(Get-MenuLabels $parts[-1])
+            $hits = @($entries | Where-Object { $_.name -in $labels })
+            if ($parts.Count -gt 1) {
+                $hits = @($hits | Where-Object {
+                    $pathParts = @($_.path -split ' > ')
+                    $match = ($pathParts.Count -eq $parts.Count)
+                    for ($k=0; $match -and $k -lt $parts.Count; $k++) {
+                        $match = $pathParts[$k] -in @(Get-MenuLabels $parts[$k])
+                    }
+                    $match
+                })
+            }
+        }
+    }
+    if ($hits.Count -ne 1) { return }
+    $hit = $hits[0]
+    if ($hit.child -ne [IntPtr]::Zero) {
+        if ($operation -ne 'expand') { return }
+        $names = @($entries | Where-Object { $_.parentMenu -eq $hit.child } | ForEach-Object { $_.name })
+        if ($names.Count) {
+            Finish $true ("Menu commands (use invoke by name): " + ($names -join ' | ')) $null $info '' ''
+        }
+        return
+    }
+    if ($operation -ne 'invoke' -or $hit.id -lt 1 -or $hit.id -gt 65535) { return }
+    $latest = Get-WindowInfo (Get-WindowElement $info)
+    if ($latest.title -ne $info.title -or $latest.process_id -ne $info.process_id -or
+        [CanallaNative]::GetMenu($hwnd) -ne $menu -or
+        [CanallaNative]::GetMenuItemID($hit.parentMenu, $hit.position) -ne $hit.id -or
+        ([CanallaNative]::GetMenuState($hit.parentMenu,$hit.position,0x400) -band 3) -ne 0) {
+        Finish $false 'menu changed, inspect again' $null $info '' 'element_not_found'
+    }
+    $ok = [CanallaNative]::PostMessage($hwnd,0x0111,[IntPtr]([int]$hit.id),[IntPtr]::Zero)
+    if ($ok) {
+        Start-Sleep -Milliseconds 300
+        Finish $true "Requested menu command $($hit.path). Verify document contents." $null $info '' ''
+    }
+    Finish $false 'menu action unavailable' $null $info '' 'pattern_unavailable'
+}
+
 
 function Send-KeySequenceSafe([string]$sequence) {
     try {
@@ -649,6 +804,10 @@ try {
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
             $window = Get-WindowElement $info
 
+            if ($action -in @('invoke','expand','set_value','send_keys','select','focus') -and
+                $windowHandle -eq 0 -and @(Find-WindowMatches $windowTitle 0).Count -ne 1) {
+                Finish $false 'ambiguous target; inspect and supply handle' $null $info '' 'window_ambiguous'
+            }
             if ($action -eq 'focus' -and [string]::IsNullOrEmpty($elementName) -and [string]::IsNullOrEmpty($automationId) -and [string]::IsNullOrEmpty($controlType) -and [string]::IsNullOrEmpty($className)) {
                 Focus-Window ([IntPtr]$info.handle)
                 Start-Sleep -Milliseconds 250
@@ -676,16 +835,36 @@ try {
                 Finish ($null -ne $shot) $(if ($shot) { "screenshot $shot" } else { 'screenshot failed' }) $null $info $shot $(if ($shot) { '' } else { 'screenshot_failed' })
             }
             if ($action -eq 'send_keys') {
+                # Use a single unambiguous accelerator advertised by the actual window.
+                # The verified menu remains bound to that window even when focus changes.
+                if ($allowInput -and $value -match '^\^\+?[a-z]$' -and ($windowHandle -ne 0 -or
+                    @(Find-WindowMatches $windowTitle 0).Count -eq 1)) {
+                    if ($value -eq '^s') { Invoke-DocumentSave $info }
+                    Invoke-AppMenuByLabel $info $value 'shortcut'
+                }
                 if (-not $allowInput) { Finish $false 'input not permitted' $null $info '' 'input_not_permitted' }
                 if ([CanallaNative]::GetForegroundWindow() -ne [IntPtr]$info.handle) {
                     Focus-Window ([IntPtr]$info.handle)
                     Start-Sleep -Milliseconds 200
+                }
+                if ([CanallaNative]::GetForegroundWindow() -ne [IntPtr]$info.handle) {
+                    Finish $false 'Focus unavailable. Do not retry focus. Use invoke with a displayed menu label, or set_value on Document.' $null $info '' 'window_not_focused'
                 }
                 $outcome = Send-KeySequenceSafe $value
                 Start-Sleep -Milliseconds 300
                 Finish $outcome.ok $(if ($outcome.ok) { "sent $($outcome.sent) keys" } else { "keys not sent: $($outcome.error)" }) $null $info '' $(if ($outcome.ok) { '' } else { 'keys_failed' })
             }
 
+            if ($allowInput -and $action -in @('invoke','expand') -and $elementName -and
+                -not $automationId -and -not $className -and $controlType -in @('','MenuItem','Menu') -and
+                ($windowHandle -ne 0 -or @(Find-WindowMatches $windowTitle 0).Count -eq 1)) {
+                $parts = @($elementName -split '\s*>\s*')
+                if ($action -eq 'invoke' -and $parts[-1] -in @(Get-MenuLabels 'Save') -and
+                    ($parts.Count -eq 1 -or ($parts.Count -eq 2 -and $parts[0] -in @(Get-MenuLabels 'File')))) {
+                    Invoke-DocumentSave $info
+                }
+                Invoke-AppMenuByLabel $info $elementName $action
+            }
             $element = Find-Element $window $elementName $automationId $controlType $className
             if ($null -eq $element -and -not [string]::IsNullOrEmpty($elementName)) {
                 # The first observation can be stale (a dialog opened after the tree walk).
@@ -751,7 +930,17 @@ try {
                     $ok = $false
                     $how = ''
                     $pattern = Get-Pattern $element ([System.Windows.Automation.ValuePattern]::Pattern)
-                    if ($null -ne $pattern) {
+                    if ($before.class_name -eq 'RichEditD2DPT' -and $before.handle -ne 0 -and
+                        $before.control_type -eq 'Document' -and $info.class_name -eq 'Notepad' -and
+                        $element.Current.ProcessId -eq $info.process_id) {
+                        # Change the actual RichEdit selection. Unlike WM_SETTEXT this notifies
+                        # the parent editor and participates in its undo and save lifecycle.
+                        $edit = [IntPtr]$before.handle
+                        [void][CanallaNative]::SendMessage($edit, 0x00B1, [IntPtr]::Zero, [IntPtr](-1))
+                        [void][CanallaNative]::SendMessageText($edit, 0x00C2, [IntPtr]1, $value)
+                        Start-Sleep -Milliseconds 160
+                        $how = 'replace_selection'
+                    } elseif ($null -ne $pattern) {
                         $pattern.SetValue($value)
                         Start-Sleep -Milliseconds 200
                         $how = 'value_pattern'
@@ -762,7 +951,15 @@ try {
                     } elseif ($allowInput) {
                         $element.SetFocus()
                         Start-Sleep -Milliseconds 150
+                        if ([CanallaNative]::GetForegroundWindow() -ne [IntPtr]$info.handle -or
+                            !$element.Current.HasKeyboardFocus) {
+                            Finish $false 'editor not focused' $null $info '' 'window_not_focused'
+                        }
                         [void](Send-KeySequence '^a')
+                        if ([CanallaNative]::GetForegroundWindow() -ne [IntPtr]$info.handle -or
+                            !$element.Current.HasKeyboardFocus) {
+                            Finish $false 'editor lost focus' $null $info '' 'window_not_focused'
+                        }
                         Send-UnicodeText $value
                         Start-Sleep -Milliseconds 200
                         $how = 'keys'
@@ -776,7 +973,14 @@ try {
                     $after = Get-ElementInfo $afterElement
                     if ($null -ne $after -and -not [string]::IsNullOrEmpty($after.value)) { $observed = $after.value }
                     elseif ($null -ne $after) { $observed = $after.name }
-                    $ok = ($null -ne $observed -and [string]$observed -eq $value)
+                    if ($afterElement -and $before.control_type -eq 'Document') {
+                        $textPattern = Get-Pattern $afterElement ([System.Windows.Automation.TextPattern]::Pattern)
+                        if ($textPattern) {
+                            $observed = $textPattern.DocumentRange.GetText(-1)
+                            if ($observed -ceq ($value + [char]13)) { $observed = $value }
+                        }
+                    }
+                    $ok = ($null -ne $observed -and [string]$observed -ceq $value)
                     Finish $ok $("value '$observed' ($how)") $after $info '' $(if ($ok) { '' } else { 'value_not_observed' })
                 }
                 'select' {

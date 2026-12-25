@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowUp, Globe, Paperclip, Square, X } from "lucide-react";
 import type { ComputerMode, TorMode, WebMode } from "../lib/tools";
-import type { ContextUsage } from "../lib/context-usage";
-import ContextUsageMeter from "./ContextUsageMeter";
 
 export default function Composer({
   busy,
@@ -23,8 +21,6 @@ export default function Composer({
   setComputerMode,
   deviceLabel = "Not paired",
   deviceOnline = false,
-  contextUsage = null,
-  contextFailed = false,
   taskActive = false,
   attachments = [],
   onRemoveAttachment,
@@ -48,8 +44,6 @@ export default function Composer({
   setComputerMode?: (mode: ComputerMode) => void;
   deviceLabel?: string;
   deviceOnline?: boolean;
-  contextUsage?: ContextUsage | null;
-  contextFailed?: boolean;
   // Files uploaded for the next message. Their content reaches the model through the product's
   // document/RAG pipeline; the chip only shows what is already attached.
   attachments?: string[];
@@ -132,7 +126,6 @@ export default function Composer({
   }
   return (
     <div className="composer-wrap">
-      <ContextUsageMeter usage={contextUsage} failed={contextFailed} />
       {attachments.length > 0 && (
         <div className="composer-attachments" aria-label="Прикреплённые файлы">
           <span className="composer-attachments-label">

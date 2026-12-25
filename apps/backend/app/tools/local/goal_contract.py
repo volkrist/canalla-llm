@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 
 VERSION = 2
@@ -27,6 +28,7 @@ DELIVERABLE_KINDS = {
     "browser_fill",
     "browser_click",
     "browser_submit",
+    "installation",
     "browser_result",
     "answer",
     "tests",
@@ -141,7 +143,27 @@ Rules:
   file_exists {path}, file_contains {path,text}, file_sha256 {path,sha256},
   browser_value {target,value}, tests_passed, answer_contains {text},
   command {target}, http_ok {target}, port_open {target}, window_present {target}.
-- Use relative paths for files; they are resolved inside the workspace.
+- If the user delegates selection of a program, use kind=installation (target=system for a
+  Windows install, project for project-only, otherwise any). It requires a verified install.
+  Do not pin a command, package, report file or version before research. If the user names
+  a required program, keep its exact command check. Output in chat uses kind=answer;
+  never turn input files into requested outputs. must_mention is only for verbatim strings
+  explicitly required by the user, not English labels for answers in other languages.
+- For read-only documentation search use kind=answer, not browser_result or browser_click.
+  The research tools prove which source was read. Never require a form submission for search.
+- For a native editor or desktop application, browser_* and DOM checks are invalid. Verify
+  the saved document via file_contains and use the actual native window for UI actions.
+- For binary files (PNG, XLSX, PDF or ZIP), file_exists proves presence only. Never use
+  file_contains or must_contain there. Use a format-aware reader in verify_result after creation.
+- Checking a generated file is not a project test suite. For a tool installation and conversion,
+  use file checks and independent inspection, never kind=tests unless the user asks for tests.
+- A folder restriction is a scope constraint. Do not require window_present for a directory.
+- Do not assume the workspace uses Git. Never require git status or git diff unless requested.
+- For input integrity never invent hash commands or hashes. Record the constraint in plain text
+  until you have read the original file. Then use file_sha256 with the original digest.
+- Only require command if the user requested a particular command. Never invent shell snippets.
+- Use relative paths for files; they are resolved inside the workspace. Do not include any
+  parent of the workspace, or repeat its name. Preserve exact absolute paths supplied by the user.
 - Name a constraint only when the user stated one.
 - Do not add requirements the user did not ask for. Do not omit a stated requirement.
 - If the assignment has many parts, add subtasks; do not drop a part.
@@ -329,6 +351,8 @@ def _deliverable(item: dict, root: str) -> dict | None:
     elif kind == "browser_result":
         # The user's “report the confirmation you see” is a value the observed page must contain.
         entry["must_mention"] = _strings(item.get("must_mention"))
+    elif kind == "installation":
+        entry["target"] = _text(item.get("target"), 32).lower() or "any"
     elif kind == "tests":
         entry["description"] = entry["description"] or "the project's own tests pass"
         # `tests_passed` only satisfies an explicitly requested test check.
@@ -453,7 +477,7 @@ def from_browser_goal(goal: dict | None, root: str) -> list[dict]:
     return _assign_ids(result, "d")
 
 
-def test_baseline(root: str, limit: int = 400) -> dict[str, str]:
+def test_baseline(root: str, limit: int = 10000) -> dict[str, str]:
     """Digests of the test files a task promises not to modify.
 
     Recorded once, at contract time, so "the tests were not changed" is a fact the controller can
@@ -466,17 +490,31 @@ def test_baseline(root: str, limit: int = 400) -> dict[str, str]:
     if base is None or not base.is_dir():
         return {}
     seen: dict[str, str] = {}
-    patterns = ("test_*.py", "*_test.py", "tests/**/*.py", "test/**/*.py")
-    for pattern in patterns:
-        for path in base.glob(pattern):
-            if not path.is_file() or len(seen) >= limit:
+    excluded = {".git", ".venv", "venv", "node_modules", "target", "dist", "__pycache__"}
+    errors: list[OSError] = []
+    for parent, dirs, names in os.walk(base, onerror=errors.append):
+        here = Path(parent)
+        dirs[:] = [
+            sub for sub in dirs
+            if sub not in excluded and not (here / sub).is_symlink() and not (here / sub).is_junction()
+        ]
+        for name in names:
+            path = here / name
+            rel = path.relative_to(base)
+            in_tests = any(part.casefold() in {"tests", "test", "__tests__"} for part in rel.parts[:-1])
+            if not (
+                (in_tests and path.suffix.lower() in {".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".java"})
+                or re.search(r"(?i)(^test_.*[.]py$|_test[.](py|go)$|[.](test|spec)[.][cm]?[jt]sx?$)", name)
+            ):
                 continue
+            if len(seen) >= limit or path.is_symlink():
+                return {}  # An incomplete baseline cannot substantiate tests_unchanged.
             try:
-                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                with path.open("rb") as stream:
+                    seen[rel.as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
             except OSError:
-                continue
-            seen[str(path.relative_to(base)).replace("\\", "/")] = digest
-    return seen
+                return {}
+    return {} if errors else seen
 
 
 def seed(prompt: str, root: str) -> dict:
@@ -488,8 +526,10 @@ def seed(prompt: str, root: str) -> dict:
     # the digests recorded when the task starts, so "tests unchanged" is proven by content.
     if re.search(
         r"(?i)(не\s+(?:меняй|менять|трогай|изменяй|редактир\w*)\s+тест|"
-        r"тесты\s+(?:менять\s+)?нельзя|tests?\s+(?:must\s+)?(?:not\s+be\s+)?(?:change|modif|edit)"
-        r"|do\s+not\s+(?:change|modify|touch)\s+the\s+tests?)",
+        r"не\s+(?:меняй|изменяй|трогай)\s+(?:исходные\s+)?данные\s+и\s+тест|"
+        r"тесты\s+(?:менять\s+)?нельзя|остав\w*\s+тест\w*\s+без\s+изменений|"
+        r"tests?\s+(?:must|should|may)\s+not\s+(?:be\s+)?(?:chang|modif|edit|touch)\w*"
+        r"|do\s+not\s+(?:change|modify|touch|edit)\s+(?:the\s+)?tests?\b)",
         prompt or "",
     ):
         constraints.append(
@@ -499,6 +539,38 @@ def seed(prompt: str, root: str) -> dict:
                 "source": "user",
             }
         )
+    if root and re.search(
+        r"(?i)не\s+(?:меняй|изменяй|трогай)\s+(?:исходные\s+)?данные\b|"
+        r"исходник\s+(?:не\s+(?:меняй|изменяй|трогай)|без изменений)", prompt or ""
+    ):
+        import hashlib
+
+        # Capture explicitly named input data before planning. git status cannot
+        # establish file integrity in an ordinary folder or for an untracked file.
+        names = re.findall(r"(?i)\bиз\s+([\w.-]+\.(?:csv|tsv|jsonl?|xlsx|py))\b", prompt or "")
+        for name in sorted(set(names)):
+            path = _resolve(name, root)
+            if not path or path.is_symlink() or not path.is_file():
+                continue
+            try:
+                with path.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            except OSError:
+                continue
+            constraints.append({
+                "text": f"preserve the input file {name}",
+                "check": {"kind": "file_sha256", "path": name, "sha256": digest},
+                "source": "user",
+            })
+    from .grounding import project_install
+    from .intent import requests_winget_install
+
+    deliverables = from_browser_goal(browser, root)
+    if (project_install(prompt) and re.search(r"(?i)\.venv\b|только в эту папку", prompt)
+            and not re.search(r"(?i)не\s+установ|do not install|don't install", prompt)):
+        deliverables.append({"kind": "installation", "target": "project", "source": "user"})
+    if requests_winget_install(prompt):
+        deliverables.append({"kind": "installation", "target": "system", "source": "user"})
     return {
         "version": VERSION,
         "source": "deterministic",
@@ -507,7 +579,7 @@ def seed(prompt: str, root: str) -> dict:
         # revision can never lose the user's actual words, however long the request is.
         "original_request": str(prompt or ""),
         "constraints": _assign_ids(constraints, "c"),
-        "deliverables": from_browser_goal(browser, root),
+        "deliverables": _assign_ids(deliverables, "d"),
         "required_outcomes": [],
         "verification_requirements": [],
         "subtasks": [],
@@ -585,6 +657,12 @@ def merge(*contracts: dict | None) -> dict:
             dict.fromkeys([*base["unresolved_obligations"], *(extra.get("unresolved_obligations") or [])])
         )
     base["version"] = VERSION
+    if re.search(r"(?i)\b(?:без (?:пере)?установки|не (?:пере)?устанавливай|without reinstalling)\b",
+                 base.get("original_request") or ""):
+        base["deliverables"] = [
+            item for item in base["deliverables"]
+            if item.get("kind") != "installation" or item.get("source") != "model"
+        ]
     base["deliverables"] = _assign_ids(base["deliverables"], "d")
     base["constraints"] = _assign_ids(base["constraints"], "c")
     base["required_outcomes"] = _assign_ids(base["required_outcomes"], "o")
@@ -752,15 +830,69 @@ def _browser_click_gap(item: dict, facts: dict) -> str | None:
     return f"contract_browser_click:{item.get('id') or ''}:{target}".replace("::", ":")
 
 
-def _browser_result_gap(item: dict, facts: dict) -> str | None:
+def _tor_result_read(item: dict, facts: dict, request: str) -> bool:
+    """A Tor Browser result is a fetched link from a search, not a form submission."""
+    if (item.get("source") != "model" or item.get("must_mention")
+            or not re.search(r"(?i)\b(?:tor|тор)\b", request)
+            or not re.search(r"(?i)\b(?:только чтение|read[ -]only)\b", request)
+            or not re.search(r"(?i)найди|поиск|find|search", request)
+            or re.search(r"(?i)https?://|\b(?:отправ|введ|заполн|нажм|сохран|подтверд|форм|"
+                         r"зарегистр|оплат|измен|submit|send|fill|click|save|upload|post|form|"
+                         r"register|confirm|pay|enter|type|edit)", request)):
+        return False
+    search = None
+    for entry in (facts or {}).get("verified") or []:
+        if (entry.get("kind") != "RESEARCH_SOURCE" or entry.get("tool") != "tor_browser"
+                or entry.get("confidence") != "verified" or not entry.get("page_read")
+                or not entry.get("source_tool_run_id") or not entry.get("url")):
+            continue
+        if entry.get("operation") == "search":
+            search = entry
+        if (search and entry.get("operation") == "click"
+                and entry["source_tool_run_id"] != search["source_tool_run_id"]
+                and entry["url"].split("?")[0] != search["url"].split("?")[0]):
+            return True
+    return False
+
+
+def _browser_result_gap(item: dict, facts: dict, request: str = "") -> str | None:
     from .browser_goal import status as browser_status
 
     verified = (facts or {}).get("verified") or []
     pages = [entry for entry in verified if isinstance(entry, dict) and entry.get("kind") == "BROWSER_PAGE"]
     states = [entry for entry in verified if isinstance(entry, dict) and entry.get("kind") == "BROWSER_STATE"]
+    submit = browser_status(facts or {})["submit_actions"]
+    if not submit and _tor_result_read(item, facts, request):
+        return None
     if not pages and not states:
         return f"contract_browser_result:{item.get('id') or ''}"
-    submit = browser_status(facts or {})["submit_actions"]
+    # A model can choose browser_result even for an explicitly read-only request.
+    # Limit the exception to one exact target and a recorded browser observation.
+    urls = re.findall(r"https?://[^\s<>\"']+", request)
+    intent = re.sub(r"https?://\S+", "", request).casefold()
+    if (
+        item.get("source") == "model"
+        and len(urls) == 1
+        and re.search(r"\b(?:только чтение|read[ -]only)\b", intent)
+        and not re.search(
+            r"\b(?:отправ|введ|заполн|нажм|сохран|подтверд|форм|зарегистр|оплат|измен|"
+            r"submit|send|fill|click|save|upload|post|form|register|confirm|pay|enter|type|edit)", intent
+        )
+    ):
+        if submit:
+            return f"contract_browser_result:{item.get('id') or ''}:unexpected_submit"
+        target = urls[0].rstrip(".,;)")
+        observations = [
+            entry for entry in pages
+            if entry.get("url") == target and entry.get("verified") is True
+            and entry.get("source_tool_run_id") and str(entry.get("excerpt") or "").strip()
+        ]
+        if not observations:
+            return f"contract_browser_result:{item.get('id') or ''}:unobserved"
+        blob = " ".join(str(e.get("title") or "") + " " + str(e["excerpt"]) for e in observations).casefold()
+        if any(str(value).casefold() not in blob for value in item.get("must_mention") or []):
+            return f"contract_browser_result:{item.get('id') or ''}:missing_content"
+        return None
     if not submit:
         return f"contract_browser_result:{item.get('id') or ''}:not_submitted"
     at = max(str(action.get("timestamp") or "") for action in submit)
@@ -867,20 +999,70 @@ def _evidence_gap(check: dict, verification: dict | None) -> str | None:
         item
         for item in evidence
         if not target or str(item.get("target") or "") == target
+        or (
+            kind == "command" and not item.get("target")
+            and isinstance((item.get("detail") or {}).get("argv"), list)
+            and subprocess.list2cmdline([str(x) for x in item["detail"]["argv"]]) == target
+        )
     ]
     if not matching:
         return f"contract_evidence_missing:{label}:{kind}"
-    if not any(item.get("ok") is True for item in matching):
+    if matching[-1].get("ok") is not True:
         return f"contract_evidence_failed:{label}:{kind}"
     expected = str(check.get("text") or "").strip()
     if expected:
         blob = " ".join(
             str(item.get("observed") or "") + " " + str(item.get("detail") or "")
-            for item in matching
+            for item in matching[-1:]
         )
         if expected not in blob:
             return f"contract_evidence_value:{label}:{kind}"
     return None
+
+
+def _project_setup_proven(item: dict, contract: dict, facts: dict, scope: list[str]) -> bool:
+    # install_dependency creates the environment itself. Only a model's inferred setup
+    # step may be fulfilled that way. An explicit command remains an exact requirement.
+    check = item.get("check") or {}
+    if item.get("source") != "model" or check.get("kind") != "command" or check.get("text"):
+        return False
+    if not re.fullmatch(r"(?:py|python3?)\s+-m\s+venv\s+\.venv", check.get("target") or ""):
+        return False
+    request = contract.get("original_request") or ""
+    if not scope or not request or re.search(r"(?i)-m\s+venv\b", request):
+        return False
+    for fact in facts.get("verified") or []:
+        if (fact.get("kind") != "PROJECT_DEPENDENCY" or fact.get("confidence") != "verified"
+                or fact.get("manager") != "pip" or not fact.get("version") or not fact.get("package")):
+            continue
+        interpreter = Path(str(fact.get("location") or ""))
+        if interpreter.parent.parent.name == ".venv" and _inside(interpreter, scope[:1]):
+            if interpreter.is_file() and (interpreter.parent.parent / "pyvenv.cfg").is_file():
+                return True
+    return False
+
+
+def _page_evidence(contract: dict, facts: dict, verification: dict) -> bool:
+    requirements = contract.get("verification_requirements") or []
+    if any(i.get("source") != "model" for i in requirements):
+        return False
+    if any(
+        i.get("kind") != "answer"
+        and not (i.get("kind") == "browser_result"
+                 and _tor_result_read(i, facts, contract.get("original_request") or ""))
+        for i in contract.get("deliverables") or []
+    ):
+        return False
+    read = {
+        (item.get("source_tool_run_id"), item.get("url"))
+        for item in facts.get("verified") or []
+        if item.get("kind") == "RESEARCH_SOURCE" and item.get("page_read")
+        and item.get("source_tool_run_id") and item.get("url")
+    }
+    return any(
+        isinstance(item, dict) and (item.get("source_tool_run_id"), item.get("url")) in read
+        for item in (verification.get("report") or {}).get("sources") or []
+    )
 
 
 def unmet(
@@ -923,7 +1105,7 @@ def unmet(
             if not browser_status(facts or {})["submitted"]:
                 missing.append(f"contract_browser_submit:{item.get('id') or ''}".rstrip(":"))
         elif kind == "browser_result":
-            gap = _browser_result_gap(item, facts)
+            gap = _browser_result_gap(item, facts, str(contract.get("original_request") or ""))
             if gap:
                 missing.append(gap)
         elif kind == "answer" and final_text is not None:
@@ -934,6 +1116,25 @@ def unmet(
             ]
             if absent:
                 missing.append("contract_answer:" + ",".join(absent[:3]))
+        elif kind == "installation":
+            target = item.get("target") or "any"
+            accepted = {
+                "system": {"SOFTWARE_INSTALLED"},
+                "user": {"SOFTWARE_INSTALLED"},
+                "project": {"PROJECT_DEPENDENCY"},
+                "any": {"SOFTWARE_INSTALLED", "PROJECT_DEPENDENCY"},
+            }.get(target, set())
+            if not any(
+                fact.get("kind") in accepted and fact.get("confidence") == "verified"
+                and (target != "user" or fact.get("scope") == "user")
+                and fact.get("version") and (fact.get("package_id") or fact.get("package"))
+                for fact in (facts or {}).get("verified", []) if isinstance(fact, dict)
+            ):
+                missing.append(f"contract_installation_missing:{target}")
+            if item.get("check"):
+                gap = _check_gap(item["check"], facts, scope, verification)
+                if gap:
+                    missing.append(gap)
         elif kind == "tests":
             state = (verification or {}).get("tests")
             if item.get("required", True) and state != "passed":
@@ -958,7 +1159,7 @@ def unmet(
         check = item.get("check")
         if check:
             gap = _check_gap({**check, "id": item.get("id")}, facts, scope, verification)
-            if gap:
+            if gap and not _project_setup_proven(item, contract, facts, scope):
                 missing.append(gap)
         elif str(item.get("source") or "model") != "model":
             # A *user* constraint without a check used to be skipped entirely, so "do not touch the
@@ -980,7 +1181,7 @@ def unmet(
             )
         else:
             gap = _check_gap({**check, "id": item.get("id")}, facts, scope, verification)
-            if gap:
+            if gap and not _project_setup_proven(item, contract, facts, scope):
                 missing.append(gap)
     # Declared verification requirements are not decoration: the task must have produced at least
     # one independent piece of evidence before it may claim them.
@@ -990,7 +1191,7 @@ def unmet(
             item for item in (verification or {}).get("evidence") or [] if isinstance(item, dict)
         ]
         observed = bool((verification or {}).get("evidence_ok")) or bool(evidence)
-        if not observed:
+        if not observed and not _page_evidence(contract, facts, verification or {}):
             missing.append(f"contract_verification_missing:{len(requirements)}")
     # Anything the contract could not even record (a physical entry bound) is real unfinished work,
     # never a silent truncation.
@@ -1060,6 +1261,132 @@ def from_tool_calls(decision: dict) -> dict | None:
     return None
 
 
+def verified_outputs(contract: dict, root: str, facts: dict, verification: dict) -> bool:
+    """Extra stop signal after full review, never a substitute for review."""
+    if not root or facts.get("verification_stale") or not verification.get("evidence_ok"):
+        return False
+    files = [item for item in contract.get("deliverables") or [] if item.get("kind") == "file"]
+    if not files:
+        return False
+    targets = {_resolve(item.get("path"), root) for item in files}
+    if None in targets:
+        return False
+    checked = {
+        _resolve(item.get("target"), root)
+        for item in verification.get("evidence") or []
+        if isinstance(item, dict) and item.get("ok") is True
+        and item.get("kind") in {"file_contains", "file_sha256", "json_valid", "json_equals"}
+    }
+    if not targets <= checked:
+        return False
+    if facts.get("tests_passed") and verification.get("tests") == "passed":
+        return True
+    read = {
+        _resolve(item.get("path"), root)
+        for item in facts.get("verified") or []
+        if item.get("kind") == "FILE_READ" and item.get("confidence") == "verified"
+        and item.get("source_tool_run_id")
+    }
+    return targets <= read
+
+
+def model_check_error(
+    model_contract: dict, request: str, facts: dict | None = None, *, root: str = ""
+) -> str:
+    """Apply the same sanity checks to the initial plan and to revisions."""
+    from .grounding import project_install
+
+    conversion = project_install(request) and not re.search(
+        r"(?i)\b(?:тест\w*|автотест\w*|tests?|pytest|unittest|specs?)\b", request
+    )
+    native = re.search(r"(?i)блокнот|notepad|окн[оеа]|редактор|desktop app", request) and not re.search(
+        r"(?i)https?://|браузер|browser|веб-|сайт|web page", request
+    )
+    for field in ("deliverables", "constraints", "required_outcomes"):
+        for item in model_contract.get(field) or []:
+            check = item.get("check") or {}
+            if (item.get("kind") == "browser_click"
+                    and re.search(r"(?i)\b(?:tor|тор)\b", request)
+                    and re.search(r"(?i)\b(?:только чтение|read[ -]only)\b", request)
+                    and re.search(r"(?i)результат|search result", request)
+                    and not re.search(r"(?i)кнопк|нажм|button|submit|form", request)):
+                return (
+                    "For a read-only Tor search use an answer with a source. The tor_browser "
+                    "search and result click are recorded as research, not a browser DOM action."
+                )
+            if (check.get("kind") == "window_present"
+                    and not re.search(r"(?i)окн[аоеу]|window\b|проводник|explorer|редактор|desktop app", request)):
+                return (
+                    "A folder or file scope is not a window. Preserve that restriction in text. "
+                    "Use file checks only for the requested files."
+                )
+            if check.get("kind") == "file_sha256":
+                digest = str(check.get("sha256") or check.get("expected") or "").casefold()
+                observed = any(
+                    value.get("kind") in {"FILE_READ", "HASH_RESULT"}
+                    and value.get("source_tool_run_id") and value.get("confidence") == "verified"
+                    and str(value.get("digest") or value.get("sha256") or "").casefold() == digest
+                    for value in (facts or {}).get("verified") or []
+                )
+                # Revisions may provide a real digest of a generated result even if it
+                # wasn't read_file that computed it. Verify it inside the task root.
+                if (not observed and root and field == "deliverables"
+                        and re.fullmatch(r"[0-9a-f]{64}", digest)):
+                    observed = _check_gap(check, facts or {}, [root], None) is None
+                if not digest or (digest not in request.casefold() and not observed):
+                    return "Use a digest from a real read_file or hash_file result, never a guessed hash."
+            path = str(check.get("path") or item.get("path") or "")
+            if (Path(path).suffix.casefold() in {".xlsx", ".xls", ".png", ".jpg", ".jpeg", ".pdf", ".zip"}
+                    and (check.get("kind") == "file_contains" or item.get("must_contain"))):
+                return "Use a format-aware reader for binary files, not file_contains or must_contain."
+            if (item.get("kind") == "installation"
+                    and item.get("target") not in {"system", "user", "project", "any"}):
+                return (
+                    "Installation target is a scope, not a path or a package name. Use project "
+                    "for a local dependency, user for a user install or system for a machine install."
+                )
+            if conversion and (item.get("kind") == "tests" or check.get("kind") == "tests_passed"):
+                return (
+                    "Verify the generated artifact with verify_result, not the project's test suite. "
+                    "Use the file's reader to inspect its contents and properties."
+                )
+            if native and any(str(kind or "").startswith("browser_") for kind in (
+                item.get("kind"), check.get("kind")
+            )):
+                return (
+                    "Native windows have no browser DOM. Use window_act and window_inspect, "
+                    "then verify the saved file with file_contains or the window with window_present."
+                )
+            command = str(check.get("target") or "")
+            if (conversion and check.get("kind") == "command" and command and command not in request
+                    and re.search(r"(?i)\s(?:-c|-command)\s|\bpip\s+(?:show|install)\b", command)
+                    and not re.search(r"(?i)\b(?:команду|command|powershell|shell)\b", request)):
+                return "Use a project installation check and verify the output, not a guessed command."
+            if (check.get("kind") == "command"
+                    and re.match(r"(?i)^\s*git(?:\.exe)?\s+(?:diff|status)\b", command)
+                    and not re.search(r"(?i)\bgit\b|репозитори|коммит|commit", request)):
+                return (
+                    "Do not assume a Git repository. Check preserved inputs with file_sha256 "
+                    "and the original digest, and use tests_unchanged for tests."
+                )
+            if (field == "constraints" and check.get("kind") == "command"
+                    and command and command not in request
+                    and re.search(r"(?i)\s(?:-c|-command)\s", command)
+                    and not re.search(r"(?i)команд|command|powershell|shell|хеш|хэш|hash", request)):
+                return (
+                    "Do not invent shell commands for user constraints. Preserve the constraint "
+                    "in text and use a file check with the observed path and digest for integrity."
+                )
+            if (check.get("kind") == "command" and command and command not in request
+                    and re.search(r"(?i)hashlib\.sha256|Get-FileHash|sha256sum", command)
+                    and not re.search(r"(?i)sha-?256|hashlib|get-filehash|хеш|хэш|hash", request)):
+                return (
+                    "Do not require a guessed hash command. Read the original file first, then "
+                    "use file_sha256 with its actual path and original digest."
+                )
+    return ""
+
+
 async def build(provider, prompt: str, root: str, usage: dict, plan_titles=()) -> dict:
     """Ask the product model for the contract once; fall back to the deterministic seed."""
     seeded = seed(prompt, root)
@@ -1082,4 +1409,8 @@ async def build(provider, prompt: str, root: str, usage: dict, plan_titles=()) -
         return seeded
     payload = from_tool_calls(decision)
     model = from_model(payload, root) if payload else None
+    if model and model_check_error(model, prompt):
+        # Never bind the task to a check the native tool cannot produce. Retain the
+        # immutable user seed; the model can add a valid contract on its next turn.
+        return seeded
     return merge(seeded, model) if model else seeded

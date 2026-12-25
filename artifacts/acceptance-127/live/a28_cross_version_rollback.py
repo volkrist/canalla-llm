@@ -47,6 +47,7 @@ INSTALLERS = {
     "1.2.14": BUNDLE / "Canalla LLM_1.2.14_x64-setup.exe",
     "1.2.15": BUNDLE / "Canalla LLM_1.2.15_x64-setup.exe",
     "1.2.16": BUNDLE / "Canalla LLM_1.2.16_x64-setup.exe",
+    "1.2.17": BUNDLE / "Canalla LLM_1.2.17_x64-setup.exe",
 }
 MARKER = "CANALLA-A28-CROSS-VERSION-MARKER"
 EMAIL_BEFORE = "a28-before@example.com"

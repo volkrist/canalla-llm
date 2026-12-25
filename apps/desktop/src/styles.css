@@ -2349,3 +2349,82 @@ p {
     max-width: 30%;
   }
 }
+
+/* Service and activity drawers share a single right-hand slot. */
+.panel-switches, .panel-switches button, .pane-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.panel-switches { margin-left: auto; }
+.panel-switches button, .restore-task {
+  padding: 7px 10px;
+  border: 1px solid #414c44;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.panel-switches button:hover, .panel-switches button[aria-expanded="true"], .restore-task:hover {
+  background: #87ae8626;
+  border-color: #789c71;
+}
+.activity-dot { width: 7px; height: 7px; border-radius: 50%; background: #85c694; }
+.activity-dot[data-waiting="true"] { background: #efbb70; }
+.workspace-pane:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 clamp(330px, 29vw, 450px);
+  background: #161b18;
+  color: #dae5d9;
+  border-left: 1px solid #343f37;
+  min-width: 0;
+  font-size: 13px;
+}
+.pane-head { justify-content: space-between; padding: 0 16px; min-height: 54px; border-bottom: 1px solid #343f37; }
+.pane-scroll { padding: 15px; overflow: auto; overflow-wrap: anywhere; overscroll-behavior: contain; }
+.pane-scroll > * { margin-bottom: 14px; }
+.pane-scroll .compact-bar, .pane-scroll .status-line,
+.pane-scroll .mode-line, .pane-scroll .task-panel,
+.pane-scroll .task-history, .pane-scroll .tool-activity {
+  margin: 0 0 14px;
+  width: 100%;
+  max-height: none;
+  white-space: normal;
+}
+.pane-scroll .status-bar.compact, .pane-scroll .status-line, .pane-scroll .mode-line {
+  padding: 0;
+  align-items: stretch;
+  flex-direction: column;
+}
+.pane-scroll .status-bar.compact .status-chips,
+.pane-scroll .status-bar.compact .status-alert, .pane-scroll .status-billing,
+.pane-scroll .task-status-line, .pane-scroll .compact-actions { flex-wrap: wrap; }
+.pane-scroll .status-bar.compact .status-detail,
+.pane-scroll .status-bar.compact .status-alert, .pane-scroll .connection-slot > div {
+  position: static;
+  width: 100%;
+  box-shadow: none;
+  white-space: normal;
+}
+.pane-scroll .compact-text, .pane-scroll .status-bar.compact .status-alert summary {
+  white-space: normal; overflow: visible; flex-basis: 90%;
+}
+.pane-scroll .compact-bar { padding: 12px; }
+.pane-scroll .connection-slot { margin: 12px 0; flex-wrap: wrap; }
+.pane-scroll .task-status-detail { white-space: normal; flex-basis: 100%; order: 3; }
+.pane-scroll .task-actions, .pane-scroll .task-panel header { flex-wrap: wrap; }
+.pane-scroll .tool-confirm { margin: 8px 0; }
+.pane-scroll .tool-activity pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media(max-width: 1199px) {
+  .workspace-pane:not([hidden]) {
+    position: fixed; inset: 0 0 0 auto; width: min(410px, 96vw);
+    z-index: 65; box-shadow: -14px 0 35px #0005;
+  }
+}
+@media(max-width: 520px) {
+  .workspace .topbar { padding: 0 8px; gap: 6px; }
+  .panel-switches button { padding: 6px; }
+  .panel-switches button svg { display: none; }
+}
