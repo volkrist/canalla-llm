@@ -51,6 +51,9 @@ class ContractProvider(ToolProvider[ContractArgs]):
             current = facts.get("goal_contract") or {}
             seed = facts.get("goal_contract_seed") or None
             root = str((facts.get("scope") or {}).get("primary_root") or row.workspace or "")
+            if facts.get("output_spec"):
+                raise ToolError("invalid_arguments", "Named output checks are already fixed. Complete the next "
+                                "missing action; do not redeclare the goal.")
             model_contract = goal_contract.from_model(payload, root)
             if model_contract is None:
                 raise ToolError("invalid_arguments", "the contract declared no goal and no deliverables")

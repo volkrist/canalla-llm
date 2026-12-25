@@ -735,6 +735,7 @@ function Finish($ok, [string]$observed, $elementInfo, $windowInfo, [string]$scre
 try {
     $windowTitle = [string](Get-Param 'window' '')
     $windowHandle = [long](Get-Param 'handle' 0)
+    $expectedProcess = [long](Get-Param 'expected_pid' 0)
     $elementName = [string](Get-Param 'name' '')
     $automationId = [string](Get-Param 'automation_id' '')
     $controlType = [string](Get-Param 'control_type' '')
@@ -766,6 +767,9 @@ try {
             # keeps a pathological tree from flooding the context.
             $info = Find-Window $windowTitle $windowHandle
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
+            if ($expectedProcess -and $info.process_id -ne $expectedProcess) {
+                Finish $false 'window belongs to another process' $null $null '' 'wrong_process'
+            }
             $window = Get-WindowElement $info
             $all = $window.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
             $items = @()
@@ -774,13 +778,20 @@ try {
                 $items += Get-ElementInfo $candidate
             }
             $matches = Find-WindowMatches $windowTitle $windowHandle
-            $payload = @{ ok = $true; action = $action; window = $info; elements = $items; observed = "$($items.Count) elements"; matches = $matches.Count }
+            $menu = [CanallaNative]::GetMenu([IntPtr]$info.handle)
+            $commands = @(Get-AppMenuEntries $menu '' 0 | Where-Object {
+                $_.child -eq [IntPtr]::Zero -and $_.id -gt 0 -and $_.id -lt 65536
+            } | Select-Object -First 120 -ExpandProperty path)
+            $payload = @{ ok = $true; action = $action; window = $info; elements = $items; menus = $commands; observed = "$($items.Count) elements"; matches = $matches.Count }
             Write-Json $payload
             exit 0
         }
         'close_window' {
             $info = Find-Window $windowTitle $windowHandle
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
+            if ($expectedProcess -and $info.process_id -ne $expectedProcess) {
+                Finish $false 'window belongs to another process' $null $null '' 'wrong_process'
+            }
             $window = Get-WindowElement $info
             $pattern = Get-Pattern $window ([System.Windows.Automation.WindowPattern]::Pattern)
             if ($null -ne $pattern) {
@@ -802,6 +813,9 @@ try {
         default {
             $info = Find-Window $windowTitle $windowHandle
             if ($null -eq $info) { Finish $false "window '$windowTitle' not found" $null $null '' 'window_not_found' }
+            if ($expectedProcess -and $info.process_id -ne $expectedProcess) {
+                Finish $false 'window belongs to another process' $null $null '' 'wrong_process'
+            }
             $window = Get-WindowElement $info
 
             if ($action -in @('invoke','expand','set_value','send_keys','select','focus') -and
@@ -921,6 +935,12 @@ try {
                         $how = 'mouse'
                     }
                     Start-Sleep -Milliseconds 350
+                    # OK and Apply can destroy the dialog before UIA re-reads it. Record the
+                    # dispatch and disappearance. The caller still has to verify the effect.
+                    $latest = Find-Window '' $info.handle
+                    if ($ok -and ($null -eq $latest -or $latest.process_id -ne $info.process_id)) {
+                        Finish $true "invoked ($how); window closed, verify result" $null $info '' ''
+                    }
                     $again = Find-Element (Get-WindowElement $info) $elementName $automationId $controlType $className
                     $after = Get-ElementInfo $again
                     Finish $ok $(if ($ok) { "invoked ($how)" } else { 'no invoke pattern and input not permitted' }) $after $info '' $(if ($ok) { '' } else { 'pattern_unavailable' })

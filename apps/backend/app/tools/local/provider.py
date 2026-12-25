@@ -115,6 +115,7 @@ class WindowInspectArgs(BaseModel):
     )
     window: str = Field(default="", max_length=300)
     handle: int = Field(default=0, ge=0, description="Native window handle from list_windows")
+    expected_pid: int = Field(default=0, ge=0, description="Require the original process when targeting a window")
     name: str = Field(default="", max_length=300)
     automation_id: str = Field(default="", max_length=300)
     control_type: str = Field(default="", max_length=60)
@@ -142,6 +143,7 @@ class WindowActArgs(BaseModel):
     ]
     window: str = Field(default="", max_length=300)
     handle: int = Field(default=0, ge=0, description="Native window handle from list_windows")
+    expected_pid: int = Field(default=0, ge=0, description="Require the original process when targeting a window")
     name: str = Field(default="", max_length=300)
     automation_id: str = Field(default="", max_length=300)
     control_type: str = Field(default="", max_length=60)
@@ -350,6 +352,13 @@ class LocalDeviceProvider(ToolProvider):
                     "ok": True,
                     "gui_action": structured.get("action"),
                     "gui_window": structured.get("window") or {},
+                    "gui_menus": [str(x)[:200] for x in (structured.get("menus") or [])[:120]],
+                    "gui_elements": [
+                        {key: (str(e[key])[:300] if isinstance(e[key], str) else e[key])
+                         for key in ("handle", "automation_id", "control_type", "name", "class_name")
+                         if key in e}
+                        for e in (structured.get("elements") or [])[:32] if isinstance(e, dict)
+                    ],
                     "observed": structured.get("observed"),
                     "windows": structured.get("windows"),
                     "gui_error": structured.get("error") or "",
@@ -495,8 +504,7 @@ def register_local_tools(registry):
             "select, expand, scroll, close a window or send keys (^ Ctrl, % Alt, + Shift, {ENTER}, "
             "{TAB}). For classic Windows menu bars, expand by visible menu name to list commands, "
             "invoke by exact name or path like File > Save. Supply a handle and control_type MenuItem. "
-            "No focus required. Notepad++ supports Select All, UPPERCASE and Save by name. "
-            "Windows Notepad: set_value on Document, then invoke Save on MenuItem directly. "
+            "Use observed gui_menus and gui_elements. Set expected_pid to the original process ID. "
             "Other key examples include {ESC}, {ENTER}, "
             "{TAB}, {ESC}). `save_dialog` writes `path` into the open Save dialog and confirms the "
             "file exists — use it instead of guessing the dialog's buttons. Always act on the "

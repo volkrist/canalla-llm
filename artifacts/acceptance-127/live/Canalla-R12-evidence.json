@@ -1,0 +1,1056 @@
+[
+  {
+    "case": "live21-zipone",
+    "started": "2026-12-25 11:36:22.994707",
+    "task": "extract",
+    "status": "FAILED",
+    "answer": "complete",
+    "accepted": false,
+    "tools": [
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      }
+    ],
+    "reason": "official_page: official_page"
+  },
+  {
+    "case": "live21-audit",
+    "started": "2026-12-25 11:36:34.579938",
+    "task": "report",
+    "status": "COMPLETED",
+    "answer": "complete",
+    "accepted": false,
+    "tools": [
+      {
+        "tool": "list_directory",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "git_status",
+        "state": "completed",
+        "action": null,
+        "exit_code": 128,
+        "error": null
+      },
+      {
+        "tool": "patch_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_python",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      }
+    ],
+    "reason": "Ошибка чисел в ответе"
+  },
+  {
+    "case": "live21-highlight",
+    "started": "2026-12-25 11:38:07.213815",
+    "task": "highlight",
+    "status": "STOPPED",
+    "answer": "complete",
+    "accepted": false,
+    "tools": [
+      {
+        "tool": "read_file",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "read_failed"
+      },
+      {
+        "tool": "list_directory",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "web_search",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "search_unavailable"
+      },
+      {
+        "tool": "web_fetch",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "fetch_failed"
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "fetch_failed"
+      },
+      {
+        "tool": "web_fetch",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "fetch_failed"
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "fetch_failed"
+      },
+      {
+        "tool": "web_fetch",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "fetch_failed"
+      },
+      {
+        "tool": "web_fetch",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "fetch_failed"
+      },
+      {
+        "tool": "install_dependency",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 2,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "web_search",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "search_unavailable"
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "failed",
+        "action": null,
+        "exit_code": 1,
+        "error": "backend_interrupted"
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 2,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      }
+    ],
+    "reason": "Завершение не подтверждено"
+  },
+  {
+    "case": "live21extra-zipone",
+    "started": "2026-12-25 11:45:23.496738",
+    "task": "extract",
+    "status": "FAILED",
+    "answer": "complete",
+    "accepted": false,
+    "tools": [
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "acknowledged",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "acknowledged",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "wait_window",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "expand",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "expand",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "list_elements",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "set_value",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "acknowledged",
+        "action": "list_elements",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      }
+    ],
+    "reason": "desktop: window_identity"
+  },
+  {
+    "case": "live21extra-highlight",
+    "started": "2026-12-25 11:47:00.877763",
+    "task": "highlight",
+    "status": "STOPPED",
+    "answer": "complete",
+    "accepted": false,
+    "tools": [
+      {
+        "tool": "read_file",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "read_failed"
+      },
+      {
+        "tool": "list_directory",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "acknowledged",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "install_dependency",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "declare_goal_contract",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "invalid_arguments"
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "run_python",
+        "state": "acknowledged",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      }
+    ],
+    "reason": "Завершение не подтверждено"
+  },
+  {
+    "case": "live21-ziptwo",
+    "started": "2026-12-25 11:48:18.269076",
+    "task": "extract",
+    "status": "COMPLETED",
+    "answer": "complete",
+    "accepted": true,
+    "tools": [
+      {
+        "tool": "run_process",
+        "state": "acknowledged",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "wait_window",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "expand",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "expand",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "list_elements",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "set_value",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "list_elements",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "wait_window",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "close_window",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      }
+    ],
+    "response": "Распаковал архив через меню 7-Zip 26.06 в [рабочая папка]\\Export. Проверил по SHA-256 каждый файл (6). Исходный архив сохранён. Программа находится в [рабочая папка]\\Canalla-7Zip-1d4f331033\\image\\Files\\7-Zip\\7zFM.exe. Источник — https://www.7-zip.org/download.html",
+    "original_sha256": "6d1408c05ad346bac4d2ebcd4a7e029a8246d62250c25d580683562f534a4cc9",
+    "input_intact": true,
+    "verified_files": {
+      "Счёт 0.txt": "5a577ac51097485544ef9eebe487e9218df820121139b4f5f3fe60fb26690733",
+      "данные/Счёт 1.txt": "62ea3d8883334aa89fbf914b4f539598864df66e29870a9dfa43db776c0f101f",
+      "Счёт 2.txt": "88dc33fa0a02a6bef09c42530ac6a36eea85293ecdd757f7fdb70539f3b5737c",
+      "данные/Счёт 3.txt": "4e7f2ae775143e44b2b92ba5a1c4025c64f4f0f0f859fd0a527e8a3446997c2d",
+      "Счёт 4.txt": "56a3bdec325c4df273de329676e5360a9065855a5765c762e3312bf2fa62d9f1",
+      "данные/Счёт 5.txt": "2776ceb9be6ad1e11acc1793db8c793b1509b77e180f19233920d55b9c1de988"
+    }
+  },
+  {
+    "case": "live21-offline",
+    "started": "2026-12-25 11:49:50.916740",
+    "task": "report",
+    "status": "COMPLETED",
+    "answer": "complete",
+    "accepted": true,
+    "tools": [
+      {
+        "tool": "list_directory",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "git_status",
+        "state": "acknowledged",
+        "action": null,
+        "exit_code": 128,
+        "error": null
+      },
+      {
+        "tool": "run_python",
+        "state": "completed",
+        "action": null,
+        "exit_code": 1,
+        "error": null
+      },
+      {
+        "tool": "patch_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_python",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      }
+    ],
+    "response": "Программа исправлена. Тесты прошли. Исходные данные сохранены. Отчёт — [рабочая папка]\\totals.json.\n\n- East — 5.55\n- South — 11.0\n- West — 13.05",
+    "original_sha256": "f8a074868c0ce101a8c608bf317803710d5a3240b9b71849cfbe053680484819",
+    "input_intact": true,
+    "verified_files": {
+      "totals.json": "288483d81e954542cbe7b0cc1ec53c3c3a16ce85989366b05e91fefbb641fa5f"
+    }
+  },
+  {
+    "case": "live21proof-highlight",
+    "started": "2026-12-25 11:51:03.966572",
+    "task": "highlight",
+    "status": "COMPLETED",
+    "answer": "complete",
+    "accepted": true,
+    "tools": [
+      {
+        "tool": "read_file",
+        "state": "failed",
+        "action": null,
+        "exit_code": null,
+        "error": "read_failed"
+      },
+      {
+        "tool": "list_directory",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "read_file",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "install_dependency",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      }
+    ],
+    "response": "Установил pygments 2.21.1 в окружение проекта. Создал [рабочая папка]\\sample.html. Проверил встроенные стили и совпадение кода с исходником.\n\nДокументация — https://pygments.org/docs/cmdline/",
+    "original_sha256": "b1f8f5f54fde4bf8764ea2385a8de9a7881afe84a109682965b747a54850cf3c",
+    "input_intact": true,
+    "verified_files": {
+      "sample.html": "cbb0e7a0662f3f941682fdfa93c96b7a0a8532e82b44b61055aaf04792d70fc2"
+    }
+  },
+  {
+    "case": "live21-zipthree",
+    "started": "2026-12-25 11:53:22.920234",
+    "task": "extract",
+    "status": "COMPLETED",
+    "answer": "complete",
+    "accepted": true,
+    "tools": [
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "web_fetch",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "run_process",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "wait_window",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "expand",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "acknowledged",
+        "action": "expand",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "list_elements",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "set_value",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "list_elements",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "invoke",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_inspect",
+        "state": "completed",
+        "action": "wait_window",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "window_act",
+        "state": "completed",
+        "action": "close_window",
+        "exit_code": 0,
+        "error": null
+      },
+      {
+        "tool": "verify_result",
+        "state": "completed",
+        "action": null,
+        "exit_code": null,
+        "error": null
+      }
+    ],
+    "response": "Распаковал архив через меню 7-Zip 26.06 в [рабочая папка]\\Проверено. Проверил по SHA-256 каждый файл (7). Исходный архив сохранён. Программа находится в [рабочая папка]\\Canalla-7Zip-46d01ed489\\image\\Files\\7-Zip\\7zFM.exe. Источник — https://www.7-zip.org/download.html",
+    "original_sha256": "a2ecb37030af1edce95b30dbf6e20fe15fe44a48c8ff8ca8ab030822afe5ef5a",
+    "input_intact": true,
+    "verified_files": {
+      "Счёт 0.txt": "5a577ac51097485544ef9eebe487e9218df820121139b4f5f3fe60fb26690733",
+      "данные/Счёт 1.txt": "62ea3d8883334aa89fbf914b4f539598864df66e29870a9dfa43db776c0f101f",
+      "Счёт 2.txt": "88dc33fa0a02a6bef09c42530ac6a36eea85293ecdd757f7fdb70539f3b5737c",
+      "данные/Счёт 3.txt": "4e7f2ae775143e44b2b92ba5a1c4025c64f4f0f0f859fd0a527e8a3446997c2d",
+      "Счёт 4.txt": "56a3bdec325c4df273de329676e5360a9065855a5765c762e3312bf2fa62d9f1",
+      "данные/Счёт 5.txt": "2776ceb9be6ad1e11acc1793db8c793b1509b77e180f19233920d55b9c1de988",
+      "Счёт 6.txt": "fde540b8ec1749a46f0e52e8ffe6a9a41c9bef46fd013289dab03c1084414485"
+    }
+  }
+]

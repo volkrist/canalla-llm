@@ -1,0 +1,995 @@
+{
+  "model": "orcarouter-qwen38-27b-q5km",
+  "gpu": "NVIDIA L40S",
+  "runs": [
+    {
+      "test": "zipone",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 362,
+      "seconds": 68.4,
+      "program": {
+        "package": "7zip.7zip",
+        "version": "26.06",
+        "url": "https://7-zip.org/",
+        "choices": [
+          "Правка > Выделить все",
+          "Файл > Копировать в...",
+          "Set destination in 1001",
+          "Click OK"
+        ],
+        "installer_sha256": "6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f",
+        "binary_sha256": "a12710799d5cb9b3076b86dd0f92d4a503b7062bc3efac62b7f4cb8a74e05931"
+      },
+      "tool_calls": [
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": null
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "wait_window"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "set_value"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "wait_window"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "close_window"
+        },
+        {
+          "tool": "verify_result",
+          "status": "completed"
+        }
+      ],
+      "failure": null,
+      "verified_files": {
+        "Счёт 0.txt": "5a577ac51097485544ef9eebe487e9218df820121139b4f5f3fe60fb26690733",
+        "данные/Счёт 1.txt": "62ea3d8883334aa89fbf914b4f539598864df66e29870a9dfa43db776c0f101f",
+        "Счёт 2.txt": "88dc33fa0a02a6bef09c42530ac6a36eea85293ecdd757f7fdb70539f3b5737c"
+      }
+    },
+    {
+      "test": "highlight",
+      "task": "FAILED",
+      "stream": "complete",
+      "answer_characters": 89,
+      "seconds": 52.5,
+      "program": {},
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "2.21.1",
+          "package": "Pygments==2.21.1",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 2
+        }
+      ],
+      "failure": "application: output_validation"
+    },
+    {
+      "test": "markdown",
+      "task": "FAILED",
+      "stream": "complete",
+      "answer_characters": 89,
+      "seconds": 39.5,
+      "program": {},
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "3.11.5",
+          "package": "markdown==3.11.5",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 1
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 1
+        }
+      ],
+      "failure": "application: output_validation"
+    },
+    {
+      "test": "ziptwo",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 362,
+      "seconds": 63.5,
+      "program": {
+        "package": "7zip.7zip",
+        "version": "26.06",
+        "url": "https://7-zip.org/",
+        "choices": [
+          "Правка > Выделить все",
+          "Файл > Копировать в...",
+          "Set destination in 1001",
+          "Click OK"
+        ],
+        "installer_sha256": "6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f",
+        "binary_sha256": "a12710799d5cb9b3076b86dd0f92d4a503b7062bc3efac62b7f4cb8a74e05931"
+      },
+      "tool_calls": [
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": null
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "wait_window"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "failed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "set_value"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "wait_window"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "close_window"
+        },
+        {
+          "tool": "verify_result",
+          "status": "completed"
+        }
+      ],
+      "failure": null,
+      "verified_files": {
+        "Счёт 0.txt": "5a577ac51097485544ef9eebe487e9218df820121139b4f5f3fe60fb26690733",
+        "данные/Счёт 1.txt": "62ea3d8883334aa89fbf914b4f539598864df66e29870a9dfa43db776c0f101f",
+        "Счёт 2.txt": "88dc33fa0a02a6bef09c42530ac6a36eea85293ecdd757f7fdb70539f3b5737c",
+        "данные/Счёт 3.txt": "4e7f2ae775143e44b2b92ba5a1c4025c64f4f0f0f859fd0a527e8a3446997c2d",
+        "Счёт 4.txt": "56a3bdec325c4df273de329676e5360a9065855a5765c762e3312bf2fa62d9f1",
+        "данные/Счёт 5.txt": "2776ceb9be6ad1e11acc1793db8c793b1509b77e180f19233920d55b9c1de988"
+      }
+    },
+    {
+      "test": "colors",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 235,
+      "seconds": 47.5,
+      "program": {
+        "package": "pygments",
+        "version": "2.21.1",
+        "url": "https://pygments.org/docs",
+        "argv": [
+          "-l",
+          "python",
+          "-f",
+          "html",
+          "-O",
+          "style=friendly,full=True",
+          "-o",
+          "sample.html",
+          "sample.py"
+        ],
+        "attempts": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "2.21.1",
+          "package": "pygments==2.21.1",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "verify_result",
+          "status": "completed"
+        }
+      ],
+      "failure": null,
+      "output_sha256": "17940b33992ba211a0f88f590debbc6da3c2cc8ab303d531818f2d8a80813b89"
+    },
+    {
+      "test": "article",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 226,
+      "seconds": 40.3,
+      "program": {
+        "package": "markdown",
+        "version": "3.11.5",
+        "url": "https://Python-Markdown.github.io/",
+        "argv": [
+          "manual.md",
+          "--file",
+          "article.html",
+          "-e",
+          "utf-8"
+        ],
+        "attempts": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "3.11.5",
+          "package": "markdown==3.11.5",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "verify_result",
+          "status": "completed"
+        }
+      ],
+      "failure": null,
+      "output_sha256": "e7f37cdfe64d5b4ec0f8a94b94de33abcae6fccebd76724a929d1b345b0389da"
+    },
+    {
+      "test": "zipthree",
+      "task": "FAILED",
+      "stream": "complete",
+      "answer_characters": 83,
+      "seconds": 19.5,
+      "program": {},
+      "tool_calls": [],
+      "failure": "application: search_term"
+    },
+    {
+      "test": "extra",
+      "task": "STOPPED",
+      "stream": "complete",
+      "answer_characters": 13,
+      "seconds": 456.7,
+      "program": {},
+      "tool_calls": [
+        {
+          "tool": "tor_search",
+          "status": "failed"
+        },
+        {
+          "tool": "declare_goal_contract",
+          "status": "completed"
+        },
+        {
+          "tool": "tor_search",
+          "status": "completed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "declare_goal_contract",
+          "status": "failed"
+        },
+        {
+          "tool": "declare_goal_contract",
+          "status": "completed"
+        },
+        {
+          "tool": "declare_goal_contract",
+          "status": "completed"
+        },
+        {
+          "tool": "declare_goal_contract",
+          "status": "completed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "failed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "failed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "failed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "failed"
+        },
+        {
+          "tool": "tor_fetch",
+          "status": "failed"
+        }
+      ],
+      "failure": null,
+      "same_ast": true,
+      "formatted": false
+    },
+    {
+      "test": "extra2",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 1772,
+      "seconds": 79.0,
+      "program": {
+        "package": "isort",
+        "version": "9.0.2",
+        "url": "https://isort.readthedocs.io/"
+      },
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "9.0.2",
+          "package": "isort==9.0.2",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "read_file",
+          "status": "completed",
+          "exit_code": 0
+        }
+      ],
+      "failure": null,
+      "imports_sorted": false,
+      "content_kept": true
+    },
+    {
+      "test": "extra3",
+      "task": "FAILED",
+      "stream": "complete",
+      "answer_characters": 88,
+      "seconds": 38.5,
+      "program": {},
+      "tool_calls": [
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": null
+        },
+        {
+          "tool": "window_inspect",
+          "status": "failed"
+        }
+      ],
+      "failure": "application: window_not_found"
+    },
+    {
+      "test": "extra4",
+      "task": "FAILED",
+      "stream": "complete",
+      "answer_characters": 3892,
+      "seconds": 89.0,
+      "program": {
+        "package": "black",
+        "version": "26.12.0",
+        "url": "https://black.readthedocs.io/"
+      },
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "26.12.0",
+          "package": "black==26.12.0",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        }
+      ],
+      "failure": null,
+      "same_ast": true,
+      "formatted": false
+    },
+    {
+      "test": "extra5",
+      "task": "FAILED",
+      "stream": "complete",
+      "answer_characters": 81,
+      "seconds": 41.3,
+      "program": {},
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "9.0.2",
+          "package": "isort==9.0.2",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "failed",
+          "exit_code": 0
+        }
+      ],
+      "failure": "application: arguments",
+      "imports_sorted": false,
+      "content_kept": true
+    },
+    {
+      "test": "extra6",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 365,
+      "seconds": 89.5,
+      "program": {
+        "package": "7zip.7zip",
+        "version": "26.06",
+        "url": "https://7-zip.org/",
+        "choices": [
+          "Вид > Список",
+          "Правка > Выделить все",
+          "Файл > Копировать в...",
+          "Set destination in 1001",
+          "Click OK"
+        ],
+        "installer_sha256": "6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f",
+        "binary_sha256": "a12710799d5cb9b3076b86dd0f92d4a503b7062bc3efac62b7f4cb8a74e05931"
+      },
+      "tool_calls": [
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": null
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "wait_window"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "set_value"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "list_elements"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "invoke"
+        },
+        {
+          "tool": "window_inspect",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "wait_window"
+        },
+        {
+          "tool": "window_act",
+          "status": "completed",
+          "exit_code": 0,
+          "gui_action": "close_window"
+        },
+        {
+          "tool": "verify_result",
+          "status": "completed"
+        }
+      ],
+      "failure": null,
+      "verified_files": {
+        "Счёт 0.txt": "5a577ac51097485544ef9eebe487e9218df820121139b4f5f3fe60fb26690733",
+        "данные/Счёт 1.txt": "62ea3d8883334aa89fbf914b4f539598864df66e29870a9dfa43db776c0f101f",
+        "Счёт 2.txt": "88dc33fa0a02a6bef09c42530ac6a36eea85293ecdd757f7fdb70539f3b5737c",
+        "данные/Счёт 3.txt": "4e7f2ae775143e44b2b92ba5a1c4025c64f4f0f0f859fd0a527e8a3446997c2d",
+        "Счёт 4.txt": "56a3bdec325c4df273de329676e5360a9065855a5765c762e3312bf2fa62d9f1",
+        "данные/Счёт 5.txt": "2776ceb9be6ad1e11acc1793db8c793b1509b77e180f19233920d55b9c1de988",
+        "Счёт 6.txt": "fde540b8ec1749a46f0e52e8ffe6a9a41c9bef46fd013289dab03c1084414485"
+      }
+    },
+    {
+      "test": "extra7",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 199,
+      "seconds": 40.4,
+      "program": {
+        "package": "black",
+        "version": "26.12.0",
+        "url": "https://black.readthedocs.io/",
+        "argv": [
+          "invoice.py"
+        ],
+        "attempts": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "26.12.0",
+          "package": "black==26.12.0",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "verify_result",
+          "status": "completed"
+        }
+      ],
+      "failure": null,
+      "output_sha256": "1a3fc0da1c472f0b6a8fa3394c4c98bb1085715785f7c7ee795205941de0ebb0",
+      "same_ast": true,
+      "formatted": true
+    },
+    {
+      "test": "extra8",
+      "task": "COMPLETED",
+      "stream": "complete",
+      "answer_characters": 198,
+      "seconds": 34.4,
+      "program": {
+        "package": "isort",
+        "version": "9.0.2",
+        "url": "https://isort.readthedocs.io/",
+        "argv": [
+          "module.py"
+        ],
+        "attempts": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "web_fetch",
+          "status": "completed"
+        },
+        {
+          "tool": "install_dependency",
+          "status": "completed",
+          "version": "9.0.2",
+          "package": "isort==9.0.2",
+          "verified": true
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "run_process",
+          "status": "completed",
+          "exit_code": 0
+        },
+        {
+          "tool": "verify_result",
+          "status": "completed"
+        }
+      ],
+      "failure": null,
+      "output_sha256": "da2571bc004ff66a4e1528d6fa38bef5b5f47d7d418f96a3ce822f7e08f7942f",
+      "imports_sorted": true,
+      "content_kept": true
+    }
+  ]
+}

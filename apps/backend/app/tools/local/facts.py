@@ -257,7 +257,8 @@ def from_tool(facts: dict, name: str, output: dict, arguments=None, tool_run_id=
             ]
             return record(
                 payload, "PROJECT_DEPENDENCY",
-                {"manager": manager, "package": package, "version": meta["version"], "location": location},
+                {"manager": manager, "package": package, "version": meta["version"], "location": location,
+                 "executables": [str(x)[:500] for x in (meta.get("executables") or [])[:16]]},
                 tool=name, tool_run_id=tool_run_id,
             )
         return payload

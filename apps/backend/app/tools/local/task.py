@@ -27,7 +27,7 @@ from .plan import (
     needs_research,
     revision_steps,
 )
-from .workspace import looks_like_coding, workspace_from_settings
+from .workspace import workspace_from_settings
 
 STEP_DONE = {"COMPLETED", "SKIPPED", "CANCELLED"}
 COMPLETION_NUDGES = 3
@@ -1146,6 +1146,16 @@ class LocalTaskController:
         meta = (output or {}).get("metadata") or {}
         text = str((output or {}).get("text") or "")
         args = arguments if isinstance(arguments, dict) else {}
+        learned = facts.get("application_learned") or {}
+        if learned and not (output or {}).get("error"):
+            if (name == "run_process" and meta.get("exit_code") == 0
+                    and str(args.get("executable") or "").casefold() == str(learned.get("program")).casefold()
+                    and not any(str(a).lower() in {"--help", "-h", "--version", "/?"} for a in args.get("argv", []))):
+                facts["application_used"] = True
+            if (name == "window_act" and meta.get("ok") and learned.get("pid")
+                    and (meta.get("gui_window") or {}).get("process_id") == learned["pid"]
+                    and args.get("action") not in {"focus", "close_window", "expand"}):
+                facts["application_used"] = True
         purpose = str(args.get("purpose") or "")
         argv = " ".join(str(item) for item in (args.get("argv") or []))
         testish = bool(
@@ -1165,6 +1175,15 @@ class LocalTaskController:
             if facts.get("baseline_tests") is None:
                 facts["baseline_tests"] = facts["tests_passed"]
             facts["verification_stale"] = False
+        spec = facts.get("output_spec")
+        if spec and name in WRITE_TOOLS:
+            facts.pop("checked_digest", None)
+            facts.pop("output_process", None)
+        if (spec and name in {"run_python", "run_process", "run_powershell"}
+                and meta.get("exit_code") == 0 and not testish):
+            root = (facts.get("scope") or {}).get("primary_root")
+            if root and (Path(root) / spec["dest"]).is_file():
+                facts["output_process"] = str(getattr(context, "run_id", None) or "")
         failures = (output or {}).get("failures") or []
         if failures:
             facts["last_failures"] = failures[:8]
@@ -2048,6 +2067,16 @@ class LocalTaskController:
         missing = []
         from .grounding import editor_gap
 
+        if facts.get("output_spec"):
+            from .outcomes import ready
+
+            if not ready(row):
+                missing.append("output_not_verified")
+        if facts.get("application_learned") and any(
+            d.get("kind") in {"file", "directory"} for d in (facts.get("goal_contract") or {}).get("deliverables", [])
+        ) and (not facts.get("application_used") or not verification.get("evidence_ok")
+               or facts.get("verification_stale")):
+            missing.append("application_result_not_verified")
         if gap := editor_gap(row.original_user_request or "", facts):
             missing.append(gap)
         if row.original_user_request and not (row.tool_calls_used or facts):
@@ -2410,9 +2439,12 @@ class LocalTaskController:
             facts = dict(row.facts or {})
             previous = list(facts.get("completion_last_gaps") or [])
             used = int(facts.get("completion_nudges") or 0)
-            if gaps != previous:
-                # Real progress (or a newly discovered blocker) deserves a fresh budget.
+            # Rewording a gap or alternating between two wrong checks isn't progress.
+            # Only beating the best count can renew the reminder budget.
+            best = int(facts.get("completion_best_count") or len(previous) or len(gaps))
+            if len(gaps) < best:
                 used = 0
+            facts["completion_best_count"] = min(best, len(gaps))
             if used >= COMPLETION_NUDGES:
                 facts["completion_last_gaps"] = gaps
                 row.facts = facts

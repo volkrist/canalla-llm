@@ -445,11 +445,13 @@ async def stream_response(
             halt = getattr(tool_context, "task_halt", None)
             skip_final = bool(getattr(tool_context, "skip_final_stream", False))
             facts = {}
+            task_completed = False
             with SessionLocal() as snapshot_db:
                 from .tools.local.task import LocalTaskController
 
                 row = LocalTaskController()._row(snapshot_db, tool_context)
                 if row:
+                    task_completed = row.status == "COMPLETED"
                     facts = dict(row.facts or {})
             final_after_halt = bool(getattr(tool_context, "final_after_halt", False))
             if not final_after_halt and (
@@ -531,6 +533,23 @@ async def stream_response(
                         verified = bool((text or "").strip())
                 else:
                     text, verified = "", False
+                from .tools.local.outcomes import verified_answer
+
+                result_text = verified_answer(grounded, tool_context.sources) if task_completed else ""
+                receipt = grounded.get("desktop_receipt") or {}
+                if result_text:
+                    text, verified = result_text, True
+                elif task_completed and receipt.get("verified") and not grounded.get("completion_missing"):
+                    text = (
+                        f"Распаковал архив через меню {receipt['package']} {receipt['version']} в {receipt['path']}. "
+                        f"Проверил по SHA-256 каждый файл ({len(receipt['files'])}). "
+                        f"Исходный архив сохранён. Программа находится в {receipt['program']}. "
+                        f"Источник — {receipt['url']}"
+                    )
+                    verified = True
+                elif grounded.get("desktop_error"):
+                    text = f"Не удалось подтвердить результат работы программы. Этап — {grounded['desktop_error']}."
+                    verified = True
                 if verified:
                     parts.append(text)
                     yield sse("delta", {"content": text})

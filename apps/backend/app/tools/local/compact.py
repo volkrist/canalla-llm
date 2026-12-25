@@ -36,7 +36,9 @@ def compact_text(text: str, limit: int = 4000) -> dict:
 
 # Both the model-facing output and task facts need the same verified fields.
 EVIDENCE_FIELDS = {
-    "install_dependency": ("manager", "package", "version", "installed", "verified", "interpreter", "cwd"),
+    "window_inspect": ("gui_window", "gui_elements", "gui_menus"),
+    "window_act": ("gui_window",),
+    "install_dependency": ("manager", "package", "version", "installed", "verified", "interpreter", "cwd", "executables", "module"),
     "install_software": ("package_id", "version", "verified"),
     "browser_gui": ("gui_ok", "gui_failure"),
 }
